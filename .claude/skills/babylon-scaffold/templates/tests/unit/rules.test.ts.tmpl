@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest';
+import { createWorld, nextRandom, stepCar, type Tuning } from '../../src/game/rules';
+
+const t: Tuning = { maxSpeed: 28, accel: 18, brake: 40, drag: 0.6, turnRate: 2.4, arenaHalfSize: 60 };
+
+describe('car', () => {
+  it('accelerates forward and never exceeds max speed', () => {
+    const car = createWorld(1).cars[0];
+    for (let i = 0; i < 600; i++) stepCar(car, { throttle: 1, steer: 0 }, t, 1 / 60);
+    expect(car.z).toBeGreaterThan(0);
+    expect(car.speed).toBeLessThanOrEqual(t.maxSpeed);
+  });
+
+  it('does not turn at a standstill', () => {
+    const car = createWorld(1).cars[0];
+    stepCar(car, { throttle: 0, steer: 1 }, t, 1 / 60);
+    expect(car.heading).toBe(0);
+  });
+
+  it('stays inside the arena', () => {
+    const car = createWorld(1).cars[0];
+    for (let i = 0; i < 3000; i++) stepCar(car, { throttle: 1, steer: 0 }, t, 1 / 60);
+    expect(Math.abs(car.z)).toBeLessThanOrEqual(t.arenaHalfSize);
+  });
+});
+
+describe('rng', () => {
+  it('is deterministic per seed', () => {
+    const a = createWorld(42), b = createWorld(42);
+    expect([nextRandom(a), nextRandom(a)]).toEqual([nextRandom(b), nextRandom(b)]);
+  });
+});
