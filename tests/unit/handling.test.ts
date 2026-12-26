@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { groundSpeed, type CarState } from '../../src/game/car';
+import { give } from '../../src/game/effects';
 import { DEG, wrapAngle } from '../../src/game/math';
 import { ALL_CARS, ONE_PER_CLASS, atTopSpeed, drive, flat, newCar, openField, spec, step, timeUntil, tuning, turnRadius } from './helpers';
 
@@ -216,7 +217,7 @@ describe('walls', () => {
       for (let degrees = 0; degrees < 80; degrees += 4) {
         for (let offset = 0; offset < 8; offset++) {
           const c = newCar(model, 0, offset * 0.13, degrees * DEG);
-          c.speedBuff = 3;
+          give(c, 'speed', 1e9, 3);
           c.vx = 45 * Math.sin(degrees * DEG);
           c.vz = 45 * Math.cos(degrees * DEG);
           drive(c, { throttle: 1 }, 4, wall);

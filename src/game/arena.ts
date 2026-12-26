@@ -31,7 +31,7 @@ export interface Solid {
   height: number;
   /** Height of the underside. Above 0 only for decks. */
   base: number;
-  /** Nhảy Sóng passes through it (milestone 2). */
+  /** A blink passes through it. */
   thin: boolean;
   /** Pushes the camera closer instead of fading out. */
   blocksCamera: boolean;
@@ -121,6 +121,9 @@ export function buildArena(id: string, data: ArenaData = arenaData[id]): Arena {
 }
 
 // --- height queries ---
+// These run for every step of every ray, so they use this instead of Math.hypot, which is several times slower.
+
+const length2 = (x: number, z: number): number => Math.sqrt(x * x + z * z);
 
 /** Height and gradient of a surface. */
 export interface Surface {
@@ -144,7 +147,7 @@ export function terrainAt(arena: Arena, x: number, z: number): Surface {
   for (const b of arena.bowls) {
     const dx = x - b.x;
     const dz = z - b.z;
-    const d = Math.hypot(dx, dz);
+    const d = length2(dx, dz);
     if (d >= b.radius) continue;
     const k = Math.PI / b.radius;
     y -= (b.depth / 2) * (1 + Math.cos(k * d));
@@ -162,7 +165,7 @@ const topAt = (s: Solid, lz: number): number => (s.kind === 'ramp' ? ((lz + s.le
 
 /** Is the point above or below the footprint of the solid? */
 export function covers(s: Solid, x: number, z: number): boolean {
-  if (s.kind === 'pillar') return Math.hypot(x - s.x, z - s.z) <= s.radius;
+  if (s.kind === 'pillar') return length2(x - s.x, z - s.z) <= s.radius;
   const [lx, lz] = toLocal(s, x, z);
   return Math.abs(lx) <= s.width / 2 && Math.abs(lz) <= s.length / 2;
 }
@@ -204,7 +207,7 @@ export function touch(s: Solid, x: number, z: number, y: number, radius: number,
     if (s.height <= y + stepUp || s.base >= y + bodyHeight) return null;
     const dx = x - s.x;
     const dz = z - s.z;
-    const d = Math.hypot(dx, dz);
+    const d = length2(dx, dz);
     const depth = s.radius + radius - d;
     if (depth <= 0) return null;
     return d > 1e-6 ? { nx: dx / d, nz: dz / d, depth } : { nx: 1, nz: 0, depth };
@@ -217,7 +220,7 @@ export function touch(s: Solid, x: number, z: number, y: number, radius: number,
 
   const ex = lx - px;
   const ez = lz - pz;
-  const d = Math.hypot(ex, ez);
+  const d = length2(ex, ez);
   if (d >= radius) return null;
 
   let nlx: number;
@@ -245,9 +248,12 @@ export function touch(s: Solid, x: number, z: number, y: number, radius: number,
 }
 
 /** How deep a cylinder is inside the worst obstacle or the outer wall. Zero or less means it is free. */
-export function overlap(arena: Arena, x: number, z: number, y: number, radius: number, stepUp: number, bodyHeight: number): number {
-  let worst = Math.hypot(x, z) + radius - arena.radius;
+export function overlap(
+  arena: Arena, x: number, z: number, y: number, radius: number, stepUp: number, bodyHeight: number, skipThin = false,
+): number {
+  let worst = length2(x, z) + radius - arena.radius;
   for (const s of arena.solids) {
+    if (skipThin && s.thin) continue;
     const c = touch(s, x, z, y, radius, stepUp, bodyHeight);
     if (c && c.depth > worst) worst = c.depth;
   }
@@ -272,6 +278,7 @@ export function march(
   stepUp: number,
   bodyHeight: number,
   stride = 0.25,
+  skipThin = false,
 ): March {
   let { x, z, y } = from;
   let done = 0;
@@ -280,7 +287,7 @@ export function march(
     const nx = x + Math.sin(yaw) * step;
     const nz = z + Math.cos(yaw) * step;
     const ground = groundAt(arena, nx, nz, y, stepUp).y;
-    if (overlap(arena, nx, nz, Math.max(ground, y - stepUp), radius, stepUp, bodyHeight) > 0) break;
+    if (overlap(arena, nx, nz, Math.max(ground, y - stepUp), radius, stepUp, bodyHeight, skipThin) > 0) break;
     x = nx;
     z = nz;
     if (y - ground <= stepUp) y = ground; // otherwise there is a drop here: keep the height
@@ -293,7 +300,8 @@ export function march(
 
 /** Is a point inside something solid, or below the ground? */
 export function isSolidAt(arena: Arena, x: number, y: number, z: number): boolean {
-  if (Math.hypot(x, z) >= arena.radius || y <= terrainAt(arena, x, z).y) return true;
+  if (length2(x, z) >= arena.radius) return true;
+  if (y <= 0 && y <= terrainAt(arena, x, z).y) return true; // bowls only go down
   for (const s of arena.solids) {
     if (y < s.base || y > s.height || !covers(s, x, z)) continue;
     if (s.kind !== 'ramp' || y <= topAt(s, toLocal(s, x, z)[1])) return true;
@@ -301,7 +309,7 @@ export function isSolidAt(arena: Arena, x: number, y: number, z: number): boolea
   return false;
 }
 
-/** Distance along a unit direction to the first solid thing, or `max` when nothing is hit. */
+/** Distance along a unit direction to the first solid thing, or Infinity when there is none within `max`. */
 export function castRay(
   arena: Arena,
   ox: number, oy: number, oz: number,
@@ -309,10 +317,12 @@ export function castRay(
   max: number,
 ): number {
   const stride = 0.4;
-  for (let d = stride; d <= max; d += stride) {
-    if (!isSolidAt(arena, ox + dx * d, oy + dy * d, oz + dz * d)) continue;
-    let free = d - stride;
-    let hit = d;
+  for (let free = 0; free < max; ) {
+    let hit = Math.min(free + stride, max); // the last look is always at the very end
+    if (!isSolidAt(arena, ox + dx * hit, oy + dy * hit, oz + dz * hit)) {
+      free = hit;
+      continue;
+    }
     for (let i = 0; i < 6; i++) {
       const mid = (free + hit) / 2;
       if (isSolidAt(arena, ox + dx * mid, oy + dy * mid, oz + dz * mid)) hit = mid;
@@ -320,5 +330,31 @@ export function castRay(
     }
     return hit;
   }
-  return max;
+  return Infinity;
+}
+
+/** Distance along a unit direction to an upright cylinder standing at (x, y, z), or Infinity. */
+export function rayToCylinder(
+  ox: number, oy: number, oz: number,
+  dx: number, dy: number, dz: number,
+  x: number, y: number, z: number,
+  radius: number, height: number,
+): number {
+  const px = ox - x;
+  const pz = oz - z;
+  const a = dx * dx + dz * dz;
+  const b = px * dx + pz * dz;
+  const outside = px * px + pz * pz - radius * radius;
+  const disc = b * b - a * outside;
+  if (a < 1e-9 || disc < 0) return Infinity; // nobody aims straight up or down
+  const root = Math.sqrt(disc);
+  const near = Math.max(0, (-b - root) / a);
+  const far = (-b + root) / a;
+  if (far < 0) return Infinity;
+  const yNear = oy + dy * near - y;
+  if (yNear >= 0 && yNear <= height) return near;
+  // It may come in through the roof, or from below through the floor.
+  if (Math.abs(dy) < 1e-9) return Infinity;
+  const through = ((yNear > height ? height : 0) + y - oy) / dy;
+  return through >= near && through <= far ? through : Infinity;
 }

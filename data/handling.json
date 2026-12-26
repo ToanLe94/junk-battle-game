@@ -61,11 +61,11 @@
     "knobs": {
       "carRestitution": { "value": 0.3, "min": 0, "max": 0.8, "step": 0.05, "label": "Độ nảy giữa hai xe" },
       "bumpSlipTime": { "value": 0.25, "min": 0, "max": 0.6, "step": 0.05, "label": "Trượt bánh sau cú đâm (s)" },
-      "ramMinSpeed": { "value": 8, "min": 4, "max": 14, "step": 0.5, "label": "Tiến sát nhanh hơn mức này mới tính là đâm mạnh (m/s)" },
-      "ramDamagePerSpeed": { "value": 0.7, "min": 0.2, "max": 1.5, "step": 0.05, "label": "ST cho mỗi m/s vượt ngưỡng (mốc 2)" },
-      "ramAttackerShare": { "value": 0.2, "min": 0, "max": 0.5, "step": 0.05, "label": "Phần ST xe lao vào phải chịu (mốc 2)" },
-      "ramDamageCap": { "value": 20, "min": 10, "max": 40, "step": 1, "label": "Trần ST mỗi cú (mốc 2)" },
-      "ramPairCooldown": { "value": 1, "min": 0, "max": 3, "step": 0.25, "label": "Giãn cách ST của một cặp xe (s, mốc 2)" }
+      "ramMinSpeed": { "value": 8, "min": 4, "max": 14, "step": 0.5, "label": "Tiến sát nhanh hơn mức này mới có sát thương (m/s)" },
+      "ramDamagePerSpeed": { "value": 0.7, "min": 0.2, "max": 1.5, "step": 0.05, "label": "Sát thương cho mỗi m/s vượt ngưỡng" },
+      "ramAttackerShare": { "value": 0.2, "min": 0, "max": 0.5, "step": 0.05, "label": "Phần sát thương xe lao vào phải chịu" },
+      "ramDamageCap": { "value": 20, "min": 10, "max": 40, "step": 1, "label": "Trần sát thương mỗi cú" },
+      "ramPairCooldown": { "value": 1, "min": 0, "max": 3, "step": 0.25, "label": "Một cặp xe chỉ gây sát thương lại sau (s)" }
     }
   },
   "skill": {
@@ -75,9 +75,9 @@
       "slipThrottle": { "value": 0.3, "min": 0, "max": 1, "step": 0.1, "label": "Ga còn lại khi trượt bánh" },
       "slipSteer": { "value": 0.6, "min": 0, "max": 1, "step": 0.1, "label": "Lái còn lại khi trượt bánh" },
       "minSpeedMultiplier": { "value": 0.4, "min": 0.2, "max": 0.6, "step": 0.05, "label": "Làm chậm không xuống dưới mức này" },
-      "skillAccel": { "value": 4, "min": 1, "max": 6, "step": 0.5, "label": "Nhân gia tốc khi có skill tăng tốc (mốc 2)" },
-      "rootDecel": { "value": 90, "min": 40, "max": 200, "step": 10, "label": "Hãm khi bị trói (m/s², mốc 2)" },
-      "dashSpeed": { "value": 40, "min": 25, "max": 45, "step": 1, "label": "Tốc độ lướt (m/s, mốc 2)" }
+      "skillAccel": { "value": 4, "min": 1, "max": 6, "step": 0.5, "label": "Nhân gia tốc khi có skill tăng tốc" },
+      "rootDecel": { "value": 90, "min": 40, "max": 200, "step": 10, "label": "Hãm khi bị trói (m/s²)" },
+      "dashSpeed": { "value": 40, "min": 25, "max": 45, "step": 1, "label": "Tốc độ lướt (m/s)" }
     }
   },
   "unstick": {

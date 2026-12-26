@@ -1,34 +1,54 @@
 import { groundAt, type Arena } from './arena';
-import { createBot, driveBot, type BotState } from './bots';
-import { createCar, neutralInput, sanitizeInput, stepCar, type CarInput, type CarState } from './car';
-import { collideCars } from './collide';
+import { createBot, driveBot, type BotMode, type BotState } from './bots';
+import { createCar, neutralInput, repair, sanitizeInput, stepCar, type CarInput, type CarState } from './car';
+import { collideCars, stepPairs, type RamPair } from './collide';
+import { knockOuts } from './damage';
+import { stepEffects } from './effects';
 import type { SimEvent } from './events';
+import { stepMines, type Mine } from './mines';
+import { settleDash } from './moves';
+import { stepProjectiles, type Projectile } from './projectiles';
 import type { RngState } from './rng';
+import { stepSkills } from './skills';
 import type { Tuning } from './tuning';
-import { stepUnstick } from './unstick';
+import { placeCar, stepUnstick } from './unstick';
 
 /** The whole simulation state. Plain data, so it can be saved, compared and sent as JSON. */
 export interface World extends RngState {
   tick: number;
+  /** A car's id is its place in this list. */
   cars: CarState[];
   /** One entry per car; null means a person drives it. */
   bots: (BotState | null)[];
+  botMode: BotMode;
+  projectiles: Projectile[];
+  mines: Mine[];
+  /** Cars that rammed each other a moment ago. */
+  pairs: RamPair[];
+  /** For the next shot or mine. */
+  nextId: number;
   /** Radius of the shrinking dome. Stays at the arena's edge until milestone 4. */
   domeRadius: number;
 }
 
 /** `models` holds one car model per car. The first `people` cars are driven by people, the rest by bots. */
-export function createWorld(arena: Arena, tuning: Tuning, seed: number, models: number[], people = 1): World {
+export function createWorld(arena: Arena, tuning: Tuning, seed: number, models: number[], people = 1, botMode: BotMode = 'roam'): World {
+  const { spawns } = arena;
   return {
     tick: 0,
     rngState: seed | 0,
     cars: models.map((model, i) => {
-      const spawn = arena.spawns[i % arena.spawns.length];
+      const spawn = spawns[Math.floor((i * spawns.length) / models.length) % spawns.length]; // spread out evenly
       const car = createCar(i, model, tuning, spawn.x, spawn.z, spawn.yaw);
       car.y = groundAt(arena, spawn.x, spawn.z, 0, tuning.handling.stepUpHeight).y;
       return car;
     }),
     bots: models.map((_, i) => (i < people ? null : createBot())),
+    botMode,
+    projectiles: [],
+    mines: [],
+    pairs: [],
+    nextId: 1,
     domeRadius: arena.radius,
   };
 }
@@ -39,21 +59,49 @@ export function stepWorld(world: World, inputs: (CarInput | undefined)[], arena:
   const { cars, bots } = world;
   const used = cars.map((c, i) => {
     const bot = bots[i];
-    if (bot) return driveBot(bot, c, arena, tuning, world);
     const input = inputs[i];
-    return input ? sanitizeInput(input) : neutralInput(c.aimYaw, c.aimPitch);
+    if (!c.alive || (!bot && !input)) return neutralInput(c.aimYaw, c.aimPitch);
+    return bot ? driveBot(bot, c, world, arena, tuning) : sanitizeInput(input!);
   });
+  /** Nobody leaves or joins before the end of the tick. */
+  const living = cars.filter((c) => c.alive);
 
-  cars.forEach((c, i) => {
-    if (c.alive) stepCar(c, used[i], arena, tuning, events);
+  // Driving
+  for (const c of living) stepCar(c, used[c.id], arena, tuning, events);
+  living.forEach((a, i) => {
+    for (const b of living.slice(i + 1)) collideCars(a, b, world.pairs, tuning, events);
   });
-  for (let i = 0; i < cars.length; i++) {
-    for (let j = i + 1; j < cars.length; j++) collideCars(cars[i], cars[j], tuning, events);
+  world.pairs = stepPairs(world.pairs);
+  for (const c of living) {
+    settleDash(c, tuning);
+    stepUnstick(c, used[c.id], cars, arena, world.domeRadius, tuning, events);
   }
-  cars.forEach((c, i) => {
-    if (c.alive) stepUnstick(c, used[i], cars, arena, world.domeRadius, tuning, events);
-  });
+
+  // Fighting. What was there before counts down first, so whatever starts on this tick lasts its full time.
+  for (const c of living) stepEffects(c, tuning.rules);
+  stepMines(world, tuning, events);
+  for (const c of living) stepSkills(world, c, used[c.id], arena, tuning, events);
+  stepProjectiles(world, arena, tuning, events);
+
+  // Coming and going
+  for (const c of cars) {
+    if (!c.alive && --c.respawnTime <= 0) respawn(c, cars, arena, tuning, events);
+  }
+  knockOuts(cars, tuning, events);
 
   world.tick++;
   return events;
+}
+
+/** Test track only: a new car at the spawn point farthest from everybody else. */
+function respawn(c: CarState, cars: CarState[], arena: Arena, tuning: Tuning, events: SimEvent[]): void {
+  const others = cars.filter((o) => o.alive);
+  const room = (s: { x: number; z: number }) => Math.min(...others.map((o) => Math.hypot(o.x - s.x, o.z - s.z)));
+  const { x, z, yaw } = arena.spawns.reduce((best, s) => (room(s) > room(best) ? s : best));
+  placeCar(c, { x, y: groundAt(arena, x, z, 0, tuning.handling.stepUpHeight).y, z, yaw });
+  c.aimYaw = yaw;
+  c.aimPitch = 0;
+  repair(c, tuning);
+  c.alive = true;
+  events.push({ type: 'respawn', car: c.id });
 }

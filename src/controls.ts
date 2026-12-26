@@ -1,21 +1,28 @@
-import type { CarInput } from './game/car';
+import { neutralInput, type CarInput } from './game/car';
 import { clamp } from './game/math';
+import { SLOTS, type SlotName } from './game/tuning';
 
 // Keyboard + mouse and gamepad, turned into the same input a bot produces.
+// Keys go by their KeyboardEvent.code. Mouse buttons join them as Mouse0 (left), Mouse1 and Mouse2.
+
+const SKILL_KEYS: Record<SlotName, string[]> = {
+  attack: ['Mouse0'],
+  trap: ['KeyQ'],
+  defense: ['KeyE'],
+  move: ['ShiftLeft', 'ShiftRight'],
+};
 
 /** Keys the browser would otherwise use for scrolling, focus or quick find. */
 const GAME_KEYS = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'Slash', 'Quote']);
 
 // Standard gamepad mapping.
-const PAD = { drift: 0, brake: 6, gas: 7, unstick: 13, start: 9 };
+const PAD = { drift: 0, defense: 1, trap: 2, move: 3, attack: 5, brake: 6, gas: 7, start: 9, unstick: 13 };
 const STICK_DEAD_ZONE = 0.16;
 /** Radians per second with the right stick held all the way. */
 const PAD_LOOK_SPEED = { yaw: 3.2, pitch: 1.6 };
 
 /** 0 inside the dead zone, then rising smoothly to 1. */
 const stick = (v = 0): number => Math.sign(v) * clamp((Math.abs(v) - STICK_DEAD_ZONE) / (1 - STICK_DEAD_ZONE), 0, 1);
-
-export type DriveInput = Pick<CarInput, 'throttle' | 'steer' | 'drift' | 'unstick'>;
 
 export class Controls {
   /** While false the menu is open and the car gets no input. */
@@ -43,6 +50,13 @@ export class Controls {
       this.on.key(e.code);
     });
     window.addEventListener('keyup', (e) => this.held.delete(e.code));
+    window.addEventListener('mousedown', (e) => {
+      const code = `Mouse${e.button}`;
+      this.held.add(code);
+      if (this.active) this.pressed.add(code);
+    });
+    window.addEventListener('mouseup', (e) => this.held.delete(`Mouse${e.button}`));
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     window.addEventListener('mousemove', (e) => {
       if (!this.active) return;
       this.lookX += e.movementX;
@@ -107,7 +121,7 @@ export class Controls {
     this.stop();
   }
 
-  /** For tests: hold or press a key by its KeyboardEvent.code. */
+  /** For tests: hold or press a key or a mouse button. */
   hold(code: string, on: boolean): void {
     if (on) this.held.add(code);
     else this.held.delete(code);
@@ -117,23 +131,27 @@ export class Controls {
     this.on.key(code);
   }
 
-  /** Input for one simulation tick. A quick tap still counts for one tick. */
-  drive(): DriveInput {
-    if (!this.active) return { throttle: 0, steer: 0, drift: false, unstick: false };
-    const down = (...codes: string[]) => (codes.some((c) => this.held.has(c) || this.pressed.has(c)) ? 1 : 0);
-    const input: DriveInput = {
-      throttle: down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown'),
-      steer: down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft'),
-      drift: down('Space') > 0,
-      unstick: this.pressed.has('KeyR'),
-    };
+  /** Input for one simulation tick, apart from where the guns point. A quick tap still counts for one tick. */
+  drive(): CarInput {
+    const input = neutralInput();
+    if (!this.active) return input;
+    const down = (...codes: string[]) => codes.some((c) => this.held.has(c) || this.pressed.has(c));
+    const axis = (more: boolean, less: boolean) => Number(more) - Number(less);
+    input.throttle = axis(down('KeyW', 'ArrowUp'), down('KeyS', 'ArrowDown'));
+    input.steer = axis(down('KeyD', 'ArrowRight'), down('KeyA', 'ArrowLeft'));
+    input.drift = down('Space');
+    input.unstick = this.pressed.has('KeyR');
+    for (const slot of SLOTS) input[slot] = down(...SKILL_KEYS[slot]);
+
     const pad = this.pad();
     if (pad) {
       const value = (i: number) => pad.buttons[i]?.value ?? 0;
+      const pressed = (i: number) => pad.buttons[i]?.pressed ?? false;
       input.throttle = clamp(input.throttle + value(PAD.gas) - value(PAD.brake), -1, 1);
       input.steer = clamp(input.steer + stick(pad.axes[0]), -1, 1);
-      input.drift ||= pad.buttons[PAD.drift]?.pressed ?? false;
-      input.unstick ||= pad.buttons[PAD.unstick]?.pressed ?? false;
+      input.drift ||= pressed(PAD.drift);
+      input.unstick ||= pressed(PAD.unstick);
+      for (const slot of SLOTS) input[slot] ||= pressed(PAD[slot]);
     }
     this.pressed.clear();
     return input;

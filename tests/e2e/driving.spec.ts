@@ -50,18 +50,21 @@ test('[19] R frees a car that stands with its back to the wall', async ({ page }
 
 test('[20] losing the window lets go of every key and opens the menu', async ({ page }) => {
   await openStepped(page);
-  const speed = await page.evaluate(() => {
+  const r = await page.evaluate(() => {
     const game = window.game!;
-    const now = () => Math.hypot(game.state.cars[0].vx, game.state.cars[0].vz);
+    const now = () => ({ speed: Math.hypot(game.state.cars[0].vx, game.state.cars[0].vz), shots: game.state.nextId - 1 });
     game.hold('KeyW', true);
+    game.hold('Mouse0', true);
     game.step(90, false);
     const before = now();
     window.dispatchEvent(new Event('blur'));
     game.step(150);
     return { before, after: now() };
   });
-  expect(speed.before).toBeGreaterThan(14);
-  expect(speed.after).toBeLessThan(1);
+  expect(r.before.speed).toBeGreaterThan(14);
+  expect(r.after.speed).toBeLessThan(1);
+  expect(r.before.shots).toBe(4);
+  expect(r.after.shots).toBe(4);
   expect(await page.evaluate(() => window.game!.scene)).toBe('menu');
 
   // Back in the game the car waits for a new key press.
@@ -114,6 +117,15 @@ test('a gamepad starts the game, drives, steers and looks around', async ({ page
   await page.waitForFunction((yaw) => window.game!.state.cars[0].yaw > yaw + 0.3, before.car);
   await axis(2, -1); // right stick to the left
   await page.waitForFunction((yaw) => window.game!.view.yaw < yaw - 0.3, before.view);
+
+  for (const [button, slot] of [[5, 0], [2, 1], [1, 2]]) {
+    await set(button, 1); // right bumper, X and B: gun, trap and defense
+    await page.waitForFunction((i) => {
+      const { wait, active } = window.game!.state.cars[0].slots[i];
+      return wait > 0 || active > 0;
+    }, slot);
+    await set(button, 0);
+  }
 
   await set(9, 1); // Start again pauses
   await page.waitForFunction(() => window.game!.scene === 'menu');

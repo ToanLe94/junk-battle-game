@@ -1,6 +1,7 @@
 import cameraJson from '../../data/camera.json';
-import { castRay, terrainAt, toLocal, type Arena, type Solid } from '../game/arena';
+import { castRay, rayToCylinder, terrainAt, toLocal, type Arena, type Solid } from '../game/arena';
 import type { CarState } from '../game/car';
+import { has } from '../game/effects';
 import { DEG, clamp, wrapAngle } from '../game/math';
 import { flatten, type Tuning } from '../game/tuning';
 
@@ -163,34 +164,26 @@ export function hidesCar(s: Solid, rig: CameraRig, target: { x: number; y: numbe
 /** With nothing under the crosshair, aim at a point this far away. */
 export const AIM_RANGE = 60;
 
-/** The first thing under the crosshair beyond the player's own car. */
-export function aimPoint(rig: CameraRig, self: number, cars: CarState[], arena: Arena, tuning: Tuning): { x: number; y: number; z: number } {
-  const [dx, dy, dz] = viewDirection(rig);
-  let best = castRay(arena, rig.pivotX, rig.pivotY, rig.pivotZ, dx, dy, dz, AIM_RANGE);
-  for (const c of cars) {
-    if (c.id === self || !c.alive) continue;
-    const hit = rayToCar(rig, dx, dy, dz, c, tuning.cars[c.model].radius, tuning.cars[c.model].size.height);
-    if (hit < best) best = hit;
-  }
-  return { x: rig.pivotX + dx * best, y: rig.pivotY + dy * best, z: rig.pivotZ + dz * best };
+export interface AimPoint {
+  x: number;
+  y: number;
+  z: number;
+  /** The car it lies on, or -1. */
+  car: number;
 }
 
-/** Distance along the crosshair ray to an upright cylinder around a car. */
-function rayToCar(rig: CameraRig, dx: number, dy: number, dz: number, c: CarState, radius: number, height: number): number {
-  const ox = rig.pivotX - c.x;
-  const oz = rig.pivotZ - c.z;
-  const a = dx * dx + dz * dz;
-  const b = ox * dx + oz * dz;
-  const disc = b * b - a * (ox * ox + oz * oz - radius * radius);
-  if (a < 1e-9 || disc < 0) return Infinity;
-  const root = Math.sqrt(disc);
-  const near = Math.max(0, (-b - root) / a);
-  const far = (-b + root) / a;
-  if (far < 0) return Infinity;
-  const yNear = rig.pivotY + dy * near - c.y;
-  if (yNear >= 0 && yNear <= height) return near;
-  // It may come in through the roof, or from below through the floor.
-  if (Math.abs(dy) < 1e-9) return Infinity;
-  const through = ((yNear > height ? height : 0) + c.y - rig.pivotY) / dy;
-  return through >= near && through <= far ? through : Infinity;
+/** The first thing under the crosshair beyond the player's own car. A car in hiding must not give itself away here. */
+export function aimPoint(rig: CameraRig, self: number, cars: CarState[], arena: Arena, tuning: Tuning): AimPoint {
+  const [dx, dy, dz] = viewDirection(rig);
+  let best = Math.min(AIM_RANGE, castRay(arena, rig.pivotX, rig.pivotY, rig.pivotZ, dx, dy, dz, AIM_RANGE));
+  let car = -1;
+  for (const c of cars) {
+    if (c.id === self || !c.alive || has(c, 'stealth')) continue;
+    const { radius, size } = tuning.cars[c.model];
+    const d = rayToCylinder(rig.pivotX, rig.pivotY, rig.pivotZ, dx, dy, dz, c.x, c.y, c.z, radius, size.height);
+    if (d >= best) continue;
+    best = d;
+    car = c.id;
+  }
+  return { x: rig.pivotX + dx * best, y: rig.pivotY + dy * best, z: rig.pivotZ + dz * best, car };
 }

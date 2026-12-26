@@ -358,7 +358,7 @@ kết thúc gọn trong ~3 phút không?
 
 ## Tính năng (bản đầu)
 
-- [ ] Lái xe arcade với chase cam: drift, đâm xe, gỡ kẹt
+- [x] Lái xe arcade với chase cam: drift, đâm xe, gỡ kẹt
 - [ ] Hệ skill 4 ô theo xe và hệ hiệu ứng trạng thái
 - [ ] 10 xe đồ gia dụng, làm theo 3 đợt: 3 → 6 → 10
 - [ ] Trận sinh tồn theo round: loại trực tiếp, vòm thu hẹp, tính điểm
@@ -386,6 +386,9 @@ kill cam. Xe biến dạng khi va chạm. Khán giả tương tác. Arena 2–4 
 | 4. Vòng round | Loại trực tiếp, vòm thu hẹp, pod item, tính điểm, 3–5 round, HUD, bot biết đánh, phòng theo mã | Chơi trọn một trận 10 xe gồm người và bot, không lỗi, mọi round kết thúc trong 3 phút 30 giây |
 | 5. Đợt xe 1 và hình ảnh | Bồn Cầu, Chảo, Tủ Lạnh hoàn chỉnh. GLB từ Tripo, toon shader, arena Mặt Trăng, hiệu ứng và âm thanh cơ bản | Buổi chơi thử với ít nhất 4 người thật: trung bình từ 4/5 cho câu "muốn chơi thêm round nữa" |
 | 6. Mở rộng | Đợt xe 2 và 3, thêm vũ khí, arena 2–4. Khi có arena 2, bật trọng lực thấp cho Mặt Trăng. Kiểm cân bằng sau mỗi đợt | Đủ 10 xe, 4 arena, đạt ngân sách hiệu năng ở trên |
+
+**Tới đâu rồi (2026-12-26):** mốc 1 xong, bạn đã lái và thấy ổn. Mốc 2 đã code và test xanh
+(`design/systems/skills.md`), chờ bạn chơi thử. Cả hai còn thiếu ba người chơi thử.
 
 ## Rủi ro chính
 

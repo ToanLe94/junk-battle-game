@@ -12,7 +12,9 @@ npm run build      # type-check and build into dist/
 npm run preview    # serve dist/ on http://localhost:4173
 ```
 
-Milestone 1 is a driving test track: box cars, ten sets of numbers, up to nine bots, no weapons yet.
+Milestone 2 is a test track for driving and fighting: ten cars, health, ramming, and up to nine bots that stand still, drive
+around or hit back. Only Bồn Cầu (the toilet) has its four skills so far; the other cars drive and ram. There are no rounds
+and no network play yet.
 
 | Key | Gamepad | |
 | --- | --- | --- |
@@ -20,14 +22,18 @@ Milestone 1 is a driving test track: box cars, ten sets of numbers, up to nine b
 | `A` `D` | Left stick | Steer |
 | `Space` | A | Drift. Let go when the smoke changes colour to get a boost |
 | Mouse | Right stick | Look and aim |
+| Left button | RB | Attack. Hold to keep shooting |
+| `Q` | X | Trap: drop a mine behind the car |
+| `E` | B | Defense: nothing can hurt you for a moment, but you cannot shoot |
+| `Shift` | Y | Move: hide and drive fast, press again to come back |
 | `R` | D-pad down | Unstick a car that stands still |
 | `1` to `0` | | Switch to another car |
-| `Esc` | Start | Menu |
+| `Esc` | Start | Pause and open the menu |
 
 ## Test it
 
 ```bash
-npm run test:unit                  # the driving rules, in Node
+npm run test:unit                  # the rules, in Node
 npx playwright install chromium    # once
 npm run test:e2e                   # the built game in a browser, drawn in software
 npm run smoke                      # only: does it start?

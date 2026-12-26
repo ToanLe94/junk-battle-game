@@ -1,5 +1,6 @@
 import { groundAt, march, overlap, type Arena } from './arena';
 import { groundSpeed, type CarInput, type CarState } from './car';
+import { controlled, has } from './effects';
 import type { SimEvent } from './events';
 import { wrapAngle } from './math';
 import type { Tuning } from './tuning';
@@ -62,8 +63,10 @@ export function placeCar(c: CarState, spot: Spot): void {
   c.steer = 0;
   c.drifting = false;
   c.charge = 0;
+  c.slipTime = 0;
   c.grounded = true;
   c.airTime = 0;
+  c.unstickTime = 0;
   c.teleports++;
 }
 
@@ -71,7 +74,7 @@ export function placeCar(c: CarState, spot: Spot): void {
 export function stepUnstick(c: CarState, input: CarInput, cars: CarState[], arena: Arena, domeRadius: number, tuning: Tuning, events: SimEvent[]): void {
   if (c.unstickWait > 0) c.unstickWait--;
   const calm =
-    c.grounded && c.slipTime === 0 && c.rootTime === 0 && !c.invert && !c.ghost &&
+    c.grounded && c.slipTime === 0 && !controlled(c) && !has(c, 'stealth') &&
     groundSpeed(c) < tuning.handling.unstickMaxSpeed;
   if (!calm) {
     c.unstickTime = 0;

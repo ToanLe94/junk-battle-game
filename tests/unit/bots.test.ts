@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest';
+import type { BotMode } from '../../src/game/bots';
+import { neutralInput, type CarInput } from '../../src/game/car';
+import type { SimEvent } from '../../src/game/events';
+import { createWorld, stepWorld, type World } from '../../src/game/world';
+import { track, tuning } from './helpers';
+
+// [S9]: design/systems/skills.md, section 9.
+
+const TOILET = 0;
+const LAVABO = 1;
+
+/** One person against one bot. `drive` is the person. */
+function match(mode: BotMode, botModel: number, seconds: number, seed: number, drive: (tick: number, world: World) => Partial<CarInput>) {
+  const world = createWorld(track, tuning, seed, [TOILET, botModel], 1, mode);
+  const events: SimEvent[] = [];
+  for (let i = 0; i < seconds * 60; i++) {
+    events.push(...stepWorld(world, [{ ...neutralInput(world.cars[0].aimYaw), ...drive(i, world) }], track, tuning));
+  }
+  return { world, events };
+}
+const weave = (i: number) => ({ throttle: 1, steer: Math.sin(i / 25) });
+
+describe('bots', () => {
+  it('[S9] one that fights is a fair opponent: it hits a moving player, but not all the time', () => {
+    let damage = 0;
+    let shots = 0;
+    let hits = 0;
+    for (const seed of [1, 2, 3, 4]) {
+      const { events } = match('fight', TOILET, 60, seed, weave);
+      for (const e of events) {
+        if (e.type === 'shot') shots++;
+        if (e.type !== 'hurt' || e.car !== 0) continue;
+        damage += e.amount;
+        if (e.how === 'shot') hits++;
+      }
+      // It never hides or closes its lid without a reason.
+      expect(events.some((e) => e.type === 'skill')).toBe(false);
+    }
+    // With a perfect aim it would land about 90% of them.
+    expect(hits / shots).toBeGreaterThan(0.5);
+    expect(hits / shots).toBeLessThan(0.8);
+    expect(damage / 240).toBeGreaterThan(1.5);
+    expect(damage / 240).toBeLessThan(4);
+  });
+
+  it('[S9] one without skills rams', () => {
+    const { events } = match('fight', LAVABO, 60, 1, weave);
+    const hits = events.filter((e) => e.type === 'hurt' && e.car === 0);
+    expect(hits.length).toBeGreaterThan(3);
+    expect(hits.every((e) => e.type === 'hurt' && e.how === 'ram')).toBe(true);
+  });
+
+  it('[S9] one that is badly hurt uses its lid and hides, and comes back out', () => {
+    let lids = 0;
+    let hides = 0;
+    for (const seed of [1, 2, 3]) {
+      const { events, world } = match('fight', TOILET, 60, seed, (i, w) => {
+        const [me, bot] = w.cars;
+        if (i % 30 === 0 && bot.alive && bot.hp > 5) Object.assign(bot, { hp: Math.min(bot.hp, 40), hitBy: 0, hitTime: tuning.rules.creditTime });
+        me.hp = 100;
+        return weave(i);
+      });
+      const on = (slot: number, yes: boolean) => events.filter((e) => e.type === 'skill' && e.slot === slot && e.on === yes).length;
+      lids += on(2, true);
+      hides += on(3, true);
+      expect(on(3, true) - on(3, false)).toBeLessThanOrEqual(1);
+      expect(world.cars[1].slots.every((s) => s.wait >= 0)).toBe(true);
+    }
+    expect(lids).toBeGreaterThan(3);
+    expect(hides).toBeGreaterThan(2);
+  });
+
+  it('do nothing when they are targets, and never shoot when they only drive around', () => {
+    const still = match('still', TOILET, 20, 1, weave);
+    expect(still.events.some((e) => e.type === 'shot')).toBe(false);
+    const { x, z } = still.world.cars[1];
+    expect(Math.hypot(x, z)).toBeCloseTo(48, 1);
+    const roam = match('roam', TOILET, 60, 1, weave);
+    expect(roam.events.some((e) => e.type === 'shot' || e.type === 'mineSet' || e.type === 'skill')).toBe(false);
+  });
+
+  it('do not see a hidden car', () => {
+    const { world } = match('fight', TOILET, 20, 1, () => ({ move: true, throttle: 0 }));
+    // Pressed at the start and held: hidden for 10 s, so the bot found nobody until then.
+    expect(world.cars[0].slots[3].wait).toBeGreaterThan(0);
+    const hidden = match('fight', TOILET, 9, 1, () => ({ move: true }));
+    expect(hidden.world.bots[1]!.enemy).toBe(-1);
+    expect(hidden.events.some((e) => e.type === 'shot')).toBe(false);
+  });
+});

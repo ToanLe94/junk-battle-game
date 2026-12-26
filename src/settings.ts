@@ -1,9 +1,12 @@
+import type { BotMode } from './game/bots';
+
 /** What a player chose, kept in this browser. */
 export interface Settings {
   /** Car id from data/cars.json. */
   car: string;
-  /** Bots on the test track, 0 to 9. */
+  /** Bots on the test track, 0 to 9, and what they do. */
   bots: number;
+  botMode: BotMode;
   /** Multiplies `mouseSensitivity` from data/camera.json. */
   sensitivity: number;
   invertY: boolean;
@@ -11,7 +14,10 @@ export interface Settings {
   reducedMotion: boolean | null;
 }
 
-export const DEFAULTS: Settings = { car: 'toilet', bots: 9, sensitivity: 1, invertY: false, reducedMotion: null };
+export const DEFAULTS: Settings = { car: 'toilet', bots: 1, botMode: 'fight', sensitivity: 1, invertY: false, reducedMotion: null };
+
+const BOT_MODES: readonly unknown[] = ['still', 'roam', 'fight'] satisfies BotMode[];
+export const isBotMode = (v: unknown): v is BotMode => BOT_MODES.includes(v);
 
 const KEY = 'junk-battle.settings';
 
@@ -37,9 +43,12 @@ export function loadSettings(): Settings {
   const saved = readStore<Settings>(KEY);
   const number = (v: unknown, min: number, max: number, fallback: number) =>
     typeof v === 'number' && v >= min && v <= max ? v : fallback;
+  // Settings without a mode are from when bots only drove around. Nobody who kept nine of those asked for nine gunners.
+  const { bots, botMode } = isBotMode(saved.botMode) ? { bots: saved.bots, botMode: saved.botMode } : DEFAULTS;
   return {
     car: typeof saved.car === 'string' ? saved.car : DEFAULTS.car,
-    bots: Math.round(number(saved.bots, 0, 9, DEFAULTS.bots)),
+    bots: Math.round(number(bots, 0, 9, DEFAULTS.bots)),
+    botMode,
     sensitivity: number(saved.sensitivity, 0.2, 3, DEFAULTS.sensitivity),
     invertY: saved.invertY === true,
     reducedMotion: typeof saved.reducedMotion === 'boolean' ? saved.reducedMotion : null,

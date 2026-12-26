@@ -12,25 +12,29 @@ import { Scene } from '@babylonjs/core/scene';
 import type { Arena } from '../game/arena';
 import type { CarState } from '../game/car';
 import type { SimEvent } from '../game/events';
-import { DT } from '../game/math';
-import { nextRandom } from '../game/rng';
 import type { Tuning } from '../game/tuning';
+import type { World } from '../game/world';
 import { ArenaView } from './arenaView';
+import { BattleView } from './battleView';
 import { hidesCar, type CameraRig } from './cameraRig';
-import { CarView, buildCarParts, interpolate, type CarParts } from './carView';
+import { buildCarParts, type CarParts } from './carBody';
+import { CarView, type Pose } from './carView';
 import { createMaterials, type Materials } from './materials';
-import { DUST, PLAYER_COLORS, SMOKE } from './palette';
-import { Puffs } from './puffs';
+import { MeshKit } from './meshKit';
+import { PLAYER_COLORS } from './palette';
+import { Particles } from './particles';
+import { createShapes, type Shapes } from './shapes';
 
 /** Never draw more pixels than a 1440p screen, whatever the display scaling says. */
 const MAX_PIXELS = 2560 * 1440;
 
 export interface Frame {
   before: CarState[];
-  now: CarState[];
-  /** 0..1: how far we are between those two ticks. */
-  alpha: number;
-  /** Seconds since the last frame. */
+  world: World;
+  /** The cars as they should be drawn, and how many seconds that is behind the last tick. */
+  poses: Pose[];
+  lag: number;
+  /** Seconds since the last frame, or 0 while the match is paused. */
   dt: number;
   me: number;
   rig: CameraRig;
@@ -48,11 +52,14 @@ export class GameView {
   private readonly materials: Materials;
   private readonly arenaView: ArenaView;
   private readonly parts: CarParts;
-  private readonly puffs: Puffs;
+  private readonly shapes: Shapes;
   private readonly instrumentation: SceneInstrumentation;
-  /** For show only: the simulation has its own random numbers. */
-  private readonly dice = { rngState: 1 };
   private cars: CarView[] = [];
+  private particles = new Particles();
+  private battle: BattleView;
+  /** Size of the canvas on the page in CSS pixels. Asking the page for it makes the browser lay everything out again. */
+  private width = 0;
+  private height = 0;
 
   /** `keepPixels` lets tests read the canvas back; it costs speed, so the game itself leaves it off. */
   constructor(private readonly canvas: HTMLCanvasElement, private readonly arena: Arena, keepPixels: boolean) {
@@ -65,6 +72,8 @@ export class GameView {
     this.camera = new FreeCamera('camera', Vector3.Zero(), this.scene);
     this.camera.minZ = 0.3;
     this.camera.maxZ = 600;
+    // Otherwise Babylon works out which way is up only when the roll changes, and keeps the pitch of that moment as a tilt.
+    this.camera.updateUpVectorFromRotation = true;
 
     const sky = new HemisphericLight('skyLight', new Vector3(0.1, 1, 0), this.scene);
     sky.intensity = 0.8;
@@ -77,14 +86,17 @@ export class GameView {
     this.materials = createMaterials(this.scene);
     this.arenaView = new ArenaView(arena, this.scene, this.materials);
     this.parts = buildCarParts(this.scene, this.materials, this.buildShadow());
-    this.puffs = new Puffs(this.scene, this.materials);
+    this.shapes = createShapes(this.scene, this.materials);
+    this.battle = new BattleView(arena, this.shapes, this.particles);
     this.instrumentation = new SceneInstrumentation(this.scene);
     this.resize();
   }
 
   resize(): void {
     const ratio = window.devicePixelRatio || 1;
-    const pixels = this.canvas.clientWidth * this.canvas.clientHeight * ratio * ratio;
+    this.width = this.canvas.clientWidth;
+    this.height = this.canvas.clientHeight;
+    const pixels = this.width * this.height * ratio * ratio;
     const scale = ratio * Math.min(1, Math.sqrt(MAX_PIXELS / Math.max(1, pixels)));
     this.engine.setHardwareScalingLevel(1 / scale);
     this.engine.resize();
@@ -92,106 +104,75 @@ export class GameView {
 
   /** Start over with this many cars. */
   setCars(count: number): void {
+    this.particles = new Particles();
+    this.battle = new BattleView(this.arena, this.shapes, this.particles);
     this.cars.forEach((c) => c.dispose());
     this.cars = Array.from({ length: count }, (_, i) =>
       new CarView(i, PLAYER_COLORS[i % PLAYER_COLORS.length], this.parts, this.scene, this.materials));
   }
 
-  /** Call once per tick: smoke, dust and bumps. */
-  tick(cars: CarState[], tick: number, events: SimEvent[], tuning: Tuning): void {
-    this.puffs.update(DT);
-    for (const c of cars) {
-      if (!c.alive || !c.grounded || (tick + c.id) % 2) continue;
-      if (c.drifting) this.tyreSmoke(c, c.charge >= tuning.ticks.driftCharge ? this.cars[c.id].color : SMOKE, tuning);
-      if (c.boostTime > 0) this.exhaust(c, tuning);
-    }
-    for (const e of events) {
-      if (e.type === 'land') {
-        this.cars[e.car].land(e.speed);
-        if (e.speed > 5) this.burst(cars[e.car], 10, DUST, 4, 0.2);
-      } else if (e.type === 'bump') {
-        this.burst(e, Math.min(16, 4 + e.speed / 2), '#fff1c4', 5, 1.4);
-      } else if (e.type === 'wall') {
-        const c = cars[e.car];
-        const r = tuning.cars[c.model].radius;
-        this.burst({ x: c.x - e.nx * r, y: c.y, z: c.z - e.nz * r }, Math.min(10, e.speed / 2), DUST, 3, 0.8);
-      } else if (e.type === 'unstick') {
-        this.burst(cars[e.car], 18, SMOKE, 5, 0.8);
-      }
-    }
+  /** Call once per tick, with what happened in it. */
+  tick(world: World, events: SimEvent[], tuning: Tuning, me: number): void {
+    this.particles.tick();
+    this.battle.tick(world, events, this.cars, tuning, me);
   }
 
-  draw({ before, now, alpha, dt, me, rig, aim, roll, tuning }: Frame): void {
+  draw({ before, world, poses, lag, dt, me, rig, aim, roll, tuning }: Frame): void {
     this.cars.forEach((view, i) => {
-      view.update(before[i], now[i], interpolate(before[i], now[i], alpha), dt, this.arena, tuning, i === me ? aim : undefined);
+      view.update(before[i], world.cars[i], poses[i], dt, this.arena, tuning, i === me ? { aim } : undefined);
     });
-    const target = interpolate(before[me], now[me], alpha);
-    this.arenaView.fade((s) => hidesCar(s, rig, target), dt);
+    this.battle.draw(world, poses, this.cars, tuning, me, lag);
+    this.particles.draw(this.shapes, lag);
+    this.shapes.show();
+    this.arenaView.fade((s) => hidesCar(s, rig, poses[me]), dt);
     this.camera.position.set(rig.x, rig.y, rig.z);
     this.camera.rotation.set(-rig.pitch, rig.yaw, roll);
     this.camera.fov = rig.fov;
     this.scene.render();
   }
 
-  /** Compile every shader now instead of on the first drift. */
-  async warmUp(): Promise<void> {
-    this.puffs.add({ x: 0, y: -50, z: 0, size: 0.1, life: 0.2, color: SMOKE });
-    this.puffs.update(0.01);
-    await this.scene.whenReadyAsync();
-  }
-
-  get stats(): { drawCalls: number; triangles: number; puffs: number } {
+  /** Where a point is on the page right now, in CSS pixels, or null when it is behind the camera. */
+  toScreen(x: number, y: number, z: number): { x: number; y: number } | null {
+    const m = this.scene.getTransformMatrix().m;
+    const w = x * m[3] + y * m[7] + z * m[11] + m[15];
+    if (w <= this.camera.minZ) return null;
     return {
-      drawCalls: this.instrumentation.drawCallsCounter.current,
-      triangles: this.scene.getActiveIndices() / 3,
-      puffs: this.puffs.active,
+      x: (0.5 + (x * m[0] + y * m[4] + z * m[8] + m[12]) / w / 2) * this.width,
+      y: (0.5 - (x * m[1] + y * m[5] + z * m[9] + m[13]) / w / 2) * this.height,
     };
   }
 
-  private random(from: number, to: number): number {
-    return from + (to - from) * nextRandom(this.dice);
+  /** Draw one of everything before the game starts, so no shader has to be compiled in the middle of a fight. */
+  async warmUp(): Promise<void> {
+    // A car wears the last two only after a hit, or while it hides.
+    const { paint, white, ghost } = this.materials;
+    const probes = [paint, white, ghost].map((material) => {
+      const mesh = new MeshKit().box([1, 1, 1], [0, 0, 0], '#ffffff').build('probe', this.scene);
+      mesh.material = material;
+      mesh.alwaysSelectAsActiveMesh = true;
+      return mesh;
+    });
+    // The shapes need their copies before anything asks whether they are ready: that is when Babylon decides
+    // for good whether a mesh has a colour for each copy.
+    const drawAll = () => {
+      this.shapes.preload();
+      this.shapes.show();
+      this.scene.render();
+    };
+    this.canvas.style.visibility = 'hidden';
+    drawAll();
+    await this.scene.whenReadyAsync();
+    drawAll(); // the graphics driver does the rest of its work when the shaders are used
+    this.canvas.style.visibility = '';
+    probes.forEach((p) => p.setEnabled(false)); // not disposed: Babylon throws a shader away as soon as nothing uses it
   }
 
-  private tyreSmoke(c: CarState, color: string, tuning: Tuning): void {
-    const { width, length } = tuning.cars[c.model].size;
-    const sin = Math.sin(c.yaw);
-    const cos = Math.cos(c.yaw);
-    for (const side of [-1, 1]) {
-      const lx = side * width * 0.42;
-      const lz = -length * 0.38;
-      this.puffs.add({
-        x: c.x + lx * cos + lz * sin, y: c.y + 0.25, z: c.z - lx * sin + lz * cos,
-        vx: c.vx * 0.25 + this.random(-1, 1), vy: this.random(0.6, 1.8), vz: c.vz * 0.25 + this.random(-1, 1),
-        size: this.random(0.6, 1.1), life: this.random(0.3, 0.55), color,
-      });
-    }
-  }
-
-  private exhaust(c: CarState, tuning: Tuning): void {
-    const { width, length } = tuning.cars[c.model].size;
-    const sin = Math.sin(c.yaw);
-    const cos = Math.cos(c.yaw);
-    for (const side of [-1, 1]) {
-      const lx = side * width * 0.2;
-      const lz = -length / 2 - 0.2;
-      this.puffs.add({
-        x: c.x + lx * cos + lz * sin, y: c.y + 0.75, z: c.z - lx * sin + lz * cos,
-        vx: c.vx * 0.55, vy: 0.3, vz: c.vz * 0.55,
-        size: this.random(0.45, 0.7), life: this.random(0.16, 0.26), color: this.cars[c.id].color,
-      });
-    }
-  }
-
-  private burst(at: { x: number; y: number; z: number }, count: number, color: string, speed: number, height: number): void {
-    for (let i = 0; i < count; i++) {
-      const a = this.random(0, 2 * Math.PI);
-      const v = this.random(0.4, 1) * speed;
-      this.puffs.add({
-        x: at.x + Math.sin(a) * 0.4, y: at.y + height, z: at.z + Math.cos(a) * 0.4,
-        vx: Math.sin(a) * v, vy: this.random(0.5, 3), vz: Math.cos(a) * v,
-        size: this.random(0.35, 0.8), life: this.random(0.25, 0.5), color,
-      });
-    }
+  get stats(): { drawCalls: number; triangles: number; particles: number } {
+    return {
+      drawCalls: this.instrumentation.drawCallsCounter.current,
+      triangles: this.scene.getActiveIndices() / 3,
+      particles: this.particles.active,
+    };
   }
 
   /** A soft round blob, 1 x 1 m, scaled to each car. */

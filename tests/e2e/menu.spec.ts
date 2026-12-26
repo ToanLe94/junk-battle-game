@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, openMenu, test } from './helpers';
+import { expect, frames, openMenu, test } from './helpers';
 
 const speed = (page: Page, above: number) =>
   page.waitForFunction((v) => Math.hypot(window.game!.state.cars[0].vx, window.game!.state.cars[0].vz) > v, above);
@@ -11,6 +11,7 @@ test('click to play, drive, look with the mouse, Esc to pause', async ({ page })
   await expect(page.locator('.menu')).toBeHidden();
   expect(await page.evaluate(() => window.game!.scene)).toBe('play');
   await speed(page, 6);
+  expect(await page.evaluate(() => window.game!.state.nextId)).toBe(1); // the click on the button was not a shot
   await page.waitForFunction(() => document.pointerLockElement?.id === 'game');
 
   const yaw = await page.evaluate(() => window.game!.view.yaw);
@@ -23,10 +24,15 @@ test('click to play, drive, look with the mouse, Esc to pause', async ({ page })
   await expect(resume).toBeVisible();
   expect(await page.evaluate(() => document.pointerLockElement)).toBeNull();
 
-  // Still holding W: the car waits in the menu, and goes on right after the click.
-  await page.waitForFunction(() => Math.hypot(window.game!.state.cars[0].vx, window.game!.state.cars[0].vz) < 1);
+  // The match stands still. W is still down, so the car goes on right after the click as if nothing had happened.
+  const state = () => page.evaluate(() => window.game!.state);
+  const paused = await state();
+  await frames(page, 5);
+  expect(await state()).toEqual(paused);
   await resume.click();
-  await speed(page, 6);
+  await page.waitForFunction((tick) => window.game!.state.tick > tick + 20, paused.tick);
+  const [before, after] = [paused, await state()].map(({ cars: [c] }) => Math.hypot(c.vx, c.vz));
+  expect(after).toBeGreaterThan(before - 1);
   await page.waitForFunction(() => document.pointerLockElement?.id === 'game');
   await page.keyboard.up('KeyW');
 });
@@ -35,10 +41,14 @@ test('choices in the menu apply at once and are still there after a reload', asy
   await page.goto('/');
   await page.waitForFunction(() => typeof window.game?.step === 'function');
   const cars = () => page.evaluate(() => window.game!.state.cars.map((c) => c.model));
-  expect(await cars()).toHaveLength(10);
+  expect(await cars()).toEqual([0, 0]); // Bồn Cầu against a bot that has skills too
+  await expect(page.locator('.kit')).toContainText('Súng Ray Đôi');
 
   await page.getByRole('button', { name: /Tủ Lạnh/ }).click();
-  await page.getByLabel('Số xe máy trên sân').fill('3');
+  await expect(page.locator('.kit')).toContainText('Xe này chỉ lái và đâm xe');
+  await page.getByLabel('Số bot trên sân').fill('3');
+  await expect.poll(cars).toEqual([4, 0, 6, 0]); // every second one can shoot
+  await page.getByText('Chạy vòng').click();
   await page.getByLabel('Giảm chuyển động').check();
   await expect.poll(cars).toEqual([4, 5, 6, 7]);
 
@@ -47,24 +57,26 @@ test('choices in the menu apply at once and are still there after a reload', asy
   expect(await cars()).toEqual([4, 5, 6, 7]);
   await expect(page.getByRole('button', { name: /Tủ Lạnh/ })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByLabel('Giảm chuyển động')).toBeChecked();
+  await expect(page.getByLabel('Chạy vòng')).toBeChecked();
+  expect(await page.evaluate(() => window.game!.state.botMode)).toBe('roam');
 });
 
 test('the tuning panel changes the numbers live, keeps them, and can put them back', async ({ page }) => {
   await openMenu(page, 'bots=0&debug=1');
-  const kind = page.locator('.hud .left span');
-  await expect(kind).toContainText('tối đa 18 m/s');
+  const health = page.locator('.hp');
+  await expect(health).toHaveText('100 / 100');
 
   await page.getByRole('button', { name: 'Mở bảng chỉnh số' }).click();
-  await page.getByText('Tốc độ tối đa từng xe').click();
-  await page.locator('.tuning').getByLabel('Bồn Cầu').fill('12');
-  await expect(kind).toContainText('tối đa 12 m/s');
+  await page.getByText('Máu từng xe').click();
+  await page.locator('details', { hasText: 'Máu từng xe' }).getByLabel('Bồn Cầu').fill('150');
+  await expect(health).toHaveText('100 / 150');
   await expect(page.getByText('Đang dùng 1 số khác với data/')).toBeVisible();
 
   await page.reload();
-  await expect(kind).toContainText('tối đa 12 m/s');
+  await expect(health).toHaveText('150 / 150');
   await page.getByRole('button', { name: 'Mở bảng chỉnh số' }).click();
   await page.getByRole('button', { name: 'Về số gốc' }).click();
-  await expect(kind).toContainText('tối đa 18 m/s');
+  await expect(health).toHaveText('150 / 100'); // the car keeps what it has until it is repaired
 });
 
 test('players do not get the tuning panel or the frame counter', async ({ page }) => {

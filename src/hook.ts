@@ -4,10 +4,12 @@
 //   window.GAME_CLOCK   a clock a check may inject before the game starts
 //   ?manual=1           the render loop does not advance the simulation; only step() does. Starts without the menu
 //   ?seed=<n>           the gameplay seed
-//   ?car=<id>&bots=<n>  the car to drive and how many bots, instead of the saved choice
+//   ?car=<id>&bots=<n>&mode=<still|roam|fight>
+//                       the car to drive, how many bots and what they do, instead of the saved choice
 //   ?debug=1            the tuning panel and the frame counter, also on in `npm run dev`
 
 import type { World } from './game/world';
+import type { AimPoint } from './render/cameraRig';
 
 export interface ViewInfo {
   camera: { x: number; y: number; z: number };
@@ -18,9 +20,10 @@ export interface ViewInfo {
   aspect: number;
   /** Row-major 4x4, row vectors: clip = [x y z 1] * matrix. */
   viewProjection: number[];
-  aim: { x: number; y: number; z: number };
+  aim: AimPoint;
   drawCalls: number;
   triangles: number;
+  particles: number;
 }
 
 export interface GameHook {
@@ -32,6 +35,8 @@ export interface GameHook {
   step(n?: number, draw?: boolean): void;
   /** Turn the view, as the mouse would. Radians. */
   look(yaw: number, pitch: number): void;
+  /** Put a car somewhere, standing still, with its nose and its guns that way. Radians. */
+  place(car: number, x: number, z: number, yaw?: number): void;
   setCar(id: string): void;
   setReducedMotion(on: boolean): void;
 }

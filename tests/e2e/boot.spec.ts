@@ -1,4 +1,4 @@
-import { expect, openMenu, openStepped, test } from './helpers';
+import { expect, frames, openMenu, openStepped, test } from './helpers';
 
 test('starts and draws the arena @boot', async ({ page }) => {
   await openStepped(page, 'bots=9');
@@ -17,10 +17,14 @@ test('starts and draws the arena @boot', async ({ page }) => {
   expect(drawCalls).toBeLessThan(60);
 });
 
-test('starts in the menu, with the game running behind it @boot', async ({ page }) => {
+test('starts in the menu, and the bots wait until the player has read it @boot', async ({ page }) => {
   await openMenu(page, 'bots=9');
-  await expect(page.getByRole('button', { name: 'Bấm để chơi' })).toBeVisible();
+  const play = page.getByRole('button', { name: 'Bấm để chơi' });
+  await expect(play).toBeVisible();
   expect(await page.evaluate(() => window.game!.scene)).toBe('menu');
+  await frames(page, 5);
+  expect(await page.evaluate(() => window.game!.state.tick)).toBe(0);
+  await play.click();
   await page.waitForFunction(() => window.game!.state.tick > 10);
 });
 

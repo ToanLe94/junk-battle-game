@@ -38,15 +38,15 @@
     }
   },
   "cars": [
-    { "id": "toilet", "name": "Bồn Cầu", "class": "medium", "topSpeed": { "value": 18, "min": 10, "max": 30, "step": 0.5 }, "size": { "length": 2.6, "width": 2.2, "height": 3.5 } },
-    { "id": "lavabo", "name": "Lavabo", "class": "light", "topSpeed": { "value": 20, "min": 10, "max": 30, "step": 0.5 }, "size": { "length": 2.8, "width": 2.5, "height": 2.6 } },
-    { "id": "pan", "name": "Chảo", "class": "medium", "topSpeed": { "value": 18.5, "min": 10, "max": 30, "step": 0.5 }, "size": { "length": 2.9, "width": 2.4, "height": 3.1 } },
-    { "id": "sink", "name": "Bồn Rửa", "class": "heavy", "topSpeed": { "value": 16.5, "min": 10, "max": 30, "step": 0.5 }, "size": { "length": 3.3, "width": 3.3, "height": 3.3 } },
-    { "id": "refrigerator", "name": "Tủ Lạnh", "class": "heavy", "topSpeed": { "value": 15, "min": 10, "max": 30, "step": 0.5 }, "size": { "length": 3.3, "width": 2.7, "height": 3.3 } },
-    { "id": "washingMachine", "name": "Máy Giặt", "class": "heavy", "topSpeed": { "value": 15.5, "min": 10, "max": 30, "step": 0.5 }, "size": { "length": 3.0, "width": 2.9, "height": 3.6 } },
-    { "id": "microwave", "name": "Lò Vi Sóng", "class": "light", "topSpeed": { "value": 18, "min": 10, "max": 30, "step": 0.5 }, "size": { "length": 2.3, "width": 1.9, "height": 3.2 } },
-    { "id": "toaster", "name": "Lò Nướng Bánh", "class": "medium", "topSpeed": { "value": 18.5, "min": 10, "max": 30, "step": 0.5 }, "size": { "length": 2.7, "width": 2.2, "height": 3.4 } },
-    { "id": "riceCooker", "name": "Nồi Cơm Điện", "class": "medium", "topSpeed": { "value": 17.5, "min": 10, "max": 30, "step": 0.5 }, "size": { "length": 2.5, "width": 2.2, "height": 3.6 } },
-    { "id": "blender", "name": "Máy Xay", "class": "light", "topSpeed": { "value": 20, "min": 10, "max": 30, "step": 0.5 }, "size": { "length": 2.6, "width": 2.0, "height": 2.8 } }
+    { "id": "toilet", "name": "Bồn Cầu", "class": "medium", "hp": { "value": 100, "min": 40, "max": 250, "step": 5 }, "topSpeed": { "value": 18, "min": 10, "max": 30, "step": 0.5 }, "size": { "length": 2.6, "width": 2.2, "height": 3.5 } },
+    { "id": "lavabo", "name": "Lavabo", "class": "light", "hp": { "value": 85, "min": 40, "max": 250, "step": 5 }, "topSpeed": { "value": 20, "min": 10, "max": 30, "step": 0.5 }, "size": { "length": 2.8, "width": 2.5, "height": 2.6 } },
+    { "id": "pan", "name": "Chảo", "class": "medium", "hp": { "value": 105, "min": 40, "max": 250, "step": 5 }, "topSpeed": { "value": 18.5, "min": 10, "max": 30, "step": 0.5 }, "size": { "length": 2.9, "width": 2.4, "height": 3.1 } },
+    { "id": "sink", "name": "Bồn Rửa", "class": "heavy", "hp": { "value": 120, "min": 40, "max": 250, "step": 5 }, "topSpeed": { "value": 16.5, "min": 10, "max": 30, "step": 0.5 }, "size": { "length": 3.3, "width": 3.3, "height": 3.3 } },
+    { "id": "refrigerator", "name": "Tủ Lạnh", "class": "heavy", "hp": { "value": 135, "min": 40, "max": 250, "step": 5 }, "topSpeed": { "value": 15, "min": 10, "max": 30, "step": 0.5 }, "size": { "length": 3.3, "width": 2.7, "height": 3.3 } },
+    { "id": "washingMachine", "name": "Máy Giặt", "class": "heavy", "hp": { "value": 125, "min": 40, "max": 250, "step": 5 }, "topSpeed": { "value": 15.5, "min": 10, "max": 30, "step": 0.5 }, "size": { "length": 3.0, "width": 2.9, "height": 3.6 } },
+    { "id": "microwave", "name": "Lò Vi Sóng", "class": "light", "hp": { "value": 80, "min": 40, "max": 250, "step": 5 }, "topSpeed": { "value": 18, "min": 10, "max": 30, "step": 0.5 }, "size": { "length": 2.3, "width": 1.9, "height": 3.2 } },
+    { "id": "toaster", "name": "Lò Nướng Bánh", "class": "medium", "hp": { "value": 95, "min": 40, "max": 250, "step": 5 }, "topSpeed": { "value": 18.5, "min": 10, "max": 30, "step": 0.5 }, "size": { "length": 2.7, "width": 2.2, "height": 3.4 } },
+    { "id": "riceCooker", "name": "Nồi Cơm Điện", "class": "medium", "hp": { "value": 100, "min": 40, "max": 250, "step": 5 }, "topSpeed": { "value": 17.5, "min": 10, "max": 30, "step": 0.5 }, "size": { "length": 2.5, "width": 2.2, "height": 3.6 } },
+    { "id": "blender", "name": "Máy Xay", "class": "light", "hp": { "value": 85, "min": 40, "max": 250, "step": 5 }, "topSpeed": { "value": 20, "min": 10, "max": 30, "step": 0.5 }, "size": { "length": 2.6, "width": 2.0, "height": 2.8 } }
   ]
 }

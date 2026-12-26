@@ -3,9 +3,10 @@ import arenas from '../../data/arenas.json';
 import camera from '../../data/camera.json';
 import cars from '../../data/cars.json';
 import handling from '../../data/handling.json';
+import skills from '../../data/skills.json';
 import { castRay, overlap } from '../../src/game/arena';
 import { DEG } from '../../src/game/math';
-import type { Knob } from '../../src/game/tuning';
+import { SLOTS, type Knob } from '../../src/game/tuning';
 import { track, tuning } from './helpers';
 
 /** Every { value, min, max, step } in a JSON file, with its path. */
@@ -17,10 +18,28 @@ function knobs(node: unknown, path = ''): [string, Knob][] {
 
 describe('data/*.json', () => {
   it('every number sits inside its own range', () => {
-    const all = knobs({ handling, cars, camera, arenas });
+    const all = knobs({ handling, cars, camera, arenas, skills });
     expect(all.length).toBeGreaterThan(80);
     const wrong = all.filter(([, k]) => !(k.min <= k.value && k.value <= k.max && k.step > 0));
     expect(wrong.map(([path]) => path)).toEqual([]);
+  });
+
+  it('every number of every skill arrives in the simulation', () => {
+    const cooked = tuning.cars.filter((c) => c.kit);
+    expect(cooked.map((c) => c.id)).toEqual(Object.keys(skills.kits));
+    for (const { id, kit } of cooked) {
+      const raw = skills.kits[id as keyof typeof skills.kits];
+      SLOTS.forEach((slot, i) => {
+        const { name, text, template, ...numbers } = kit![i];
+        expect({ name, text, template }).toEqual({ name: raw[slot].name, text: raw[slot].text, template: raw[slot].template });
+        expect(Object.keys(numbers)).toEqual(Object.keys(raw[slot].knobs));
+        expect(Object.values(numbers).every(Number.isFinite)).toBe(true);
+      });
+    }
+    // Durations are whole ticks.
+    expect(tuning.rules).toMatchObject({ controlImmunity: 150, creditTime: 300, pressBuffer: 9, mineLife: 1200, mineLimit: 2, mineSight: 25 });
+    expect(tuning.cars[0].kit![0]).toMatchObject({ damage: 5, shots: 2, shotGap: 5, speed: 120, range: 45, cooldown: 60 });
+    expect(tuning.cars[0].kit![3]).toMatchObject({ speed: 1.8, maxTime: 600, recover: 24, cooldown: 480, cooldownPerSecond: 2 });
   });
 
   it('there are ten different cars', () => {
@@ -72,6 +91,9 @@ describe('the test track', () => {
     expect(castRay(track, 0, 7, 0, 1, 0, 0, 100)).toBeCloseTo(60, 1);
     // Straight down into the middle of the bowl, 2.5 m deep.
     expect(castRay(track, 0, 5, 0, 0, -1, 0, 100)).toBeCloseTo(7.5, 1);
-    expect(castRay(track, 0, 7, 0, 0, 1, 0, 30)).toBe(30);
+    expect(castRay(track, 0, 7, 0, 0, 1, 0, 30)).toBe(Infinity);
+    // Stops counting right at the end, not one stride before or after it.
+    expect(castRay(track, 0, 2, 0, 1, 0, 0, 17.4)).toBe(Infinity);
+    expect(castRay(track, 0, 2, 0, 1, 0, 0, 17.6)).toBeCloseTo(17.5, 1);
   });
 });

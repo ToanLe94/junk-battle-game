@@ -1,51 +1,208 @@
-import type { CarState } from '../game/car';
-import { groundSpeed } from '../game/car';
-import type { Tuning } from '../game/tuning';
+import { groundSpeed, type CarState } from '../game/car';
+import type { Harm } from '../game/damage';
+import { has } from '../game/effects';
+import type { SimEvent } from '../game/events';
+import { ATTACK, MOVE, type Tuning } from '../game/tuning';
+import type { Pose } from '../render/carView';
+import { Crosshair } from './crosshair';
 import { el, setText } from './dom';
-import { CLASS_NAMES } from './menu';
+import { effectText } from './effectText';
+import { Plates } from './plates';
+import { SkillBar } from './skillBar';
 
-/** Lives in the two bottom corners: the car itself fills the lower middle of the screen. */
+const HOW: Record<Harm, string> = { shot: 'súng', mine: 'mìn', ram: 'đâm xe' };
+const KILLED_BY: Record<Harm, (who: string) => string> = {
+  shot: (who) => `${who} bắn hạ bạn. `,
+  mine: (who) => `${who} hạ bạn bằng mìn. `,
+  ram: (who) => `${who} đâm hạ bạn. `,
+};
+/** Seconds a line stays in the list of knockouts. */
+const FEED_TIME = 6;
+/** Below this share of the health, the bar turns red. */
+const LOW = 0.35;
+
+export interface HudFrame {
+  cars: CarState[];
+  /** The same cars where they are drawn this frame. */
+  poses: Pose[];
+  tuning: Tuning;
+  dt: number;
+  /** The player steps on it and the car does not move. */
+  stuck: boolean;
+  /** Direction of the view, radians. */
+  viewYaw: number;
+  /** The car under the crosshair, or -1. */
+  aimedAt: number;
+  /** Is a car in plain sight? */
+  sees(car: number): boolean;
+  /** Where a point of the arena is on the page, or null when it is behind the camera. */
+  spot(x: number, y: number, z: number): { x: number; y: number } | null;
+}
+
+/**
+ * Everything on top of the picture. The two bottom corners hold what the player looks up now and then;
+ * the car fills the space between them. What cannot wait happens around the crosshair.
+ */
 export class Hud {
   readonly element: HTMLElement;
+  private readonly plates = new Plates();
+  private readonly crosshair = new Crosshair();
+  private readonly skills = new SkillBar();
+  private readonly score = el('span', { className: 'score' });
+  private readonly effects = el('p', { className: 'effects' });
   private readonly name = el('b', {});
-  private readonly kind = el('span', {});
+  private readonly hp = el('span', { className: 'hp' });
+  private readonly health = el('i', {});
+  private readonly lost = el('i', { className: 'lost' });
   private readonly unstick = el('p', { className: 'unstick' });
-  private readonly speed = el('b', {}, '0.0');
-  private readonly drift = el('div', { className: 'drift' }, el('i', {}));
-  private readonly driftFill = this.drift.firstElementChild as HTMLElement;
-  private readonly driftText = el('span', {}, '');
+  private readonly speed = el('b', {}, '0');
+  private readonly driftFill = el('i', {});
+  private readonly driftText = el('span', { className: 'driftText' });
+  private readonly feed = el('ul', { className: 'feed' });
+  private readonly headline = el('b', {});
+  private readonly detail = el('span', {});
+  private readonly message: HTMLElement;
+  private readonly toast = el('div', { className: 'toast' });
+  private readonly pain = el('div', { className: 'edge pain' });
+  private readonly water = el('div', { className: 'edge water' });
   private readonly frames: HTMLElement | null;
+  private names: string[] = [];
+  private colors: string[] = [];
+  /** What hurt each car last. */
+  private how: Harm[] = [];
+  private killer = '';
   private wait = 0;
+  private viewYaw = 0;
 
-  constructor(showFrames: boolean) {
+  constructor(showFrames: boolean, private readonly me: number) {
     this.frames = showFrames ? el('p', { className: 'frames' }) : null;
+    this.message = el('div', { className: 'message', hidden: true }, this.headline, this.detail);
     this.element = el(
       'div', { className: 'hud' },
-      el('div', { className: 'crosshair' }),
-      el('div', { className: 'corner left' }, this.name, this.kind, this.unstick),
-      el('div', { className: 'corner right' }, el('p', { className: 'speed' }, this.speed, el('span', {}, 'm/s')), this.drift, this.driftText),
+      this.pain, this.water, this.plates.element, this.crosshair.element, this.message, this.toast,
+      el(
+        'div', { className: 'corner left' },
+        this.unstick, this.effects,
+        el('p', { className: 'title' }, this.name, this.score),
+        el('div', { className: 'healthbar' }, this.lost, this.health, this.hp),
+      ),
+      el(
+        'div', { className: 'corner right' },
+        el('div', { className: 'drive' }, this.driftText, el('p', { className: 'speed' }, this.speed, el('span', {}, 'm/s')), el('div', { className: 'drift' }, this.driftFill)),
+        this.skills.element,
+      ),
+      this.feed,
       ...(this.frames ? [this.frames] : []),
     );
   }
 
-  /** `stuck`: the player steps on it and the car does not move. */
-  update(car: CarState, tuning: Tuning, dt: number, color: string, stuck: boolean): void {
-    // The drift bar moves every frame; text only ten times a second, so it can be read.
+  /** A new match with these cars. */
+  reset(names: string[], colors: string[]): void {
+    this.names = names;
+    this.colors = colors;
+    this.feed.replaceChildren();
+    this.element.style.setProperty('--mine', colors[this.me]);
+    this.plates.reset(names, colors);
+  }
+
+  /** What happened in one tick. */
+  show(events: SimEvent[], cars: CarState[], spot: HudFrame['spot']): void {
+    for (const e of events) {
+      switch (e.type) {
+        case 'hurt':
+          this.how[e.car] = e.how;
+          if (e.car === this.me) this.showPain(cars[this.me], cars[e.by], e.amount);
+          else if (e.by === this.me) {
+            this.plates.number(e.car, e.amount, spot(e.x, e.y, e.z));
+            this.crosshair.hit('hurt');
+          }
+          break;
+        case 'blocked':
+          if (e.by === this.me && e.car !== this.me) this.crosshair.hit('blocked');
+          break;
+        case 'knockout':
+          this.showKnockout(e.car, e.by, this.how[e.car]);
+          break;
+      }
+    }
+  }
+
+  private showPain(mine: CarState, other: CarState | undefined, amount: number): void {
+    this.pain.animate([{ opacity: Math.min(1, 0.35 + amount / 20) }, { opacity: 0 }], { duration: 450, easing: 'ease-out' });
+    if (other) this.crosshair.hurtFrom(Math.atan2(other.x - mine.x, other.z - mine.z) - this.viewYaw);
+  }
+
+  private showKnockout(car: number, by: number, how: Harm): void {
+    const who = (i: number) => el('b', { style: `color: ${this.colors[i]}` }, this.names[i]);
+    const line = by >= 0 ? el('li', {}, who(by), ' hạ ', who(car), el('small', {}, HOW[how])) : el('li', {}, who(car), ' bị loại');
+    this.feed.prepend(line);
+    while (this.feed.children.length > 5) this.feed.lastElementChild!.remove();
+    line.animate([{ opacity: 1 }, { opacity: 1, offset: 0.9 }, { opacity: 0 }], { duration: FEED_TIME * 1000 }).onfinish = () => line.remove();
+    if (car === this.me) this.killer = by >= 0 ? KILLED_BY[how](this.names[by]) : '';
+    if (by !== this.me || car === this.me) return;
+    this.crosshair.hit('knockout');
+    setText(this.toast, `Hạ ${this.names[car]}!`);
+    this.toast.animate(
+      [
+        { opacity: 0, transform: 'translateX(-50%) scale(1.5)' }, { opacity: 1, transform: 'translateX(-50%) scale(1)', offset: 0.12 },
+        { opacity: 1, transform: 'translateX(-50%) scale(1)', offset: 0.75 }, { opacity: 0, transform: 'translateX(-50%) scale(1)' },
+      ],
+      { duration: 1400, easing: 'ease-out' },
+    );
+  }
+
+  update({ cars, poses, tuning, dt, stuck, viewYaw, aimedAt, sees, spot }: HudFrame): void {
+    this.viewYaw = viewYaw;
+    const car = cars[this.me];
+    const spec = tuning.cars[car.model];
+    this.plates.update(cars, poses, this.me, tuning, dt, sees, spot);
+    this.skills.update(car, tuning);
+
+    const gun = spec.kit?.[ATTACK];
+    const target = aimedAt >= 0 ? cars[aimedAt] : null;
+    const range = gun && 'range' in gun ? gun.range : 0;
+    const on = !target || !gun ? 'nothing' : Math.hypot(target.x - car.x, target.z - car.z) < range ? 'enemy' : 'too far';
+    this.crosshair.update(gun ? 1 - car.slots[ATTACK].wait / gun.cooldown : 1, on);
+
+    // Bars move every frame, words only when they change.
+    const share = `scaleX(${(car.hp / spec.hp).toFixed(3)})`;
+    if (this.health.style.transform !== share) this.health.style.transform = this.lost.style.transform = share;
+    this.element.classList.toggle('low', car.hp < LOW * spec.hp);
+    this.element.classList.toggle('out', !car.alive);
+    setText(this.hp, `${Math.ceil(car.hp)} / ${spec.hp}`);
+    const hidden = car.alive && has(car, 'stealth');
+    this.element.classList.toggle('hiding', hidden);
+    this.showMessage(car, hidden, tuning);
+
     const charge = Math.min(1, car.charge / tuning.ticks.driftCharge);
     const boosting = car.boostTime > 0;
-    const fill = boosting ? car.boostTime / tuning.ticks.boost : charge;
-    this.driftFill.style.transform = `scaleX(${fill.toFixed(3)})`;
-    this.driftFill.style.background = boosting || charge >= 1 ? color : '';
+    this.driftFill.style.transform = `scaleX(${(boosting ? car.boostTime / tuning.ticks.boost : charge).toFixed(3)})`;
+    this.driftFill.classList.toggle('full', boosting || charge >= 1);
 
     this.wait -= dt;
     if (this.wait > 0) return;
     this.wait = 0.1;
-    const spec = tuning.cars[car.model];
     setText(this.name, spec.name);
-    setText(this.kind, `Hạng ${CLASS_NAMES[spec.carClass]}, tối đa ${spec.topSpeed} m/s`);
-    setText(this.speed, groundSpeed(car).toFixed(1));
+    setText(this.score, `Hạ ${car.knockouts}, bị hạ ${car.deaths}`);
+    setText(this.speed, String(car.alive ? Math.round(groundSpeed(car)) : 0));
     setText(this.driftText, boosting ? 'Tăng tốc!' : charge >= 1 ? 'Nhả Space!' : car.drifting ? 'Đang drift' : '');
     setText(this.unstick, unstickText(car, stuck));
+    this.effects.replaceChildren(
+      ...effectText(car).map((e) => el('span', { className: e.good ? 'good' : 'bad' }, `${e.name} ${e.seconds.toFixed(1)}s`)),
+    );
+  }
+
+  private showMessage(car: CarState, hidden: boolean, tuning: Tuning): void {
+    this.message.hidden = car.alive && !hidden;
+    if (!car.alive) {
+      setText(this.headline, 'Bạn bị hạ');
+      setText(this.detail, `${this.killer}Trở lại sau ${Math.ceil(car.respawnTime / 60)} giây`);
+    } else if (hidden) {
+      const skill = tuning.cars[car.model].kit?.[MOVE];
+      const left = skill?.template === 'stealth' ? (skill.maxTime - car.slots[MOVE].active) / 60 : 0;
+      setText(this.headline, `Đang tàng hình ${Math.max(0, left).toFixed(1)}s`);
+      setText(this.detail, 'Bấm Shift để hiện hình');
+    }
   }
 
   setFrames(text: string): void {
@@ -56,5 +213,5 @@ export class Hud {
 function unstickText(car: CarState, stuck: boolean): string {
   if (car.unstickTime > 0) return 'Đang gỡ kẹt, đứng yên nhé';
   if (car.unstickWait > 0) return `Gỡ kẹt lại được sau ${Math.ceil(car.unstickWait / 60)} giây`;
-  return stuck ? 'Bấm R để gỡ kẹt' : '';
+  return stuck && car.alive ? 'Bấm R để gỡ kẹt' : '';
 }

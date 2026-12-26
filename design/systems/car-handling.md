@@ -1,15 +1,16 @@
 # Lái xe (Car handling)
 
-Trạng thái: **đã duyệt**, phần của mốc 1 **đã code** (v1.1, 2026-12-26). Kết quả kiểm ở cuối mục 11. Còn thiếu: người
-lái thử và laptop card tích hợp. Là nền cho skill (mốc 2) và mạng (mốc 3).
+Trạng thái: **đã duyệt**, phần của mốc 1 và mốc 2 **đã code** (v1.2, 2026-12-26). Bạn đã lái sân thử và thấy cách di
+chuyển ổn. Kết quả kiểm ở cuối mục 11. Còn thiếu: ba người lái thử và laptop card tích hợp. Là nền cho skill
+(`skills.md`) và mạng (mốc 3).
 
 **Số liệu ở đây từ đâu ra.** Luật lái, va chạm và các hàm cho skill đã chạy trong một mô phỏng nháp bằng Node: 10 xe,
 60 bước mỗi giây, 600 phút xe chạy với hiệu ứng ngẫu nhiên. Mô phỏng cho biết luật có chạy đúng và có kẽ hở hay
-không. Nó không cho biết lái có vui hay không: chưa ai lái bản này, nên mọi con số vẫn là số khởi điểm.
+không. Nó không cho biết lái có vui hay không. Các con số đã qua một người lái thử (bạn); có cần chỉnh nữa không thì chờ
+tiêu chí 22.
 
-**Đã có trong code** (`src/game/`, `src/render/`): mục 3.1–3.5, 3.7–3.9, 3.11 và phần đẩy xe của 3.6. **Để mốc 2:** sát
-thương đâm (3.6), các hàm cho skill (3.10), và hình ảnh đi theo chúng (lộn vòng khi bị hất, khung hình hạ gục). Chưa
-mô phỏng lẫn chưa code: hiện hình đè lên xe khác, cách lái của Lơ Lửng, và phần sửa sai khi chơi mạng.
+**Chưa có trong code:** luật đâm riêng của Húc Băng, Chế Độ Vắt và Khiên Tổ Ong (3.6), hình xe lộn vòng khi bị hất (3.9),
+cách lái của Lơ Lửng (3.10): làm cùng kit của xe đó. Phần sửa sai khi chơi mạng (9): mốc 3.
 
 Quy ước: đơn vị là mét, giây. "Nhịp" là một bước mô phỏng, 1/60 giây. ST = sát thương.
 
@@ -163,25 +164,26 @@ Chỉ có ở client, không ảnh hưởng luật.
 
 ### 3.10 Skill tác động lên xe thế nào
 
-Skill không tự sửa vị trí hay vận tốc xe mà gọi các hàm dưới đây. Số trong ngoặc là kết quả mô phỏng.
+Skill không tự sửa vị trí hay vận tốc xe mà gọi các hàm dưới đây, trong `src/game/effects.ts` và `src/game/moves.ts`. Số
+trong ngoặc là kết quả mô phỏng. Khi nào hiệu ứng dính được, chồng nhau ra sao và ai được miễn: `skills.md` mục 3.3.
 
 | Hàm | Tác động | Skill dùng |
 | --- | --- | --- |
-| `speedBuff(nhân, giây, lái)` | Nhân tốc độ tối đa, gia tốc ×4 (đạt 95% sau 0.3–0.45 s). Nhiều cái cùng lúc, kể cả tăng tốc sau drift, thì lấy cái mạnh nhất và hệ số lái của nó | Đốt Hậu ×1.7 (77 m), Lướt Bọt ×1.5 (73 m), Chế Độ Vắt ×1.4 (54 m), Húc Băng ×1.9 với lái ×0.35 (40 m), Lơ Lửng ×1.25 (75 m), Xả Nước ×1.8 |
+| `give('speed', giây, nhân, lái)` | Nhân tốc độ tối đa, gia tốc ×4 (đạt 95% sau 0.3–0.45 s). Nhiều cái cùng lúc, kể cả tăng tốc sau drift, thì lấy cái mạnh nhất và hệ số lái của nó | Đốt Hậu ×1.7 (77 m), Lướt Bọt ×1.5 (73 m), Chế Độ Vắt ×1.4 (54 m), Húc Băng ×1.9 với lái ×0.35 (40 m), Lơ Lửng ×1.25 (75 m), Xả Nước ×1.8 |
 | `slow(phần trăm, giây)` | Chỉ cái mạnh nhất có tác dụng. Tốc độ tối đa không bao giờ xuống dưới 40% bình thường | Pháo Băng, Bãi Bọt, Giáp Bọt, Giáp Băng |
-| `root(giây)` | Không ga, lái, drift. Hãm rất mạnh (dừng trong 0.13–0.18 s, trượt thêm 0.8–1.5 m) | Phao Thông Cống, Mìn Băng |
-| `invert(giây)` | Đảo ga và lái. Không đảo ngắm | Bẫy Vắt |
-| `slip(giây)` | Trượt bánh: gần như mất bám ngang, ga còn 30%, lái còn 60% | Vũng Xà Phòng, mọi cú hất |
+| `control('root', giây)` | Không ga, lái, drift. Hãm rất mạnh (dừng trong 0.13–0.18 s, trượt thêm 0.8–1.5 m) | Phao Thông Cống, Mìn Băng |
+| `control('invert', giây)` | Đảo ga và lái. Không đảo ngắm | Bẫy Vắt |
+| `slipTime` | Trượt bánh: gần như mất bám ngang, ga còn 30%, lái còn 60% | Vũng Xà Phòng, mọi cú hất |
 | `impulse(vận tốc, giây trượt)` | Cộng vận tốc rồi trượt bánh. Cần khoảng 0.35 s trượt mới thấy rõ: hất ngang 10 m/s đẩy khoảng 3.7 m, không trượt thì chỉ 0.9 m | Búa Tạ, Đại Bác Hơi, Bom Hẹn Giờ; Vòi Rồng đẩy nhẹ, không trượt |
 | `launch(giây)` | Hất thẳng lên, ở trên không đúng số giây đó dù trọng lực bao nhiêu | Van Xì Hơi 1.2 s |
 | `jump(cao, xa)` | Bật nhảy đúng độ cao và quãng đường ở mọi trọng lực (17.9 m cho mức 18 m) | Bật Lò Xo |
 | `dash(mét)` | Chạy thẳng 40 m/s theo mũi xe. Chạm tường hay xe thì dừng lướt. Hết lướt thì về tốc độ tối đa | Phản Lực Nước 10 m (0.25 s), Xả Áp 8–20 m |
 | `blink(mét)` | Dịch chuyển ngay theo hướng đang chạy, xuyên xe và vật `thin`. Gặp vật cản khác thì dừng ở chỗ trống cuối cùng trước nó | Nhảy Sóng 12 m |
 | `drag(vận tốc)` | Kéo trôi vị trí, không đổi vận tốc xe | Lốc Xoáy: thử với 6 m/s, xe đứng yên bị hút vào tâm sau 1.2 s, đạp ga thoát ra từ tâm sau 1.3–1.9 s |
-| `ghost(bật/tắt)` | Xuyên qua xe khác, không xuyên tường. Hiện hình đè lên xe khác thì hai xe bị đẩy tách ra, không có sát thương (cho cặp đó vào luôn `ramPairCooldown`) | Xả Nước |
-| `swap(xe kia)` | Hai người đổi xe cho nhau. Vị trí, hướng và vận tốc giữ theo người chơi. Xóa drift và tăng tốc | Hoán Đổi |
+| `give('stealth', giây)` | Xuyên qua xe khác, không xuyên tường. Hiện hình đè lên xe khác thì hai xe bị đẩy tách ra, không có sát thương (cho cặp đó vào luôn `ramPairCooldown`) | Xả Nước |
+| `swapCars(xe kia)` | Hai người đổi xe cho nhau. Vị trí, hướng và vận tốc giữ theo người chơi. Xóa drift và tăng tốc | Hoán Đổi |
 
-Riêng cách lái của **Lơ Lửng** (đi ngang được) chưa mô phỏng. Thiết kế nó trong tài liệu skill, trước đợt xe 3.
+Riêng cách lái của **Lơ Lửng** (đi ngang được) chưa mô phỏng. Thiết kế nó trong `skills.md`, trước đợt xe 3.
 
 ### 3.11 Địa hình xe hiểu được
 
@@ -208,12 +210,19 @@ Mọi bộ đếm thời gian (`charge`, `airTime` và các biến có đuôi `T
 tròn. Lưu bằng số thực thì sai số làm tròn khiến client và server hết giờ lệch nhau một nhịp. Công thức dưới đây vẫn viết
 bằng giây cho dễ đọc. Góc trong bảng ghi bằng độ, đổi sang radian khi tính.
 
-Skill chỉ đặt các biến sau: `speedBuff` (bình thường là 1), `skillSteer` (1), `slow` (0), `invert`, `rootTime`, `slipTime`.
+Skill chỉ tác động qua các biến sau. `speedBuff` và `skillSteer` (bình thường là 1) là hai số của hiệu ứng `speed` mạnh nhất
+đang có, `slow` (0) là số của hiệu ứng `slow` mạnh nhất, `invert` và `rootTime` là đang có hiệu ứng đó. Riêng `slipTime` là một
+bộ đếm của xe.
 
 ### 4.1 Mỗi nhịp
 
 1. Từng xe chạy 4.2, theo thứ tự id.
 2. Từng cặp xe chạy 4.4, theo thứ tự id cố định.
+
+Sau đó tới hiệu ứng, mìn, skill, đạn và hạ gục: `skills.md` mục 4.1.
+
+Xe đang lướt (`dash`) vẫn chạy 4.2, nhưng coi như giữ ga và thả tay lái, với mũi xe và vận tốc đặt lại theo hướng lướt ở
+đầu mỗi nhịp.
 
 ### 4.2 Một xe
 
@@ -296,7 +305,7 @@ if (grounded) {
 airTime = grounded ? 0 : airTime + dt
 if (airTime > driftAirCancelTime) { drifting = false; charge = 0 }
 
-// 10. Va chạm vật tĩnh (4.3), rồi trừ một nhịp vào boostTime, boostWait, slipTime, rootTime
+// 10. Va chạm vật tĩnh (4.3), rồi trừ một nhịp vào boostTime, boostWait, slipTime
 ```
 
 `impulse`, `launch` và `jump` đặt luôn `airTime = coyoteTime` khi hất xe lên, để xe không phanh lại giữa không trung.
@@ -488,7 +497,7 @@ Các số khác:
 - **Né một vật nằm giữa đường** (lách ngang 3.5 m, phản xạ 0.25 giây) ở tốc độ tối đa cần thấy trước 15–16 m.
 - **Chi phí:** 10 xe mỗi nhịp hết khoảng 0.04 ms trên máy dev, tức khoảng 0.2% một khung hình.
 
-## 7. Sân thử mốc 1
+## 7. Sân thử mốc 1 và 2
 
 Chưa phải arena Mặt Trăng. Chỉ cần khối màu trơn, đủ để thử mọi luật ở trên. Đây cũng là sân đã dùng để mô phỏng.
 Tọa độ là (x, z); góc là hướng của khối, tính theo `yaw`.
@@ -503,11 +512,11 @@ Tọa độ là (x, z); góc là hướng của khối, tính theo `yaw`.
 | Cầu 2 | (12, −34), 80°, cùng kích thước | Như trên, đặt chéo |
 | Trụ | (20, 0) r 2.5 cao 6; (−10, 30) r 3 cao 8; (−5, −20) r 1.5 cao 5 | Vòng số 8, nấp |
 | Hộp | (5, 22), 25°, 6 × 2.5, cao 2.5; (−40, 36), 45°, 4 × 4, cao 3 | Góc cạnh, che camera |
-| Rào mỏng (`thin`) | (40, −10), −40°, 0.6 × 8, cao 1.2; (14, 44), 0°, 10 × 0.6, cao 1.2 | Nhảy Sóng ở mốc 2 |
+| Rào mỏng (`thin`) | (40, −10), −40°, 0.6 × 8, cao 1.2; (14, 44), 0°, 10 × 0.6, cao 1.2 | Chỗ nấp thấp. Sau này để thử Nhảy Sóng |
 | Điểm xuất phát | 10 điểm trên vòng bán kính 48, cách nhau 36°, điểm đầu ở (0, 48), nhìn về tâm | |
 
-Có một xe người lái, đổi giữa 10 bộ số trong menu hoặc bằng phím `1`–`0`, và 0–9 xe hộp chạy theo điểm ngẫu nhiên để thử
-va chạm và tốc độ khung hình. Máu, sát thương đâm và hiệu ứng skill bật ở mốc 2.
+Có một xe người lái, đổi giữa 10 bộ số trong menu hoặc bằng phím `1`–`0`, và 0–9 bot. Từ mốc 2 có thêm máu, sát thương và
+skill, và bot có ba kiểu: đứng yên, chạy vòng, đánh trả (`skills.md` mục 3.9).
 
 ## 8. Trường hợp biên (Edge cases)
 
@@ -527,6 +536,7 @@ va chạm và tốc độ khung hình. Máu, sát thương đâm và hiệu ứn
 | Đếm ngược đầu round | Input lái bị bỏ qua, camera vẫn xoay được |
 | Cửa sổ mất focus | Coi như nhả mọi phím. Hiện menu "Bấm để chơi tiếp"; chơi tiếp thì phải bấm phím lại |
 | Bấm `Esc` (chuột thoát pointer lock) | Hiện menu, xe không nhận input. Phím nào vẫn đang giữ thì có tác dụng lại khi chơi tiếp |
+| Trận đấu trong lúc menu mở | Sân thử: đứng yên. Chơi mạng: vẫn chạy, xe không nhận input |
 | Trình duyệt chưa cho khóa chuột (khoảng 1 giây sau `Esc`) | Vào chơi ngay, xoay góc nhìn bằng con trỏ thường, và xin khóa lại vài lần |
 | Tab chạy nền rồi quay lại | Offline: chạy bù tối đa 5 nhịp mỗi khung hình, phần còn lại bỏ. Online: nhận snapshot mới nhất |
 | Input hỏng (NaN, ngoài khoảng −1 tới 1) | Đổi NaN thành 0, cắt về khoảng. Server cũng kiểm tra |
@@ -579,7 +589,7 @@ tối đa 0.25 giây, sau đó coi như nhả phím. Rớt hẳn: xe bị giữ 
 - Thư viện: Babylon.js 9.40. Không cần thư viện vật lý.
 - Asset: không cần ở mốc 1.
 
-Sẽ dựa vào tài liệu này: hệ skill và hiệu ứng (mốc 2), mạng (mốc 3), arena Mặt Trăng (mốc 5).
+Dựa vào tài liệu này: `skills.md` (đã có), mạng (mốc 3), arena Mặt Trăng (mốc 5).
 
 ## 11. Tiêu chí nghiệm thu (Acceptance criteria)
 
@@ -617,7 +627,7 @@ Sẽ dựa vào tài liệu này: hệ skill và hiệu ứng (mốc 2), mạng 
 18. Chạy thẳng, ngắm lệch 90°, không đụng chuột: sau 2 giây camera bắt đầu trôi, sau 3.5 giây còn lệch dưới 5°. Có chuột
     là dừng ngay.
 19. Bấm `KeyR` khi đứng sát tường: sau 0.6 giây xe ở chỗ mới, đạp ga đạt 10 m/s trong 1 giây.
-20. Cửa sổ mất focus khi đang giữ `W`: xe tự chậm dần, không chạy tiếp.
+20. Cửa sổ mất focus khi đang giữ `W`: mọi phím được nhả, xe tự chậm dần, không chạy tiếp.
 
 ### Trên máy thật và với người thật
 
@@ -626,14 +636,14 @@ Sẽ dựa vào tài liệu này: hệ skill và hiệu ứng (mốc 2), mạng 
     khi mỗi người bấm `R` không quá 1 lần trong 2 phút đó, và trung bình chấm từ 4/5 cho cả hai câu "xe nghe lời tay lái"
     và "muốn lái tiếp". Đây là bản đo được của câu "Lái 2 phút không bực" trong brief v0.1.
 
-### Kết quả mốc 1 (2026-12-26)
+### Kết quả tới mốc 2 (2026-12-26)
 
 | Tiêu chí | Kết quả |
 | --- | --- |
-| 1–8, 11–14 | Đạt trong Vitest. Riêng 14: khoảng 0.03 ms mỗi nhịp trên máy dev |
-| 15–20 | Đạt trong Playwright. Mức 70° của 17 kiểm bằng toán trong Vitest, vì mốc 1 chưa có gì đẩy xe tới 150% tốc độ |
-| 21 | **Chưa kiểm.** Máy dev (RTX 4060 Ti, 1080p, 60 giây): 100% khung hình dưới 17 ms, chậm nhất 16.8 ms. CPU 0.6 ms mỗi khung; giả lập CPU chậm 4 lần vẫn giữ 60 fps. Máy dev không có card tích hợp để thử |
-| 22 | **Chưa kiểm.** Cần ba người lái thử |
+| 1–14 | Đạt trong Vitest. 13 chạy kèm skill và hiệu ứng ngẫu nhiên. 14: khoảng 0.04 ms mỗi nhịp trên máy dev khi 10 xe đánh nhau |
+| 15–20 | Đạt trong Playwright. Mức 70° của 17 kiểm bằng toán trong Vitest |
+| 21 | **Chưa kiểm.** Máy dev không có card tích hợp. Số đo trên máy dev ở `skills.md` mục 9, tiêu chí S13 |
+| 22 | **Chưa kiểm.** Bạn đã lái và thấy ổn. Còn thiếu ba người chưa lái bao giờ |
 
 ### Để dành cho mốc 3
 
@@ -643,6 +653,6 @@ Sẽ dựa vào tài liệu này: hệ skill và hiệu ứng (mốc 2), mạng 
 
 - **Trọng lực thấp cho Mặt Trăng** (khi có arena 2). Ở 9 m/s², xe đang Xả Nước bay qua dốc 3 m xa tới 91 m, gần hết sân.
   Lúc bật cần hạ dốc hoặc giới hạn tốc độ lúc rời dốc.
-- **Mặt băng trơn** của arena 4: dùng lại `slip` theo vùng, chưa chọn số.
-- **Trợ ngắm cho gamepad:** thuộc tài liệu vũ khí.
+- **Mặt băng trơn** của arena 4: dùng lại `slipTime` theo vùng, chưa chọn số.
+- **Trợ ngắm cho gamepad:** `skills.md` mục 10.
 - **Âm thanh động cơ:** mốc 5, hỏi trước khi gen.

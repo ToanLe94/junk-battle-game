@@ -1,4 +1,3 @@
-import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Matrix } from '@babylonjs/core/Maths/math.vector';
 import { CreateBoxVertexData } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { CreateCylinderVertexData } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
@@ -6,7 +5,7 @@ import { CreateSphereVertexData } from '@babylonjs/core/Meshes/Builders/sphereBu
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { Scene } from '@babylonjs/core/scene';
-import { INK } from './palette';
+import { INK, rgb, type Rgb } from './palette';
 
 type Vec3 = [x: number, y: number, z: number];
 
@@ -34,7 +33,7 @@ export class MeshKit {
 
   cylinder(
     { bottom, top = bottom, height, sides = 20 }: { bottom: number; top?: number; height: number; sides?: number },
-    at: Vec3, color: string, axis: 'x' | 'y' | 'z' = 'y',
+    at: Vec3, color: string | Rgb, axis: 'x' | 'y' | 'z' = 'y',
   ): this {
     const o = 2 * this.outline;
     const turn = axis === 'x' ? Matrix.RotationZ(Math.PI / 2) : axis === 'z' ? Matrix.RotationX(Math.PI / 2) : Matrix.Identity();
@@ -73,6 +72,12 @@ export class MeshKit {
     return this.push(data, color);
   }
 
+  /** Only the far side of a cylinder: a glowing rim in this colour around whatever is inside it. */
+  halo(diameter: number, height: number, sides: number, color: string, axis: 'y' | 'z' = 'y'): this {
+    const data = CreateCylinderVertexData({ diameter, height, tessellation: sides });
+    return this.push(insideOut(axis === 'z' ? data.transform(Matrix.RotationX(Math.PI / 2)) : data), color);
+  }
+
   build(name: string, scene: Scene): Mesh {
     const [first, ...rest] = this.parts;
     const mesh = new Mesh(name, scene);
@@ -80,25 +85,26 @@ export class MeshKit {
     return mesh;
   }
 
-  private add(make: (grow: 0 | 1) => VertexData, place: Matrix, color: string): this {
+  private add(make: (grow: 0 | 1) => VertexData, place: Matrix, color: string | Rgb): this {
     this.push(make(0).transform(place), color);
-    if (this.outline > 0) {
-      const hull = make(1).transform(place);
-      const indices = Array.from(hull.indices!);
-      for (let i = 0; i < indices.length; i += 3) [indices[i], indices[i + 1]] = [indices[i + 1], indices[i]];
-      hull.indices = indices;
-      this.push(hull, INK);
-    }
+    if (this.outline > 0) this.push(insideOut(make(1).transform(place)), INK);
     return this;
   }
 
-  private push(data: VertexData, color: string): this {
-    const { r, g, b } = Color3.FromHexString(color);
+  private push(data: VertexData, color: string | Rgb): this {
+    const [r, g, b] = typeof color === 'string' ? rgb(color) : color;
     data.uvs = null;
     data.colors = Array.from({ length: data.positions!.length / 3 }, () => [r, g, b, 1]).flat();
     this.parts.push(data);
     return this;
   }
+}
+
+function insideOut(data: VertexData): VertexData {
+  const indices = Array.from(data.indices!);
+  for (let i = 0; i < indices.length; i += 3) [indices[i], indices[i + 1]] = [indices[i + 1], indices[i]];
+  data.indices = indices;
+  return data;
 }
 
 function wedgeData(width: number, length: number, height: number, base: number): VertexData {

@@ -29,10 +29,31 @@ export const CAR = {
   lamp: '#fff4b0',
   tailLamp: '#ff4d5e',
   glow: '#8cf3ff',
+  porcelain: '#f1f4fb',
+  porcelainShade: '#c3cbe0',
+  water: '#4cc9f5',
+  suit: '#e9e2d3',
+  skin: '#f0b98c',
+  copper: '#c27a4a',
 };
 
 export const SMOKE = '#f2f3f8';
+export const SOOT = '#4a4d63';
 export const DUST = '#b9bccb';
+export const SPARK = '#ffe27a';
+export const WATER = ['#ffffff', '#8fe6ff', '#4cc9f5'];
+/** Shields, and everything that cannot be hurt. */
+export const SHIELD = '#a8f3ff';
+
+/** A colour as the graphics card wants it, 0..1. */
+export type Rgb = readonly [r: number, g: number, b: number];
+
+const known = new Map<string, Rgb>();
+export function rgb(hex: string): Rgb {
+  let c = known.get(hex);
+  if (!c) known.set(hex, (c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as unknown as Rgb));
+  return c;
+}
 
 /** Mix two hex colours; t = 0 gives `a`. */
 export function mix(a: string, b: string, t: number): string {

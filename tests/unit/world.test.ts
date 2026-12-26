@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { groundAt, overlap } from '../../src/game/arena';
 import { createCar, groundSpeed, neutralInput, sanitizeInput, type CarInput } from '../../src/game/car';
+import { control, give, has, slow } from '../../src/game/effects';
 import type { SimEvent } from '../../src/game/events';
+import { blink, dash, drag, impulse, jump, launch, swapCars } from '../../src/game/moves';
 import { findFreeSpot } from '../../src/game/unstick';
 import { createWorld, stepWorld, type World } from '../../src/game/world';
 import { ALL_CARS, random, track, tuning } from './helpers';
@@ -9,18 +11,48 @@ import { ALL_CARS, random, track, tuning } from './helpers';
 // The numbers in brackets are the acceptance criteria in design/systems/car-handling.md, section 11.
 
 const { stepUpHeight, bodyHeight } = tuning.handling;
+/** One gunner, then one car that can only ram, and so on. */
+const BRAWL = [0, 1, 0, 2, 0, 3, 0, 4, 0, 5];
 const insideSolid = (x: number, z: number, y: number, radius: number) => overlap(track, x, z, y, radius, stepUpHeight, bodyHeight);
 
-/** A person who keeps changing their mind, the same way every run. */
+/** A person who keeps changing their mind and presses everything, the same way every run. */
 function restlessDriver(seed: number): () => CarInput {
   const r = random(seed);
   let input = neutralInput();
   return () => {
     if (r() < 0.04) {
-      input = { ...neutralInput(r() * 6 - 3), throttle: r() < 0.8 ? 1 : -1, steer: r() * 2 - 1, drift: r() < 0.3, unstick: r() < 0.1 };
+      input = {
+        ...neutralInput(r() * 6 - 3, r() * 0.8 - 0.5), throttle: r() < 0.8 ? 1 : -1, steer: r() * 2 - 1, drift: r() < 0.3, unstick: r() < 0.1,
+        attack: r() < 0.5, trap: r() < 0.2, defense: r() < 0.2, move: r() < 0.2,
+      };
     }
     return input;
   };
+}
+
+/** Everything the skills of later milestones will do to cars, at random. */
+function mischief(world: World, r: () => number): void {
+  if (r() > 0.05) return;
+  const pick = () => world.cars[Math.floor(r() * world.cars.length)];
+  const c = pick();
+  if (!c.alive) return;
+  const a = r() * 2 * Math.PI;
+  const time = Math.round(r() * 120);
+  const tricks = [
+    () => control(c, 'root', time),
+    () => control(c, 'invert', time),
+    () => control(c, 'silence', time),
+    () => slow(c, r(), time),
+    () => give(c, 'speed', time, 1 + r(), r()),
+    () => impulse(c, 25 * Math.sin(a), r() < 0.5 ? 0 : 8, 25 * Math.cos(a), 20, tuning),
+    () => launch(c, 0.4 + r(), track, tuning),
+    () => jump(c, 6, 18, track, tuning),
+    () => dash(c, 8 + 12 * r(), tuning),
+    () => blink(c, 12, world.cars, track, tuning),
+    () => drag(c, 6 * Math.sin(a), 6 * Math.cos(a)),
+    () => swapCars(c, pick(), tuning),
+  ];
+  tricks[Math.floor(r() * tricks.length)]();
 }
 
 describe('unstick (R)', () => {
@@ -116,7 +148,7 @@ describe('collisions between cars', () => {
 describe('the world', () => {
   it('[12] same seed and inputs give exactly the same state', () => {
     const run = () => {
-      const world = createWorld(track, tuning, 99, ALL_CARS);
+      const world = createWorld(track, tuning, 99, BRAWL, 1, 'fight');
       const driver = restlessDriver(3);
       for (let i = 0; i < 3600; i++) stepWorld(world, [driver()], track, tuning);
       return JSON.stringify(world);
@@ -124,10 +156,12 @@ describe('the world', () => {
     expect(run()).toBe(run());
   });
 
-  it('can be saved as JSON and continued without a difference', () => {
-    const world = createWorld(track, tuning, 5, ALL_CARS);
+  it('can be saved as JSON in the middle of a fight and continued without a difference', () => {
+    const world = createWorld(track, tuning, 5, BRAWL, 1, 'fight');
     const driver = restlessDriver(4);
-    for (let i = 0; i < 600; i++) stepWorld(world, [driver()], track, tuning);
+    const busy = () => world.projectiles.length > 0 && world.mines.length > 0 && world.pairs.length > 0 && world.cars.some((c) => !c.alive);
+    for (let i = 0; i < 20000 && !(i > 600 && busy()); i++) stepWorld(world, [driver()], track, tuning);
+    expect(busy()).toBe(true);
     const copy: World = JSON.parse(JSON.stringify(world));
     const input = driver();
     for (let i = 0; i < 600; i++) {
@@ -137,23 +171,28 @@ describe('the world', () => {
     expect(copy).toEqual(world);
   });
 
-  it.each([1, 2, 3, 4, 5])('[13] ten cars drive for 3 minutes without breaking a rule (seed %i)', (seed) => {
-    const world = createWorld(track, tuning, seed, ALL_CARS);
+  it.each([
+    [1, 'roam'], [2, 'roam'], [3, 'fight'], [4, 'fight'], [5, 'fight'],
+  ] as const)('[13] ten cars drive for 3 minutes without breaking a rule (seed %i, bots that %s)', (seed, mode) => {
+    const world = createWorld(track, tuning, seed, mode === 'fight' ? BRAWL : ALL_CARS, 1, mode);
     const driver = restlessDriver(seed);
+    const r = random(seed + 100);
     const below = world.cars.map(() => 0);
     const inside = world.cars.map(() => 0);
     const stuck = world.cars.map(() => 0);
     const worst = { outside: -Infinity, below: 0, inside: 0, stuck: 0 };
     for (let i = 0; i < 60 * 180; i++) {
+      mischief(world, r);
       stepWorld(world, [driver()], track, tuning);
       world.cars.forEach((c, j) => {
         const { radius } = tuning.cars[c.model];
-        if (![c.x, c.y, c.z, c.vx, c.vy, c.vz, c.yaw].every(Number.isFinite)) throw new Error(`car ${j} is NaN at tick ${i}`);
+        if (![c.x, c.y, c.z, c.vx, c.vy, c.vz, c.yaw, c.hp, c.aimYaw].every(Number.isFinite)) throw new Error(`car ${j} is NaN at tick ${i}`);
+        if (c.hp < 0 || c.hp > 135) throw new Error(`car ${j} has ${c.hp} health`);
         worst.outside = Math.max(worst.outside, Math.hypot(c.x, c.z) + radius - track.radius);
         below[j] = c.y < groundAt(track, c.x, c.z, c.y + 0.5, stepUpHeight).y - 0.4 ? below[j] + 1 : 0;
         inside[j] = insideSolid(c.x, c.z, c.y, radius) > 0.3 ? inside[j] + 1 : 0;
         // The first car has a driver who may hold the brake, so only bots count as stuck.
-        stuck[j] = world.bots[j] && groundSpeed(c) < 1 ? stuck[j] + 1 : 0;
+        stuck[j] = world.bots[j] && c.alive && groundSpeed(c) < 1 && !has(c, 'root') ? stuck[j] + 1 : 0;
         worst.below = Math.max(worst.below, below[j]);
         worst.inside = Math.max(worst.inside, inside[j]);
         worst.stuck = Math.max(worst.stuck, stuck[j]);
@@ -165,19 +204,19 @@ describe('the world', () => {
     expect(worst.stuck).toBeLessThanOrEqual(300);
   });
 
-  it('[14] ten cars cost less than 0.1 ms per tick on average', () => {
-    const world = createWorld(track, tuning, 1, ALL_CARS, 0);
+  it.each(['roam', 'fight'] as const)('[14] ten cars cost less than 0.1 ms per tick on average (bots that %s)', (mode) => {
+    const world = createWorld(track, tuning, 1, mode === 'fight' ? ALL_CARS.map(() => 0) : ALL_CARS, 0, mode);
     for (let i = 0; i < 1200; i++) stepWorld(world, [], track, tuning); // warm up
     const start = performance.now();
     for (let i = 0; i < 6000; i++) stepWorld(world, [], track, tuning);
     const perTick = (performance.now() - start) / 6000;
-    console.log(`ten cars: ${perTick.toFixed(4)} ms per tick`);
+    console.log(`ten cars, ${mode}: ${perTick.toFixed(4)} ms per tick`);
     expect(perTick).toBeLessThan(0.1);
   });
 
   it('cleans up broken input instead of trusting it', () => {
     const dirty = { throttle: NaN, steer: 7, drift: 1, aimYaw: Infinity, aimPitch: NaN, unstick: 'yes' } as unknown as CarInput;
-    expect(sanitizeInput(dirty)).toEqual({ throttle: 0, steer: 1, drift: false, aimYaw: 0, aimPitch: 0, unstick: false });
+    expect(sanitizeInput({ ...dirty, attack: 'now' as unknown as boolean, move: true })).toEqual({ ...neutralInput(), steer: 1, move: true });
     expect(sanitizeInput({} as CarInput)).toEqual(neutralInput());
     expect(sanitizeInput({ ...neutralInput(), aimYaw: 1e300 }).aimYaw).toBeLessThanOrEqual(Math.PI);
   });

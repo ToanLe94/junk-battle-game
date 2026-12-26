@@ -1,5 +1,5 @@
 import carsJson from '../../data/cars.json' with { type: 'json' };
-import { DEG, drawnFov, expect, openStepped, project, test, type Point } from './helpers';
+import { DEG, aimAtCar, drawnFov, expect, openStepped, project, test, type Point } from './helpers';
 
 /** Does the ray from `o` along `d` go through a box standing on the ground? Its own frame: z forward, middle at 0. */
 function hitsBox([ox, oy, oz]: Point, [dx, dy, dz]: Point, width: number, height: number, length: number): boolean {
@@ -115,4 +115,40 @@ test('[18] touching the mouse stops that at once', async ({ page }) => {
   });
   expect(r.moved).toBeGreaterThan(0.1); // it was on its way back
   expect(r.drift).toBe(0);
+});
+
+test('the horizon stays level after the picture shakes, wherever the player looks', async ({ page }) => {
+  await openStepped(page, 'bots=1&mode=still');
+  await page.evaluate(() => {
+    window.game!.place(0, 0, -20);
+    window.game!.place(1, 0, -8);
+  });
+  await aimAtCar(page, 1);
+  // A knockout shakes the picture. The player looks down while it does, as somebody whose car is gone might,
+  // then turns and looks up again.
+  const views = await page.evaluate(() => {
+    const game = window.game!;
+    game.hold('Mouse0', true);
+    while (game.state.cars[1].alive) game.step(1);
+    game.hold('Mouse0', false);
+    game.look(0, -1);
+    const shaking = Array.from({ length: 12 }, () => {
+      game.step(1);
+      return game.view;
+    });
+    game.step(20);
+    game.look(1.3, 1.2);
+    game.step(1);
+    return { shaking, after: game.view };
+  });
+  /** How far the horizon leans: two points at the height of the camera, side by side across the view. */
+  const tilt = ({ camera, yaw, viewProjection }: { camera: { x: number; y: number; z: number }; yaw: number; viewProjection: number[] }) => {
+    const across = (side: number): Point => [
+      camera.x + 30 * Math.sin(yaw) + side * Math.cos(yaw), camera.y, camera.z + 30 * Math.cos(yaw) - side * Math.sin(yaw),
+    ];
+    const [left, right] = [-10, 10].map((side) => project(viewProjection, across(side)));
+    return Math.abs(left.y - right.y);
+  };
+  expect(Math.max(...views.shaking.map(tilt))).toBeGreaterThan(0.01); // it does shake
+  expect(tilt(views.after)).toBeLessThan(0.002);
 });

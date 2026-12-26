@@ -1,12 +1,13 @@
 import { groundAt, touch, type Arena } from './arena';
+import { has, strongest, type Effect } from './effects';
 import type { SimEvent } from './events';
 import { DT, approach, clamp, lerp, wrapAngle } from './math';
-import type { CarSpec, Handling, HandlingTicks, Tuning } from './tuning';
+import { SLOTS, type CarSpec, type Handling, type HandlingTicks, type SlotName, type Tuning } from './tuning';
 
 // One car, one tick. The numbered steps match section 4.2 of design/systems/car-handling.md.
 // yaw 0 faces +z and grows to the right. u is speed along the car, w is speed across it.
 
-export interface CarInput {
+export interface CarInput extends Record<SlotName, boolean> {
   /** -1..1: gas, or brake and reverse. */
   throttle: number;
   /** -1..1: positive turns right. */
@@ -15,8 +16,19 @@ export interface CarInput {
   /** Where the turret should point, in world space, radians. */
   aimYaw: number;
   aimPitch: number;
-  /** True only on the tick the key goes down. */
+  /** True only on the tick the key goes down. The four skill buttons are true for as long as they are down. */
   unstick: boolean;
+}
+
+export interface SlotState {
+  /** Ticks until the skill is ready. */
+  wait: number;
+  /** Ticks it has been running, counting the one it began on. 0 when it is not running. */
+  active: number;
+  /** Ticks for which the last press still counts, so pressing a moment too early works. */
+  press: number;
+  /** Was the button down on the last tick? */
+  down: boolean;
 }
 
 /** Plain data only: it must survive JSON. Every `...Time`, `...Wait` and `charge` counts whole ticks. */
@@ -25,6 +37,7 @@ export interface CarState {
   /** Index into `tuning.cars`. */
   model: number;
   alive: boolean;
+  hp: number;
 
   x: number;
   y: number;
@@ -46,15 +59,25 @@ export interface CarState {
   boostTime: number;
   boostWait: number;
 
-  // Set by skills from milestone 2 on. These are the resting values: 1, 1, 0, false, false, 0.
-  speedBuff: number;
-  skillSteer: number;
-  slow: number;
-  invert: boolean;
-  ghost: boolean;
-  rootTime: number;
-  /** Also set by hard bumps. */
+  /** The tyres slide: after a hard bump, a shove or on something slippery. */
   slipTime: number;
+  /** A dash goes straight along `dashYaw` until its time is up or something is in the way. */
+  dashTime: number;
+  dashYaw: number;
+
+  effects: Effect[];
+  /** One per skill, in the order of SLOTS. */
+  slots: SlotState[];
+  /** Ticks before any skill works again, right after coming out of hiding. */
+  lockTime: number;
+
+  /** The last car that hurt this one, or -1, and the ticks left in which that counts for a knockout. */
+  hitBy: number;
+  hitTime: number;
+  knockouts: number;
+  deaths: number;
+  /** Test track only: ticks until a car that was knocked out comes back. */
+  respawnTime: number;
 
   /** Ticks left standing still before `R` moves the car. 0 when `R` was not pressed. */
   unstickTime: number;
@@ -63,19 +86,23 @@ export interface CarState {
   teleports: number;
 }
 
+const freshSlot = (down = false): SlotState => ({ wait: 0, active: 0, press: 0, down });
+
 export function createCar(id: number, model: number, tuning: Tuning, x = 0, z = 0, yaw = 0): CarState {
   return {
-    id, model, alive: true,
+    id, model, alive: true, hp: tuning.cars[model].hp,
     x, y: 0, z, vx: 0, vy: 0, vz: 0, yaw, aimYaw: yaw, aimPitch: 0,
     steer: 0, grip: tuning.cars[model].classGrip, grounded: true, airTime: 0,
     drifting: false, charge: 0, boostTime: 0, boostWait: 0,
-    speedBuff: 1, skillSteer: 1, slow: 0, invert: false, ghost: false, rootTime: 0, slipTime: 0,
+    slipTime: 0, dashTime: 0, dashYaw: 0, effects: [], slots: SLOTS.map(() => freshSlot()), lockTime: 0,
+    hitBy: -1, hitTime: 0, knockouts: 0, deaths: 0, respawnTime: 0,
     unstickTime: 0, unstickWait: 0, teleports: 0,
   };
 }
 
 export const neutralInput = (aimYaw = 0, aimPitch = 0): CarInput => ({
   throttle: 0, steer: 0, drift: false, aimYaw, aimPitch, unstick: false,
+  attack: false, trap: false, defense: false, move: false,
 });
 
 const axis = (v: number): number => (Number.isNaN(Number(v)) ? 0 : clamp(Number(v), -1, 1));
@@ -89,18 +116,39 @@ export const sanitizeInput = (i: CarInput): CarInput => ({
   aimYaw: angle(i.aimYaw),
   aimPitch: angle(i.aimPitch),
   unstick: i.unstick === true,
+  attack: i.attack === true,
+  trap: i.trap === true,
+  defense: i.defense === true,
+  move: i.move === true,
 });
 
 export const groundSpeed = (c: CarState): number => Math.hypot(c.vx, c.vz);
 
-/** Change the kind of car in place. Keeps position and speed, drops the drift. */
-export function setModel(c: CarState, model: number, tuning: Tuning): void {
-  c.model = model;
-  c.grip = tuning.cars[model].classGrip;
+/** Forget everything about how the car was being driven, except where it is and how fast it goes. */
+export function calm(c: CarState, tuning: Tuning): void {
+  c.grip = tuning.cars[c.model].classGrip;
   c.drifting = false;
   c.charge = 0;
   c.boostTime = 0;
   c.boostWait = 0;
+  c.dashTime = 0;
+}
+
+/** As good as new: full health, every skill ready, nothing stuck to it. */
+export function repair(c: CarState, tuning: Tuning): void {
+  calm(c, tuning);
+  c.hp = tuning.cars[c.model].hp;
+  c.effects = [];
+  c.slots = c.slots.map((s) => freshSlot(s.down)); // a button held all along is not a new press
+  c.lockTime = 0;
+  c.hitBy = -1;
+  c.hitTime = 0;
+}
+
+/** Test track only: a new car of another kind in the same place, at the same speed. */
+export function setModel(c: CarState, model: number, tuning: Tuning): void {
+  c.model = model;
+  repair(c, tuning);
 }
 
 export function stepCar(c: CarState, input: CarInput, arena: Arena, tuning: Tuning, events: SimEvent[]): void {
@@ -112,32 +160,49 @@ export function stepCar(c: CarState, input: CarInput, arena: Arena, tuning: Tuni
 
   // 1. Input
   let { throttle, steer: steerIn, drift } = input;
-  if (c.invert) {
+  const rooted = has(c, 'root');
+  if (has(c, 'invert')) {
     throttle = -throttle;
     steerIn = -steerIn;
   }
-  if (c.rootTime > 0) {
+  if (rooted) {
     throttle = 0;
     steerIn = 0;
     drift = false;
   }
+  if (c.dashTime > 0) {
+    throttle = 1;
+    steerIn = 0;
+    drift = false;
+    c.steer = 0;
+    c.yaw = c.dashYaw;
+    c.vx = h.dashSpeed * Math.sin(c.yaw);
+    c.vz = h.dashSpeed * Math.cos(c.yaw);
+  }
   const returning = Math.abs(steerIn) < Math.abs(c.steer) || Math.sign(steerIn) !== Math.sign(c.steer);
   c.steer = approach(c.steer, steerIn, DT / (returning ? h.steerOutTime : h.steerInTime));
 
-  // 2. Top speed right now
+  // 2. Top speed right now. Of a skill and a drift boost only the stronger one counts.
+  const buff = strongest(c, 'speed');
   const boost = c.boostTime > 0 ? h.boostMultiplier : 1;
-  let vmax = spec.topSpeed * Math.max(Math.max(c.speedBuff, boost) * (1 - c.slow), h.minSpeedMultiplier);
-  if (c.rootTime > 0) vmax = 0;
+  const faster = Math.max(buff?.amount ?? 1, boost);
+  const slower = 1 - (strongest(c, 'slow')?.amount ?? 0);
+  const mods: Modifiers = {
+    vmax: rooted ? 0 : spec.topSpeed * Math.max(faster * slower, h.minSpeedMultiplier),
+    accel: buff ? h.skillAccel : 1,
+    steer: buff && buff.amount >= boost ? buff.steer : 1,
+    rooted,
+  };
 
   if (c.grounded || c.airTime < ticks.coyote) {
-    driveOnGround(c, spec, throttle, drift, vmax, h, ticks, events);
+    driveOnGround(c, spec, throttle, drift, mods, h, ticks, events);
   } else {
     const turn = lerp(spec.turnLow, spec.turnHigh, clamp(groundSpeed(c) / spec.topSpeed, 0, 1));
     c.yaw += c.steer * turn * h.airYawMultiplier * DT;
   }
 
   // 8. Slopes pull the car down, then the hard limit on speed
-  if (c.grounded && c.rootTime === 0) {
+  if (c.grounded && !rooted) {
     const slope = groundAt(arena, c.x, c.z, c.y, h.stepUpHeight);
     c.vx -= arena.gravity * h.slopePull * slope.gx * DT;
     c.vz -= arena.gravity * h.slopePull * slope.gz * DT;
@@ -155,12 +220,19 @@ export function stepCar(c: CarState, input: CarInput, arena: Arena, tuning: Tuni
   if (c.boostTime > 0) c.boostTime--;
   if (c.boostWait > 0) c.boostWait--;
   if (c.slipTime > 0) c.slipTime--;
-  if (c.rootTime > 0) c.rootTime--;
+}
+
+/** What the effects on a car do to its engine and steering this tick. */
+interface Modifiers {
+  vmax: number;
+  accel: number;
+  steer: number;
+  rooted: boolean;
 }
 
 /** Steps 3 to 7: everything that needs the wheels on the ground. */
 function driveOnGround(
-  c: CarState, spec: CarSpec, throttle: number, drift: boolean, vmax: number,
+  c: CarState, spec: CarSpec, throttle: number, drift: boolean, { vmax, accel: skillAccel, steer: skillSteer, rooted }: Modifiers,
   h: Handling, ticks: HandlingTicks, events: SimEvent[],
 ): void {
   // 3. Split the velocity
@@ -193,7 +265,7 @@ function driveOnGround(
   let rate = lerp(spec.turnLow, spec.turnHigh, clamp(speed / spec.topSpeed, 0, 1)) * Math.min(1, speed / h.pivotSpeed);
   if (c.drifting) rate *= h.driftYawMultiplier;
   if (slipping) rate *= h.slipSteer;
-  c.yaw += c.steer * rate * c.skillSteer * (u < -h.reverseThreshold ? -1 : 1) * DT;
+  c.yaw += c.steer * rate * skillSteer * (u < -h.reverseThreshold ? -1 : 1) * DT;
   fx = Math.sin(c.yaw);
   fz = Math.cos(c.yaw);
   u = c.vx * fx + c.vz * fz;
@@ -202,7 +274,7 @@ function driveOnGround(
   // 6. Engine and brakes
   const accel =
     spec.accel *
-    (c.speedBuff > 1 ? h.skillAccel : 1) *
+    skillAccel *
     (c.boostTime > 0 ? h.boostAccelMultiplier : 1) *
     (slipping ? h.slipThrottle : 1);
   const total = Math.hypot(u, w);
@@ -221,7 +293,7 @@ function driveOnGround(
   } else if (throttle === 0) {
     u = approach(u, 0, h.coastDecel * DT);
   }
-  if (c.rootTime > 0) {
+  if (rooted) {
     const v = Math.hypot(u, w);
     const k = v > 0 ? Math.max(0, v - h.rootDecel * DT) / v : 0;
     u *= k;
