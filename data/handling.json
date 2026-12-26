@@ -1,0 +1,91 @@
+{
+  "drive": {
+    "label": "Ga và lái",
+    "knobs": {
+      "steerInTime": { "value": 0.12, "min": 0.03, "max": 0.3, "step": 0.01, "label": "Thời gian đánh lái (s)" },
+      "steerOutTime": { "value": 0.08, "min": 0.03, "max": 0.3, "step": 0.01, "label": "Thời gian trả lái (s)" },
+      "pivotSpeed": { "value": 4, "min": 1, "max": 8, "step": 0.5, "label": "Dưới tốc độ này quay chậm dần (m/s)" },
+      "accelFade": { "value": 0.65, "min": 0, "max": 0.9, "step": 0.05, "label": "Gia tốc mất bao nhiêu khi gần tốc độ tối đa" },
+      "coastDecel": { "value": 8, "min": 2, "max": 20, "step": 1, "label": "Tự chậm khi nhả ga (m/s²)" },
+      "overspeedDecel": { "value": 20, "min": 5, "max": 60, "step": 5, "label": "Hãm khi vượt tốc độ tối đa (m/s²)" },
+      "handbrakeDecel": { "value": 14, "min": 5, "max": 30, "step": 1, "label": "Phanh tay (m/s²)" },
+      "reverseSpeedFraction": { "value": 0.45, "min": 0.2, "max": 0.8, "step": 0.05, "label": "Tốc độ lùi so với tốc độ tối đa" },
+      "reverseAccelFraction": { "value": 0.7, "min": 0.3, "max": 1, "step": 0.05, "label": "Gia tốc lùi so với gia tốc tới" },
+      "reverseThreshold": { "value": 0.5, "min": 0.2, "max": 2, "step": 0.1, "label": "Dưới tốc độ này S chuyển từ phanh sang lùi (m/s)" },
+      "hardSpeedLimit": { "value": 45, "min": 40, "max": 60, "step": 1, "label": "Trần cho mọi nguồn tốc độ (m/s)" }
+    }
+  },
+  "drift": {
+    "label": "Drift",
+    "knobs": {
+      "driftMinSpeed": { "value": 8, "min": 2, "max": 12, "step": 0.5, "label": "Tốc độ vào drift (m/s)" },
+      "driftExitSpeed": { "value": 5, "min": 2, "max": 12, "step": 0.5, "label": "Tốc độ ra drift (m/s)" },
+      "driftSteerThreshold": { "value": 0.3, "min": 0.1, "max": 0.6, "step": 0.05, "label": "Bẻ lái ít nhất bao nhiêu mới vào drift" },
+      "driftYawMultiplier": { "value": 1.45, "min": 1, "max": 2, "step": 0.05, "label": "Quay nhanh hơn trong drift" },
+      "driftGrip": { "value": 2.8, "min": 1, "max": 6, "step": 0.2, "label": "Bám ngang trong drift" },
+      "driftSpeedKeep": { "value": 0.85, "min": 0, "max": 1, "step": 0.05, "label": "Phần tốc độ mất do trượt được trả lại" },
+      "gripRecoverTime": { "value": 0.25, "min": 0.05, "max": 0.6, "step": 0.05, "label": "Thời gian bám trở lại (s)" },
+      "driftChargeAngle": { "value": 12, "min": 5, "max": 25, "step": 1, "label": "Góc trượt tối thiểu để tích (độ)" },
+      "driftChargeTime": { "value": 0.7, "min": 0.4, "max": 1.5, "step": 0.05, "label": "Tích đủ để có tăng tốc (s)" },
+      "driftAirCancelTime": { "value": 0.25, "min": 0.1, "max": 0.5, "step": 0.05, "label": "Trên không quá lâu thì hủy drift (s)" },
+      "boostDuration": { "value": 0.8, "min": 0.2, "max": 2, "step": 0.1, "label": "Tăng tốc kéo dài (s)" },
+      "boostCooldown": { "value": 2, "min": 0, "max": 5, "step": 0.25, "label": "Chờ để tích lại (s)" },
+      "boostMultiplier": { "value": 1.2, "min": 1, "max": 1.5, "step": 0.05, "label": "Nhân tốc độ tối đa khi tăng tốc" },
+      "boostAccelMultiplier": { "value": 1.5, "min": 1, "max": 4, "step": 0.1, "label": "Nhân gia tốc khi tăng tốc" }
+    }
+  },
+  "air": {
+    "label": "Trên không và mặt đất",
+    "knobs": {
+      "terminalFallSpeed": { "value": 40, "min": 20, "max": 60, "step": 5, "label": "Tốc độ rơi tối đa (m/s)" },
+      "airYawMultiplier": { "value": 0.4, "min": 0, "max": 1, "step": 0.1, "label": "Xoay mũi xe trên không" },
+      "coyoteTime": { "value": 0.1, "min": 0, "max": 0.2, "step": 0.02, "label": "Còn lái được sau khi rời mép (s)" },
+      "launchMargin": { "value": 0.3, "min": 0, "max": 1, "step": 0.1, "label": "Ngưỡng bay khỏi đỉnh dốc (m/s)" },
+      "stepUpHeight": { "value": 0.35, "min": 0.1, "max": 0.6, "step": 0.05, "label": "Bậc cao nhất xe leo được (m)" },
+      "slopePull": { "value": 0.5, "min": 0, "max": 1, "step": 0.1, "label": "Dốc kéo xe, so với trọng lực" },
+      "bodyHeight": { "value": 3, "min": 2, "max": 4, "step": 0.1, "label": "Chiều cao va chạm (m)" }
+    }
+  },
+  "wall": {
+    "label": "Tường",
+    "knobs": {
+      "wallRestitution": { "value": 0.2, "min": 0, "max": 0.6, "step": 0.05, "label": "Độ nảy khi đụng tường" },
+      "wallFriction": { "value": 0.25, "min": 0, "max": 0.6, "step": 0.05, "label": "Ma sát với tường" },
+      "wallAlignSpeed": { "value": 2.5, "min": 0, "max": 6, "step": 0.5, "label": "Mũi xe tự xoay theo tường (rad/s)" },
+      "wallAlignMaxAngle": { "value": 70, "min": 30, "max": 85, "step": 5, "label": "Lệch quá góc này thì không tự xoay (độ)" },
+      "maxPushOutPerStep": { "value": 0.2, "min": 0.1, "max": 0.5, "step": 0.05, "label": "Đẩy ra tối đa mỗi nhịp (m)" }
+    }
+  },
+  "ram": {
+    "label": "Đâm xe",
+    "knobs": {
+      "carRestitution": { "value": 0.3, "min": 0, "max": 0.8, "step": 0.05, "label": "Độ nảy giữa hai xe" },
+      "bumpSlipTime": { "value": 0.25, "min": 0, "max": 0.6, "step": 0.05, "label": "Trượt bánh sau cú đâm (s)" },
+      "ramMinSpeed": { "value": 8, "min": 4, "max": 14, "step": 0.5, "label": "Tiến sát nhanh hơn mức này mới tính là đâm mạnh (m/s)" },
+      "ramDamagePerSpeed": { "value": 0.7, "min": 0.2, "max": 1.5, "step": 0.05, "label": "ST cho mỗi m/s vượt ngưỡng (mốc 2)" },
+      "ramAttackerShare": { "value": 0.2, "min": 0, "max": 0.5, "step": 0.05, "label": "Phần ST xe lao vào phải chịu (mốc 2)" },
+      "ramDamageCap": { "value": 20, "min": 10, "max": 40, "step": 1, "label": "Trần ST mỗi cú (mốc 2)" },
+      "ramPairCooldown": { "value": 1, "min": 0, "max": 3, "step": 0.25, "label": "Giãn cách ST của một cặp xe (s, mốc 2)" }
+    }
+  },
+  "skill": {
+    "label": "Skill tác động lên xe",
+    "knobs": {
+      "slipGrip": { "value": 1.5, "min": 0.5, "max": 4, "step": 0.25, "label": "Bám ngang khi trượt bánh" },
+      "slipThrottle": { "value": 0.3, "min": 0, "max": 1, "step": 0.1, "label": "Ga còn lại khi trượt bánh" },
+      "slipSteer": { "value": 0.6, "min": 0, "max": 1, "step": 0.1, "label": "Lái còn lại khi trượt bánh" },
+      "minSpeedMultiplier": { "value": 0.4, "min": 0.2, "max": 0.6, "step": 0.05, "label": "Làm chậm không xuống dưới mức này" },
+      "skillAccel": { "value": 4, "min": 1, "max": 6, "step": 0.5, "label": "Nhân gia tốc khi có skill tăng tốc (mốc 2)" },
+      "rootDecel": { "value": 90, "min": 40, "max": 200, "step": 10, "label": "Hãm khi bị trói (m/s², mốc 2)" },
+      "dashSpeed": { "value": 40, "min": 25, "max": 45, "step": 1, "label": "Tốc độ lướt (m/s, mốc 2)" }
+    }
+  },
+  "unstick": {
+    "label": "Gỡ kẹt",
+    "knobs": {
+      "unstickMaxSpeed": { "value": 3, "min": 1, "max": 6, "step": 0.5, "label": "Phải chậm hơn mức này (m/s)" },
+      "unstickDelay": { "value": 0.6, "min": 0.2, "max": 2, "step": 0.1, "label": "Đứng chờ sau khi bấm R (s)" },
+      "unstickCooldown": { "value": 5, "min": 1, "max": 15, "step": 1, "label": "Hồi chiêu (s)" }
+    }
+  }
+}

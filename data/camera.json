@@ -1,0 +1,24 @@
+{
+  "camera": {
+    "label": "Camera",
+    "knobs": {
+      "pivotHeight": { "value": 5.2, "min": 4.5, "max": 6, "step": 0.1, "label": "Điểm xoay cao hơn chân xe (m)" },
+      "distance": { "value": 10, "min": 6, "max": 14, "step": 0.5, "label": "Camera lùi ra từ điểm xoay (m)" },
+      "pitchDefault": { "value": -10, "min": -20, "max": 0, "step": 1, "label": "Góc nhìn đứng mặc định, âm là chúi (độ)" },
+      "pitchMin": { "value": -35, "min": -40, "max": -15, "step": 1, "label": "Chúi nhiều nhất (độ)" },
+      "pitchMax": { "value": 15, "min": 0, "max": 30, "step": 1, "label": "Ngẩng nhiều nhất (độ)" },
+      "fovVertical": { "value": 62, "min": 45, "max": 80, "step": 1, "label": "Góc nhìn dọc thường (độ)" },
+      "fovVerticalFast": { "value": 70, "min": 45, "max": 80, "step": 1, "label": "Góc nhìn dọc lúc nhanh (độ)" },
+      "fovFrom": { "value": 0.6, "min": 0.3, "max": 2, "step": 0.1, "label": "Bắt đầu nở, so với tốc độ tối đa" },
+      "fovTo": { "value": 1.5, "min": 0.3, "max": 2, "step": 0.1, "label": "Nở hết, so với tốc độ tối đa" },
+      "fovSmoothTime": { "value": 0.25, "min": 0, "max": 1, "step": 0.05, "label": "Làm mượt góc nhìn (s)" },
+      "recenterDelay": { "value": 2, "min": 0.5, "max": 5, "step": 0.5, "label": "Không đụng chuột bao lâu thì tự về sau đuôi (s)" },
+      "recenterTime": { "value": 0.35, "min": 0.1, "max": 1, "step": 0.05, "label": "Hằng số thời gian khi trôi về (s)" },
+      "recenterMinSpeed": { "value": 5, "min": 0, "max": 10, "step": 1, "label": "Chạy nhanh hơn mức này mới tự về (m/s)" },
+      "verticalSmoothTime": { "value": 0.12, "min": 0, "max": 0.5, "step": 0.02, "label": "Làm mượt chiều đứng (s)" },
+      "minDistance": { "value": 3, "min": 2, "max": 6, "step": 0.5, "label": "Gần điểm xoay nhất khi bị tường đẩy vào (m)" },
+      "groundClearance": { "value": 0.6, "min": 0.3, "max": 2, "step": 0.1, "label": "Cao hơn mặt đất ít nhất (m)" },
+      "mouseSensitivity": { "value": 0.0022, "min": 0.0005, "max": 0.006, "step": 0.0001, "label": "Độ nhạy chuột (radian mỗi pixel)" }
+    }
+  }
+}

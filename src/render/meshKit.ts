@@ -1,0 +1,126 @@
+import { Color3 } from '@babylonjs/core/Maths/math.color';
+import { Matrix } from '@babylonjs/core/Maths/math.vector';
+import { CreateBoxVertexData } from '@babylonjs/core/Meshes/Builders/boxBuilder';
+import { CreateCylinderVertexData } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
+import { CreateSphereVertexData } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
+import type { Scene } from '@babylonjs/core/scene';
+import { INK } from './palette';
+
+type Vec3 = [x: number, y: number, z: number];
+
+/**
+ * Builds one mesh out of simple coloured parts, outlines included.
+ *
+ * Every part gets an inverted hull: a slightly bigger dark copy, inside out, so only its far side shows around the
+ * silhouette. All of it ends up in one mesh, so an outlined car still costs one draw call.
+ */
+export class MeshKit {
+  private readonly parts: VertexData[] = [];
+
+  /** `outline` is the thickness of the line in metres. 0 leaves it out. */
+  constructor(private readonly outline = 0.05) {}
+
+  /** `tilt` leans the box forward (radians around x). */
+  box([width, height, depth]: Vec3, at: Vec3, color: string, tilt = 0): this {
+    const o = 2 * this.outline;
+    return this.add(
+      (grow) => CreateBoxVertexData({ width: width + grow * o, height: height + grow * o, depth: depth + grow * o }),
+      Matrix.RotationX(tilt).multiply(Matrix.Translation(...at)),
+      color,
+    );
+  }
+
+  cylinder(
+    { bottom, top = bottom, height, sides = 20 }: { bottom: number; top?: number; height: number; sides?: number },
+    at: Vec3, color: string, axis: 'x' | 'y' | 'z' = 'y',
+  ): this {
+    const o = 2 * this.outline;
+    const turn = axis === 'x' ? Matrix.RotationZ(Math.PI / 2) : axis === 'z' ? Matrix.RotationX(Math.PI / 2) : Matrix.Identity();
+    return this.add(
+      (grow) => CreateCylinderVertexData({
+        diameterBottom: bottom + grow * o, diameterTop: top + grow * o, height: height + grow * o, tessellation: sides,
+      }),
+      turn.multiply(Matrix.Translation(...at)),
+      color,
+    );
+  }
+
+  sphere(diameter: number, at: Vec3, color: string, segments = 6): this {
+    const o = 2 * this.outline;
+    return this.add((grow) => CreateSphereVertexData({ diameter: diameter + grow * o, segments }), Matrix.Translation(...at), color);
+  }
+
+  /** A solid ramp: starts at height 0 at -length/2 and reaches `height` at +length/2. */
+  wedge(width: number, length: number, height: number, color: string): this {
+    return this.add(
+      (grow) => wedgeData(width + 2 * grow * this.outline, length + 2 * grow * this.outline, height + grow * this.outline, -grow * this.outline),
+      Matrix.Identity(),
+      color,
+    );
+  }
+
+  /** A flat strip lying on a wedge, across the way up, from `from` to `to` metres along it. */
+  wedgeStripe(width: number, length: number, height: number, from: number, to: number, color: string): this {
+    const y = (z: number) => ((z + length / 2) * height) / length + 0.02;
+    const data = new VertexData();
+    const w = width / 2;
+    data.positions = [-w, y(from), from, w, y(from), from, w, y(to), to, -w, y(to), to];
+    data.indices = [0, 1, 2, 0, 2, 3];
+    data.normals = [];
+    VertexData.ComputeNormals(data.positions, data.indices, data.normals);
+    return this.push(data, color);
+  }
+
+  build(name: string, scene: Scene): Mesh {
+    const [first, ...rest] = this.parts;
+    const mesh = new Mesh(name, scene);
+    (rest.length ? first.merge(rest) : first).applyToMesh(mesh);
+    return mesh;
+  }
+
+  private add(make: (grow: 0 | 1) => VertexData, place: Matrix, color: string): this {
+    this.push(make(0).transform(place), color);
+    if (this.outline > 0) {
+      const hull = make(1).transform(place);
+      const indices = Array.from(hull.indices!);
+      for (let i = 0; i < indices.length; i += 3) [indices[i], indices[i + 1]] = [indices[i + 1], indices[i]];
+      hull.indices = indices;
+      this.push(hull, INK);
+    }
+    return this;
+  }
+
+  private push(data: VertexData, color: string): this {
+    const { r, g, b } = Color3.FromHexString(color);
+    data.uvs = null;
+    data.colors = Array.from({ length: data.positions!.length / 3 }, () => [r, g, b, 1]).flat();
+    this.parts.push(data);
+    return this;
+  }
+}
+
+function wedgeData(width: number, length: number, height: number, base: number): VertexData {
+  const w = width / 2;
+  const l = length / 2;
+  // Four corners on the floor (a b c d), two at the top of the high end (e f). Every face has its own vertices.
+  const a: Vec3 = [-w, base, -l];
+  const b: Vec3 = [w, base, -l];
+  const c: Vec3 = [w, base, l];
+  const d: Vec3 = [-w, base, l];
+  const e: Vec3 = [-w, height, l];
+  const f: Vec3 = [w, height, l];
+  const triangles: Vec3[][] = [
+    [a, f, e], [a, b, f], // the slope
+    [d, f, c], [d, e, f], // the high end
+    [a, e, d], [b, c, f], // the sides
+    [a, c, b], [a, d, c], // the floor
+  ];
+  const data = new VertexData();
+  data.positions = triangles.flat(2);
+  data.indices = triangles.flatMap((_, i) => [3 * i, 3 * i + 1, 3 * i + 2]);
+  data.normals = [];
+  VertexData.ComputeNormals(data.positions, data.indices, data.normals);
+  return data;
+}
