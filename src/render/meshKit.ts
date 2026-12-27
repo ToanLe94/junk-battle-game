@@ -17,16 +17,27 @@ type Vec3 = [x: number, y: number, z: number];
  */
 export class MeshKit {
   private readonly parts: VertexData[] = [];
+  private inkColor: string = INK;
 
-  /** `outline` is the thickness of the line in metres. 0 leaves it out. */
-  constructor(private readonly outline = 0.05) {}
+  /**
+   * `outline` is the thickness of the line in metres. 0 leaves it out. `toon` marks the line for the toon material
+   * (toon.ts), which then leaves it flat: the mark is an alpha of 0, so such a mesh is for that material only.
+   */
+  constructor(private outline = 0.05, private readonly toon = false) {}
 
-  /** `tilt` leans the box forward (radians around x). */
-  box([width, height, depth]: Vec3, at: Vec3, color: string, tilt = 0): this {
+  /** From here on the line is this thick, and has this colour. */
+  line(outline: number, color: string = this.inkColor): this {
+    this.outline = outline;
+    this.inkColor = color;
+    return this;
+  }
+
+  /** `tilt` leans the box forward (radians around x), `roll` to the side (around z). */
+  box([width, height, depth]: Vec3, at: Vec3, color: string, tilt = 0, roll = 0): this {
     const o = 2 * this.outline;
     return this.add(
       (grow) => CreateBoxVertexData({ width: width + grow * o, height: height + grow * o, depth: depth + grow * o }),
-      Matrix.RotationX(tilt).multiply(Matrix.Translation(...at)),
+      Matrix.RotationZ(roll).multiply(Matrix.RotationX(tilt)).multiply(Matrix.Translation(...at)),
       color,
     );
   }
@@ -47,8 +58,17 @@ export class MeshKit {
   }
 
   sphere(diameter: number, at: Vec3, color: string, segments = 6): this {
+    return this.ball([diameter, diameter, diameter], at, color, segments);
+  }
+
+  /** A sphere pressed flat or pulled long: as wide, high and deep as `size`. `roll` leans it to the side (radians around z). */
+  ball([width, height, depth]: Vec3, at: Vec3, color: string, segments = 6, roll = 0): this {
     const o = 2 * this.outline;
-    return this.add((grow) => CreateSphereVertexData({ diameter: diameter + grow * o, segments }), Matrix.Translation(...at), color);
+    return this.add(
+      (grow) => CreateSphereVertexData({ diameterX: width + grow * o, diameterY: height + grow * o, diameterZ: depth + grow * o, segments }),
+      Matrix.RotationZ(roll).multiply(Matrix.Translation(...at)),
+      color,
+    );
   }
 
   /** A solid ramp: starts at height 0 at -length/2 and reaches `height` at +length/2. */
@@ -79,22 +99,28 @@ export class MeshKit {
   }
 
   build(name: string, scene: Scene): Mesh {
-    const [first, ...rest] = this.parts;
     const mesh = new Mesh(name, scene);
-    (rest.length ? first.merge(rest) : first).applyToMesh(mesh);
+    this.data().applyToMesh(mesh);
     return mesh;
+  }
+
+  /** Everything added so far as one shape. The kit is used up by this. */
+  data(): VertexData {
+    const [first, ...rest] = this.parts;
+    return rest.length ? first.merge(rest) : first;
   }
 
   private add(make: (grow: 0 | 1) => VertexData, place: Matrix, color: string | Rgb): this {
     this.push(make(0).transform(place), color);
-    if (this.outline > 0) this.push(insideOut(make(1).transform(place)), INK);
+    if (this.outline > 0) this.push(insideOut(make(1).transform(place)), this.inkColor, true);
     return this;
   }
 
-  private push(data: VertexData, color: string | Rgb): this {
+  private push(data: VertexData, color: string | Rgb, ink = false): this {
     const [r, g, b] = typeof color === 'string' ? rgb(color) : color;
+    const mark = ink && this.toon ? 0 : 1;
     data.uvs = null;
-    data.colors = Array.from({ length: data.positions!.length / 3 }, () => [r, g, b, 1]).flat();
+    data.colors = Array.from({ length: data.positions!.length / 3 }, () => [r, g, b, mark]).flat();
     this.parts.push(data);
     return this;
   }

@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { Arena } from '../../src/game/arena';
-import { groundSpeed, neutralInput, type CarInput, type CarState } from '../../src/game/car';
+import { groundSpeed, type CarInput, type CarState } from '../../src/game/car';
 import { collideCars, stepPairs, type RamPair } from '../../src/game/collide';
 import { control, give, has, slow, stepEffects } from '../../src/game/effects';
 import type { SimEvent } from '../../src/game/events';
 import { dash, impulse, launch, settleDash, swapCars } from '../../src/game/moves';
 import { DEFENSE, MOVE, TRAP, type GunSkill, type MineSkill, type StealthSkill, type WardSkill } from '../../src/game/tuning';
-import { createWorld, stepWorld, type World } from '../../src/game/world';
-import { ALL_CARS, atTopSpeed, drive, flat, newCar, openField, random, spec, step, timeUntil, track, tuning } from './helpers';
+import { createWorld, stepWorld } from '../../src/game/world';
+import { ALL_CARS, Stage, aimAt, atTopSpeed, count, drive, flat, newCar, openField, random, spec, step, timeUntil, track, tuning } from './helpers';
 
 // [9] and [10] are criteria in design/systems/car-handling.md, section 11. [S1] and so on are in design/systems/skills.md, section 9.
 
@@ -15,52 +14,6 @@ const model = (id: string) => tuning.cars.findIndex((c) => c.id === id);
 const [TOILET, LAVABO, PAN, FRIDGE] = ['toilet', 'lavabo', 'pan', 'refrigerator'].map(model);
 const [, mine, ward, stealth] = tuning.cars[TOILET].kit as unknown as [GunSkill, MineSkill, WardSkill, StealthSkill];
 const { rules, handling: h } = tuning;
-
-// --- a small stage: cars driven by people on open ground ---
-
-type Buttons = Partial<CarInput> | undefined;
-
-class Stage {
-  readonly world: World;
-  readonly events: SimEvent[] = [];
-
-  /** Every car: [model, x, z, yaw]. */
-  constructor(cars: [model: number, x: number, z: number, yaw?: number][], private readonly arena: Arena = flat) {
-    this.world = createWorld(arena, tuning, 1, cars.map(([m]) => m), cars.length);
-    cars.forEach(([, x, z, yaw = 0], i) => Object.assign(this.car(i), { x, z, yaw, y: 0, aimYaw: yaw }));
-  }
-
-  car(i: number): CarState {
-    return this.world.cars[i];
-  }
-
-  /** Run this many ticks with the same buttons. `aim` stays where it was unless given. Returns what happened. */
-  run(count: number, ...buttons: Buttons[]): SimEvent[] {
-    const now: SimEvent[] = [];
-    for (let i = 0; i < count; i++) {
-      const inputs = this.world.cars.map((c, k) => ({ ...neutralInput(c.aimYaw, c.aimPitch), ...buttons[k] }));
-      now.push(...stepWorld(this.world, inputs, this.arena, tuning));
-    }
-    this.events.push(...now);
-    return now;
-  }
-
-  /** Press a button for one tick, then let go of it for one tick. */
-  tap(i: number, button: 'attack' | 'trap' | 'defense' | 'move'): SimEvent[] {
-    const buttons: Buttons[] = [];
-    buttons[i] = { [button]: true };
-    return [...this.run(1, ...buttons), ...this.run(1)];
-  }
-}
-
-const count = (events: SimEvent[], type: SimEvent['type']) => events.filter((e) => e.type === type).length;
-/** Point car `i` at the middle of car `j`. */
-function aimAt(s: Stage, i: number, j: number): void {
-  const a = s.car(i);
-  const b = s.car(j);
-  a.aimYaw = Math.atan2(b.x - a.x, b.z - a.z);
-  a.aimPitch = Math.atan2(b.y + spec(b).size.height / 2 - a.y - spec(a).size.height + 0.25, Math.hypot(b.x - a.x, b.z - a.z));
-}
 
 // --- ramming ---
 
@@ -267,7 +220,7 @@ describe('effects', () => {
     const a = newCar(TOILET, 0, 0);
     const b = { ...newCar(FRIDGE, 20, 0), id: 1 };
     a.hp = 30;
-    a.slots[TRAP] = { wait: 400, active: 0, press: 0, down: true };
+    Object.assign(a.slots[TRAP], { wait: 400, down: true });
     slow(a, 0.3, 100);
     swapCars(a, b, tuning);
     expect(a).toMatchObject({ id: 0, model: FRIDGE, hp: 135, x: 0, effects: [] });
@@ -358,6 +311,36 @@ describe('the attack slot: a gun', () => {
     const spark = s.events.find((e) => e.type === 'spark');
     expect(spark?.y).toBeCloseTo(0, 1);
     expect(spark?.z).toBeCloseTo(3.25 / Math.tan(0.3), 0);
+    expect(spark).toMatchObject({ model: TOILET });
+  });
+
+  it('[E1] says how every shot ended, and whose car model fired it: on a car, on something solid, or in the air', () => {
+    const s = new Stage([[TOILET, 0, 0], [TOILET, 0, 20]]);
+    aimAt(s, 0, 1);
+    s.tap(0, 'attack');
+    expect(s.world.projectiles[0]).toMatchObject({ model: TOILET, thing: -1 });
+    const first = s.run(20);
+    // The hit is told before the harm it does, so whoever shows it knows what hit.
+    expect(first.filter((e) => e.type === 'hit' || e.type === 'hurt').map((e) => e.type)).toEqual(['hit', 'hurt', 'hit', 'hurt']);
+    expect(first.find((e) => e.type === 'hit')).toMatchObject({ car: 1, by: 0, model: TOILET });
+    expect(count(first, 'spark') + count(first, 'spent')).toBe(0);
+
+    // The lid of the other car is shut: still a hit, and then it is stopped.
+    s.run(60);
+    s.tap(1, 'defense');
+    s.tap(0, 'attack');
+    const stopped = s.run(20).filter((e) => e.type === 'hit' || e.type === 'hurt' || e.type === 'blocked').map((e) => e.type);
+    expect(stopped).toEqual(['hit', 'blocked', 'hit', 'blocked']);
+
+    // Past the other car, into the open: both shots end after 45 m, in the air.
+    s.run(100);
+    s.car(0).aimYaw = Math.PI / 2;
+    s.car(0).aimPitch = 0;
+    s.tap(0, 'attack');
+    const open = s.run(40).filter((e) => e.type === 'spent');
+    expect(open).toHaveLength(2);
+    expect(open[0]).toMatchObject({ model: TOILET, dx: 1 });
+    expect(Math.hypot(open[0].x, open[0].z)).toBeCloseTo(45, 0);
   });
 
   it('works in the air, while rooted and while driving, but not for a car without skills', () => {
@@ -663,7 +646,7 @@ describe('the move slot: hiding', () => {
     const s = new Stage([[TOILET, 0, 0], [TOILET, 40, 0]]);
     s.tap(0, 'move');
     s.run(30);
-    s.world.mines.push({ id: 99, owner: 1, x: 0, y: 0, z: 0, arm: 0, life: 100, damage: 8, root: 0, reach: 1.5 });
+    s.world.mines.push({ id: 99, owner: 1, x: 0, y: 0, z: 0, arm: 0, life: 100, damage: 8, root: 0, reach: 1.5, size: 1 });
     s.run(1, { attack: true });
     expect(has(s.car(0), 'stealth')).toBe(false);
     const first = timeUntil(() => count(s.events, 'shot') > 0, () => s.run(1, { attack: true })) * 60;

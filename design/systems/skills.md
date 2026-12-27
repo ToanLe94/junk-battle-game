@@ -4,6 +4,8 @@ Trạng thái: phần của mốc 2 **đã code** (v1.0, 2026-12-26): khung 4 ô
 Cầu, bot biết bắn trả. Kết quả kiểm ở cuối mục 9. Còn thiếu: bạn duyệt bảng ngay bên dưới, và ba người chơi thử. Chín kit
 còn lại làm ở mốc 5 và 6, trên cùng khung này.
 
+Vật phẩm rơi làm một skill mạnh lên trong 10 giây: `items.md`. Từng skill trông và nghe ra sao: `effects.md`.
+
 Đọc kèm `car-handling.md`: lái, đâm xe (mục 3.6) và các hàm để skill đẩy, kéo, hất xe (mục 3.10) nằm ở đó, ở đây không
 chép lại.
 
@@ -79,7 +81,7 @@ mục 3.10. Tất cả nằm trong `src/game/`, chạy cùng mô phỏng lái xe
 | Đang | Tấn công | Trap | Phòng thủ | Di chuyển |
 | --- | --- | --- | --- | --- |
 | Bị trói | được | được | được | **không** |
-| Bị câm lặng | **không** | **không** | **không** | **không** |
+| Bị câm lặng, bị đóng băng | **không** | **không** | **không** | **không** |
 | Bị đảo lái, bị hất tung, trên không, drift | được | được | được | được |
 | Đậy nắp | **không** | được | đang dùng | được |
 | Tàng hình | **không** | **không** | **không** | hiện hình |
@@ -93,6 +95,7 @@ gửi qua mạng nguyên như vậy.
 | Trong code | Trên màn hình | Tác dụng | Loại |
 | --- | --- | --- | --- |
 | `root` | Dính tại chỗ | Không ga, không lái, không drift. Dừng trong 0.2 giây | Khống chế |
+| `freeze` | Đóng băng | Như bị trói, thêm không dùng được skill nào | Khống chế |
 | `invert` | Đảo lái | Đảo ga và lái, không đảo ngắm | Khống chế |
 | `silence` | Câm lặng | Không dùng được skill nào | Khống chế |
 | `launch` | Bị hất tung | Bay lên đúng số giây đó | Khống chế |
@@ -100,6 +103,7 @@ gửi qua mạng nguyên như vậy.
 | `slow` | Bị chậm | Giảm tốc độ tối đa | Xấu |
 | `speed` | Tăng tốc | Nhân tốc độ tối đa, gia tốc ×4 | Tốt |
 | `invulnerable` | Bất tử | Chặn sát thương, làm chậm, khống chế | Tốt |
+| `mirror` | Phản đạn | Đạn bay ngược về kẻ bắn. Chỉ có cùng Khiên Vàng (`items.md`) | Tốt |
 | `stealth` | Tàng hình | Mục 3.6 | Tốt |
 
 - **Khống chế** chỉ dính một cái một lúc: cái tới trước thắng, cái tới sau bị bỏ qua. Hết khống chế thì được miễn mọi
@@ -108,8 +112,8 @@ gửi qua mạng nguyên như vậy.
   mạnh hết trước. Chậm và nhanh nhân với nhau. Tốc độ tối đa không bao giờ xuống dưới 40% bình thường.
 - Trượt bánh và lực đẩy không nằm trong danh sách này, và không tính là khống chế.
 - Hiệu ứng dài n nhịp thì đổi đúng n nhịp lái, không hơn không kém.
-- Kit Bồn Cầu mới dùng `root`, `speed`, `invulnerable`, `stealth` và `steady`. Các loại kia đã có luật và test, chờ kit
-  của xe khác.
+- Kit Bồn Cầu dùng `root`, `speed`, `invulnerable`, `stealth` và `steady`. Các loại kia đang có trong mười món đồ khổng lồ
+  của `items.md`, và chờ kit của xe khác.
 
 ### 3.4 Đạn thẳng (khuôn `gun`)
 
@@ -117,7 +121,8 @@ gửi qua mạng nguyên như vậy.
 - Không bao giờ trúng xe mình. Bay xuyên qua xe đang tàng hình.
 - Khi xét trúng đạn, xe là một hình trụ cao bằng xe thật, bán kính là bán kính va chạm cộng 0.3 m.
 - Trong mô phỏng, đạn ra từ **trục xe**, không phải từ đầu nòng, nên dí mũi xe vào tường thì không bắn xuyên tường được.
-  Trên màn hình, vệt đạn bắt đầu ở đầu nòng rồi nhập vào đường bay thật trong 14 m đầu.
+  Trên màn hình, viên đạn bắt đầu ở đầu nòng rồi nhập vào đường bay thật trong 14 m đầu. Đạn của Bồn Cầu là viên poo hoạt
+  hình (`effects.md` mục 3.2); xe chưa có hình đạn riêng thì bắn tia sáng.
 - Mỗi nhịp xét cả đoạn 2 m mà viên đạn đi qua, nên không lọt qua vật mỏng.
 
 ### 3.5 Mìn (khuôn `mine`)
@@ -184,8 +189,10 @@ Khi có nhiều bot đánh trả, cứ hai con có một con là Bồn Cầu, đ
 - **Trên đầu xe địch:** tên, máu, hiệu ứng. Chỉ hiện khi thấy tận mắt và gần hơn 80 m. Trúng thì số sát thương bật ra bên cạnh.
 - **Góc trên phải:** ai hạ ai, bằng gì.
 - **Trên xe:** nắp đóng và khiên khi bất tử, cái phao dính trên nóc khi bị trói, xe nhấp nháy trắng khi trúng đòn, bốc khói
-  đen khi còn dưới 35% máu, nổ tung khi bị hạ. Xe, đạn và mìn của ai mang màu của người đó.
-- **Xe chưa có kit** không gắn súng, HUD ghi "Chưa có skill: chỉ lái và đâm xe".
+  đen khi còn dưới 35% máu, nổ tung khi bị hạ. Mìn của ai mang màu của người đó. Viên poo của Bồn Cầu màu nâu cho mọi người,
+  màu của người bắn nằm ở các vòng nó để lại phía sau; trúng xe nào thì xe đó dính vết bẩn 1.5 giây (`effects.md`). Xe khối hộp
+  mang màu người chơi; xe đã có mô hình thì giữ màu thiết kế. Dưới gầm mọi xe có vầng sáng màu người chơi (`car-models.md`).
+- **Xe chưa có kit** không gắn súng, HUD ghi "Chưa có skill. Nhặt vật phẩm để mượn".
 
 ## 4. Công thức (Formulas)
 
@@ -193,7 +200,7 @@ Khi có nhiều bot đánh trả, cứ hai con có một con là Bồn Cầu, đ
 
 1. Bot nghĩ ra input. Input của người được kiểm lại.
 2. Từng xe lái (`car-handling.md` 4.2), rồi từng cặp xe va nhau (4.4), cập nhật lướt và gỡ kẹt.
-3. Hiệu ứng trừ một nhịp.
+3. Hiệu ứng trừ một nhịp. Rồi tới vật phẩm: rơi, nằm chờ, được nhặt (`items.md` 4.1).
 4. Mìn: trừ giờ, nổ nếu có xe trong tầm.
 5. Skill của từng xe: skill đang chạy trước, rồi tới lần bấm mới.
 6. Đạn bay và trúng.
@@ -316,7 +323,7 @@ JSON được, và 4 nút skill đã nằm trong cùng gói input với ga và l
 - **Client đoán trước** cho xe mình: hồi chiêu, đạn ra khỏi nòng, nắp đóng, tàng hình. Server nói khác thì sửa theo server.
 - **Không tua ngược thời gian khi xét trúng đạn.** Xe địch trên màn hình được chạy tiếp tới hiện tại (`car-handling.md` mục
   9), nên chỗ người chơi thấy gần như là chỗ server thấy. Mốc 3 đo lại điều này trước khi tin.
-- **Đạn:** gửi một lần lúc bắn (vị trí, hướng, nhịp), hai bên tự cho bay thẳng.
+- **Đạn:** gửi một lần lúc bắn (vị trí, hướng, nhịp, loại xe đã bắn), hai bên tự cho bay thẳng.
 - **Mìn:** gửi lúc thả và lúc mất. Mìn của địch ở xa hơn 25 m thì không gửi, để bản hack không thấy được.
 - **Xe tàng hình:** không gửi vị trí cho người khác (`StateView` của Colyseus). Lúc hiện hình thì gửi như xe vừa dịch chuyển.
 - **Gửi cho mọi xe:** máu, danh sách hiệu ứng. **Chỉ gửi cho chủ xe:** hồi chiêu 4 ô và thời gian khóa skill.
@@ -325,7 +332,10 @@ JSON được, và 4 nút skill đã nằm trong cùng gói input với ga và l
 
 - `design/game-brief.md` v0.2: kit, "Luật chung cho skill", phím bấm, máu. Đã có.
 - `design/systems/car-handling.md`: đâm xe (3.6), các hàm đẩy xe (3.10), thứ tự lái và va chạm (4.1). Đã có.
-- Asset: chưa cần. Bồn Cầu đang vẽ bằng khối đơn giản trong code; mô hình Tripo ở mốc 5.
+- Asset: mô hình Bồn Cầu, `assets/models/toilet.glb`. Tháp pháo, súng, đầu nòng, nắp và tài xế là các bộ phận có tên trong file
+  đó; game cho chúng cử động theo `car-models.md` mục 3.4.
+
+Đang dựa vào tài liệu này: `items.md` (vật phẩm cường hóa skill), `effects.md` (hình và tiếng của từng skill).
 
 Sẽ dựa vào tài liệu này: mạng (mốc 3); round, vòm và item (mốc 4: Quá Tải đổi hồi chiêu, Hoán Đổi dùng `swapCars`, Bùa Hồi
 Sinh dùng luật hạ gục); mọi kit còn lại.
@@ -389,12 +399,14 @@ Cùng với tiêu chí 9, 10, 13 và 14 của `car-handling.md`.
 **Thêm một skill mới:**
 1. Ghi số vào `data/skills.json`, dưới `kits.<id xe>`. Bảng chỉnh số tự có thêm nhóm mới.
 2. Dùng khuôn có sẵn thì không cần thêm code luật. Khuôn mới: khai báo trong `src/game/tuning.ts`, viết phần bắt đầu và phần
-   chạy trong `src/game/skills.ts`, vẽ trong `src/render/battleView.ts`, thêm biểu tượng trong `src/ui/icons.ts`.
+   chạy trong `src/game/skills.ts`, vẽ trong `src/render/battleView.ts`, gọi âm trong `src/audio/battleSounds.ts`, thêm biểu
+   tượng trong `src/ui/icons.ts`. Các bước cho hình và tiếng: `effects.md` mục 11.
 3. Viết test trước khi chỉnh số, và ghi luật của khuôn vào mục 3.
 
 **Chưa làm:**
 - **Trợ ngắm cho gamepad:** cần người thử bằng tay cầm thật.
-- **Âm thanh:** mốc 5, hỏi trước khi gen.
+- **Âm thanh chung của mọi xe** (va chạm, drift, giao diện, nhạc): mốc 5, hỏi trước khi gen. Âm của kit Bồn Cầu đã có
+  (`effects.md` mục 3.7).
 - **Các khuôn còn lại** (tia, vùng, khiên một hướng, nổ lan, đòn cận chiến, đạn vòng cung…): làm cùng kit đầu tiên cần tới.
 - **Hình xe lộn vòng khi bị hất tung:** làm cùng Van Xì Hơi. Luật hất tung đã có.
 - **Ô vũ khí nhặt (chuột phải) và item (`F`):** mốc 4.

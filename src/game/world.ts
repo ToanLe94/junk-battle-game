@@ -5,6 +5,7 @@ import { collideCars, stepPairs, type RamPair } from './collide';
 import { knockOuts } from './damage';
 import { stepEffects } from './effects';
 import type { SimEvent } from './events';
+import { stepItems, type Item } from './items';
 import { stepMines, type Mine } from './mines';
 import { settleDash } from './moves';
 import { stepProjectiles, type Projectile } from './projectiles';
@@ -27,12 +28,21 @@ export interface World extends RngState {
   pairs: RamPair[];
   /** For the next shot or mine. */
   nextId: number;
+  /** Falling, or waiting for somebody to pick them up. */
+  items: Item[];
+  /** Ticks until the next ones fall. 0: none ever do. */
+  dropTime: number;
+  /** The kinds that are still to come before every kind has had its turn. */
+  bag: number[];
+  nextItem: number;
   /** Radius of the shrinking dome. Stays at the arena's edge until milestone 4. */
   domeRadius: number;
 }
 
-/** `models` holds one car model per car. The first `people` cars are driven by people, the rest by bots. */
-export function createWorld(arena: Arena, tuning: Tuning, seed: number, models: number[], people = 1, botMode: BotMode = 'roam'): World {
+/** `models` holds one car model per car. The first `people` cars are driven by people, the rest by bots. `drops`: do items fall? */
+export function createWorld(
+  arena: Arena, tuning: Tuning, seed: number, models: number[], people = 1, botMode: BotMode = 'roam', drops = true,
+): World {
   const { spawns } = arena;
   return {
     tick: 0,
@@ -49,6 +59,10 @@ export function createWorld(arena: Arena, tuning: Tuning, seed: number, models: 
     mines: [],
     pairs: [],
     nextId: 1,
+    items: [],
+    dropTime: drops ? tuning.drops.first : 0,
+    bag: [],
+    nextItem: 1,
     domeRadius: arena.radius,
   };
 }
@@ -79,6 +93,7 @@ export function stepWorld(world: World, inputs: (CarInput | undefined)[], arena:
 
   // Fighting. What was there before counts down first, so whatever starts on this tick lasts its full time.
   for (const c of living) stepEffects(c, tuning.rules);
+  stepItems(world, arena, tuning, events);
   stepMines(world, tuning, events);
   for (const c of living) stepSkills(world, c, used[c.id], arena, tuning, events);
   stepProjectiles(world, arena, tuning, events);

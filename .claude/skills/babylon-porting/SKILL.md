@@ -21,7 +21,7 @@ version (`npm ls @babylonjs/core`). Don't trust memory for APIs added or renamed
 | `threejs-game-ui-designer` | All of it. DOM HUD/menus are engine-neutral | Prefer a DOM overlay for menus. Babylon GUI (`AdvancedDynamicTexture`) fits in-world labels (name tags, damage numbers). |
 | `threejs-debug-profiler` | The method (reproduce → measure → fix root cause → verify) and the NaN and blank-canvas checklists | `renderer.info` → `SceneInstrumentation`/`EngineInstrumentation`, `engine.getFps()`, the Inspector (`scene.debugLayer.show()`) and Spector.js. |
 | `threejs-qa-release` | Release checklist, playtest-bot idea, visual-regression approach, mobile checks | `inspect-threejs-canvas.mjs` expects `window.__THREE_GAME_TEST_HOOKS__`. Our hook is `window.game` (`babylon-scaffold`). Use our Playwright specs, or alias the hook if you want that script. |
-| `threejs-audio-generator` | Dormant: only if an `ELEVENLABS_API_KEY` is added. Event-to-sound mapping advice still applies | Playback can use Web Audio directly or Babylon's audio engine (`CreateAudioEngineAsync`, `CreateSoundAsync` in v8+). Check the docs for the version. |
+| `threejs-audio-generator` | Prompt patterns, the audio matrix, event-to-sound mapping, "one sound first, then the batch" | Its Python script and its Three.js runtime. Sounds are made with `npm run sfx` from `tools/sfx.json` and played by `src/audio/` through Web Audio directly, without Babylon's audio engine. See `design/systems/effects.md`. |
 
 ## API mapping
 

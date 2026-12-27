@@ -129,6 +129,7 @@ test('the horizon stays level after the picture shakes, wherever the player look
   const views = await page.evaluate(() => {
     const game = window.game!;
     game.hold('Mouse0', true);
+    while (game.state.cars[1].hp > 10) game.step(1, false); // drawing all of it would keep the next test waiting for 15 s
     while (game.state.cars[1].alive) game.step(1);
     game.hold('Mouse0', false);
     game.look(0, -1);

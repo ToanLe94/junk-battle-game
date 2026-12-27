@@ -128,7 +128,8 @@ Với skill:
 
 ### 3.8 Camera và ngắm
 
-Đã kiểm trong game với xe khối hộp cỡ thật (tiêu chí 16–18), chưa kiểm với mô hình thật.
+Đã kiểm trong game với khối hộp cỡ thật của cả 10 xe (tiêu chí 16–18). Mô hình thật phải nằm trong khối hộp đó, và súng có
+dựng thẳng đứng cũng không được chạm đường ngắm: `car-models.md`, tiêu chí M3. Hiện mới có mô hình Bồn Cầu, đã đạt.
 
 - **Vị trí.** Camera xoay quanh một điểm cao 5.2 m so với chân xe và lùi ra 10 m; xe nhảy thì camera lên theo, nên tâm
   ngắm không bị nóc xe che. Mặc định nhìn chúi 10°, nên camera ở sau xe 9.8 m và cao 6.9 m. Mặt đường lộ ra từ 8 m (Lavabo) tới 14 m (Máy Giặt) trước xe, tính xe như khối
@@ -171,7 +172,8 @@ trong ngoặc là kết quả mô phỏng. Khi nào hiệu ứng dính được,
 | --- | --- | --- |
 | `give('speed', giây, nhân, lái)` | Nhân tốc độ tối đa, gia tốc ×4 (đạt 95% sau 0.3–0.45 s). Nhiều cái cùng lúc, kể cả tăng tốc sau drift, thì lấy cái mạnh nhất và hệ số lái của nó | Đốt Hậu ×1.7 (77 m), Lướt Bọt ×1.5 (73 m), Chế Độ Vắt ×1.4 (54 m), Húc Băng ×1.9 với lái ×0.35 (40 m), Lơ Lửng ×1.25 (75 m), Xả Nước ×1.8 |
 | `slow(phần trăm, giây)` | Chỉ cái mạnh nhất có tác dụng. Tốc độ tối đa không bao giờ xuống dưới 40% bình thường | Pháo Băng, Bãi Bọt, Giáp Bọt, Giáp Băng |
-| `control('root', giây)` | Không ga, lái, drift. Hãm rất mạnh (dừng trong 0.13–0.18 s, trượt thêm 0.8–1.5 m) | Phao Thông Cống, Mìn Băng |
+| `control('root', giây)` | Không ga, lái, drift. Hãm rất mạnh (dừng trong 0.13–0.18 s, trượt thêm 0.8–1.5 m) | Phao Thông Cống |
+| `control('freeze', giây)` | Như `root`, thêm không dùng được skill (`skills.md` 3.3) | Tủ Lạnh Khổng Lồ, Mìn Băng |
 | `control('invert', giây)` | Đảo ga và lái. Không đảo ngắm | Bẫy Vắt |
 | `slipTime` | Trượt bánh: gần như mất bám ngang, ga còn 30%, lái còn 60% | Vũng Xà Phòng, mọi cú hất |
 | `impulse(vận tốc, giây trượt)` | Cộng vận tốc rồi trượt bánh. Cần khoảng 0.35 s trượt mới thấy rõ: hất ngang 10 m/s đẩy khoảng 3.7 m, không trượt thì chỉ 0.9 m | Búa Tạ, Đại Bác Hơi, Bom Hẹn Giờ; Vòi Rồng đẩy nhẹ, không trượt |
@@ -263,7 +265,8 @@ if (grounded || airTime < coyoteTime) {
   a = accel * (speedBuff > 1 ? skillAccel : 1) * (boostTime > 0 ? boostAccelMultiplier : 1) * (slipping ? slipThrottle : 1)
   total = hypot(u, w)
   if (drift && !drifting && abs(steer) <= driftSteerThreshold) u = approach(u, 0, handbrakeDecel * dt)
-  else if (throttle > 0 && u < 0)                 u = min(0, u + brake * throttle * dt)
+  // dưới ngưỡng thì chạy tới luôn: dốc kéo xe đang đỗ lùi một chút mỗi nhịp, chỉ phanh thì không bao giờ lên dốc được
+  else if (throttle > 0 && u < -reverseThreshold) u = min(0, u + brake * throttle * dt)
   // cộng 0.01: xe drift hay nằm đúng ở vmax, so sánh khít sẽ rẽ nhánh theo sai số làm tròn
   else if (throttle > 0 && total < vmax + 0.01)   u = min(vmax, u + a * throttle * (1 - accelFade * (total / vmax) ** 2) * dt)
   else if (throttle < 0 && u > reverseThreshold)  u = max(0, u + brake * throttle * dt)
@@ -402,7 +405,7 @@ Tốc độ tối đa và máu lấy nguyên từ brief. Tỉ lệ dài, rộng,
 | `handbrakeDecel` | Phanh tay, m/s² | 14 | 5–30 | 1 |
 | `reverseSpeedFraction` | Tốc độ lùi so với tốc độ tối đa | 0.45 | 0.2–0.8 | 0.05 |
 | `reverseAccelFraction` | Gia tốc lùi so với gia tốc tới | 0.7 | 0.3–1 | 0.05 |
-| `reverseThreshold` | Dưới tốc độ này `S` chuyển từ phanh sang lùi, m/s | 0.5 | 0.2–2 | 0.1 |
+| `reverseThreshold` | Dưới tốc độ này `S` chuyển từ phanh sang lùi, `W` chuyển từ phanh sang chạy tới, m/s | 0.5 | 0.2–2 | 0.1 |
 | `hardSpeedLimit` | Trần cho mọi nguồn tốc độ, cắt trước khi di chuyển, m/s | 45 | 40–60 | 1 |
 | **Drift** | | | | |
 | `driftMinSpeed` / `driftExitSpeed` | Tốc độ vào / ra drift, m/s | 8 / 5 | 2–12 | 0.5 |
@@ -655,4 +658,4 @@ Dựa vào tài liệu này: `skills.md` (đã có), mạng (mốc 3), arena M�
   Lúc bật cần hạ dốc hoặc giới hạn tốc độ lúc rời dốc.
 - **Mặt băng trơn** của arena 4: dùng lại `slipTime` theo vùng, chưa chọn số.
 - **Trợ ngắm cho gamepad:** `skills.md` mục 10.
-- **Âm thanh động cơ:** mốc 5, hỏi trước khi gen.
+- **Âm thanh động cơ:** Bồn Cầu đã có, cao độ theo tốc độ (`effects.md` mục 3.7). Chín xe còn lại: mốc 5, hỏi trước khi gen.

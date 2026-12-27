@@ -54,6 +54,7 @@ body {
 }
 
 /* Letters that stay readable on any colour. */
+.words b,
 .toast,
 .message b,
 .number,
@@ -284,6 +285,77 @@ body {
   line-height: 1;
 }
 
+.words b {
+  position: absolute;
+  white-space: nowrap;
+  font-size: 46px;
+  font-weight: 900;
+  font-style: italic;
+  line-height: 1;
+  -webkit-text-stroke-width: 8px;
+}
+
+/* Over an item: which skill, and which key */
+.tag {
+  /* What is cut out of the icon */
+  --tile: var(--slot);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 5px;
+  transform-origin: bottom;
+  color: var(--ink);
+  background: var(--slot);
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+}
+
+.tag svg {
+  width: 26px;
+  height: 26px;
+}
+
+.tag kbd {
+  margin: 0;
+  box-shadow: none;
+}
+
+/* The nearest item is out of the picture, on this side */
+.aside {
+  position: absolute;
+  left: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.aside.right {
+  left: auto;
+  right: 20px;
+  flex-direction: row-reverse;
+}
+
+.aside::before {
+  content: '';
+  width: 0;
+  height: 0;
+  border: 13px solid transparent;
+  border-left-width: 0;
+  border-right: 17px solid #fff;
+  filter: drop-shadow(0 0 2px #000);
+}
+
+.aside.right::before {
+  transform: scaleX(-1);
+}
+
+.aside .tag {
+  position: static;
+}
+
 /* The two bottom corners */
 
 .corner {
@@ -364,6 +436,22 @@ body {
   align-items: flex-end;
 }
 
+/* What the last item does, right above the key it is about */
+.tip {
+  max-width: 330px;
+  padding: 7px 12px;
+  opacity: 0;
+  will-change: opacity;
+  text-shadow: none;
+  background: #171a2be6;
+  border-left: 5px solid var(--slot);
+  border-radius: 7px;
+}
+
+.tip b {
+  color: var(--slot);
+}
+
 .drive {
   width: 150px;
   display: grid;
@@ -421,6 +509,32 @@ body {
   gap: 5px;
 }
 
+/* How much longer an item lasts */
+.skill .left {
+  width: 60px;
+  height: 7px;
+  overflow: hidden;
+  visibility: hidden;
+  background: var(--ink);
+  border-radius: 4px;
+}
+
+.skill .left i {
+  display: block;
+  height: 100%;
+  background: var(--slot);
+  transform-origin: left;
+}
+
+.boosted .left {
+  visibility: visible;
+}
+
+.boosted .face {
+  outline: 4px solid var(--slot);
+  box-shadow: 0 0 22px 4px var(--slot);
+}
+
 .face {
   position: relative;
   display: grid;
@@ -455,6 +569,10 @@ body {
   line-height: 54px;
   text-align: center;
   font-variant-numeric: tabular-nums;
+}
+
+.skill.boosted {
+  --tile: var(--slot);
 }
 
 .skill.waiting {
@@ -554,6 +672,15 @@ body {
   width: 480px;
 }
 
+.drops {
+  width: 290px;
+}
+
+.drops p {
+  margin: 0;
+  color: var(--soft);
+}
+
 .tuning {
   width: 440px;
 }
@@ -636,6 +763,28 @@ dl {
 
 dt {
   white-space: nowrap;
+}
+
+.boosts {
+  grid-template-columns: 38px 1fr;
+  gap: 12px;
+  align-items: start;
+  margin: 16px 0;
+}
+
+.badge {
+  --tile: var(--slot);
+  display: grid;
+  place-items: center;
+  height: 38px;
+  color: var(--ink);
+  background: var(--slot);
+  border-radius: 10px;
+}
+
+.badge svg {
+  width: 28px;
+  height: 28px;
 }
 
 dd {

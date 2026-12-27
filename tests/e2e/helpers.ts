@@ -36,9 +36,9 @@ function aimAt(id: number): void {
   }
 }
 
-/** Time stands still until the test calls `step`, and there is no menu. No bots unless asked for. */
+/** Time stands still until the test calls `step`, and there is no menu. No bots and no falling items unless asked for. */
 export async function openStepped(page: Page, query = 'bots=0', seed = 1): Promise<void> {
-  await page.goto(`/?manual=1&seed=${seed}&${query}`);
+  await page.goto(`/?manual=1&seed=${seed}&${query.includes('items=') ? '' : 'items=0&'}${query}`);
   await ready(page);
   await page.evaluate(`window.aimAt = ${aimAt}`);
 }
@@ -67,6 +67,59 @@ export function project(m: number[], [x, y, z]: Point): { x: number; y: number }
   const at = (column: number) => x * m[column] + y * m[4 + column] + z * m[8 + column] + m[12 + column];
   return { x: at(0) / at(3), y: at(1) / at(3) };
 }
+
+/**
+ * Draws the picture and hands it to `read`, which runs in the page: `at` says where a point of the arena is on it, in
+ * pixels, and `g` holds a copy of it.
+ */
+function readPicture<T>(page: Page, points: Point[], read: (g: CanvasRenderingContext2D, spots: [x: number, y: number][]) => T): Promise<T> {
+  return page.evaluate(([points, read]) => {
+    window.game!.step(0); // only now is the camera where the game has it
+    const m = window.game!.view.viewProjection;
+    const canvas = document.querySelector('canvas')!;
+    const g = Object.assign(document.createElement('canvas'), { width: canvas.width, height: canvas.height }).getContext('2d')!;
+    g.drawImage(canvas, 0, 0);
+    const spots = points.map(([x, y, z]): [number, number] => {
+      const at = (column: number) => x * m[column] + y * m[4 + column] + z * m[8 + column] + m[12 + column];
+      return [((1 + at(0) / at(3)) / 2) * canvas.width, ((1 - at(1) / at(3)) / 2) * canvas.height];
+    });
+    return (new Function(`return ${read}`)() as (g: CanvasRenderingContext2D, spots: [number, number][]) => T)(g, spots);
+  }, [points, read.toString()] as const);
+}
+
+/** The colours of the picture at some points of the arena: red, green and blue, 0..255. */
+export const pixels = (page: Page, points: Point[]): Promise<number[][]> =>
+  readPicture(page, points, (g, spots) => spots.map(([x, y]) => [...g.getImageData(x, y, 1, 1).data].slice(0, 3)));
+
+/**
+ * How much there is to see in a part of the picture: the spread of its brightness, which is 0 for one flat colour.
+ * `from` and `to` are two opposite corners of that part, as points of the arena.
+ */
+export const detail = (page: Page, from: Point, to: Point): Promise<number> =>
+  readPicture(page, [from, to], (g, [[x1, y1], [x2, y2]]) => {
+    const { data } = g.getImageData(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+    let sum = 0;
+    let squares = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const light = (data[i] + data[i + 1] + data[i + 2]) / 3;
+      sum += light;
+      squares += light * light;
+    }
+    const count = data.length / 4;
+    return Math.sqrt(squares / count - (sum / count) ** 2);
+  });
+
+/**
+ * The colours of every pixel in a part of the picture: red, green and blue, 0..255. `from` and `to` are two opposite
+ * corners of that part, as points of the arena.
+ */
+export const colours = (page: Page, from: Point, to: Point): Promise<number[][]> =>
+  readPicture(page, [from, to], (g, [[x1, y1], [x2, y2]]) => {
+    const [left, top] = [Math.round(Math.min(x1, x2)), Math.round(Math.min(y1, y2))];
+    const [wide, high] = [Math.max(1, Math.round(Math.abs(x2 - x1))), Math.max(1, Math.round(Math.abs(y2 - y1)))];
+    const { data } = g.getImageData(left, top, wide, high);
+    return Array.from({ length: wide * high }, (_, i) => [...data.slice(4 * i, 4 * i + 3)]);
+  });
 
 /** The vertical field of view the picture was really drawn with, in degrees. */
 export const drawnFov = (m: number[]): number => (2 * Math.atan(1 / Math.hypot(m[1], m[5], m[9]))) / DEG;

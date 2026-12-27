@@ -3,10 +3,13 @@ import arenas from '../../data/arenas.json';
 import camera from '../../data/camera.json';
 import cars from '../../data/cars.json';
 import handling from '../../data/handling.json';
+import items from '../../data/items.json';
 import skills from '../../data/skills.json';
 import { castRay, overlap } from '../../src/game/arena';
 import { DEG } from '../../src/game/math';
-import { SLOTS, type Knob } from '../../src/game/tuning';
+import { ATTACK, SLOTS, type HurlSkill, type Knob } from '../../src/game/tuning';
+import { LOOKS } from '../../src/render/smashes';
+import { PICKUPS, THINGS } from '../../src/render/things';
 import { track, tuning } from './helpers';
 
 /** Every { value, min, max, step } in a JSON file, with its path. */
@@ -18,8 +21,8 @@ function knobs(node: unknown, path = ''): [string, Knob][] {
 
 describe('data/*.json', () => {
   it('every number sits inside its own range', () => {
-    const all = knobs({ handling, cars, camera, arenas, skills });
-    expect(all.length).toBeGreaterThan(80);
+    const all = knobs({ handling, cars, camera, arenas, skills, items });
+    expect(all.length).toBeGreaterThan(120);
     const wrong = all.filter(([, k]) => !(k.min <= k.value && k.value <= k.max && k.step > 0));
     expect(wrong.map(([path]) => path)).toEqual([]);
   });
@@ -30,16 +33,34 @@ describe('data/*.json', () => {
     for (const { id, kit } of cooked) {
       const raw = skills.kits[id as keyof typeof skills.kits];
       SLOTS.forEach((slot, i) => {
-        const { name, text, template, ...numbers } = kit![i];
+        const { name, text, template, icon, ...numbers } = kit![i];
         expect({ name, text, template }).toEqual({ name: raw[slot].name, text: raw[slot].text, template: raw[slot].template });
+        expect(icon).toBe('icon' in raw[slot] ? raw[slot].icon : undefined);
         expect(Object.keys(numbers)).toEqual(Object.keys(raw[slot].knobs));
         expect(Object.values(numbers).every(Number.isFinite)).toBe(true);
       });
     }
     // Durations are whole ticks.
     expect(tuning.rules).toMatchObject({ controlImmunity: 150, creditTime: 300, pressBuffer: 9, mineLife: 1200, mineLimit: 2, mineSight: 25 });
-    expect(tuning.cars[0].kit![0]).toMatchObject({ damage: 5, shots: 2, shotGap: 5, speed: 120, range: 45, cooldown: 60 });
+    expect(tuning.cars[0].kit![0]).toMatchObject({ icon: 'poo', damage: 5, shots: 2, shotGap: 5, speed: 120, range: 45, cooldown: 60 });
     expect(tuning.cars[0].kit![3]).toMatchObject({ speed: 1.8, maxTime: 600, recover: 24, cooldown: 480, cooldownPerSecond: 2 });
+  });
+
+  it('every car has a giant thing: a shape, a way to break and every number from data/items.json', () => {
+    const ids = tuning.cars.map((c) => c.id).sort();
+    for (const table of [THINGS, LOOKS, items.things]) expect(Object.keys(table).sort()).toEqual(ids);
+    expect(PICKUPS).toHaveLength(SLOTS.length);
+    expect(tuning.items).toEqual(['Nộ', 'Trap Khổng Lồ', 'Khiên Vàng', 'Siêu Tốc']);
+    for (const { id, boosted } of tuning.cars) {
+      const { damage, impact } = boosted[ATTACK] as HurlSkill;
+      const raw: Record<string, Knob> = items.things[id as keyof typeof items.things].knobs;
+      const arrived: Record<string, number> = { damage, ...impact };
+      const seconds = ['slip', 'slowTime', 'freeze', 'invert', 'silence', 'launch'];
+      for (const [name, knob] of Object.entries(raw)) expect(arrived[name], `${id} ${name}`).toBe(seconds.includes(name) ? Math.round(knob.value * 60) : knob.value);
+      for (const [name, value] of Object.entries(arrived)) if (!(name in raw)) expect(value, `${id} ${name}`).toBe(0);
+    }
+    expect(tuning.drops).toEqual({ first: 360, every: 720, carsPerItem: 4, warning: 180, life: 1200, reach: 1.5 });
+    expect(tuning.boostTime).toBe(600);
   });
 
   it('there are ten different cars', () => {

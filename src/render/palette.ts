@@ -37,11 +37,30 @@ export const CAR = {
   copper: '#c27a4a',
 };
 
+/** What the guns of Bồn Cầu fire. Brown for everybody: whose it is shows in its tail. */
+export const POO = {
+  body: '#b9632c',
+  line: '#4a2412',
+  /** Splashes and drops of it, from light to dark. */
+  bits: ['#d98a4b', '#b9632c', '#8f4a22'],
+  eye: '#1c0f0a',
+  cheek: '#ff8f9c',
+  mouth: '#7a2530',
+  tongue: '#ff7b86',
+  /** The wavy lines of a bad smell. */
+  stink: '#a8b545',
+  twinkle: '#ffc428',
+};
+
 export const SMOKE = '#f2f3f8';
 export const SOOT = '#4a4d63';
 export const DUST = '#b9bccb';
 export const SPARK = '#ffe27a';
 export const WATER = ['#ffffff', '#8fe6ff', '#4cc9f5'];
+export const FOAM = ['#ffffff', '#e4f7ff', '#c9ecf5'];
+export const ICE = ['#f1fcff', '#c4f0ff', '#86d8f8'];
+/** One for each place in SLOTS. Whatever makes that skill stronger has it: the item, the light around the car and the HUD. */
+export const SLOT_COLORS = ['#ff3b4e', '#c266ff', '#ffc933', '#37e08b'];
 /** Shields, and everything that cannot be hurt. */
 export const SHIELD = '#a8f3ff';
 

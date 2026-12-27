@@ -3,6 +3,7 @@ import { createCar, groundSpeed, neutralInput, stepCar, type CarInput, type CarS
 import type { SimEvent } from '../../src/game/events';
 import { nextRandom } from '../../src/game/rng';
 import { buildTuning } from '../../src/game/tuning';
+import { createWorld, stepWorld, type World } from '../../src/game/world';
 
 export const tuning = buildTuning();
 export const track = buildArena('testTrack');
@@ -66,4 +67,50 @@ export function turnRadius(c: CarState, input: () => Partial<CarInput>): number 
 export function random(seed: number): () => number {
   const s = { rngState: seed };
   return () => nextRandom(s);
+}
+
+// --- a small stage: cars driven by people on open ground ---
+
+export type Buttons = Partial<CarInput> | undefined;
+
+export class Stage {
+  readonly world: World;
+  readonly events: SimEvent[] = [];
+
+  /** Every car: [model, x, z, yaw]. */
+  constructor(cars: [model: number, x: number, z: number, yaw?: number][], private readonly arena: Arena = flat) {
+    this.world = createWorld(arena, tuning, 1, cars.map(([m]) => m), cars.length);
+    cars.forEach(([, x, z, yaw = 0], i) => Object.assign(this.car(i), { x, z, yaw, y: 0, aimYaw: yaw }));
+  }
+
+  car(i: number): CarState {
+    return this.world.cars[i];
+  }
+
+  /** Run this many ticks with the same buttons. `aim` stays where it was unless given. Returns what happened. */
+  run(count: number, ...buttons: Buttons[]): SimEvent[] {
+    const now: SimEvent[] = [];
+    for (let i = 0; i < count; i++) {
+      const inputs = this.world.cars.map((c, k) => ({ ...neutralInput(c.aimYaw, c.aimPitch), ...buttons[k] }));
+      now.push(...stepWorld(this.world, inputs, this.arena, tuning));
+    }
+    this.events.push(...now);
+    return now;
+  }
+
+  /** Press a button for one tick, then let go of it for one tick. */
+  tap(i: number, button: 'attack' | 'trap' | 'defense' | 'move'): SimEvent[] {
+    const buttons: Buttons[] = [];
+    buttons[i] = { [button]: true };
+    return [...this.run(1, ...buttons), ...this.run(1)];
+  }
+}
+
+export const count = (events: SimEvent[], type: SimEvent['type']) => events.filter((e) => e.type === type).length;
+/** Point car `i` at the middle of car `j`. */
+export function aimAt(s: Stage, i: number, j: number): void {
+  const a = s.car(i);
+  const b = s.car(j);
+  a.aimYaw = Math.atan2(b.x - a.x, b.z - a.z);
+  a.aimPitch = Math.atan2(b.y + spec(b).size.height / 2 - a.y - spec(a).size.height + 0.25, Math.hypot(b.x - a.x, b.z - a.z));
 }

@@ -7,14 +7,20 @@ export interface Settings {
   /** Bots on the test track, 0 to 9, and what they do. */
   bots: number;
   botMode: BotMode;
+  /** Do items fall? */
+  items: boolean;
   /** Multiplies `mouseSensitivity` from data/camera.json. */
   sensitivity: number;
   invertY: boolean;
   /** null follows the setting of the operating system. */
   reducedMotion: boolean | null;
+  /** How loud the game is, from 0 (silent) to 1. */
+  volume: number;
 }
 
-export const DEFAULTS: Settings = { car: 'toilet', bots: 1, botMode: 'fight', sensitivity: 1, invertY: false, reducedMotion: null };
+export const DEFAULTS: Settings = {
+  car: 'toilet', bots: 1, botMode: 'fight', items: true, sensitivity: 1, invertY: false, reducedMotion: null, volume: 0.7,
+};
 
 const BOT_MODES: readonly unknown[] = ['still', 'roam', 'fight'] satisfies BotMode[];
 export const isBotMode = (v: unknown): v is BotMode => BOT_MODES.includes(v);
@@ -49,9 +55,11 @@ export function loadSettings(): Settings {
     car: typeof saved.car === 'string' ? saved.car : DEFAULTS.car,
     bots: Math.round(number(bots, 0, 9, DEFAULTS.bots)),
     botMode,
+    items: saved.items !== false,
     sensitivity: number(saved.sensitivity, 0.2, 3, DEFAULTS.sensitivity),
     invertY: saved.invertY === true,
     reducedMotion: typeof saved.reducedMotion === 'boolean' ? saved.reducedMotion : null,
+    volume: number(saved.volume, 0, 1, DEFAULTS.volume),
   };
 }
 

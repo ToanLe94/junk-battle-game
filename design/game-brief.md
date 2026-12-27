@@ -33,6 +33,11 @@ Câu trả lời thêm:
 - **Thiết bị:** Desktop trước.
 - **Mana:** Chỉ hồi chiêu, bỏ mana.
 - **Chốt:** "Ok chốt theo đề xuất".
+- **Vật phẩm cường hóa (2026-12-27):** "Tôi muốn thêm vật phẩm rơi cho gameplay:  sẽ có một số vật phẩm cường hóa một trong các skill của player và có hiệu lực trong vòng 10s :
+  -Tân công: cường hóa skill tấn công -> sẽ tăng kích thước của skill này ra to hơn và đổi hiệu ứng tấn công (vd: xe bồn cầu khi được nộ sẽ bắn ra bồn cầu với kích thước to khi trúng đối phương sẽ có hiệu ứng va chạm tương ứng, thực hiện cho các model xe còn lại)
+  - Trap: cường hóa skill trap lên , có thể tăng kích thước trap to lên
+  - Phòng thủ: cường hóa skill phòng thủ lên
+  - Di chuyển: cường hóa skill di lên ( có thể là giảm hồi chiêu)"
 
 ## Tên tạm · Pitch
 
@@ -51,7 +56,7 @@ sinh tồn trong các vòm năng lượng.
 | Nền tảng | Web, Babylon.js + TypeScript. Desktop trước: bàn phím + chuột, có gamepad |
 | Camera | Chase cam third-person sau xe, góc rộng |
 | Xe | 10 xe từ đồ toilet, nhà bếp, đồ gia dụng. Mỗi xe 4 skill: tấn công, trap, phòng thủ, di chuyển. Chỉ hồi chiêu, không mana |
-| Item | Rơi từ quỹ đạo: vũ khí nhặt, hồi máu, giáp, Quá Tải (30 s), Bùa Hồi Sinh, Hoán Đổi |
+| Item | Rơi từ quỹ đạo: 4 vật phẩm cường hóa skill (10 s), vũ khí nhặt, hồi máu, giáp, Quá Tải (30 s), Bùa Hồi Sinh, Hoán Đổi |
 | Hình ảnh | Cartoon, toon/anime shader, arena ngoài hành tinh |
 | Độ dài | Round tối đa ~3 phút 15 giây, trận 3–5 round (thường ~8–15 phút, dài nhất ~17.5 phút) |
 
@@ -270,6 +275,19 @@ Cột sáng báo trước 3 giây. Bệ nằm ngoài vòm thì ngừng nhận po
 - **Pod thường**, mỗi 12 giây từ 0:10, một pod cho mỗi 4 xe còn sống (làm tròn lên: 10 xe được 3 pod, 4 xe được 1): vũ khí 55%, hồi máu 30%, giáp 15%. Ước tính ~26 pod và ~14 vũ khí mỗi round 10 xe, nếu số xe giảm đều.
 - **Pod vàng**, 2 lần mỗi round (0:50 và 1:50), rơi giữa arena, báo cho cả phòng: một trong Quá Tải, Bùa Hồi Sinh, Hoán Đổi.
 
+### Vật phẩm cường hóa skill (thêm ngày 2026-12-27, đã làm trên sân thử)
+
+Mỗi món làm một skill mạnh lên trong 10 giây. Luật, số liệu và mười món đồ khổng lồ: `design/systems/items.md`.
+
+| Item | Skill | Tác dụng | Khắc chế |
+| --- | --- | --- | --- |
+| Nộ | Tấn công | Bắn ra món đồ khổng lồ của chính chiếc xe, mỗi xe một hiệu ứng trúng riêng | Món đồ bay chậm: né ngang, bật khiên, hoặc trốn hết 10 giây |
+| Trap Khổng Lồ | Trap | Mìn to gấp đôi, nổ rộng 3.9 m | To nên dễ thấy: bắn nổ từ xa |
+| Khiên Vàng | Phòng thủ | Bất tử 3 giây, bật đạn về kẻ bắn | Ngừng bắn, chờ khiên tắt |
+| Siêu Tốc | Di chuyển | Nhanh hơn, hồi chiêu giảm 80% | Đặt mìn trên đường nó hay chạy |
+
+Tỉ lệ rơi so với các món bên dưới sẽ chia lại ở mốc 4, khi có đủ mọi loại item.
+
 ### Power-up
 
 | Item | Tác dụng | Khắc chế |
@@ -329,8 +347,12 @@ chiếm 31–38% chiều cao màn hình ở đó.
 
 **Mô hình 3D:** 4 góc nhìn có sẵn của mỗi xe → Tripo MCP → GLB low-poly. Tháp pháo và bánh xe cần tách
 khỏi thân để quay được: thử trên 1 xe trước khi làm hàng loạt. Mỗi lần gen tốn credit: hỏi trước.
+Đã thử trên Bồn Cầu (2026-12-27) và tách sạch được: quy trình, tên bộ phận và chi phí ở
+`design/systems/car-models.md`.
 
 **Âm thanh:** động cơ, vũ khí, item và giọng phát thanh viên gen bằng ElevenLabs. Hỏi trước khi gen hàng loạt.
+Đã làm trọn cho Bồn Cầu (2026-12-27): 18 âm cho máy nổ, 4 skill, đòn nộ và lúc bị hạ, cùng bộ hiệu ứng hình dùng shader toon.
+Danh sách âm, cách gen và chi phí ở `design/systems/effects.md`.
 
 ## Online
 
@@ -387,8 +409,12 @@ kill cam. Xe biến dạng khi va chạm. Khán giả tương tác. Arena 2–4 
 | 5. Đợt xe 1 và hình ảnh | Bồn Cầu, Chảo, Tủ Lạnh hoàn chỉnh. GLB từ Tripo, toon shader, arena Mặt Trăng, hiệu ứng và âm thanh cơ bản | Buổi chơi thử với ít nhất 4 người thật: trung bình từ 4/5 cho câu "muốn chơi thêm round nữa" |
 | 6. Mở rộng | Đợt xe 2 và 3, thêm vũ khí, arena 2–4. Khi có arena 2, bật trọng lực thấp cho Mặt Trăng. Kiểm cân bằng sau mỗi đợt | Đủ 10 xe, 4 arena, đạt ngân sách hiệu năng ở trên |
 
-**Tới đâu rồi (2026-12-26):** mốc 1 xong, bạn đã lái và thấy ổn. Mốc 2 đã code và test xanh
-(`design/systems/skills.md`), chờ bạn chơi thử. Cả hai còn thiếu ba người chơi thử.
+**Tới đâu rồi (2026-12-27):** mốc 1 xong, bạn đã lái và thấy ổn. Mốc 2 đã code và test xanh
+(`design/systems/skills.md`). Làm sớm một phần của mốc 4 theo yêu cầu của bạn: bốn vật phẩm cường hóa skill
+(`design/systems/items.md`), chờ bạn chơi thử. Làm sớm một phần của mốc 5: Bồn Cầu đã có mô hình 3D từ Tripo, có
+tháp pháo, nắp và bánh xe cử động (`design/systems/car-models.md`); chín xe còn lại vẫn là khối hộp, chờ bạn
+đồng ý về credit. Bồn Cầu cũng đã có trọn bộ hiệu ứng và âm thanh: đạn là viên poo hoạt hình, shader toon cho mọi hiệu ứng,
+18 âm gen bằng ElevenLabs (`design/systems/effects.md`), chờ bạn xem và nghe. Mốc 1 và 2 còn thiếu ba người chơi thử.
 
 ## Rủi ro chính
 
@@ -396,7 +422,8 @@ kill cam. Xe biến dạng khi va chạm. Khán giả tương tác. Arena 2–4 
 - **Chết sớm phải ngồi chờ:** giữ round dưới ~3 phút, có camera theo dõi, vào round mới nhanh.
 - **Quá Tải 30 s và tàng hình 10 s** có thể định đoạt cả round: đã có luật giới hạn, đo lại khi chơi thử.
 - **Quá nhiều khống chế** gây ức chế: luật miễn khống chế 2.5 s và mìn nhìn thấy được.
-- **Tách tháp pháo và bánh xe** từ mô hình Tripo: chưa biết có sạch không, thử trên 1 xe trước.
+- **Tách tháp pháo và bánh xe** từ mô hình Tripo: đã thử trên Bồn Cầu và tách sạch, vì Smart Mesh cho ra mô hình gồm các
+  mảnh rời. Chín xe còn lại chưa gen, nên chưa chắc xe nào cũng sạch như vậy.
 - **Vật lý xe trên dốc và cầu hai tầng**, lại phải khớp qua mạng: kiểm sớm ở mốc 1 và 3.
 - **Mất gói trên TCP:** một gói mất thì các gói sau phải chờ. Ước tính ở ping 150 ms, mất gói 2% thì cứ vài giây khựng 0.2–0.3 s một lần. Đo ở mốc 3.
 

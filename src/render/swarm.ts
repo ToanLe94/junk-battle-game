@@ -21,29 +21,41 @@ export class Swarm {
     this.show();
   }
 
-  /** `width`, `height` and `length` scale the mesh along its own axes. `pitch` lifts the nose. Copies over the limit are left out. */
+  /**
+   * `width`, `height` and `length` scale the mesh along its own axes. `pitch` lifts the nose, and `roll` then turns
+   * the mesh around its own upright. `alpha` is how solid a see-through shape is; for a toon shape it is how wet
+   * (toon.ts). Copies over the limit are left out.
+   */
   add(
     x: number, y: number, z: number, width: number, height: number, length: number,
-    color: Rgb, alpha = 1, yaw = 0, pitch = 0,
+    color: Rgb, alpha = 1, yaw = 0, pitch = 0, roll = 0,
   ): void {
     if (this.count >= this.limit) return;
     const sy = Math.sin(yaw);
     const cy = Math.cos(yaw);
     const sp = Math.sin(pitch);
     const cp = Math.cos(pitch);
+    // Where the three axes of the mesh point: to its right, up and ahead.
+    let [rx, ry, rz] = [cy, 0, -sy];
+    let [ax, ay, az] = [cp * sy, sp, cp * cy];
+    if (roll !== 0) {
+      const sr = Math.sin(roll);
+      const cr = Math.cos(roll);
+      [rx, ry, rz, ax, ay, az] = [cr * rx - sr * ax, cr * ry - sr * ay, cr * rz - sr * az, sr * rx + cr * ax, sr * ry + cr * ay, sr * rz + cr * az];
+    }
     const m = this.matrices;
     let i = this.count * 16;
-    m[i++] = width * cy;
-    m[i++] = 0;
-    m[i++] = -width * sy;
+    m[i++] = width * rx;
+    m[i++] = width * ry;
+    m[i++] = width * rz;
     m[i++] = 0;
     m[i++] = -height * sp * sy;
     m[i++] = height * cp;
     m[i++] = -height * sp * cy;
     m[i++] = 0;
-    m[i++] = length * cp * sy;
-    m[i++] = length * sp;
-    m[i++] = length * cp * cy;
+    m[i++] = length * ax;
+    m[i++] = length * ay;
+    m[i++] = length * az;
     m[i++] = 0;
     m[i++] = x;
     m[i++] = y;

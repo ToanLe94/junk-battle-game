@@ -1,6 +1,6 @@
 // The game-state hook that checks read and drive. Players never see it.
 //
-//   window.game         scene, state, view, press(code), hold(code, on), step(n, draw), look(yaw, pitch), ...
+//   window.game         scene, state, view, sounds, press(code), hold(code, on), step(n, draw), look(yaw, pitch), ...
 //   window.GAME_CLOCK   a clock a check may inject before the game starts
 //   ?manual=1           the render loop does not advance the simulation; only step() does. Starts without the menu
 //   ?seed=<n>           the gameplay seed
@@ -24,6 +24,8 @@ export interface ViewInfo {
   drawCalls: number;
   triangles: number;
   particles: number;
+  /** The ids of the cars that are drawn from a model of their own. */
+  models: string[];
 }
 
 export interface GameHook {
@@ -39,6 +41,12 @@ export interface GameHook {
   place(car: number, x: number, z: number, yaw?: number): void;
   setCar(id: string): void;
   setReducedMotion(on: boolean): void;
+  /**
+   * Sound: how many files are ready, which did not load, what was asked to be played lately (oldest first), and whether
+   * anything can be heard: `off` until the player has clicked, `suspended` while the match stands still. `volume` is how
+   * loud the player has set the game, from 0 to 1.
+   */
+  readonly sounds: { ready: number; missing: string[]; heard: string[]; state: string; volume: number };
 }
 
 export interface Clock {

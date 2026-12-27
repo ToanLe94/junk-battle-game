@@ -4,7 +4,7 @@ import type { Rules } from './tuning';
 // Things that last a while on a car (skills.md, 3.3). They live in one list, so they can be shown, swapped and sent as they are.
 
 /** Effects that take something away from the driver. A car is under one of them at a time, never two. */
-const CONTROLS = ['root', 'invert', 'silence', 'launch'] as const;
+const CONTROLS = ['root', 'freeze', 'invert', 'silence', 'launch'] as const;
 export type ControlKind = (typeof CONTROLS)[number];
 
 export type EffectKind =
@@ -14,6 +14,8 @@ export type EffectKind =
   | 'slow'
   | 'speed'
   | 'invulnerable'
+  /** Shots fly back to whoever fired them. Always together with `invulnerable`. */
+  | 'mirror'
   /** Unseen, and driving through other cars. */
   | 'stealth';
 
@@ -31,6 +33,8 @@ const isControl = (kind: EffectKind): boolean => (CONTROLS as readonly EffectKin
 
 export const has = (c: CarState, kind: EffectKind): boolean => c.effects.some((e) => e.kind === kind);
 export const controlled = (c: CarState): boolean => c.effects.some((e) => isControl(e.kind));
+/** The wheels are held: by a plunger, or by ice. */
+export const stuck = (c: CarState): boolean => has(c, 'root') || has(c, 'freeze');
 
 /** The strongest effect of a kind is the only one that counts. The others wait behind it. */
 export function strongest(c: CarState, kind: 'slow' | 'speed'): Effect | undefined {
@@ -70,6 +74,7 @@ export function control(c: CarState, kind: ControlKind, time: number): boolean {
 /** Count down. Call it right after driving, so an effect of n ticks changes exactly n ticks of driving. */
 export function stepEffects(c: CarState, rules: Rules): void {
   if (c.hitTime > 0) c.hitTime--;
+  for (const slot of c.slots) if (slot.boost > 0) slot.boost--;
   if (c.effects.length === 0) return;
   let freed = false;
   c.effects = c.effects.filter((e) => {

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><title>Junk Battle: nghe thử âm thanh</title>
+<style>body{font:15px/1.45 system-ui,sans-serif;margin:24px;max-width:1100px}table{border-collapse:collapse;width:100%}
+td,th{border-top:1px solid #8884;padding:8px 10px;vertical-align:top;text-align:left}audio{width:260px}.prompt{color:#777;font-size:13px}</style>
+<h1>Junk Battle: nghe thử âm thanh</h1>
+<p>File trong <code>assets/audio/sfx/</code>, gen từ <code>tools/sfx.json</code>. Âm nào chưa đúng: sửa câu mô tả rồi chạy
+<code>npm run sfx -- &lt;tên&gt;</code>. Trang này do <code>tools/gen-sfx.mjs</code> viết ra, đừng sửa tay.</p>
+<table><tr><th>Tên</th><th>Nghe</th><th>Dùng cho</th><th>Câu mô tả đã gửi</th></tr>
+<tr><td><code>toilet-engine</code><br>3 s, chạy vòng</td>
+<td><audio controls preload="none" loop src="../assets/audio/sfx/toilet-engine.mp3"></audio></td>
+<td>Máy nổ của Bồn Cầu. Trong game cao độ đổi theo tốc độ</td><td class="prompt">seamless loop of a small cartoon go-kart engine running, putt-putt two-stroke motor with a light bubbling water gurgle, steady pitch and steady rhythm, no music, no voice</td></tr>
+<tr><td><code>toilet-drain</code><br>3 s, chạy vòng</td>
+<td><audio controls preload="none" loop src="../assets/audio/sfx/toilet-drain.mp3"></audio></td>
+<td>Chạy vòng khi xe mình đang tàng hình</td><td class="prompt">seamless loop of underwater bubbling inside a drain pipe, muffled gurgling water rushing through plumbing, steady, no music, no voice</td></tr>
+<tr><td><code>toilet-wreck</code><br>1.6 s</td>
+<td><audio controls preload="none" src="../assets/audio/sfx/toilet-wreck.mp3"></audio></td>
+<td>Một xe Bồn Cầu bị hạ</td><td class="prompt">cartoon explosion of a small vehicle made of porcelain, boom, ceramic shards scattering, metal clatter and water gushing out, no music, no voice</td></tr>
+<tr><td><code>poo-shot-1</code><br>0.6 s</td>
+<td><audio controls preload="none" src="../assets/audio/sfx/poo-shot-1.mp3"></audio></td>
+<td>Bắn một viên poo (bản 1)</td><td class="prompt">short cartoon pop-gun shot with a wet squishy plop, air cannon thwip firing a blob of mud, punchy transient, very short tail, comedic, no music, no voice</td></tr>
+<tr><td><code>poo-shot-2</code><br>0.6 s</td>
+<td><audio controls preload="none" src="../assets/audio/sfx/poo-shot-2.mp3"></audio></td>
+<td>Bắn một viên poo (bản 2)</td><td class="prompt">short cartoon blowgun bloop firing a soft wet blob, rubbery pop with a squelch, punchy transient, very short tail, comedic, no music, no voice</td></tr>
+<tr><td><code>poo-splat-1</code><br>0.8 s</td>
+<td><audio controls preload="none" src="../assets/audio/sfx/poo-splat-1.mp3"></audio></td>
+<td>Viên poo trúng xe (bản 1). Trúng tường thì phát nhỏ hơn, cao hơn</td><td class="prompt">wet squelchy splat, a blob of thick mud hitting metal, cartoon splat impact, clear transient, short sticky tail, comedic, no music, no voice</td></tr>
+<tr><td><code>poo-splat-2</code><br>0.8 s</td>
+<td><audio controls preload="none" src="../assets/audio/sfx/poo-splat-2.mp3"></audio></td>
+<td>Viên poo trúng xe (bản 2)</td><td class="prompt">sloppy wet splat with small drips, thick goo slapping onto a hard surface, cartoon, clear transient, short, no music, no voice</td></tr>
+<tr><td><code>plunger-set</code><br>0.7 s</td>
+<td><audio controls preload="none" src="../assets/audio/sfx/plunger-set.mp3"></audio></td>
+<td>Thả Phao Thông Cống</td><td class="prompt">rubber plunger suction cup slapped onto a wet tile floor, short thwop with a little squeak, cartoon, no music, no voice</td></tr>
+<tr><td><code>plunger-catch</code><br>1 s</td>
+<td><audio controls preload="none" src="../assets/audio/sfx/plunger-catch.mp3"></audio></td>
+<td>Phao bắt được xe</td><td class="prompt">rubber plunger suction grabs with a loud schlop, then a burst of water splashing up, cartoon trap snapping shut, no music, no voice</td></tr>
+<tr><td><code>plunger-pop</code><br>0.5 s</td>
+<td><audio controls preload="none" src="../assets/audio/sfx/plunger-pop.mp3"></audio></td>
+<td>Phao nhả xe. Cũng dùng cho lúc phao kích hoạt (cao hơn, nhỏ) và lúc bị bắn vỡ (trầm hơn)</td><td class="prompt">plunger pulled off a surface with a loud hollow cork pop, cartoon, very short, no music, no voice</td></tr>
+<tr><td><code>lid-shut</code><br>1 s</td>
+<td><audio controls preload="none" src="../assets/audio/sfx/lid-shut.mp3"></audio></td>
+<td>Đậy Nắp: bật khiên</td><td class="prompt">ceramic toilet lid slams shut with a hard clack, immediately followed by a short rising shimmering bubble shield whoosh, cartoon, no music, no voice</td></tr>
+<tr><td><code>lid-open</code><br>0.7 s</td>
+<td><audio controls preload="none" src="../assets/audio/sfx/lid-open.mp3"></audio></td>
+<td>Khiên hết, nắp mở</td><td class="prompt">big soap bubble popping with a wet pop and a light sparkle, then a small ceramic lid click, cartoon, short, no music, no voice</td></tr>
+<tr><td><code>shield-deflect</code><br>0.6 s</td>
+<td><audio controls preload="none" src="../assets/audio/sfx/shield-deflect.mp3"></audio></td>
+<td>Khiên chặn một đòn</td><td class="prompt">rubbery boing as something bounces off a bubble shield, with a bright glassy ting, cartoon, short, no music, no voice</td></tr>
+<tr><td><code>mirror-ping</code><br>0.8 s</td>
+<td><audio controls preload="none" src="../assets/audio/sfx/mirror-ping.mp3"></audio></td>
+<td>Khiên Vàng phản đạn</td><td class="prompt">bright magical mirror reflect ping, glassy ricochet with a quick shimmer, cartoon, short, no music, no voice</td></tr>
+<tr><td><code>flush-down</code><br>1.6 s</td>
+<td><audio controls preload="none" src="../assets/audio/sfx/flush-down.mp3"></audio></td>
+<td>Xả Nước: biến mất</td><td class="prompt">toilet flush, water whooshing and swirling down the drain, ending in a gurgle, cartoon, punchy start, no music, no voice</td></tr>
+<tr><td><code>geyser-up</code><br>1.2 s</td>
+<td><audio controls preload="none" src="../assets/audio/sfx/geyser-up.mp3"></audio></td>
+<td>Trồi lên</td><td class="prompt">water geyser bursting up out of a pipe with a big whoosh and splash, droplets raining down, cartoon, no music, no voice</td></tr>
+<tr><td><code>hurl-launch</code><br>0.8 s</td>
+<td><audio controls preload="none" src="../assets/audio/sfx/hurl-launch.mp3"></audio></td>
+<td>Nộ: ném món đồ khổng lồ</td><td class="prompt">heavy cartoon catapult launch, deep whoomp thump with a fast whoosh of a big object flying off, no music, no voice</td></tr>
+<tr><td><code>toilet-smash</code><br>1.5 s</td>
+<td><audio controls preload="none" src="../assets/audio/sfx/toilet-smash.mp3"></audio></td>
+<td>Bồn Cầu Khổng Lồ vỡ</td><td class="prompt">a porcelain toilet smashing to pieces on impact, ceramic shatter with a big splash of water, cartoon, heavy impact, no music, no voice</td></tr>
+</table></html>

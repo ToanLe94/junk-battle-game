@@ -1,4 +1,5 @@
 import '@babylonjs/core/Meshes/instancedMesh'; // createInstance() needs the side effect
+import { Color4 } from '@babylonjs/core/Maths/math.color';
 import type { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
@@ -6,19 +7,20 @@ import { groundAt, type Arena } from '../game/arena';
 import type { CarState } from '../game/car';
 import { has } from '../game/effects';
 import { DEG, DT, clamp, lerp } from '../game/math';
-import type { CarSpec, Tuning } from '../game/tuning';
-import { BARREL, buildBody, wheelRadius, type CarBody, type CarParts } from './carBody';
+import { ATTACK, type CarSpec, type Tuning } from '../game/tuning';
+import { BlockBody, type CarBody, type CarParts } from './carBody';
+import { ModelBody, type CarModel } from './carModel';
 import type { Materials } from './materials';
 
 // The body leans, dives and squashes; that is only for show and never reaches the simulation.
 
 const MAX_LEAN = 6 * DEG;
 const MAX_DIVE = 4 * DEG;
-const FRONT_WHEEL_ANGLE = 25 * DEG;
-const LID_OPEN = 92 * DEG;
 /** Seconds. */
 const FLASH = 0.09;
 const VANISH = 0.32;
+/** How strong the light under a car is, 0..1. */
+const GLOW = 0.6;
 
 /** Where a car is drawn this frame. */
 export interface Pose {
@@ -46,11 +48,9 @@ export class CarView {
   private readonly root: TransformNode;
   /** Everything that leans and squashes on top of the wheels. */
   private readonly chassis: TransformNode;
-  private readonly wheels: InstancedMesh[];
-  private readonly guns: InstancedMesh;
-  private readonly lid: InstancedMesh;
-  private readonly driver: InstancedMesh;
   private readonly shadow: InstancedMesh;
+  private readonly glow: InstancedMesh;
+  private readonly glowColor: Color4;
   private body: CarBody | null = null;
   private model = -1;
 
@@ -58,7 +58,6 @@ export class CarView {
   private slopeRoll = 0;
   private lean = 0;
   private dive = 0;
-  private spin = 0;
   private squash = 0;
   private squashSpeed = 0;
   /** 0 open, 1 closed. */
@@ -70,37 +69,33 @@ export class CarView {
   private drain: Pose = { x: 0, y: 0, z: 0, yaw: 0 };
   private wasHidden = false;
 
-  constructor(id: number, readonly color: string, parts: CarParts, private readonly scene: Scene, private readonly materials: Materials) {
+  /** `models` are the cars that have a model of their own, by car id. The others are boxes. */
+  constructor(
+    id: number, readonly color: string, private readonly parts: CarParts, private readonly scene: Scene,
+    private readonly materials: Materials, private readonly models: ReadonlyMap<string, CarModel>,
+  ) {
     this.root = new TransformNode(`car${id}`, scene);
     this.chassis = new TransformNode(`chassis${id}`, scene);
     this.chassis.parent = this.root;
     this.chassis.ignoreNonUniformScaling = true; // squashing it must not switch to another shader
-    this.wheels = [0, 1, 2, 3].map((i) => {
-      const wheel = parts.wheel.createInstance(`wheel${id}-${i}`);
-      wheel.parent = this.root;
-      return wheel;
-    });
-    [this.guns, this.lid, this.driver] = [parts.guns, parts.lid, parts.driver].map((mesh) => {
-      const part = mesh.createInstance(`${mesh.name}${id}`);
-      part.parent = this.chassis;
-      return part;
-    });
     this.shadow = parts.shadow.createInstance(`shadow${id}`);
+    this.glow = parts.glow.createInstance(`glow${id}`);
+    this.glowColor = Color4.FromHexString(`${color}ff`);
+    this.glow.instancedBuffers.color = this.glowColor;
   }
 
   private setModel(model: number, spec: CarSpec): void {
     this.model = model;
-    this.body?.mesh.dispose();
-    this.body = buildBody(spec, this.color, this.scene);
-    this.body.mesh.parent = this.chassis;
+    this.body?.dispose();
+    const design = this.models.get(spec.id);
+    this.body = design
+      ? new ModelBody(design, this.root, this.chassis, this.materials)
+      : new BlockBody(spec, this.color, this.parts, this.root, this.chassis, this.scene, this.materials);
+  }
 
-    const { length, width } = spec.size;
-    const r = wheelRadius(spec);
-    this.wheels.forEach((wheel, i) => {
-      wheel.position.set((i % 2 ? 1 : -1) * (width / 2 - r * 0.42), r, (i < 2 ? 1 : -1) * (length / 2 - r * 1.05));
-      wheel.scaling.setAll(2 * r);
-    });
-    if (this.body.lid) this.lid.position.set(...this.body.lid);
+  /** Height of whatever is above the middle of the car, in metres. */
+  get roof(): number {
+    return this.body?.roof ?? 0;
   }
 
   /** The car touched down at this speed (m/s). */
@@ -108,9 +103,10 @@ export class CarView {
     this.squashSpeed -= Math.min(speed, 16) * 0.35;
   }
 
-  /** A shot left a barrel. */
-  kick(): void {
-    this.recoil = 1;
+  /** A shot left a barrel, or something giant took off from the roof. */
+  kick(giant = false): void {
+    if (giant) this.squashSpeed -= 5;
+    else this.recoil = 1;
   }
 
   /** Something hit the car. */
@@ -120,16 +116,10 @@ export class CarView {
 
   /** The tip of a barrel, without the lean of the body: close enough for a flash. */
   muzzle(c: CarState, barrel: number): { x: number; y: number; z: number } {
-    const [mx, my, mz] = this.body?.guns ?? [0, 2, 0];
+    const [x, y, z] = this.body?.muzzle(barrel, c.aimYaw - c.yaw, c.aimPitch) ?? [0, 0, 0];
     const sin = Math.sin(c.yaw);
     const cos = Math.cos(c.yaw);
-    const side = barrel % 2 ? BARREL.side : -BARREL.side;
-    const reach = BARREL.length * Math.cos(c.aimPitch);
-    return {
-      x: c.x + mx * cos + mz * sin + side * Math.cos(c.aimYaw) + reach * Math.sin(c.aimYaw),
-      y: c.y + my + BARREL.up + BARREL.length * Math.sin(c.aimPitch),
-      z: c.z - mx * sin + mz * cos - side * Math.sin(c.aimYaw) + reach * Math.cos(c.aimYaw),
-    };
+    return { x: c.x + x * cos + z * sin, y: c.y + y, z: c.z - x * sin + z * cos };
   }
 
   /** `own` is set for the player's own car: it turns its guns at once, and stays in sight while it hides from the others. */
@@ -191,53 +181,36 @@ export class CarView {
     this.chassis.rotation.set(-this.dive, 0, this.lean);
     this.chassis.scaling.set(1 - squash * 0.4, 1 + squash, 1 - squash * 0.4);
 
-    this.spin = (this.spin + (speed * dt) / wheelRadius(spec)) % (2 * Math.PI);
-    this.wheels.forEach((wheel, i) => {
-      wheel.rotation.set(this.spin, i < 2 ? now.steer * FRONT_WHEEL_ANGLE : 0, 0);
-      wheel.setEnabled(!hidden || down > 0);
+    const shut = has(now, 'invulnerable') ? 1 : 0;
+    this.closed += (shut - this.closed) * ease(shut ? 0.03 : 0.07);
+    this.recoil *= Math.exp(-dt / 0.05);
+    this.flash = Math.max(0, this.flash - dt);
+    const ghost = hidden && down === 0;
+    body.show({
+      steer: now.steer, rolled: speed * dt,
+      aimYaw: (own?.aim.yaw ?? now.aimYaw) - pose.yaw, aimPitch: own?.aim.pitch ?? now.aimPitch,
+      recoil: this.recoil, closed: this.closed,
+      look: ghost ? 'ghost' : this.flash > 0 ? 'white' : 'paint',
+      armed: now.slots[ATTACK].boost === 0, // a giant thing takes the place of the guns
     });
 
-    this.flash = Math.max(0, this.flash - dt);
-    const { paint, white, ghost } = this.materials;
-    body.mesh.material = hidden && down === 0 ? ghost : this.flash > 0 ? white : paint;
-    this.updateParts(body, now, pose, dt, hidden && down === 0, own);
-
     // The blob stays on the ground and shrinks as the car goes up: that is how a jump reads from above.
+    // Around it lies light in the colour of the player, which tells two cars of the same kind apart.
     const drop = Math.max(0, pose.y - ground.y);
     const size = clamp(1 - drop * 0.09, 0.45, 1);
-    this.shadow.setEnabled(shown && !hidden);
-    this.shadow.position.set(pose.x, ground.y + 0.04, pose.z);
-    this.shadow.rotation.set(-Math.atan(uphill), pose.yaw, Math.atan(sideways));
-    this.shadow.scaling.set(spec.size.width * 1.25 * size, 1, spec.size.length * 1.2 * size);
-  }
-
-  /** Guns, lid and driver. A ghost has none of them. */
-  private updateParts(body: CarBody, now: CarState, pose: Pose, dt: number, ghost: boolean, own?: OwnView): void {
-    this.guns.setEnabled(!!body.guns && !ghost);
-    if (body.guns) {
-      const yaw = (own?.aim.yaw ?? now.aimYaw) - pose.yaw;
-      const pitch = own?.aim.pitch ?? now.aimPitch;
-      this.recoil *= Math.exp(-dt / 0.05);
-      const back = -0.28 * this.recoil;
-      const [x, y, z] = body.guns;
-      this.guns.position.set(x + back * Math.sin(yaw), y, z + back * Math.cos(yaw));
-      this.guns.rotation.set(-pitch, yaw, 0);
+    for (const [blob, grow, lift] of [[this.shadow, 1, 0.04], [this.glow, 1.5, 0.03]] as const) {
+      blob.setEnabled(shown && !hidden);
+      blob.position.set(pose.x, ground.y + lift, pose.z);
+      blob.rotation.set(-Math.atan(uphill), pose.yaw, Math.atan(sideways));
+      blob.scaling.set(spec.size.width * 1.25 * size * grow, 1, spec.size.length * 1.2 * size * grow);
     }
-
-    const shut = has(now, 'invulnerable') ? 1 : 0;
-    this.closed += (shut - this.closed) * (1 - Math.exp(-dt / (shut ? 0.03 : 0.07)));
-    this.lid.setEnabled(!!body.lid && !ghost);
-    this.lid.rotation.x = -LID_OPEN * (1 - this.closed);
-    this.driver.setEnabled(!!body.driver && !ghost && this.closed < 0.8);
-    if (body.driver) {
-      const [x, y, z] = body.driver;
-      this.driver.position.set(x, y - 0.75 * this.closed, z);
-    }
+    this.glowColor.a = GLOW * (1 - down) * clamp(1 - drop * 0.25, 0, 1);
   }
 
   dispose(): void {
-    this.body?.mesh.dispose();
+    this.body?.dispose();
     this.shadow.dispose();
+    this.glow.dispose();
     this.root.dispose();
   }
 }

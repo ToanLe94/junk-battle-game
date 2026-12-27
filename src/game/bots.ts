@@ -1,14 +1,15 @@
 import { castRay, march, type Arena } from './arena';
 import { groundSpeed, neutralInput, type CarInput, type CarState } from './car';
-import { has } from './effects';
+import { has, stuck } from './effects';
 import { DT, clamp, lerp, wrapAngle } from './math';
 import { muzzleHeight } from './projectiles';
 import { nextRandom } from './rng';
-import { ATTACK, MOVE, type Tuning } from './tuning';
+import { skillIn } from './skills';
+import { ATTACK, DEFENSE, MOVE, type GunSkill, type HurlSkill, type Tuning } from './tuning';
 import type { World } from './world';
 
 // Drivers for the test track. They get no more than a player: what is in plain sight, and the same input.
-// Opponents that know about items and the dome are for milestone 4.
+// Opponents that know about the dome are for milestone 4.
 
 /** `still` is there to be shot at, `roam` drives around, `fight` hits back: with its skills, or by ramming when it has none. */
 export type BotMode = 'still' | 'roam' | 'fight';
@@ -32,10 +33,13 @@ export interface BotState {
   error: number;
   /** Ticks it wants to stay hidden this time. */
   hide: number;
+  /** The id of the item it is driving to, or -1, and of the last one it has made up its mind about. */
+  item: number;
+  news: number;
 }
 
 export const createBot = (): BotState => ({
-  targetX: 0, targetZ: 0, way: 0, patience: 0, reverse: 0, slow: 0, enemy: -1, seen: 0, error: 0, hide: 0,
+  targetX: 0, targetZ: 0, way: 0, patience: 0, reverse: 0, slow: 0, enemy: -1, seen: 0, error: 0, hide: 0, item: -1, news: 0,
 });
 
 const ARRIVED = 6;
@@ -59,11 +63,20 @@ const TURRET_SPEED = 3;
 const RING = { near: 9, far: 20, patience: 150 };
 /** It fires for part of every few seconds, which leaves gaps to come closer in. */
 const BURST = { on: 180, of: 300 };
+/** The share of the items it goes for, and only those within this many metres. The rest are left to the others. */
+const GREED = { share: 0.5, distance: 60 };
+
+/** What it shoots with right now, if anything. */
+function gunOf(c: CarState, tuning: Tuning): GunSkill | HurlSkill | null {
+  const skill = skillIn(c, ATTACK, tuning);
+  return skill?.template === 'gun' || skill?.template === 'hurl' ? skill : null;
+}
 
 export function driveBot(bot: BotState, c: CarState, world: World, arena: Arena, tuning: Tuning): CarInput {
   const input = neutralInput(c.aimYaw, c.aimPitch);
   if (world.botMode === 'still') return input;
   const enemy = world.botMode === 'fight' ? lookAround(bot, c, world, arena, tuning) : null;
+  if (world.botMode === 'fight') watchItems(bot, c, world);
   if (enemy) fight(bot, c, enemy, input, world, tuning);
   if (has(c, 'stealth')) hide(bot, c, input, world);
   drive(bot, c, enemy, input, world, arena, tuning);
@@ -84,6 +97,20 @@ function pickTarget(bot: BotState, c: CarState, enemy: CarState | null, world: W
   bot.patience = enemy ? RING.patience : PATIENCE;
 }
 
+/** Make up its mind about every new item once, and forget the one it wanted when it is gone. */
+function watchItems(bot: BotState, c: CarState, world: World): void {
+  if (bot.item >= 0 && !world.items.some((i) => i.id === bot.item)) {
+    bot.item = -1;
+    bot.patience = 0;
+  }
+  for (const { id, x, z } of world.items) {
+    if (id <= bot.news) continue;
+    bot.news = id;
+    if (nextRandom(world) >= GREED.share || Math.hypot(x - c.x, z - c.z) > GREED.distance || has(c, 'stealth')) continue;
+    Object.assign(bot, { item: id, targetX: x, targetZ: z });
+  }
+}
+
 /** The first direction that is free, starting with the one that needs the least turning. */
 function wayTo(bot: BotState, c: CarState, arena: Arena, tuning: Tuning): number {
   const { stepUpHeight, bodyHeight } = tuning.handling;
@@ -96,7 +123,9 @@ function wayTo(bot: BotState, c: CarState, arena: Arena, tuning: Tuning): number
 }
 
 function drive(bot: BotState, c: CarState, enemy: CarState | null, input: CarInput, world: World, arena: Arena, tuning: Tuning): void {
-  if (enemy && !tuning.cars[c.model].kit) {
+  if (bot.item >= 0) {
+    bot.patience = 1; // until it is gone
+  } else if (enemy && !gunOf(c, tuning)) {
     // Nothing to shoot with: run the enemy over.
     bot.targetX = enemy.x;
     bot.targetZ = enemy.z;
@@ -115,10 +144,12 @@ function drive(bot: BotState, c: CarState, enemy: CarState | null, input: CarInp
     input.aimPitch = 0;
   }
   input.throttle = Math.abs(off) > 2 ? 0.6 : 1;
+  // Slow down for an item it would otherwise drive circles around.
+  if (bot.item >= 0 && Math.abs(off) > 0.4 && speed > 7 && Math.hypot(bot.targetX - c.x, bot.targetZ - c.z) < 14) input.throttle = 0;
   input.steer = clamp(off * 2, -1, 1);
   input.drift = Math.abs(off) > 0.9 && speed > 9;
 
-  bot.slow = speed < 1 && c.grounded && !has(c, 'root') ? bot.slow + 1 : 0;
+  bot.slow = speed < 1 && c.grounded && !stuck(c) ? bot.slow + 1 : 0;
   if (bot.slow === 180) input.unstick = true;
   if (bot.slow % 60 === 30 && bot.reverse <= 0) bot.reverse = 48;
   if (bot.reverse <= 0) return;
@@ -168,13 +199,13 @@ const tapping = (world: World): boolean => world.tick % 10 < 5;
 
 function fight(bot: BotState, c: CarState, enemy: CarState, input: CarInput, world: World, tuning: Tuning): void {
   const spec = tuning.cars[c.model];
-  const gun = spec.kit?.[ATTACK];
+  const gun = gunOf(c, tuning);
   const dx = enemy.x - c.x;
   const dz = enemy.z - c.z;
   const distance = Math.hypot(dx, dz);
 
   // Aim at where the enemy will be, a little off, and no faster than a hand can.
-  const flight = gun?.template === 'gun' ? distance / gun.speed : 0;
+  const flight = gun ? distance / gun.speed : 0;
   const yaw = Math.atan2(dx + enemy.vx * flight, dz + enemy.vz * flight) + bot.error;
   const pitch = Math.atan2(enemy.y + tuning.cars[enemy.model].size.height / 2 - c.y - muzzleHeight(spec), distance);
   const off = wrapAngle(yaw - c.aimYaw);
@@ -182,7 +213,7 @@ function fight(bot: BotState, c: CarState, enemy: CarState, input: CarInput, wor
   input.aimYaw = wrapAngle(c.aimYaw + clamp(off, -step, step));
   input.aimPitch = c.aimPitch + clamp(pitch - c.aimPitch, -step, step);
 
-  const inRange = gun?.template === 'gun' && distance < gun.range * 0.9;
+  const inRange = !!gun && distance < gun.range * 0.9;
   const inBurst = (world.tick + c.id * 70) % BURST.of < BURST.on;
   input.attack = inRange && inBurst && bot.seen > REACTION && Math.abs(off) < 0.2;
 
@@ -191,7 +222,7 @@ function fight(bot: BotState, c: CarState, enemy: CarState, input: CarInput, wor
   const health = c.hp / spec.hp;
   const justHurt = c.hitTime > tuning.rules.creditTime - 20;
   input.trap = behind && distance > 4 && distance < 20;
-  input.defense = justHurt && health < 0.7;
+  input.defense = justHurt && (health < 0.7 || c.slots[DEFENSE].boost > 0);
   input.move = justHurt && health < 0.45;
 }
 

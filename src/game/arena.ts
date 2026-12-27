@@ -46,6 +46,8 @@ export interface Arena {
   bowls: Bowl[];
   solids: Solid[];
   spawns: { x: number; z: number; yaw: number }[];
+  /** Where items land. */
+  pads: { x: number; z: number }[];
 }
 
 interface SolidData {
@@ -68,6 +70,7 @@ export interface ArenaData {
   gravity: Knob;
   radius: number;
   spawn: { count: number; radius: number };
+  pads?: { x: number; z: number }[];
   bowls: Bowl[];
   solids: SolidData[];
 }
@@ -117,6 +120,7 @@ export function buildArena(id: string, data: ArenaData = arenaData[id]): Arena {
       const a = (i / count) * 2 * Math.PI;
       return { x: radius * Math.sin(a), z: radius * Math.cos(a), yaw: a + Math.PI };
     }),
+    pads: data.pads ?? [],
   };
 }
 

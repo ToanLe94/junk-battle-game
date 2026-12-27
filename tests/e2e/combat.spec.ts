@@ -1,4 +1,4 @@
-import { aimAtCar, expect, openStepped, project, step, test, type Point } from './helpers';
+import { aimAtCar, detail, expect, openStepped, pixels, step, test } from './helpers';
 
 // The rules themselves are checked in tests/unit/combat.test.ts. Here: do real keys and the real mouse reach them, and does the page tell the truth?
 
@@ -156,18 +156,6 @@ test('[S11] a hidden enemy gives nothing away: no name, no red crosshair', async
 
 test('[S12] a mine has the colour of its owner, and a shield does not hide the car', async ({ page }) => {
   await openStepped(page);
-  const pixels = async (...points: Point[]) => {
-    const { viewProjection } = await page.evaluate(() => window.game!.view);
-    const spots = points.map((p) => project(viewProjection, p));
-    return page.evaluate((list) => {
-      window.game!.step(0);
-      const canvas = document.querySelector('canvas')!;
-      const g = Object.assign(document.createElement('canvas'), { width: canvas.width, height: canvas.height }).getContext('2d')!;
-      g.drawImage(canvas, 0, 0);
-      return list.map(({ x, y }) => [...g.getImageData(((1 + x) / 2) * canvas.width, ((1 - y) / 2) * canvas.height, 1, 1).data].slice(0, 3));
-    }, spots);
-  };
-
   await page.keyboard.press('KeyQ');
   await step(page, 60);
   const mine = await page.evaluate(() => {
@@ -177,30 +165,27 @@ test('[S12] a mine has the colour of its owner, and a shield does not hide the c
     game.step(1);
     return m;
   });
-  const [[red, green, blue]] = await pixels([mine.x, mine.y + 0.15, mine.z - 0.4]);
+  const [[red, green, blue]] = await pixels(page, [[mine.x, mine.y + 0.15, mine.z - 0.4]]);
   expect(red).toBeGreaterThan(green + 60); // the first player is orange
   expect(red).toBeGreaterThan(blue + 60);
 
-  // Through the shield the orange lid still stands out from the white tank below it.
+  // Through the shield the back of the car still shows: white tank, black tyres and blue lamps.
   const car = await page.evaluate(() => window.game!.state.cars[0]);
-  const contrast = async () => {
-    const [tank, lid] = await pixels([car.x, car.y + 2.1, car.z - 1.2], [car.x, car.y + 2.6, car.z - 1.2]);
-    return tank[2] - lid[2];
-  };
+  const back = () => detail(page, [car.x - 1, car.y + 2.3, car.z - 1.25], [car.x + 1, car.y + 0.2, car.z - 1.25]);
   const shielded = () => page.evaluate(() => window.game!.state.cars[0].effects.some((e) => e.kind === 'invulnerable'));
-  const open = await contrast();
-  expect(open).toBeGreaterThan(100);
+  const open = await back();
+  expect(open).toBeGreaterThan(50);
   expect(await shielded()).toBe(false);
   await page.keyboard.press('KeyE');
   await step(page, 20);
   expect(await shielded()).toBe(true);
-  expect(await contrast()).toBeGreaterThan(open / 2);
+  expect(await back()).toBeGreaterThan(open * 0.4);
 });
 
 test('a car without skills says so', async ({ page }) => {
   await openStepped(page, 'bots=0&car=blender');
   await step(page, 1);
-  await expect(page.locator('.skills')).toHaveText('Chưa có skill: chỉ lái và đâm xe');
+  await expect(page.locator('.skills .none')).toBeVisible();
   await page.mouse.move(640, 360);
   await page.mouse.down();
   await page.keyboard.press('KeyQ');

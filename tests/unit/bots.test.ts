@@ -12,7 +12,7 @@ const LAVABO = 1;
 
 /** One person against one bot. `drive` is the person. */
 function match(mode: BotMode, botModel: number, seconds: number, seed: number, drive: (tick: number, world: World) => Partial<CarInput>) {
-  const world = createWorld(track, tuning, seed, [TOILET, botModel], 1, mode);
+  const world = createWorld(track, tuning, seed, [TOILET, botModel], 1, mode, false);
   const events: SimEvent[] = [];
   for (let i = 0; i < seconds * 60; i++) {
     events.push(...stepWorld(world, [{ ...neutralInput(world.cars[0].aimYaw), ...drive(i, world) }], track, tuning));

@@ -4,34 +4,30 @@ import { createWorld, stepWorld } from '../../src/game/world';
 import { BattleView } from '../../src/render/battleView';
 import type { CarView } from '../../src/render/carView';
 import { Particles } from '../../src/render/particles';
-import type { Shapes } from '../../src/render/shapes';
 import { track, tuning } from './helpers';
+import { paper } from './paper';
 
 // [S7]: design/systems/skills.md, section 9. What the fight looks like is checked in the browser, what it gives away is checked here.
 
 const TOILET = 0;
 const LAVABO = 1;
 
-/** Stand-ins for the shapes that only write down what is drawn where. */
-function paper() {
-  const drawn: { shape: string; x: number; z: number }[] = [];
-  const names = ['ball', 'scrap', 'star', 'wall', 'bolt', 'plunger', 'shell'];
-  const shapes = Object.fromEntries(names.map((shape) => [shape, { add: (x: number, _: number, z: number) => drawn.push({ shape, x, z }) }]));
-  return { drawn, shapes: shapes as unknown as Shapes };
-}
-
-/** Everything drawn around car 1 while it hides, by shape. It is badly hurt, has just closed its lid, and drives and drifts all over the track. */
+/**
+ * Everything drawn around car 1 while it hides, by shape. It is badly hurt, has just closed its lid, has an item for every
+ * skill, and drives and drifts all over the track.
+ */
 function aroundTheHiddenCar(me: number): string[] {
-  const world = createWorld(track, tuning, 3, [LAVABO, TOILET], 2);
+  const world = createWorld(track, tuning, 3, [LAVABO, TOILET], 2, 'still', false);
   const { drawn, shapes } = paper();
   const particles = new Particles();
   const battle = new BattleView(track, shapes, particles);
   const views = world.cars.map((c) => ({
-    color: '#123456', kick: () => undefined, hit: () => undefined, land: () => undefined, muzzle: () => ({ x: c.x, y: c.y, z: c.z }),
+    color: '#123456', roof: 2, kick: () => undefined, hit: () => undefined, land: () => undefined, muzzle: () => ({ x: c.x, y: c.y, z: c.z }),
   })) as unknown as CarView[];
   const near = new Set<string>();
   const car = world.cars[1];
   car.hp = 10;
+  for (const slot of car.slots) slot.boost = 10 * 60;
   for (let i = 0; i < 9 * 60; i++) {
     const input: Partial<CarInput> = { throttle: 1, steer: Math.sin(i / 40), drift: i % 200 > 100, defense: i === 0, move: i === 0 };
     const events = stepWorld(world, [undefined, { ...neutralInput(), ...input }], track, tuning);
@@ -52,6 +48,7 @@ describe('an enemy in hiding', () => {
   });
 
   it('[S7] while the player still sees all of it on their own car', () => {
-    expect(aroundTheHiddenCar(1).sort()).toEqual(['ball', 'shell', 'wall']);
+    // Smoke and water, the dashes it swims in, its golden shield with its mirrors, and the twinkles and the ring of that shield bursting.
+    expect(aroundTheHiddenCar(1).sort()).toEqual(['ball', 'dashes', 'glint', 'hoop', 'scrap', 'shell', 'wall']);
   });
 });

@@ -45,10 +45,15 @@ test('choices in the menu apply at once and are still there after a reload', asy
   await expect(page.locator('.kit')).toContainText('Súng Ray Đôi');
 
   await page.getByRole('button', { name: /Tủ Lạnh/ }).click();
-  await expect(page.locator('.kit')).toContainText('Xe này chỉ lái và đâm xe');
+  await expect(page.locator('.kit')).toContainText('xe này chỉ lái và đâm xe');
   await page.getByLabel('Số bot trên sân').fill('3');
   await expect.poll(cars).toEqual([4, 0, 6, 0]); // every second one can shoot
   await page.getByText('Chạy vòng').click();
+  await expect(page.locator('.boosts')).toContainText('Nộ. Bắn ra tủ lạnh khổng lồ');
+  const dropTime = () => page.evaluate(() => window.game!.state.dropTime);
+  expect(await dropTime()).toBeGreaterThan(0);
+  await page.getByLabel('Cho vật phẩm rơi').uncheck();
+  await expect.poll(dropTime).toBe(0);
   await page.getByLabel('Giảm chuyển động').check();
   await expect.poll(cars).toEqual([4, 5, 6, 7]);
 
@@ -58,6 +63,8 @@ test('choices in the menu apply at once and are still there after a reload', asy
   await expect(page.getByRole('button', { name: /Tủ Lạnh/ })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByLabel('Giảm chuyển động')).toBeChecked();
   await expect(page.getByLabel('Chạy vòng')).toBeChecked();
+  await expect(page.getByLabel('Cho vật phẩm rơi')).not.toBeChecked();
+  expect(await dropTime()).toBe(0);
   expect(await page.evaluate(() => window.game!.state.botMode)).toBe('roam');
 });
 

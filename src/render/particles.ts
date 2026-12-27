@@ -1,20 +1,37 @@
 import { DT } from '../game/math';
+import { leave, out, pop } from './ease';
 import { rgb, type Rgb } from './palette';
 import type { Shapes } from './shapes';
 
 export type ParticleKind =
   /** A ball that swells, then shrinks away. */
   | 'smoke'
-  /** The same, but it falls. */
+  /** The same, wet and falling. It stretches along its way, and can leave a blot where it lands (`stain`). */
   | 'drop'
   /** A tumbling block that bounces once or twice. */
   | 'scrap'
+  /** A plunger thrown off, tumbling like scrap. */
+  | 'plunger'
   /** A spiky flash. */
   | 'star'
-  /** A wave running outwards over the ground. */
+  /** A twinkle that pops up and shrinks away. */
+  | 'glint'
+  /** A wavy line that rises, as a bad smell is drawn. */
+  | 'wisp'
+  /** A soft wave of light running outwards over the ground. */
   | 'ring'
   /** A column of light that closes. */
-  | 'column';
+  | 'column'
+  /** A crisp flat ring that runs outwards and fades. It lies on the ground unless `yaw` and `pitch` turn it. */
+  | 'hoop'
+  /** A blot: it pops up, stays, and shrinks away. It lies on the ground unless `yaw` and `pitch` turn it. */
+  | 'splat'
+  /** Fingers of water jumping up in a ring and falling back. */
+  | 'crown'
+  /** A column of water that shoots up, stands and sinks. */
+  | 'jet'
+  /** A whirlpool. With `closing` it winds itself up into its hole. */
+  | 'swirl';
 
 export interface ParticleOptions {
   x: number;
@@ -24,52 +41,87 @@ export interface ParticleOptions {
   vx?: number;
   vy?: number;
   vz?: number;
-  /** Metres: the diameter at its biggest, or the radius of a ring or column. */
+  /** Metres: the diameter at its biggest, or the radius of anything round on the ground. */
   size: number;
-  /** Rings and columns only, metres. */
+  /** Metres, for what stands up: rings, columns, crowns and jets. */
   height?: number;
   /** Seconds. */
   life: number;
   color: string;
-  /** Scrap bounces off this height. */
+  /** Scrap bounces off this height, and drops that leave a blot land on it. */
   floor?: number;
+  /** Radians: which way a flat thing faces (see `facing` in fx.ts), or how a twinkle is turned. */
+  yaw?: number;
+  pitch?: number;
+  /** Radians per second. */
+  spin?: number;
+  /** Drops only: the size of the blot it leaves on the floor, in metres. */
+  stain?: number;
+  /** Whirlpools only. */
+  closing?: boolean;
 }
 
 interface Particle extends Required<Omit<ParticleOptions, 'color'>> {
   kind: ParticleKind;
   color: Rgb;
   age: number;
-  yaw: number;
-  pitch: number;
-  spin: number;
+  /** A turn of its own, so no two neighbours look alike. */
+  turn: number;
 }
 
 /** More than this at once is only noise. The oldest ones go first. */
 const LIMIT = 700;
+/** Blots stay for seconds. This many may lie around; then the oldest goes. */
+const BLOTS = 56;
+/** Seconds a blot left by a drop stays. */
+const STAIN_LIFE = 2.2;
 /** Share of the speed lost per second (as an exponent), and m/s² downwards. */
 const MOTION: Record<ParticleKind, { drag: number; gravity: number }> = {
   smoke: { drag: 3, gravity: 0 },
   drop: { drag: 0.6, gravity: 24 },
   scrap: { drag: 0.5, gravity: 24 },
+  plunger: { drag: 0.3, gravity: 22 },
   star: { drag: 0, gravity: 0 },
+  glint: { drag: 4, gravity: 0 },
+  wisp: { drag: 1.2, gravity: 0 },
   ring: { drag: 0, gravity: 0 },
   column: { drag: 0, gravity: 0 },
+  hoop: { drag: 0, gravity: 0 },
+  splat: { drag: 0, gravity: 0 },
+  crown: { drag: 0, gravity: 0 },
+  jet: { drag: 0, gravity: 0 },
+  swirl: { drag: 0, gravity: 0 },
 };
+
+const WHITE: Rgb = [1, 1, 1];
 
 /** Every short-lived bit of an effect. For show only: it moves with the ticks, but the simulation knows nothing about it. */
 export class Particles {
   private list: Particle[] = [];
   private turn = 0;
 
-  add(kind: ParticleKind, { x, y, z, vx = 0, vy = 0, vz = 0, size, height = 1, life, color, floor = -Infinity }: ParticleOptions): void {
+  add(kind: ParticleKind, options: ParticleOptions): void {
+    const {
+      x, y, z, vx = 0, vy = 0, vz = 0, size, height = 1, life, color, floor = -Infinity, yaw, pitch, spin, stain = 0, closing = false,
+    } = options;
     if (this.list.length >= LIMIT) this.list.shift();
+    if (kind === 'splat') this.makeRoom();
     this.turn += 2.4; // the golden angle, near enough: no two neighbours look alike
     this.list.push({
-      kind, x, y, z, vx, vy, vz, size, height, life, floor, color: rgb(color), age: 0, yaw: this.turn % 6.28, pitch: this.turn % 1.7, spin: 4 + (this.turn % 9),
+      kind, x, y, z, vx, vy, vz, size, height, life, floor, stain, closing, color: rgb(color), age: 0, turn: this.turn % 6.28,
+      yaw: yaw ?? this.turn % 6.28, pitch: pitch ?? (tumbles(kind) || kind === 'star' ? this.turn % 1.7 : 0), spin: spin ?? 4 + (this.turn % 9),
     });
   }
 
+  /** The oldest blot goes when there are too many. */
+  private makeRoom(): void {
+    let blots = 0;
+    for (const p of this.list) if (p.kind === 'splat') blots++;
+    if (blots >= BLOTS) this.list.splice(this.list.findIndex((p) => p.kind === 'splat'), 1);
+  }
+
   tick(): void {
+    let landed = 0;
     this.list = this.list.filter((p) => {
       p.age += DT;
       if (p.age >= p.life) return false;
@@ -81,7 +133,14 @@ export class Particles {
       p.x += p.vx * DT;
       p.y += p.vy * DT;
       p.z += p.vz * DT;
-      if (p.kind !== 'scrap') return true;
+      if (p.kind === 'drop') {
+        if (p.stain === 0 || p.vy >= 0 || p.y > p.floor + 0.03) return true;
+        // It lands, and what is left of it lies there for a while.
+        Object.assign(p, { kind: 'splat', y: p.floor + 0.03, vx: 0, vy: 0, vz: 0, size: p.stain, age: 0, life: STAIN_LIFE, yaw: p.turn, pitch: 0 });
+        landed++;
+        return true;
+      }
+      if (!tumbles(p.kind)) return true;
       p.yaw += p.spin * DT;
       p.pitch += p.spin * 0.8 * DT;
       if (p.y < p.floor + p.size * 0.4 && p.vy < 0) {
@@ -93,30 +152,53 @@ export class Particles {
       }
       return true;
     });
+    for (; landed > 0; landed--) this.makeRoom();
   }
 
   /** `lag`: the picture is this many seconds behind the last tick. */
   draw(shapes: Shapes, lag: number): void {
     for (const p of this.list) {
-      const t = Math.max(0, p.age - lag) / p.life;
+      const age = Math.max(0, p.age - lag);
+      const t = age / p.life;
       const x = p.x - p.vx * lag;
       const y = p.y - p.vy * lag;
       const z = p.z - p.vz * lag;
       switch (p.kind) {
-        case 'smoke':
+        case 'smoke': {
+          const s = p.size * (t < 0.25 ? 0.4 + 2.4 * t : 1 - ((t - 0.25) / 0.75) ** 2);
+          shapes.ball.add(x, y, z, s, s, s, p.color, 0);
+          break;
+        }
         case 'drop': {
           const s = p.size * (t < 0.25 ? 0.4 + 2.4 * t : 1 - ((t - 0.25) / 0.75) ** 2);
-          shapes.ball.add(x, y, z, s, s, s, p.color);
+          const flat = Math.hypot(p.vx, p.vz);
+          const pull = Math.min(0.9, Math.hypot(flat, p.vy) * 0.06);
+          shapes.ball.add(x, y, z, s * (1 - 0.3 * pull), s * (1 - 0.3 * pull), s * (1 + pull), p.color, 1, Math.atan2(p.vx, p.vz), Math.atan2(p.vy, flat));
           break;
         }
         case 'scrap': {
           const s = p.size * Math.min(1, 4 * (1 - t));
-          shapes.scrap.add(x, y, z, s, s * 0.55, s * 1.3, p.color, 1, p.yaw, p.pitch);
+          shapes.scrap.add(x, y, z, s, s * 0.55, s * 1.3, p.color, 0, p.yaw, p.pitch);
+          break;
+        }
+        case 'plunger': {
+          const s = p.size * Math.min(1, 4 * (1 - t));
+          shapes.plunger.add(x, y, z, s, s, s, p.color, 0, p.yaw, p.pitch);
           break;
         }
         case 'star': {
           const s = p.size * (t < 0.3 ? 0.55 + 1.5 * t : 1 - ((t - 0.3) / 0.7) ** 2) * 0.5;
           shapes.star.add(x, y, z, s, s, s, p.color, 1, p.yaw, p.pitch);
+          break;
+        }
+        case 'glint': {
+          const s = p.size * (t < 0.2 ? pop(t / 0.2) : 1 - ((t - 0.2) / 0.8) ** 2);
+          shapes.glint.add(x, y, z, s, s, s, p.color, 1, p.yaw + p.spin * 0.3 * age, p.pitch);
+          break;
+        }
+        case 'wisp': {
+          const wide = p.size * leave(t, 0.4);
+          shapes.wisp.add(x, y, z, wide, p.size * (0.35 + 0.65 * out(t * 2.5)), wide, p.color, 0.9 * leave(t, 0.5), p.yaw + Math.sin(age * 5 + p.turn) * 0.9);
           break;
         }
         case 'ring': {
@@ -129,6 +211,35 @@ export class Particles {
           shapes.wall.add(x, y, z, r, p.height, r, p.color, 0.65 * (1 - t));
           break;
         }
+        case 'hoop': {
+          const r = p.size * (0.25 + 0.75 * out(t));
+          shapes.hoop.add(x, y, z, r, r, r, p.color, leave(t, 0.5), p.yaw, p.pitch);
+          break;
+        }
+        case 'splat': {
+          // The pop takes the same time whether the blot stays for one second or five.
+          const s = p.size * pop(age / 0.09) * Math.min(1, (p.life - age) / 0.4);
+          shapes.splat.add(x, y, z, s, s, s, p.color, 1, p.yaw, p.pitch, p.turn);
+          break;
+        }
+        case 'crown': {
+          const r = p.size * (0.5 + 0.5 * out(t * 1.6));
+          const h = p.height * (t < 0.3 ? out(t / 0.3) : 1 - ((t - 0.3) / 0.7) ** 2);
+          shapes.crown.add(x, y, z, r, Math.max(0.01, h), r, p.color, 1, p.yaw);
+          break;
+        }
+        case 'jet': {
+          const h = p.height * (t < 0.2 ? pop(t / 0.2) : leave(t, 0.4));
+          const r = p.size * (t < 0.6 ? 0.75 + 0.25 * out(t * 5) : 1 - 0.45 * ((t - 0.6) / 0.4));
+          shapes.jet.add(x, y, z, r, Math.max(0.01, h), r, WHITE, 1, p.yaw + p.spin * age);
+          break;
+        }
+        case 'swirl': {
+          const s = p.size * (p.closing ? 1 - t * t : out(t * 4) * leave(t, 0.35));
+          // Winding up, it turns faster the smaller it gets.
+          shapes.swirl.add(x, y, z, s, 1, s, WHITE, 1, p.yaw + p.spin * (p.closing ? age * (1 + 2 * t) : age));
+          break;
+        }
       }
     }
   }
@@ -136,4 +247,9 @@ export class Particles {
   get active(): number {
     return this.list.length;
   }
+}
+
+/** Does it spin through the air and bounce? */
+function tumbles(kind: ParticleKind): boolean {
+  return kind === 'scrap' || kind === 'plunger';
 }

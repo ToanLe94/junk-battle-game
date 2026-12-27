@@ -14,18 +14,30 @@ export type SimEvent =
   | { type: 'unstick'; car: number }
   /** A shot left a barrel: 0, 1, 2 and so on within one salvo. `shot` is the id of the projectile. */
   | { type: 'shot'; car: number; barrel: number; shot: number }
-  /** A shot ended on something solid. `dx, dy, dz` is the way it was flying. */
-  | { type: 'spark'; x: number; y: number; z: number; dx: number; dy: number; dz: number }
+  /** A shot ended on something solid. `dx, dy, dz` is the way it was flying, `model` the car model that fired it. */
+  | { type: 'spark'; model: number; x: number; y: number; z: number; dx: number; dy: number; dz: number }
+  /** A shot ran into a car. Whether that hurt follows right behind, as `hurt` or `blocked`. */
+  | { type: 'hit'; car: number; by: number; model: number; x: number; y: number; z: number; dx: number; dy: number; dz: number }
+  /** A shot came to the end of its range without meeting anything. */
+  | { type: 'spent'; model: number; x: number; y: number; z: number; dx: number; dy: number; dz: number }
   /** A car lost health. */
   | { type: 'hurt'; car: number; by: number; how: Harm; amount: number; x: number; y: number; z: number }
   /** A car would have lost health, but nothing can hurt it right now. */
   | { type: 'blocked'; car: number; by: number; x: number; y: number; z: number }
+  /** A shot met a mirror and flies back to `by`, who fired it. `shot` is the id of the projectile. */
+  | { type: 'mirrored'; car: number; by: number; shot: number; x: number; y: number; z: number }
+  /** A giant thing broke. `thing` is the car model it came from, `car` the one it hit, or -1. */
+  | { type: 'smash'; thing: number; by: number; car: number; x: number; y: number; z: number }
+  | { type: 'healed'; car: number; amount: number }
+  /** An item reached the ground, or somebody picked it up. `slot` is the skill it is for. */
+  | { type: 'landed'; slot: number; x: number; y: number; z: number }
+  | { type: 'taken'; car: number; slot: number; x: number; y: number; z: number }
   /** A skill that lasts a while began or ended. `slot` is a place in SLOTS. */
   | { type: 'skill'; car: number; slot: number; on: boolean }
   /** A mine was dropped. */
   | { type: 'mineSet'; owner: number; x: number; y: number; z: number }
-  /** A mine went off and caught this many cars. 0 when it only broke. */
-  | { type: 'mineBurst'; owner: number; caught: number; x: number; y: number; z: number }
+  /** A mine went off and caught this many cars. 0 when it only broke. `size` is times the ordinary one. */
+  | { type: 'mineBurst'; owner: number; caught: number; size: number; x: number; y: number; z: number }
   /** A car ran out of health. `by` is -1 when nobody gets the credit. */
   | { type: 'knockout'; car: number; by: number; x: number; y: number; z: number }
   | { type: 'respawn'; car: number };

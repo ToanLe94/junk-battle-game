@@ -52,6 +52,22 @@ function turnAround(model: number, drift: boolean): { seconds: number; slowest: 
 }
 
 describe('driving', () => {
+  it('every car that stands on a slope can drive off, uphill and downhill', () => {
+    for (const degrees of [5, 15, 25]) {
+      const hill = openField([{ kind: 'ramp', x: 0, z: 0, width: 40, length: 400, height: 400 * Math.tan(degrees * DEG) }]);
+      for (const model of ALL_CARS) {
+        for (const yaw of [0, Math.PI]) {
+          const c = newCar(model, 0, 0, yaw);
+          c.y = 200 * Math.tan(degrees * DEG);
+          drive(c, {}, 1, hill); // the slope pulls at it all the time
+          const from = c.z;
+          drive(c, { throttle: 1 }, 1, hill);
+          expect(Math.cos(yaw) * (c.z - from), `${spec(c).name} at ${degrees}°`).toBeGreaterThan(3);
+        }
+      }
+    }
+  });
+
   it.each(ALL_CARS.map((i) => [tuning.cars[i].name, i] as const))('[1] %s matches the table in section 6', (_, model) => {
     const { id, topSpeed } = tuning.cars[model];
     const [t90, brake, wide, tight, steer180, drift180, kept] = EXPECTED[id];

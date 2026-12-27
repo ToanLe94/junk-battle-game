@@ -1,0 +1,162 @@
+{
+  "drops": {
+    "label": "Vật phẩm rơi",
+    "knobs": {
+      "first": { "value": 6, "min": 1, "max": 30, "step": 1, "label": "Đợt đầu báo sau (s)" },
+      "every": { "value": 12, "min": 2, "max": 60, "step": 1, "label": "Mỗi đợt cách nhau (s)" },
+      "carsPerItem": { "value": 4, "min": 1, "max": 10, "step": 1, "label": "Mỗi đợt rơi 1 món cho mấy xe còn sống" },
+      "warning": { "value": 3, "min": 1, "max": 6, "step": 0.5, "label": "Cột sáng báo trước (s)" },
+      "life": { "value": 20, "min": 5, "max": 60, "step": 5, "label": "Nằm chờ người nhặt (s)" },
+      "reach": { "value": 1.5, "min": 0.5, "max": 4, "step": 0.1, "label": "Mép xe cách món đồ chừng này thì nhặt được (m)" }
+    }
+  },
+  "boost": {
+    "label": "Cường hóa: luật chung",
+    "knobs": {
+      "duration": { "value": 10, "min": 2, "max": 60, "step": 1, "label": "Hiệu lực (s)" }
+    }
+  },
+  "lender": "toilet",
+  "kinds": {
+    "attack": {
+      "name": "Nộ",
+      "knobs": {
+        "speed": { "value": 45, "min": 20, "max": 120, "step": 5, "label": "Tốc độ bay (m/s)" },
+        "range": { "value": 45, "min": 10, "max": 90, "step": 1, "label": "Tầm bay (m)" },
+        "size": { "value": 1.6, "min": 0.5, "max": 3, "step": 0.1, "label": "Bán kính món đồ, cả lúc vẽ lẫn lúc xét trúng xe (m)" },
+        "cooldown": { "value": 1.2, "min": 0.2, "max": 5, "step": 0.1, "label": "Hồi chiêu (s)" }
+      }
+    },
+    "trap": {
+      "name": "Trap Khổng Lồ",
+      "text": "Mìn to gấp đôi, nổ rộng hơn, trói lâu hơn",
+      "knobs": {
+        "size": { "value": 2, "min": 1, "max": 4, "step": 0.1, "label": "Nhân kích thước" },
+        "reach": { "value": 2.6, "min": 1, "max": 5, "step": 0.1, "label": "Nhân tầm nổ" },
+        "damage": { "value": 2, "min": 1, "max": 5, "step": 0.25, "label": "Nhân sát thương" },
+        "root": { "value": 1.4, "min": 1, "max": 3, "step": 0.1, "label": "Nhân thời gian trói" },
+        "cooldown": { "value": 0.3, "min": 0, "max": 1, "step": 0.05, "label": "Nhân hồi chiêu" }
+      }
+    },
+    "defense": {
+      "name": "Khiên Vàng",
+      "text": "Bất tử lâu gấp đôi và bật đạn về phía kẻ bắn",
+      "knobs": {
+        "duration": { "value": 2, "min": 1, "max": 4, "step": 0.1, "label": "Nhân thời gian bất tử" },
+        "cooldown": { "value": 0.3, "min": 0, "max": 1, "step": 0.05, "label": "Nhân hồi chiêu" }
+      }
+    },
+    "move": {
+      "name": "Siêu Tốc",
+      "text": "Chạy nhanh hơn, hiện hình là đánh được ngay, hồi chiêu giảm 80%",
+      "knobs": {
+        "speed": { "value": 1.15, "min": 1, "max": 1.4, "step": 0.05, "label": "Nhân tốc độ của skill" },
+        "recover": { "value": 0, "min": 0, "max": 1, "step": 0.1, "label": "Nhân thời gian khóa skill lúc hiện hình" },
+        "cooldown": { "value": 0.2, "min": 0, "max": 1, "step": 0.05, "label": "Nhân hồi chiêu" }
+      }
+    }
+  },
+  "things": {
+    "toilet": {
+      "name": "Bồn Cầu Khổng Lồ",
+      "word": "ÀO!",
+      "text": "Vỡ ra thì nước xối văng mọi xe gần đó",
+      "knobs": {
+        "damage": { "value": 22, "min": 1, "max": 50, "step": 1, "label": "Sát thương" },
+        "area": { "value": 5, "min": 0, "max": 12, "step": 0.5, "label": "Lan ra (m)" },
+        "splash": { "value": 8, "min": 0, "max": 40, "step": 1, "label": "Sát thương lan" },
+        "push": { "value": 11, "min": 0, "max": 30, "step": 1, "label": "Hất văng (m/s)" },
+        "lift": { "value": 3, "min": 0, "max": 10, "step": 0.5, "label": "Nảy lên (m/s)" },
+        "slip": { "value": 0.4, "min": 0, "max": 4, "step": 0.1, "label": "Trượt bánh (s)" }
+      }
+    },
+    "lavabo": {
+      "name": "Lavabo Khổng Lồ",
+      "word": "OẠCH!",
+      "text": "Trúng thì trượt bánh, mất lái",
+      "knobs": {
+        "damage": { "value": 20, "min": 1, "max": 50, "step": 1, "label": "Sát thương" },
+        "push": { "value": 10, "min": 0, "max": 30, "step": 1, "label": "Hất văng (m/s)" },
+        "slip": { "value": 2, "min": 0, "max": 4, "step": 0.1, "label": "Trượt bánh (s)" }
+      }
+    },
+    "pan": {
+      "name": "Chảo Khổng Lồ",
+      "word": "BOONG!",
+      "text": "Trúng thì văng thật xa",
+      "knobs": {
+        "damage": { "value": 24, "min": 1, "max": 50, "step": 1, "label": "Sát thương" },
+        "push": { "value": 17, "min": 0, "max": 40, "step": 1, "label": "Hất văng (m/s)" },
+        "lift": { "value": 4, "min": 0, "max": 10, "step": 0.5, "label": "Nảy lên (m/s)" },
+        "slip": { "value": 0.6, "min": 0, "max": 4, "step": 0.1, "label": "Trượt bánh (s)" }
+      }
+    },
+    "sink": {
+      "name": "Bồn Rửa Khổng Lồ",
+      "word": "PHỤP!",
+      "text": "Trúng thì ngập trong bọt, chạy chậm",
+      "knobs": {
+        "damage": { "value": 15, "min": 1, "max": 50, "step": 1, "label": "Sát thương" },
+        "slow": { "value": 0.4, "min": 0, "max": 0.8, "step": 0.05, "label": "Làm chậm" },
+        "slowTime": { "value": 2.5, "min": 0, "max": 8, "step": 0.5, "label": "Chậm trong (s)" }
+      }
+    },
+    "refrigerator": {
+      "name": "Tủ Lạnh Khổng Lồ",
+      "word": "ĐÔNG CỨNG!",
+      "text": "Trúng thì đóng băng tại chỗ",
+      "knobs": {
+        "damage": { "value": 17, "min": 1, "max": 50, "step": 1, "label": "Sát thương" },
+        "freeze": { "value": 1.2, "min": 0, "max": 4, "step": 0.1, "label": "Đóng băng (s)" }
+      }
+    },
+    "washingMachine": {
+      "name": "Máy Giặt Khổng Lồ",
+      "word": "QUAY CUỒNG!",
+      "text": "Trúng thì chóng mặt, lái bị đảo ngược",
+      "knobs": {
+        "damage": { "value": 18, "min": 1, "max": 50, "step": 1, "label": "Sát thương" },
+        "invert": { "value": 3, "min": 0, "max": 6, "step": 0.1, "label": "Đảo lái (s)" }
+      }
+    },
+    "microwave": {
+      "name": "Lò Vi Sóng Khổng Lồ",
+      "word": "TING!",
+      "text": "Trúng thì không dùng được skill nào",
+      "knobs": {
+        "damage": { "value": 20, "min": 1, "max": 50, "step": 1, "label": "Sát thương" },
+        "silence": { "value": 3, "min": 0, "max": 6, "step": 0.1, "label": "Câm lặng (s)" }
+      }
+    },
+    "toaster": {
+      "name": "Lò Nướng Khổng Lồ",
+      "word": "BÙM!",
+      "text": "Nổ tung, cháy lan mọi xe gần đó",
+      "knobs": {
+        "damage": { "value": 20, "min": 1, "max": 50, "step": 1, "label": "Sát thương" },
+        "area": { "value": 6, "min": 0, "max": 12, "step": 0.5, "label": "Lan ra (m)" },
+        "splash": { "value": 12, "min": 0, "max": 40, "step": 1, "label": "Sát thương lan" },
+        "push": { "value": 7, "min": 0, "max": 30, "step": 1, "label": "Hất văng (m/s)" },
+        "slip": { "value": 0.3, "min": 0, "max": 4, "step": 0.1, "label": "Trượt bánh (s)" }
+      }
+    },
+    "riceCooker": {
+      "name": "Nồi Cơm Khổng Lồ",
+      "word": "PHỤT!",
+      "text": "Trúng thì bị hơi nước hất tung lên trời",
+      "knobs": {
+        "damage": { "value": 22, "min": 1, "max": 50, "step": 1, "label": "Sát thương" },
+        "launch": { "value": 1.2, "min": 0, "max": 3, "step": 0.1, "label": "Hất tung (s)" }
+      }
+    },
+    "blender": {
+      "name": "Máy Xay Khổng Lồ",
+      "word": "XAY!",
+      "text": "Trúng thì hút máu về cho mình",
+      "knobs": {
+        "damage": { "value": 18, "min": 1, "max": 50, "step": 1, "label": "Sát thương" },
+        "heal": { "value": 0.6, "min": 0, "max": 2, "step": 0.1, "label": "Hồi máu, so với sát thương gây ra" }
+      }
+    }
+  }
+}

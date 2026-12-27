@@ -1,0 +1,16 @@
+{
+  "source": "Tripo Studio, Smart Mesh Nexus-v1.0-20260214, model 01a2b389-9fcc-7b8c-a3c0-981121c4e934",
+  "front": "+x",
+  "parts": [
+    { "name": "wheel.fl", "box": [[0.0, 0.0, -0.31], [0.26, 0.22, -0.2]] },
+    { "name": "wheel.fr", "box": [[0.0, 0.0, 0.2], [0.26, 0.22, 0.31]], "like": "wheel.fl" },
+    { "name": "wheel.rl", "box": [[-0.36, 0.0, -0.31], [-0.1, 0.23, -0.2]], "like": "wheel.fl" },
+    { "name": "wheel.rr", "box": [[-0.36, 0.0, 0.2], [-0.1, 0.23, 0.31]], "like": "wheel.fl" },
+    { "name": "gun", "parent": "turret", "box": [[-0.42, 0.77, -0.26], [0.25, 1.01, 0.26]], "origin": [-0.21, 0.81, 0], "level": 13 },
+    { "name": "muzzle.0", "parent": "gun", "origin": [0.2, 0.92, -0.165] },
+    { "name": "muzzle.1", "parent": "gun", "origin": [0.2, 0.92, 0.165] },
+    { "name": "turret", "box": [[-0.42, 0.66, -0.26], [0.25, 0.77, 0.26]], "origin": [-0.273, 0.69, 0] },
+    { "name": "lid", "box": [[-0.17, 0.5, -0.05], [-0.11, 0.6, 0.05]], "origin": [-0.14, 0.405, 0], "extras": { "swing": 94 } },
+    { "name": "driver", "box": [[-0.1, 0.4, -0.1], [0.2, 0.66, 0.1]] }
+  ]
+}

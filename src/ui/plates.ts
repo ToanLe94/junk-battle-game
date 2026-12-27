@@ -4,8 +4,7 @@ import type { Tuning } from '../game/tuning';
 import type { Pose } from '../render/carView';
 import { el, setText } from './dom';
 import { effectText } from './effectText';
-
-type Spot = { x: number; y: number } | null;
+import type { Spot } from './words';
 
 /** Further away than this, a plate would only be a smudge. */
 const FAR = 80;
@@ -46,9 +45,10 @@ export class Plates {
     this.element.replaceChildren(...this.plates.map((p) => p.element));
   }
 
-  /** `me` is the player's own car, `sees` whether a car is in plain sight, and `spot` finds a point of the arena on the page. */
+  /** `me` is the player's own car, `sees` whether a point of the arena is in plain sight, and `spot` finds it on the page. */
   update(
-    cars: CarState[], poses: Pose[], me: number, tuning: Tuning, dt: number, sees: (car: number) => boolean, spot: (x: number, y: number, z: number) => Spot,
+    cars: CarState[], poses: Pose[], me: number, tuning: Tuning, dt: number,
+    sees: (x: number, y: number, z: number) => boolean, spot: (x: number, y: number, z: number) => Spot,
   ): void {
     cars.forEach((c, i) => {
       const plate = this.plates[i];
@@ -56,14 +56,15 @@ export class Plates {
       const { size, hp } = tuning.cars[c.model];
       const distance = Math.hypot(x - poses[me].x, z - poses[me].z);
       const near = i !== me && c.alive && !has(c, 'stealth') && distance < FAR;
-      const at = near && sees(i) ? spot(x, y + size.height + 0.5, z) : null;
+      const at = near && sees(c.x, c.y + size.height * 0.8, c.z) ? spot(x, y + size.height + 0.5, z) : null;
       plate.element.hidden = !at;
       if (!at) return;
       const scale = Math.max(0.62, Math.min(1, 1.15 - distance / 90));
       plate.element.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -100%) scale(${scale.toFixed(3)})`;
       const share = `scaleX(${(c.hp / hp).toFixed(3)})`;
       if (plate.bar.style.transform !== share) plate.bar.style.transform = plate.lost.style.transform = share;
-      setText(plate.effects, effectText(c).map((e) => e.name).join(' · '));
+      const items = tuning.items.filter((_, slot) => c.slots[slot].boost > 0);
+      setText(plate.effects, [...items, ...effectText(c).map((e) => e.name)].join(' · '));
     });
 
     for (const [id, total] of this.totals) {

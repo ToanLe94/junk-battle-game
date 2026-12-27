@@ -13,10 +13,10 @@ const nextFrame = () => new Promise(requestAnimationFrame);
  */
 export async function rehearse(hud: Hud, arena: Arena, tuning: Tuning): Promise<void> {
   const armed = tuning.cars.findIndex((c) => c.kit);
-  const { cars } = createWorld(arena, tuning, 1, [armed, armed]);
+  const { cars, items } = createWorld(arena, tuning, 1, [armed, armed]);
   const [me, other] = cars;
   const at = { x: 0, y: 0, z: 0 };
-  const spot = () => ({ x: 300, y: 300 });
+  const spot = (_: number, y: number) => (y === 1.2 ? null : { x: 300, y: 300 }); // the point where an item would be is out of the picture
 
   const acts: { set(): void; events: SimEvent[]; aimedAt: number }[] = [
     {
@@ -25,9 +25,12 @@ export async function rehearse(hud: Hud, arena: Arena, tuning: Tuning): Promise<
         me.hp = other.hp = 20;
         me.slots[TRAP].wait = 600;
         me.slots[DEFENSE].active = 30;
+        for (const slot of me.slots) slot.boost = 300;
+        items.push(...me.slots.map((_, slot) => ({ id: slot + 1, slot, x: me.x, y: 0, z: me.z, fall: 0, life: 600 })));
       },
       events: [
         { type: 'hurt', car: 0, by: 1, how: 'shot', amount: 5, ...at }, { type: 'hurt', car: 1, by: 0, how: 'shot', amount: 5, ...at },
+        { type: 'taken', car: 0, slot: 0, ...at }, { type: 'smash', thing: 0, by: 0, car: 1, ...at },
       ],
       aimedAt: 1,
     },
@@ -46,10 +49,11 @@ export async function rehearse(hud: Hud, arena: Arena, tuning: Tuning): Promise<
   hud.reset(['', ''], ['#ffffff', '#ffffff']);
   for (const { set, events, aimedAt } of acts) {
     set();
-    hud.show(events, cars, spot);
-    hud.update({ cars, poses: cars, tuning, dt: 1, stuck: true, viewYaw: 0, aimedAt, sees: () => true, spot });
+    hud.show(events, cars, tuning, spot);
+    hud.update({ items, cars, poses: cars, tuning, dt: 1, stuck: true, viewYaw: 0, aimedAt, sees: () => true, spot });
     await nextFrame();
     await nextFrame();
+    items.length = 0;
   }
   hud.element.getAnimations({ subtree: true }).forEach((a) => a.finish());
   hud.element.style.opacity = '';

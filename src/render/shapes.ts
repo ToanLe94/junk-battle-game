@@ -6,10 +6,12 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import type { Material } from '@babylonjs/core/Materials/material';
 import type { Scene } from '@babylonjs/core/scene';
+import { buildPoo, crownData, glintData, hoopData, jetData, splatData, swirlData, wispData } from './effectShapes';
 import { CAR, type Rgb } from './palette';
 import type { Materials } from './materials';
 import { MeshKit } from './meshKit';
 import { Swarm } from './swarm';
+import { PICKUPS, THINGS } from './things';
 
 /** So bright that any colour multiplied with it turns almost white. */
 const HOT: Rgb = [4, 4, 4];
@@ -22,35 +24,70 @@ export function createShapes(scene: Scene, materials: Materials) {
     mesh.material = material;
     return new Swarm(mesh, limit);
   };
+  const sculpted = (name: string, data: VertexData): Mesh => {
+    const mesh = new Mesh(name, scene);
+    data.applyToMesh(mesh);
+    return mesh;
+  };
+  const { toon, toonRound, light, haze, bubble } = materials;
   const shapes = {
-    /** 1 m wide: smoke, dust and water. */
-    ball: swarm(CreateIcoSphere('ball', { radius: 0.5, subdivisions: 2, flat: false }, scene), materials.puff, 480),
+    /** 1 m wide: smoke, dust and water. Wet copies shine. */
+    ball: swarm(CreateIcoSphere('ball', { radius: 0.5, subdivisions: 3, flat: false }, scene), toonRound, 480),
     /** A 1 m block of scrap metal. */
-    scrap: swarm(new MeshKit(0.09).box([1, 1, 1], [0, 0, 0], '#ffffff').build('scrap', scene), materials.paint, 200),
+    scrap: swarm(new MeshKit(0.09, true).box([1, 1, 1], [0, 0, 0], '#ffffff').build('scrap', scene), toon, 200),
     /** Spikes 1 m long, white in the middle: a flash. */
-    star: swarm(starMesh(scene), materials.light, 80),
+    star: swarm(starMesh(scene), light, 80),
+    /** A twinkle with four points, 1 m high. */
+    glint: swarm(sculpted('glint', glintData()), light, 120),
     /** A ring or a column of light, 2 m wide and 1 m high, standing on the ground and fading upwards. */
-    wall: swarm(wallMesh(scene), materials.haze, 120),
-    /** A shot, 1 m wide and 1 m long: white with a rim of its colour. */
+    wall: swarm(wallMesh(scene), haze, 120),
+    /** A flat ring 2 m wide with a hard edge, and the same cut into dashes. */
+    hoop: swarm(sculpted('hoop', hoopData(0.9)), haze, 160),
+    dashes: swarm(sculpted('dashes', hoopData(0.86, 10)), haze, 48),
+    /** A shot, 1 m wide and 1 m long: white with a rim of its colour. For cars whose shots have no look of their own. */
     bolt: swarm(
       new MeshKit(0).cylinder({ bottom: 0.2, top: 0.55, height: 1, sides: 6 }, [0, 0, 0], HOT, 'z').halo(1, 1.04, 6, '#ffffff', 'z').build('bolt', scene),
-      materials.light, 80,
+      light, 80,
     ),
+    /** What the guns of Bồn Cầu fire, 1 m wide. */
+    poo: swarm(buildPoo(new MeshKit(0.045, true)).build('poo', scene), toon, 48),
+    /** A blot about 2 m across, lying on the ground. */
+    splat: swarm(sculpted('splat', splatData()), toon, 96),
+    /** A wavy line 1 m high. */
+    wisp: swarm(sculpted('wisp', wispData()), haze, 64),
+    /** Water: a ring of fingers 2 m wide and 1 m high, a column the same size, and a whirlpool lying on the ground. */
+    crown: swarm(sculpted('crown', crownData()), toonRound, 24),
+    jet: swarm(sculpted('jet', jetData()), toonRound, 12),
+    swirl: swarm(sculpted('swirl', swirlData()), light, 16),
     /** Phao Thông Cống. The rubber takes the colour of its owner. */
-    plunger: swarm(plungerMesh(scene), materials.paint, 40),
+    plunger: swarm(plungerMesh(scene), toon, 40),
     /** A bubble 1 m wide. */
-    shell: swarm(CreateSphere('shell', { diameter: 1, segments: 12 }, scene), materials.shell, 12),
+    shell: swarm(CreateSphere('shell', { diameter: 1, segments: 16 }, scene), bubble, 12),
+    /** A 1 m block of ice around a frozen car. */
+    ice: swarm(new MeshKit(0).box([1, 1, 1], [0, 0, 0], '#ffffff').build('ice', scene), haze, 12),
   };
+  /** Giant household things, by car id, and the items, by slot. */
+  const things = Object.fromEntries(
+    Object.entries(THINGS).map(([id, build]) => [id, swarm(build(new MeshKit(0.055, true)).build(`thing-${id}`, scene), toon, 24)]),
+  );
+  const pickups = PICKUPS.map((build, i) => swarm(build(new MeshKit(0.05, true)).build(`pickup${i}`, scene), toon, 12));
+  const all = [...Object.values(shapes), ...Object.values(things), ...pickups];
   return {
     ...shapes,
-    show: () => Object.values(shapes).forEach((s) => s.show()),
+    things,
+    pickups,
+    /** `time` in seconds keeps what moves by itself moving. */
+    show: (time = 0) => {
+      bubble.setTime(time);
+      all.forEach((s) => s.show());
+    },
     /** One tiny copy of each far below the ground, so every shader gets compiled before the game starts. */
-    preload: () => Object.values(shapes).forEach((s) => s.add(0, -50, 0, 0.1, 0.1, 0.1, [1, 1, 1])),
+    preload: () => all.forEach((s) => s.add(0, -50, 0, 0.1, 0.1, 0.1, [1, 1, 1])),
   };
 }
 
 function plungerMesh(scene: Scene): Mesh {
-  return new MeshKit(0.05)
+  return new MeshKit(0.05, true)
     .cylinder({ bottom: 0.95, top: 0.7, height: 0.26, sides: 16 }, [0, 0.13, 0], '#ffffff')
     .cylinder({ bottom: 0.66, top: 0.24, height: 0.24, sides: 16 }, [0, 0.38, 0], '#ffffff')
     .cylinder({ bottom: 0.15, height: 0.8, sides: 8 }, [0, 0.86, 0], '#d9b48a')

@@ -3,6 +3,7 @@ import type { EffectKind } from '../game/effects';
 
 const NAMES: Record<EffectKind, string> = {
   root: 'Dính tại chỗ',
+  freeze: 'Đóng băng',
   invert: 'Đảo lái',
   silence: 'Câm lặng',
   launch: 'Bị hất tung',
@@ -10,9 +11,10 @@ const NAMES: Record<EffectKind, string> = {
   slow: 'Bị chậm',
   speed: 'Tăng tốc',
   invulnerable: 'Bất tử',
+  mirror: 'Phản đạn',
   stealth: 'Tàng hình',
 };
-const GOOD: readonly EffectKind[] = ['steady', 'speed', 'invulnerable', 'stealth'];
+const GOOD: readonly EffectKind[] = ['steady', 'speed', 'invulnerable', 'mirror', 'stealth'];
 
 /** What is stuck to a car, each kind once, with the seconds it still lasts. */
 export function effectText(c: CarState): { name: string; good: boolean; seconds: number }[] {

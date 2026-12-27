@@ -1,11 +1,15 @@
 import cameraJson from '../data/camera.json';
 import carsJson from '../data/cars.json';
 import handlingJson from '../data/handling.json';
+import itemsJson from '../data/items.json';
 import skillsJson from '../data/skills.json';
+import { BattleSounds } from './audio/battleSounds';
+import { SoundPlayer, type Ear } from './audio/soundPlayer';
 import { Controls } from './controls';
 import { arenaData, buildArena, castRay, groundAt } from './game/arena';
 import { groundSpeed, setModel, type CarState } from './game/car';
 import type { SimEvent } from './game/events';
+import { orderItem } from './game/items';
 import { DT } from './game/math';
 import { muzzleHeight } from './game/projectiles';
 import { SLOTS, buildTuning } from './game/tuning';
@@ -33,9 +37,13 @@ const IMPACT_SPEED = 20;
 const STUCK_TICKS = 60;
 /** The player's car. */
 const ME = 0;
+/** Test track only: these keys bring an item at once, one for each place in SLOTS. */
+const ITEM_KEYS = ['KeyT', 'KeyY', 'KeyU', 'KeyI'];
 
 // --- numbers: a private copy of data/*.json that the tuning panel may change ---
-const data = structuredClone({ handling: handlingJson, cars: carsJson, skills: skillsJson, camera: cameraJson, arena: arenaData.testTrack });
+const data = structuredClone({
+  handling: handlingJson, cars: carsJson, skills: skillsJson, items: itemsJson, camera: cameraJson, arena: arenaData.testTrack,
+});
 /** One number of every car, named after the car. */
 const perCar = (key: 'topSpeed' | 'hp') => Object.fromEntries(data.cars.cars.map((c) => [c.id, Object.assign(c[key], { label: c.name })]));
 const knobGroups: KnobGroup[] = [
@@ -43,6 +51,10 @@ const knobGroups: KnobGroup[] = [
     { label: `${data.cars.cars.find((c) => c.id === id)!.name}: ${kit[slot].name}`, path: `skills.${id}.${slot}`, knobs: kit[slot].knobs }
   ))),
   { label: data.skills.rules.label, path: 'skills.rules', knobs: data.skills.rules.knobs },
+  { label: data.items.drops.label, path: 'items.drops', knobs: data.items.drops.knobs },
+  { label: data.items.boost.label, path: 'items.boost', knobs: data.items.boost.knobs },
+  ...SLOTS.map((slot): KnobGroup => ({ label: `Vật phẩm ${data.items.kinds[slot].name}`, path: `items.kinds.${slot}`, knobs: data.items.kinds[slot].knobs })),
+  ...Object.entries(data.items.things).map(([id, thing]): KnobGroup => ({ label: `Nộ: ${thing.name}`, path: `items.things.${id}`, knobs: thing.knobs })),
   { label: 'Máu từng xe', path: 'cars.hp', knobs: perCar('hp') },
   ...Object.entries(data.handling).map(([id, g]) => ({ label: g.label, path: `handling.${id}`, knobs: g.knobs })),
   ...Object.entries(data.cars.classes).map(([id, c]) => ({ label: `Xe hạng ${c.label.toLowerCase()}`, path: `cars.classes.${id}`, knobs: c.knobs })),
@@ -51,12 +63,12 @@ const knobGroups: KnobGroup[] = [
   { label: 'Sân thử', path: 'arenas.testTrack', knobs: { gravity: data.arena.gravity } },
 ];
 const tuningPanel = debug && !manual ? new TuningPanel(knobGroups, applyTuning) : null;
-let tuning = buildTuning(data.handling, data.cars, data.skills);
+let tuning = buildTuning(data.handling, data.cars, data.skills, data.items);
 let cam = buildCameraTuning(data.camera);
 const arena = buildArena('testTrack', data.arena);
 
 function applyTuning(): void {
-  tuning = buildTuning(data.handling, data.cars, data.skills);
+  tuning = buildTuning(data.handling, data.cars, data.skills, data.items);
   cam = buildCameraTuning(data.camera);
   arena.gravity = data.arena.gravity.value;
 }
@@ -67,6 +79,7 @@ settings.car = params.get('car') ?? settings.car;
 if (params.has('bots')) settings.bots = Math.min(9, Math.max(0, Math.round(Number(params.get('bots'))) || 0));
 const mode = params.get('mode');
 if (isBotMode(mode)) settings.botMode = mode;
+if (params.has('items')) settings.items = params.get('items') !== '0';
 if (!tuning.cars.some((c) => c.id === settings.car)) settings.car = DEFAULTS.car;
 let reducedMotion = prefersReducedMotion(settings);
 
@@ -78,7 +91,7 @@ function newWorld(): World {
   const armed = tuning.cars.findIndex((c) => c.kit);
   const models = Array.from({ length: settings.bots + 1 }, (_, i) =>
     settings.botMode === 'fight' && i % 2 ? armed : (mine + i) % tuning.cars.length);
-  return createWorld(arena, tuning, seedFrom(1), models, 1, settings.botMode);
+  return createWorld(arena, tuning, seedFrom(1), models, 1, settings.botMode, settings.items);
 }
 
 // --- state ---
@@ -101,15 +114,32 @@ const canvas = document.getElementById('game') as HTMLCanvasElement;
 const ui = document.getElementById('ui')!;
 const hud = new Hud(debug, ME);
 const impact = new Impact();
-const menu = new Menu(tuning.cars, settings, { play: () => void controls.capture(), restart, change }, tuningPanel?.element ?? null);
+const sounds = new SoundPlayer();
+sounds.setVolume(settings.volume);
+// Not waited for: the game can start without its sounds, and a file that never arrives must not keep it from starting.
+void sounds.load();
+let battleSounds = new BattleSounds();
+const menu = new Menu(tuning.cars, tuning.items, tuning.boostTime * DT, settings, { play: () => void controls.capture(), restart, change }, tuningPanel?.element ?? null);
 const controls = new Controls(canvas, {
-  change: (active) => menu.show(!active),
+  change: (active) => {
+    menu.show(!active);
+    if (active) wake();
+  },
   key: (code) => {
     const digit = /^Digit(\d)$/.exec(code)?.[1];
     if (digit) change({ car: tuning.cars[(Number(digit) + 9) % 10].id });
+    const slot = ITEM_KEYS.indexOf(code);
+    if (slot >= 0) orderItem(world, slot, world.cars[ME], arena, tuning);
   },
 });
 ui.append(impact.element, hud.element, menu.element);
+
+/** Browsers let a page make sound only once the player has clicked or pressed something. Checks step in silence. */
+function wake(): void {
+  if (!manual) sounds.unlock();
+}
+// A game started with a gamepad has not had that click yet: the first key or button after it does it.
+for (const type of ['pointerdown', 'keydown'] as const) window.addEventListener(type, () => controls.active && wake());
 
 let view: GameView;
 try {
@@ -120,6 +150,7 @@ try {
     el('p', {}, 'Trình duyệt này không bật được WebGL 2. Hãy bật tăng tốc phần cứng trong cài đặt, hoặc thử Chrome hay Edge bản mới.'))));
   throw e;
 }
+await view.loadModels();
 showCars();
 window.addEventListener('resize', () => view.resize());
 
@@ -131,14 +162,15 @@ function showCars(): void {
 }
 
 function change(next: Partial<Settings>): void {
-  const { bots, botMode } = settings;
+  const { bots, botMode, items } = settings;
   Object.assign(settings, next);
   reducedMotion = prefersReducedMotion(settings);
+  sounds.setVolume(settings.volume);
   if (next.car) {
     setModel(world.cars[ME], modelOf(next.car), tuning);
     menu.markCar(next.car);
   }
-  if (settings.bots !== bots || settings.botMode !== botMode) restart();
+  if (settings.bots !== bots || settings.botMode !== botMode || settings.items !== items) restart();
   if (!manual) saveSettings(settings);
 }
 
@@ -147,6 +179,7 @@ function restart(): void {
   before = world.cars.map((c) => ({ ...c }));
   rig = createRig(followed(1), cam);
   teleports = stuck = 0;
+  battleSounds = new BattleSounds();
   showCars();
 }
 
@@ -163,7 +196,8 @@ function tick(): void {
   else if (drive.throttle !== 0) stuck++;
   if (drive.attack) rig.idle = 0; // aiming with a still hand: the view must not turn away
   view.tick(world, events, tuning, ME);
-  hud.show(events, world.cars, spot);
+  sounds.play(battleSounds.tick(world, events, tuning, ME), ear());
+  hud.show(events, world.cars, tuning, spot);
   events.forEach(showImpact);
   if (events.some((e) => e.type === 'respawn' && e.car === ME)) rig = createRig(followed(1), cam);
 }
@@ -178,12 +212,17 @@ function showImpact(e: SimEvent): void {
 
 const spot = (x: number, y: number, z: number) => view.toScreen(x, y, z);
 
-/** Is nothing solid between the camera and this car? */
-function sees(id: number): boolean {
-  const c = world.cars[id];
-  const dx = c.x - rig.x;
-  const dy = c.y + tuning.cars[c.model].size.height * 0.8 - rig.y;
-  const dz = c.z - rig.z;
+/** The player hears from their car, turned the way the camera looks. */
+function ear(): Ear {
+  const { x, y, z } = world.cars[ME];
+  return { x, y, z, yaw: rig.yaw };
+}
+
+/** Is nothing solid between the camera and this point? */
+function sees(x: number, y: number, z: number): boolean {
+  const dx = x - rig.x;
+  const dy = y - rig.y;
+  const dz = z - rig.z;
   const d = Math.hypot(dx, dy, dz);
   return castRay(arena, rig.x, rig.y, rig.z, dx / d, dy / d, dz / d, d) === Infinity;
 }
@@ -208,7 +247,9 @@ function follow(alpha: number, dt: number, look: { yaw: number; pitch: number })
 function draw(alpha: number, dt: number): void {
   const poses = world.cars.map((c, i) => interpolate(before[i], c, alpha));
   view.draw({ before, world, poses, lag: (1 - alpha) * DT, dt: running() ? dt : 0, me: ME, rig, aim, roll: impact.roll(dt), tuning });
-  hud.update({ cars: world.cars, poses, tuning, dt, stuck: stuck >= STUCK_TICKS, viewYaw: rig.yaw, aimedAt: aimedAt.car, sees, spot });
+  hud.update({ items: world.items, cars: world.cars, poses, tuning, dt, stuck: stuck >= STUCK_TICKS, viewYaw: rig.yaw, aimedAt: aimedAt.car, sees, spot });
+  sounds.setPaused(!running());
+  sounds.hum(battleSounds.hums(world, tuning, ME), ear());
 }
 
 const NO_LOOK = { yaw: 0, pitch: 0 };
@@ -296,4 +337,5 @@ install({
   },
   setCar: (id) => change({ car: id }),
   setReducedMotion: (on) => change({ reducedMotion: on }),
+  get sounds() { return { ready: sounds.ready, missing: [...sounds.missing], heard: [...sounds.heard], state: sounds.state, volume: sounds.loudness }; },
 });

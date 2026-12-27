@@ -1,5 +1,5 @@
 import { groundAt, touch, type Arena } from './arena';
-import { has, strongest, type Effect } from './effects';
+import { has, strongest, stuck, type Effect } from './effects';
 import type { SimEvent } from './events';
 import { DT, approach, clamp, lerp, wrapAngle } from './math';
 import { SLOTS, type CarSpec, type Handling, type HandlingTicks, type SlotName, type Tuning } from './tuning';
@@ -29,6 +29,10 @@ export interface SlotState {
   press: number;
   /** Was the button down on the last tick? */
   down: boolean;
+  /** Ticks for which an item makes this skill stronger. */
+  boost: number;
+  /** Did what is running now begin that way? Then it also ends that way. */
+  strong: boolean;
 }
 
 /** Plain data only: it must survive JSON. Every `...Time`, `...Wait` and `charge` counts whole ticks. */
@@ -86,7 +90,7 @@ export interface CarState {
   teleports: number;
 }
 
-const freshSlot = (down = false): SlotState => ({ wait: 0, active: 0, press: 0, down });
+const freshSlot = (down = false): SlotState => ({ wait: 0, active: 0, press: 0, down, boost: 0, strong: false });
 
 export function createCar(id: number, model: number, tuning: Tuning, x = 0, z = 0, yaw = 0): CarState {
   return {
@@ -145,10 +149,12 @@ export function repair(c: CarState, tuning: Tuning): void {
   c.hitTime = 0;
 }
 
-/** Test track only: a new car of another kind in the same place, at the same speed. */
+/** Test track only: a new car of another kind in the same place, at the same speed. Items stay, to compare what they do for each car. */
 export function setModel(c: CarState, model: number, tuning: Tuning): void {
+  const boosts = c.slots.map((s) => s.boost);
   c.model = model;
   repair(c, tuning);
+  c.slots.forEach((s, i) => { s.boost = boosts[i]; });
 }
 
 export function stepCar(c: CarState, input: CarInput, arena: Arena, tuning: Tuning, events: SimEvent[]): void {
@@ -160,7 +166,7 @@ export function stepCar(c: CarState, input: CarInput, arena: Arena, tuning: Tuni
 
   // 1. Input
   let { throttle, steer: steerIn, drift } = input;
-  const rooted = has(c, 'root');
+  const rooted = stuck(c);
   if (has(c, 'invert')) {
     throttle = -throttle;
     steerIn = -steerIn;
@@ -281,7 +287,8 @@ function driveOnGround(
   const reverseMax = vmax * h.reverseSpeedFraction;
   if (drift && !c.drifting && Math.abs(c.steer) <= h.driftSteerThreshold) {
     u = approach(u, 0, h.handbrakeDecel * DT);
-  } else if (throttle > 0 && u < 0) {
+  } else if (throttle > 0 && u < -h.reverseThreshold) {
+    // Slower than that it drives off at once. A slope pulls a parked car back a little every tick, and braking alone would never get it going.
     u = Math.min(0, u + spec.brake * throttle * DT);
   } else if (throttle > 0 && total < vmax + 0.01) {
     // The 0.01 matters: a drifting car sits exactly at vmax, and a strict test would branch on rounding errors.

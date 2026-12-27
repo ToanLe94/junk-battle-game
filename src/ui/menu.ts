@@ -1,8 +1,9 @@
 import type { BotMode } from '../game/bots';
 import { SLOTS, type CarSpec, type ClassId } from '../game/tuning';
+import { SLOT_COLORS } from '../render/palette';
 import { prefersReducedMotion, type Settings } from '../settings';
 import { el, setText } from './dom';
-import { keyCap } from './icons';
+import { ITEM_ICONS, keyCap, svg } from './icons';
 
 const CLASS_NAMES: Record<ClassId, string> = { light: 'Nhẹ', medium: 'Trung', heavy: 'Nặng' };
 
@@ -31,8 +32,13 @@ export class Menu {
   private readonly carButtons = new Map<string, HTMLButtonElement>();
   private readonly tuningButton: HTMLButtonElement | null = null;
   private readonly skills = el('div', { className: 'kit' });
+  private readonly boosts = el('dl', { className: 'boosts' });
 
-  constructor(private readonly cars: CarSpec[], settings: Settings, actions: MenuActions, private readonly tuningPanel: HTMLElement | null) {
+  /** `items` are the names of the items, one for each place in SLOTS, and `seconds` is how long they last. */
+  constructor(
+    private readonly cars: CarSpec[], private readonly items: string[], seconds: number, settings: Settings, actions: MenuActions,
+    private readonly tuningPanel: HTMLElement | null,
+  ) {
     this.playButton = el('button', { className: 'play', onclick: actions.play }, 'Bấm để chơi');
 
     const picker = el('div', { className: 'cars' });
@@ -49,7 +55,7 @@ export class Menu {
     const intro = el(
       'section', { className: 'panel intro' },
       el('h1', {}, 'Junk Battle'),
-      el('p', { className: 'lead' }, 'Sân thử bắn và skill'),
+      el('p', { className: 'lead' }, 'Sân thử bắn, skill và vật phẩm'),
       this.playButton,
       this.skills,
       el('h2', {}, 'Điều khiển'),
@@ -61,6 +67,8 @@ export class Menu {
 
     const sensitivityValue = el('output', {}, settings.sensitivity.toFixed(1));
     const botsValue = el('output', {}, String(settings.bots));
+    const percent = (v: number) => `${Math.round(v * 100)}%`;
+    const volumeValue = el('output', {}, percent(settings.volume));
     const options = el(
       'section', { className: 'panel options' },
       el('h2', {}, 'Chọn xe'),
@@ -75,9 +83,21 @@ export class Menu {
         actions.change({ bots: v });
       }),
       choice('Bot làm gì', BOT_MODES, settings.botMode, (botMode) => actions.change({ botMode })),
+      slider('Âm lượng', { min: 0, max: 1, step: 0.05, value: settings.volume }, volumeValue, (v) => {
+        setText(volumeValue, percent(v));
+        actions.change({ volume: v });
+      }),
       toggle('Đảo trục dọc của chuột', settings.invertY, (invertY) => actions.change({ invertY })),
       toggle('Giảm chuyển động (góc nhìn đứng yên, không rung)', prefersReducedMotion(settings), (reducedMotion) => actions.change({ reducedMotion })),
       el('button', { className: 'plain', onclick: actions.restart }, 'Về vạch xuất phát'),
+    );
+    const drops = el(
+      'section', { className: 'panel drops' },
+      el('h2', {}, 'Vật phẩm rơi'),
+      el('p', {}, `Rơi xuống chỗ có cột sáng. Lái xe chạm vào là nhặt, một skill mạnh lên trong ${seconds} giây.`),
+      this.boosts,
+      toggle('Cho vật phẩm rơi', settings.items, (on) => actions.change({ items: on })),
+      el('p', {}, ...['T', 'Y', 'U', 'I'].map((k) => el('kbd', {}, k)), 'Gọi ngay từng loại, theo thứ tự trên (chỉ có ở sân thử)'),
     );
     if (tuningPanel) {
       tuningPanel.hidden = true;
@@ -85,7 +105,7 @@ export class Menu {
       options.append(this.tuningButton);
     }
 
-    this.element = el('div', { className: 'menu' }, intro, options, ...(tuningPanel ? [tuningPanel] : []));
+    this.element = el('div', { className: 'menu' }, intro, options, drops, ...(tuningPanel ? [tuningPanel] : []));
     // A click anywhere outside the panels also starts the game.
     this.element.addEventListener('click', (e) => {
       if (e.target === this.element) actions.play();
@@ -99,15 +119,19 @@ export class Menu {
     else setText(this.playButton, 'Bấm để chơi tiếp');
   }
 
-  /** Show which car is chosen, and what its four skills are. */
+  /** Show which car is chosen, what its four skills are, and what the items make of them. */
   markCar(id: string): void {
     for (const [car, button] of this.carButtons) button.setAttribute('aria-pressed', String(car === id));
     const car = this.cars.find((c) => c.id === id)!;
     const rows = car.kit?.flatMap((skill, i) => [el('dt', {}, keyCap(SLOTS[i])), el('dd', {}, el('b', {}, skill.name), `. ${skill.text}`)]);
     this.skills.replaceChildren(
       el('h2', {}, `Skill của ${car.name}`),
-      rows ? el('dl', {}, ...rows) : el('p', {}, 'Chưa có. Xe này chỉ lái và đâm xe. Hiện chỉ Bồn Cầu có đủ 4 skill.'),
+      rows ? el('dl', {}, ...rows) : el('p', {}, 'Chưa có, xe này chỉ lái và đâm xe. Nhặt vật phẩm thì mượn được skill. Hiện chỉ Bồn Cầu có đủ 4 skill.'),
     );
+    this.boosts.replaceChildren(...car.boosted.flatMap((skill, i) => [
+      el('dt', { className: 'badge', style: `--slot: ${SLOT_COLORS[i]}` }, svg('0 0 48 48', ITEM_ICONS[i])),
+      el('dd', {}, el('b', {}, this.items[i]), skill.template === 'hurl' ? `. Bắn ra ${skill.name.toLowerCase()}` : '', `. ${skill.text}`),
+    ]));
   }
 
   private toggleTuning(): void {
