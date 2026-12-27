@@ -59,8 +59,10 @@ export const SPARK = '#ffe27a';
 export const WATER = ['#ffffff', '#8fe6ff', '#4cc9f5'];
 export const FOAM = ['#ffffff', '#e4f7ff', '#c9ecf5'];
 export const ICE = ['#f1fcff', '#c4f0ff', '#86d8f8'];
-/** One for each place in SLOTS. Whatever makes that skill stronger has it: the item, the light around the car and the HUD. */
-export const SLOT_COLORS = ['#ff3b4e', '#c266ff', '#ffc933', '#37e08b'];
+/** One for each place in KINDS. Everything about an item has it: the item itself, the light around the car and the HUD. */
+export const KIND_COLORS = ['#ff3b4e', '#c266ff', '#ffc933', '#37e08b', '#ff8a1f'];
+/** A shield that sends shots back. */
+export const GOLD = KIND_COLORS[2];
 /** Shields, and everything that cannot be hurt. */
 export const SHIELD = '#a8f3ff';
 

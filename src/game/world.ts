@@ -94,7 +94,7 @@ export function stepWorld(world: World, inputs: (CarInput | undefined)[], arena:
   // Fighting. What was there before counts down first, so whatever starts on this tick lasts its full time.
   for (const c of living) stepEffects(c, tuning.rules);
   stepItems(world, arena, tuning, events);
-  stepMines(world, tuning, events);
+  stepMines(world, arena, tuning, events);
   for (const c of living) stepSkills(world, c, used[c.id], arena, tuning, events);
   stepProjectiles(world, arena, tuning, events);
 

@@ -1,5 +1,4 @@
 import type { CarState } from '../game/car';
-import { has } from '../game/effects';
 import type { Tuning } from '../game/tuning';
 import type { Pose } from '../render/carView';
 import { el, setText } from './dom';
@@ -55,7 +54,7 @@ export class Plates {
       const { x, y, z } = poses[i];
       const { size, hp } = tuning.cars[c.model];
       const distance = Math.hypot(x - poses[me].x, z - poses[me].z);
-      const near = i !== me && c.alive && !has(c, 'stealth') && distance < FAR;
+      const near = i !== me && c.alive && distance < FAR;
       const at = near && sees(c.x, c.y + size.height * 0.8, c.z) ? spot(x, y + size.height + 0.5, z) : null;
       plate.element.hidden = !at;
       if (!at) return;
@@ -63,7 +62,7 @@ export class Plates {
       plate.element.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -100%) scale(${scale.toFixed(3)})`;
       const share = `scaleX(${(c.hp / hp).toFixed(3)})`;
       if (plate.bar.style.transform !== share) plate.bar.style.transform = plate.lost.style.transform = share;
-      const items = tuning.items.filter((_, slot) => c.slots[slot].boost > 0);
+      const items = c.slots.flatMap(({ boost, kind }) => (boost > 0 ? [tuning.items[kind].name] : []));
       setText(plate.effects, [...items, ...effectText(c).map((e) => e.name)].join(' · '));
     });
 

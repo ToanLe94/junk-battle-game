@@ -4,9 +4,10 @@ import { groundSpeed, neutralInput, setModel, type CarInput, type CarState } fro
 import { has } from '../../src/game/effects';
 import { dropItem, orderItem } from '../../src/game/items';
 import { swapCars } from '../../src/game/moves';
-import { ATTACK, DEFENSE, MOVE, TRAP, type HurlSkill, type MineSkill, type StealthSkill, type WardSkill } from '../../src/game/tuning';
+import { BARREL_SIDE } from '../../src/game/projectiles';
+import { ATTACK, DEFENSE, FAN, GIANT, KINDS, MOVE, TRAP, type GunSkill, type HurlSkill, type MineSkill, type SprintSkill, type WardSkill } from '../../src/game/tuning';
 import { createWorld, stepWorld } from '../../src/game/world';
-import { ALL_CARS, Stage, aimAt, count, flat, moon, openField, spec, track, tuning } from './helpers';
+import { ALL_CARS, Stage, aimAt, aimTo, count, flat, lay, moon, openField, spec, track, tuning } from './helpers';
 
 // [I1] and so on are the acceptance criteria in design/systems/items.md, section 9.
 
@@ -16,11 +17,11 @@ const [TOILET, LAVABO, PAN, SINK, FRIDGE, WASHER, MICROWAVE, TOASTER, COOKER, BL
 const { drops, boostTime } = tuning;
 const idle = (world: { cars: CarState[] }) => world.cars.map((c) => neutralInput(c.aimYaw));
 
-/** An item for this slot lands on a car right now. */
-function give(s: Stage, i: number, slot: number): void {
-  dropItem(s.world, slot, s.car(i), 1, flat, tuning);
+/** An item of this kind lands on a car right now. TRAP, DEFENSE and MOVE have the same number as their slot. */
+function give(s: Stage, i: number, kind: number): void {
+  dropItem(s.world, kind, s.car(i), 1, flat, tuning);
   s.run(1);
-  expect(s.car(i).slots[slot].boost).toBe(boostTime);
+  expect(s.car(i).slots[tuning.items[kind].slot]).toMatchObject({ boost: boostTime, kind });
 }
 
 describe('items falling', () => {
@@ -45,17 +46,17 @@ describe('items falling', () => {
     }
   });
 
-  it('[I1] of every four there is one of each kind, in a different order every match', () => {
+  it('[I1] of every five there is one of each kind, in a different order every match', () => {
     const orders = [1, 2, 3, 4, 5].map((seed) => {
       const world = createWorld(track, tuning, seed, [TOILET], 1);
       const kinds: number[] = [];
-      for (let i = 0; i < 60 * 12 * 8; i++) {
+      for (let i = 0; i < 60 * 12 * 10; i++) {
         const known = world.nextItem;
         stepWorld(world, [], track, tuning);
-        if (world.nextItem > known) kinds.push(world.items.at(-1)!.slot);
+        if (world.nextItem > known) kinds.push(world.items.at(-1)!.kind);
       }
-      expect(kinds).toHaveLength(8);
-      for (const part of [kinds.slice(0, 4), kinds.slice(4)]) expect([...part].sort()).toEqual([0, 1, 2, 3]);
+      expect(kinds).toHaveLength(10);
+      for (const part of [kinds.slice(0, 5), kinds.slice(5)]) expect([...part].sort()).toEqual([0, 1, 2, 3, 4]);
       return kinds.join('');
     });
     expect(new Set(orders).size).toBeGreaterThan(2);
@@ -103,7 +104,7 @@ describe('picking up', () => {
     expect(s.car(0).slots[TRAP].boost).toBe(boostTime);
   });
 
-  it('[I3] goes to the nearest car, and never to one that hides, is out, or is on a bridge above', () => {
+  it('[I3] goes to the nearest car, and never to one that is out or on a bridge above', () => {
     for (const [first, second] of [[2, -1.9], [1.9, -2]]) {
       const s = new Stage([[TOILET, first, 0], [TOILET, second, 0], [TOILET, 0, 60]]);
       dropItem(s.world, TRAP, { x: 0, y: 0, z: 0 }, 1, flat, tuning);
@@ -112,7 +113,6 @@ describe('picking up', () => {
     }
 
     for (const away of [
-      (c: CarState) => c.effects.push({ kind: 'stealth', time: 100, amount: 0, steer: 1 }),
       (c: CarState) => { c.alive = false; c.respawnTime = 1000; },
       (c: CarState) => { c.y = 4.5; },
     ]) {
@@ -157,19 +157,39 @@ describe('picking up', () => {
     // On the very last tick it still works, on the next one it does not.
     for (const [left, giant] of [[2, true], [1, false]] as const) {
       const t = new Stage([[TOILET, 0, 0]]);
-      t.car(0).slots[ATTACK].boost = left;
+      Object.assign(t.car(0).slots[ATTACK], { boost: left, kind: GIANT });
       t.run(1, { attack: true });
       expect(t.world.projectiles[0].thing).toBe(giant ? TOILET : -1);
     }
   });
 
+  it('[I4] there are two for the attack: the one that was taken last counts, for its own 10 s', () => {
+    for (const [first, second] of [[GIANT, FAN], [FAN, GIANT]]) {
+      const s = new Stage([[TOILET, 0, 0]]);
+      give(s, 0, first);
+      s.run(400);
+      give(s, 0, second);
+      s.run(1, { attack: true });
+      expect(s.world.projectiles.map((p) => p.thing)).toEqual(second === GIANT ? [TOILET] : Array(6).fill(-1));
+      s.run(boostTime - 2);
+      expect(s.car(0).slots[ATTACK].boost).toBe(1);
+    }
+    // Whatever is on its way already stays what it is.
+    const s = new Stage([[TOILET, 0, 0]]);
+    s.run(1, { attack: true });
+    give(s, 0, FAN);
+    expect(count(s.events, 'shot')).toBe(1);
+    s.run(4);
+    expect(s.events.filter((e) => e.type === 'shot').map((e) => e.together)).toEqual([1, 1]);
+  });
+
   it('[I4] is lost with the car, goes with it in a swap, and stays when the test track hands out another car', () => {
     const s = new Stage([[TOILET, 0, 0], [FRIDGE, 40, 0]]);
-    give(s, 0, ATTACK);
+    give(s, 0, FAN);
     swapCars(s.car(0), s.car(1), tuning);
     expect([s.car(0).slots[ATTACK].boost, s.car(1).slots[ATTACK].boost]).toEqual([0, boostTime]);
     setModel(s.car(1), PAN, tuning);
-    expect(s.car(1).slots[ATTACK].boost).toBe(boostTime);
+    expect(s.car(1).slots[ATTACK]).toMatchObject({ boost: boostTime, kind: FAN });
     s.car(1).hp = 0;
     s.run(2 + tuning.rules.respawnDelay);
     expect(s.car(1)).toMatchObject({ alive: true });
@@ -177,18 +197,17 @@ describe('picking up', () => {
   });
 
   it('[I5] a car without skills borrows them, and has nothing again afterwards', () => {
-    const buttons: Partial<CarInput> = { attack: true, trap: true, defense: true };
+    const buttons: Partial<CarInput> = { attack: true, trap: true, defense: true, move: true };
     const s = new Stage([[SINK, 0, 0]]);
     s.run(30, buttons);
     s.run(1);
     expect(s.events).toEqual([]);
-    for (const slot of [ATTACK, TRAP, DEFENSE]) s.car(0).slots[slot].boost = 60;
+    KINDS.forEach((_, kind) => Object.assign(s.car(0).slots[tuning.items[kind].slot], { boost: 60, kind }));
     s.run(1, buttons);
-    expect(s.events.map((e) => e.type)).toEqual(['shot', 'mineSet', 'skill']);
+    expect(s.events.map((e) => e.type)).toEqual([...Array(6).fill('shot'), 'mineThrown', 'skill', 'skill']);
     s.run(60 * 8);
     s.events.length = 0;
     s.run(60, buttons);
-    s.run(1, { move: true });
     expect(s.events).toEqual([]);
   });
 });
@@ -197,15 +216,15 @@ describe('attack: the giant thing of every car', () => {
   /** Car 0 throws one thing at car 1, which stands 14 m in front of it. Runs until just after the hit. */
   function hit(thrower: number, others: [number, number, number, number?][] = [[TOILET, 0, 14]], prepare?: (s: Stage) => void): Stage {
     const s = new Stage([[thrower, 0, 0], ...others]);
-    give(s, 0, ATTACK);
+    give(s, 0, GIANT);
     prepare?.(s);
     aimAt(s, 0, 1);
     s.run(1, { attack: true });
     expect(s.world.projectiles).toHaveLength(1);
-    while (count(s.events, 'smash') === 0) s.run(1);
+    s.until(() => count(s.events, 'smash') > 0);
     return s;
   }
-  const thing = (m: number) => tuning.cars[m].boosted[ATTACK] as HurlSkill;
+  const thing = (m: number) => tuning.cars[m].boosted[GIANT] as HurlSkill;
 
   it('[I6] all ten throw their own one, once every 1.2 s, and it hits for its own damage', () => {
     for (const m of ALL_CARS) {
@@ -215,7 +234,7 @@ describe('attack: the giant thing of every car', () => {
       expect(s.events.find((e) => e.type === 'hurt')).toMatchObject({ how: 'thing', by: 0 });
     }
     const s = new Stage([[PAN, 0, 0]]);
-    give(s, 0, ATTACK);
+    give(s, 0, GIANT);
     s.run(boostTime + 60, { attack: true });
     expect(count(s.events, 'shot')).toBe(9); // 0, 1.2, ... 9.6 s
     expect(new Set(ALL_CARS.map((m) => thing(m).word)).size).toBe(10);
@@ -224,13 +243,13 @@ describe('attack: the giant thing of every car', () => {
   it('[I6] is wide: it hits where an ordinary shot flies past, and breaks in the air after 45 m', () => {
     for (const [boost, hits] of [[0, 0], [boostTime, 1]]) {
       const s = new Stage([[TOILET, 0, 0], [TOILET, 2.2, 20]]);
-      s.car(0).slots[ATTACK].boost = boost;
+      Object.assign(s.car(0).slots[ATTACK], { boost, kind: GIANT });
       s.run(1, { attack: true });
       s.run(40);
       expect(Math.sign(100 - s.car(1).hp)).toBe(hits);
     }
     const s = new Stage([[TOILET, 0, 0]]);
-    s.car(0).slots[ATTACK].boost = 60;
+    Object.assign(s.car(0).slots[ATTACK], { boost: 60, kind: GIANT });
     s.run(1, { attack: true });
     s.run(60);
     const end = s.events.find((e) => e.type === 'smash');
@@ -241,7 +260,7 @@ describe('attack: the giant thing of every car', () => {
   it('[I6] is as thick upwards as it is sideways: it hits a low car that a level shot flies over', () => {
     for (const [boost, hits] of [[0, 0], [boostTime, 1]]) {
       const s = new Stage([[TOILET, 0, 0], [LAVABO, 0, 20]]);
-      s.car(0).slots[ATTACK].boost = boost;
+      Object.assign(s.car(0).slots[ATTACK], { boost, kind: GIANT });
       s.run(1, { attack: true });
       s.run(60);
       expect(count(s.events, 'hurt')).toBe(hits);
@@ -272,12 +291,7 @@ describe('attack: the giant thing of every car', () => {
   it('[I6] Lavabo: no grip for 2 s', () => {
     const s = hit(LAVABO, [[TOILET, 0, 14]], ({ world }) => { world.cars[1].vx = 0; });
     expect(s.car(1).slipTime).toBe(120);
-    let sliding = 1;
-    while (s.car(1).slipTime > 0) {
-      s.run(1, {}, { throttle: -1 });
-      sliding++;
-    }
-    expect(sliding).toBe(121);
+    expect(s.until(() => s.car(1).slipTime <= 0, {}, { throttle: -1 })).toBe(120);
   });
 
   it('[I6] Chảo: sends it far away, the lighter the faster', () => {
@@ -305,7 +319,7 @@ describe('attack: the giant thing of every car', () => {
     s.run(71, {}, all);
     expect(has(s.car(1), 'freeze')).toBe(true);
     expect(groundSpeed(s.car(1))).toBe(0);
-    expect(s.events.filter((e) => e.type === 'shot' || e.type === 'mineSet' || e.type === 'skill')).toEqual([]);
+    expect(s.events.filter((e) => e.type === 'shot' || e.type === 'mineThrown' || e.type === 'skill')).toEqual([]);
     s.run(2, {}, all);
     expect(has(s.car(1), 'freeze')).toBe(false);
     expect(count(s.events, 'shot')).toBe(1);
@@ -323,7 +337,7 @@ describe('attack: the giant thing of every car', () => {
 
   it('[I6] Lò Nướng Bánh: the blast hurts everybody within 6 m, even without a direct hit', () => {
     const s = new Stage([[TOASTER, 0, 0], [TOILET, 5, 45], [TOILET, 12, 45]]);
-    give(s, 0, ATTACK);
+    give(s, 0, GIANT);
     s.run(1, { attack: true });
     s.run(60);
     expect(s.world.cars.map((c) => c.hp)).toEqual([95, 100 - thing(TOASTER).impact.splash, 100]);
@@ -359,16 +373,70 @@ describe('attack: the giant thing of every car', () => {
   });
 });
 
+describe('attack: a cone of shots', () => {
+  /** One pull of the trigger, straight ahead. */
+  function volley(others: [number, number, number, number?][] = []): Stage {
+    const s = new Stage([[TOILET, 0, 0], ...others]);
+    give(s, 0, FAN);
+    if (others.length) aimAt(s, 0, 1);
+    s.run(1, { attack: true });
+    return s;
+  }
+
+  it('[I16] six shots leave at once, one where the driver aims and five around it, 12 degrees wide and a third as high', () => {
+    const s = volley();
+    // What flies to the right comes out of the right barrel, and the two in the middle take one each.
+    expect(s.events.filter((e) => e.type === 'shot')).toMatchObject([0, 1, 1, 1, 0, 0].map((barrel) => ({ car: 0, barrel, together: 6 })));
+    const angles = s.world.projectiles.map((p) => [Math.atan2(p.dx, p.dz), Math.asin(p.dy)].map((a) => (a * 180) / Math.PI));
+    expect(angles[0]).toEqual([0, 0]);
+    const [right, up] = [angles.map((a) => a[0]), angles.map((a) => a[1])];
+    for (const list of [right, up]) expect(list.reduce((a, b) => a + b)).toBeCloseTo(0, 6); // it does not pull to one side
+    expect(Math.max(...right)).toBeCloseTo(12 * Math.sin((72 * Math.PI) / 180), 6);
+    expect(Math.min(...right)).toBeCloseTo(-Math.max(...right), 6);
+    expect(Math.max(...up)).toBeCloseTo(4, 6);
+    // Nothing crosses over: what goes left starts on the left.
+    for (const p of s.world.projectiles) expect(p.x - p.dx * p.flown).toBeCloseTo(BARREL_SIDE * Math.sign(Math.round(p.dx * 100)), 9);
+    expect(s.world.projectiles.every((p) => p.thing === -1 && p.damage === 5 && p.owner === 0)).toBe(true);
+  });
+
+  it('[I16] once a second for as long as the button is held', () => {
+    const s = new Stage([[TOILET, 0, 0]]);
+    give(s, 0, FAN);
+    const at: number[] = [];
+    for (let i = 0; i < 200; i++) if (count(s.run(1, { attack: true }), 'shot') === 6) at.push(i);
+    expect(at).toEqual([0, 60, 120, 180]);
+  });
+
+  it('[I16] hurts more the closer it is: all six hit at 6 m, four at 11 m, two at 20 m, one at 44 m', () => {
+    for (const [z, hits] of [[6, 6], [11, 4], [20, 2], [44, 1]]) {
+      const s = volley([[TOILET, 0, z]]);
+      s.run(60);
+      expect((100 - s.car(1).hp) / 5, `at ${z} m`).toBe(hits);
+    }
+    // It covers what one shot would miss: two cars side by side.
+    const s = volley([[TOILET, 0, 12], [TOILET, 2.7, 12]]);
+    s.run(60);
+    expect(s.car(1).hp).toBeLessThan(100);
+    expect(s.car(2).hp).toBeLessThan(100);
+  });
+
+  it('[I16] a car without skills borrows it with the gun of Bồn Cầu', () => {
+    for (const m of ALL_CARS) expect(tuning.cars[m].boosted[FAN]).toEqual(tuning.cars[TOILET].boosted[FAN]);
+  });
+});
+
 describe('trap, defense and move', () => {
   it('[I7] a giant mine: twice as big, reaches 3.9 m, 16 damage, roots for 2.1 s, ready again after 3.6 s', () => {
     const s = new Stage([[TOILET, 0, 0], [PAN, 60, 60]]);
     give(s, 0, TRAP);
+    aimTo(s, 0, 0, 0, 12);
     s.tap(0, 'trap');
     const [mine] = s.world.mines;
     expect(mine).toMatchObject({ size: 2, damage: 16, root: 126 });
     expect(mine.reach).toBeCloseTo(3.9, 9);
     expect(s.car(0).slots[TRAP].wait).toBe(216 - 1);
-    expect(Math.hypot(mine.x, mine.z)).toBeCloseTo(1.3 + 1.8, 5); // further behind the tail than a small one
+    s.until(() => !mine.flying);
+    expect(mine.z).toBeCloseTo(12, 1);
     s.run(tuning.rules.mineArmTime);
     Object.assign(s.car(1), { x: mine.x + spec(s.car(1)).radius + 3.88, z: mine.z });
     s.run(1);
@@ -377,7 +445,7 @@ describe('trap, defense and move', () => {
     // A shot 2 m above the ground hits a giant one, and flies over an ordinary one.
     for (const [size, bursts] of [[2, 1], [1, 0]]) {
       const t = new Stage([[TOILET, 0, -12], [PAN, 60, 60]]);
-      t.world.mines.push({ id: 99, owner: 1, x: 0, y: 0, z: 0, arm: 0, life: 100, damage: 8, root: 0, reach: 1, size });
+      lay(t, { owner: 1, reach: 1, size });
       t.car(0).aimPitch = Math.atan2(2 - 3.25, 12);
       t.run(1, { attack: true });
       t.run(5);
@@ -391,6 +459,18 @@ describe('trap, defense and move', () => {
     expect((tuning.cars[TOILET].kit![TRAP] as MineSkill).reach).toBe(1.5);
   });
 
+  it('[I7] in the air a giant mine is wider too: it runs into a car that an ordinary one flies past', () => {
+    for (const giant of [false, true]) {
+      const s = new Stage([[TOILET, 0, 0], [PAN, 0, 10]]);
+      s.car(1).x = spec(s.car(1)).radius + 0.75;
+      if (giant) give(s, 0, TRAP);
+      aimTo(s, 0, 0, 0, 20);
+      s.tap(0, 'trap');
+      s.until(() => !s.world.mines.some((m) => m.flying));
+      expect(count(s.events, 'mineBurst'), giant ? 'giant' : 'ordinary').toBe(giant ? 1 : 0);
+    }
+  });
+
   it('[I8] a golden lid: 3 s, and shots fly back and hurt whoever fired them', () => {
     const s = new Stage([[TOILET, 0, 0], [TOILET, 0, 20, Math.PI]]);
     give(s, 0, DEFENSE);
@@ -401,27 +481,37 @@ describe('trap, defense and move', () => {
     expect(count(s.events, 'mirrored')).toBe(2);
     expect([s.car(0).hp, s.car(1).hp]).toEqual([100, 90]);
     expect(s.events.filter((e) => e.type === 'hurt')).toMatchObject([{ car: 1, by: 0 }, { car: 1, by: 0 }]);
-    let closed = 63;
-    while (has(s.car(0), 'invulnerable')) {
-      s.run(1);
-      closed++;
-    }
-    expect(closed - 1).toBe(180);
+    expect(62 + s.until(() => !has(s.car(0), 'invulnerable'))).toBe(180);
     expect(has(s.car(0), 'mirror')).toBe(false);
     expect(s.car(0).slots[DEFENSE].wait).toBe(Math.round(16 * 60 * 0.3));
+  });
+
+  it('[I8] throws a mine back to where its owner is by then, and it is a mine of the car with the lid from there on', () => {
+    const s = new Stage([[TOILET, 0, 0], [TOILET, 0, 20, Math.PI]]);
+    give(s, 0, DEFENSE);
+    s.tap(0, 'defense');
+    aimAt(s, 1, 0);
+    s.tap(1, 'trap');
+    s.until(() => count(s.events, 'mirrored') > 0);
+    expect(s.world.mines).toHaveLength(1);
+    expect(s.world.mines[0]).toMatchObject({ owner: 0, flying: true });
+    s.until(() => s.world.mines.length === 0);
+    expect(s.events.find((e) => e.type === 'mineBurst')).toMatchObject({ owner: 0, caught: 1 });
+    expect([s.car(0).hp, s.car(1).hp]).toEqual([100, 92]);
+    expect(has(s.car(1), 'root')).toBe(true);
   });
 
   it('[I8] sends a giant thing back too, and follows a shooter who has driven on', () => {
     const s = new Stage([[TOILET, 0, 0], [FRIDGE, 0, 25, Math.PI]]);
     give(s, 0, DEFENSE);
-    give(s, 1, ATTACK);
+    give(s, 1, GIANT);
     s.tap(0, 'defense');
     aimAt(s, 1, 0);
     s.run(1, {}, { attack: true });
     s.car(1).x += 9;
     s.run(90);
     expect(s.events.find((e) => e.type === 'smash')).toMatchObject({ thing: FRIDGE, by: 0, car: 1 });
-    expect(s.car(1).hp).toBe(135 - (tuning.cars[FRIDGE].boosted[ATTACK] as HurlSkill).damage);
+    expect(s.car(1).hp).toBe(135 - (tuning.cars[FRIDGE].boosted[GIANT] as HurlSkill).damage);
     expect(s.car(0).hp).toBe(100);
   });
 
@@ -436,27 +526,25 @@ describe('trap, defense and move', () => {
     expect(s.car(0).slots[DEFENSE].wait).toBeGreaterThan(280);
   });
 
-  it('[I9] hides faster, comes back ready to shoot, and hides again after a fifth of the wait', () => {
+  it('[I9] runs even faster, and again after a fifth of the wait', () => {
     const s = new Stage([[TOILET, 0, 0]]);
     give(s, 0, MOVE);
     s.tap(0, 'move');
     s.run(178, { throttle: 1 });
     expect(groundSpeed(s.car(0))).toBeCloseTo(1.8 * 1.15 * 18, 1);
-    const shots = s.run(1, { move: true, attack: true });
-    expect(has(s.car(0), 'stealth')).toBe(false);
-    expect(count(shots, 'shot')).toBe(1);
-    expect(s.car(0).slots[MOVE].wait).toBe(Math.round(8 * 60 * 0.2) + Math.round(180 * 2 * 0.2));
+    s.run(1);
+    expect(s.car(0).slots[MOVE]).toMatchObject({ active: 0, wait: Math.round(9 * 60 * 0.2) });
   });
 
   it('[I9] what began while the item lasted also ends that way', () => {
     const s = new Stage([[LAVABO, 0, 0]]);
-    s.car(0).slots[MOVE].boost = 30;
+    Object.assign(s.car(0).slots[MOVE], { boost: 30, kind: MOVE });
     s.tap(0, 'move');
-    s.run(300, { throttle: 1 });
+    s.run(170, { throttle: 1 });
     expect(s.car(0).slots[MOVE].boost).toBe(0);
     expect(groundSpeed(s.car(0))).toBeCloseTo(1.8 * 1.15 * 20, 1);
-    s.run(1, { move: true });
-    expect(s.car(0).slots[MOVE]).toMatchObject({ active: 0 });
+    s.run(9, { throttle: 1 });
+    expect(s.car(0).slots[MOVE]).toMatchObject({ active: 0, wait: 108 });
     expect(s.car(0).effects).toEqual([]);
     s.car(0).slots[MOVE].wait = 0;
     s.tap(0, 'move');
@@ -464,12 +552,15 @@ describe('trap, defense and move', () => {
   });
 
   it('every number of the strong versions is the base times its factor, in whole ticks', () => {
-    const [, trap, ward, stealth] = tuning.cars[TOILET].boosted as unknown as [HurlSkill, MineSkill, WardSkill, StealthSkill];
+    const [, trap, ward, sprint, fan] = tuning.cars[TOILET].boosted as unknown as [HurlSkill, MineSkill, WardSkill, SprintSkill, GunSkill];
     expect(trap).toMatchObject({ template: 'mine', cooldown: 216, root: 126 });
     expect(ward).toMatchObject({ template: 'ward', duration: 180, cooldown: 288, mirror: true });
-    expect(stealth).toMatchObject({ template: 'stealth', maxTime: 600, recover: 0, cooldown: 96 });
+    expect(sprint).toMatchObject({ template: 'sprint', duration: 180, cooldown: 108 });
+    expect(sprint.speed).toBeCloseTo(1.8 * 1.15, 9);
+    expect(fan).toMatchObject({ template: 'gun', shots: 6, damage: 5, cooldown: 60 });
+    expect(fan.spread).toBeCloseTo((12 * Math.PI) / 180, 9);
     for (const { boosted } of tuning.cars) {
-      expect(boosted.map((b) => b.template)).toEqual(['hurl', 'mine', 'ward', 'stealth']);
+      expect(boosted.map((b) => b.template)).toEqual(['hurl', 'mine', 'ward', 'sprint', 'gun']);
       for (const b of boosted) for (const v of Object.values(b)) if (typeof v === 'number') expect(Number.isFinite(v)).toBe(true);
     }
   });
@@ -482,7 +573,7 @@ describe('bots and items', () => {
       for (let seed = 1; seed <= 40; seed++) {
         const world = createWorld(track, tuning, seed, [TOILET, m], 1, 'fight', false);
         const near = track.pads.filter((p) => Math.hypot(p.x - world.cars[1].x, p.z - world.cars[1].z) < 55);
-        dropItem(world, seed % 4, { ...near[seed % near.length], y: 0 }, drops.warning, track, tuning);
+        dropItem(world, seed % KINDS.length, { ...near[seed % near.length], y: 0 }, drops.warning, track, tuning);
         let taken = false;
         for (let i = 0; i < drops.warning + drops.life && !taken; i++) {
           world.cars[0].hp = 100;
@@ -516,19 +607,21 @@ describe('bots and items', () => {
   });
 
   it('[I10] one without skills shoots once it has something to shoot with', () => {
-    const world = createWorld(track, tuning, 2, [TOILET, PAN], 1, 'fight', false);
-    let shots = 0;
-    for (let i = 0; i < 60 * 30; i++) {
-      world.cars[0].hp = 100;
-      if (i === 60 * 10) world.cars[1].slots[ATTACK].boost = boostTime;
-      for (const e of stepWorld(world, idle(world), track, tuning)) {
-        if (e.type !== 'shot') continue;
-        shots++;
-        expect(i).toBeGreaterThanOrEqual(60 * 10);
-        expect(i).toBeLessThan(60 * 20);
+    for (const seed of [2, 3]) {
+      const world = createWorld(track, tuning, seed, [TOILET, PAN], 1, 'fight', false);
+      let shots = 0;
+      for (let i = 0; i < 60 * 30; i++) {
+        world.cars[0].hp = 100;
+        if (i === 60 * 10) Object.assign(world.cars[1].slots[ATTACK], { boost: boostTime, kind: seed % 2 ? GIANT : FAN });
+        for (const e of stepWorld(world, idle(world), track, tuning)) {
+          if (e.type !== 'shot') continue;
+          shots++;
+          expect(i).toBeGreaterThanOrEqual(60 * 10);
+          expect(i).toBeLessThan(60 * 20);
+        }
       }
+      expect(shots).toBeGreaterThan(2);
     }
-    expect(shots).toBeGreaterThan(2);
   });
 
   it('[I10] targets and those that only drive around do not go for items', () => {
@@ -544,7 +637,7 @@ describe('a wall between', () => {
   it('stops a giant thing, which breaks there', () => {
     const wall = openField([{ kind: 'box', x: 0, z: 10, width: 40, length: 1, height: 6 }]);
     const s = new Stage([[PAN, 0, 0], [TOILET, 0, 20]], wall);
-    s.car(0).slots[ATTACK].boost = 60;
+    Object.assign(s.car(0).slots[ATTACK], { boost: 60, kind: GIANT });
     s.run(1, { attack: true });
     s.run(60);
     const end = s.events.find((e) => e.type === 'smash');

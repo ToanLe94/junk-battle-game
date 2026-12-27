@@ -80,28 +80,29 @@ class Sculpt {
 
 /**
  * The cartoon heap the guns of Bồn Cầu fire: four soft rings, a curled tip, and a happy face on its front (+z).
- * 1 m wide, 1.2 m high, the middle at 0.
+ * 1 m wide, 1.2 m high, the middle at 0. With Nộ Chùm a dozen of them can be in the picture for every car, so the last
+ * number of each ball, how finely it is made, is as low as it can be without corners showing.
  */
 export function buildPoo(kit: MeshKit): MeshKit {
   const y = (height: number) => height - 0.5;
   kit
     .line(0.045, POO.line)
     .ball([1, 0.46, 1], [0, y(0.2), 0], POO.body, 6)
-    .ball([0.82, 0.42, 0.82], [0, y(0.45), 0], POO.body, 6)
-    .ball([0.6, 0.38, 0.6], [0, y(0.68), 0], POO.body, 5)
-    .ball([0.38, 0.34, 0.38], [0.02, y(0.88), 0], POO.body, 4)
-    .ball([0.2, 0.26, 0.2], [0.09, y(1.03), 0], POO.body, 3, -0.6)
+    .ball([0.82, 0.42, 0.82], [0, y(0.45), 0], POO.body, 4)
+    .ball([0.6, 0.38, 0.6], [0, y(0.68), 0], POO.body, 4)
+    .ball([0.38, 0.34, 0.38], [0.02, y(0.88), 0], POO.body, 2)
+    .ball([0.2, 0.26, 0.2], [0.09, y(1.03), 0], POO.body, 2, -0.6)
     .line(0);
   for (const side of [-1, 1]) {
     kit
-      .ball([0.21, 0.27, 0.1], [side * 0.2, y(0.43), 0.345], POO.eye, 4)
-      .ball([0.085, 0.1, 0.05], [side * 0.2 - 0.04, y(0.49), 0.385], '#ffffff', 2)
-      .ball([0.045, 0.05, 0.04], [side * 0.2 + 0.035, y(0.39), 0.385], '#ffffff', 2)
-      .ball([0.17, 0.1, 0.06], [side * 0.36, y(0.24), 0.34], POO.cheek, 3);
+      .ball([0.21, 0.27, 0.1], [side * 0.2, y(0.43), 0.345], POO.eye, 3)
+      .ball([0.085, 0.1, 0.05], [side * 0.2 - 0.04, y(0.49), 0.385], '#ffffff', 1)
+      .ball([0.045, 0.05, 0.04], [side * 0.2 + 0.035, y(0.39), 0.385], '#ffffff', 1)
+      .ball([0.17, 0.1, 0.06], [side * 0.36, y(0.24), 0.34], POO.cheek, 2);
   }
   return kit
-    .ball([0.3, 0.19, 0.1], [0, y(0.225), 0.455], POO.mouth, 4)
-    .ball([0.18, 0.09, 0.06], [0, y(0.175), 0.47], POO.tongue, 2);
+    .ball([0.3, 0.19, 0.1], [0, y(0.225), 0.455], POO.mouth, 3)
+    .ball([0.18, 0.09, 0.06], [0, y(0.175), 0.47], POO.tongue, 1);
 }
 
 /**

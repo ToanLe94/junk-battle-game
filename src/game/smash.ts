@@ -6,12 +6,12 @@ import type { SimEvent } from './events';
 import { DT } from './math';
 import { impulse, launch } from './moves';
 import type { Projectile } from './projectiles';
-import { ATTACK, type HurlSkill, type Tuning } from './tuning';
+import { GIANT, type HurlSkill, type Tuning } from './tuning';
 import type { World } from './world';
 
 /** A giant thing breaks: on a car, on something solid, or in the air at the end of its flight. Each kind does something else (items.md, 3.4). */
 export function smash(world: World, p: Projectile, hit: CarState | null, arena: Arena, tuning: Tuning, events: SimEvent[]): void {
-  const { impact } = tuning.cars[p.thing].boosted[ATTACK] as HurlSkill;
+  const { impact } = tuning.cars[p.thing].boosted[GIANT] as HurlSkill;
   const { x, y, z } = p;
   events.push({ type: 'smash', thing: p.thing, by: p.owner, car: hit?.id ?? -1, x, y, z });
   const flat = Math.hypot(p.dx, p.dz) || 1;

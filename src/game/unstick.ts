@@ -1,6 +1,6 @@
 import { groundAt, march, overlap, type Arena } from './arena';
 import { groundSpeed, type CarInput, type CarState } from './car';
-import { controlled, has } from './effects';
+import { controlled } from './effects';
 import type { SimEvent } from './events';
 import { wrapAngle } from './math';
 import type { Tuning } from './tuning';
@@ -73,9 +73,7 @@ export function placeCar(c: CarState, spot: Spot): void {
 /** Runs after movement: press, stand still for a moment, then move. Anything that disturbs the wait cancels it for free. */
 export function stepUnstick(c: CarState, input: CarInput, cars: CarState[], arena: Arena, domeRadius: number, tuning: Tuning, events: SimEvent[]): void {
   if (c.unstickWait > 0) c.unstickWait--;
-  const calm =
-    c.grounded && c.slipTime === 0 && !controlled(c) && !has(c, 'stealth') &&
-    groundSpeed(c) < tuning.handling.unstickMaxSpeed;
+  const calm = c.grounded && c.slipTime === 0 && !controlled(c) && groundSpeed(c) < tuning.handling.unstickMaxSpeed;
   if (!calm) {
     c.unstickTime = 0;
     return;

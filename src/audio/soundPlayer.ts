@@ -53,7 +53,6 @@ interface Running {
   source: AudioBufferSourceNode;
   gain: GainNode;
   pan: StereoPannerNode;
-  filter: BiquadFilterNode;
 }
 
 export class SoundPlayer {
@@ -192,23 +191,19 @@ export class SoundPlayer {
         const source = context.createBufferSource();
         const gain = context.createGain();
         const pan = context.createStereoPanner();
-        const filter = context.createBiquadFilter();
         source.buffer = clip.buffer;
         source.loop = true;
-        filter.type = 'lowpass';
-        filter.frequency.value = 20000;
         gain.gain.value = 0;
-        source.connect(filter).connect(gain).connect(pan).connect(master);
+        source.connect(gain).connect(pan).connect(master);
         // Not all from the same spot of the loop, or five engines would sound like one loud one.
         source.start(0, this.random() * clip.buffer.duration);
-        this.humming.set(hum.key, (running = { source, gain, pan, filter }));
+        this.humming.set(hum.key, (running = { source, gain, pan }));
       }
       const far = Math.hypot(hum.x - ear.x, hum.y - ear.y, hum.z - ear.z);
       const level = sound.volume * hum.volume * clip.gain * (hum.own ? 1 : loudness(far, sound.range ?? RANGE));
       running.gain.gain.setTargetAtTime(level, now, 0.06);
       running.source.playbackRate.setTargetAtTime((sound.rate ?? 1) * hum.rate, now, 0.08);
       running.pan.pan.setTargetAtTime(hum.own ? 0 : side(ear, hum.x, hum.z), now, 0.06);
-      running.filter.frequency.setTargetAtTime(hum.muffled ? 420 : 20000, now, 0.08);
     }
     for (const [key, { source, gain, pan }] of this.humming) {
       if (wanted.has(key)) continue;

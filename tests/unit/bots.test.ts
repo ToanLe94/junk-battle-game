@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { ArenaData } from '../../src/game/arena';
 import type { BotMode } from '../../src/game/bots';
 import { neutralInput, type CarInput } from '../../src/game/car';
+import { control } from '../../src/game/effects';
 import type { SimEvent } from '../../src/game/events';
+import { wrapAngle } from '../../src/game/math';
 import { createWorld, stepWorld, type World } from '../../src/game/world';
-import { ALL_CARS, openField, timeUntil, track, tuning } from './helpers';
+import { ALL_CARS, flat, openField, ticksUntil, timeUntil, track, tuning } from './helpers';
 
 // [S9]: design/systems/skills.md, section 9.
 
@@ -35,7 +37,7 @@ describe('bots', () => {
         damage += e.amount;
         if (e.how === 'shot') hits++;
       }
-      // It never hides or closes its lid without a reason.
+      // It never closes its lid or runs away without a reason.
       expect(events.some((e) => e.type === 'skill')).toBe(false);
     }
     // With a perfect aim it would land about 90% of them.
@@ -52,9 +54,48 @@ describe('bots', () => {
     expect(hits.every((e) => e.type === 'hurt' && e.how === 'ram')).toBe(true);
   });
 
-  it('[S9] one that is badly hurt uses its lid and hides, and comes back out', () => {
+  it('[S9] throws its mine when somebody is near enough, and about every second one catches', () => {
+    let thrown = 0;
+    let caught = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const { events } = match('fight', TOILET, 60, seed, (i, w) => {
+        for (const c of w.cars) c.hp = 100;
+        return weave(i);
+      });
+      for (const e of events) {
+        if (e.type === 'mineThrown') thrown++;
+        if (e.type === 'mineBurst' && e.caught) caught++;
+      }
+    }
+    expect(thrown).toBeGreaterThan(15);
+    expect(caught / thrown).toBeGreaterThan(0.3);
+    expect(caught / thrown).toBeLessThan(0.7);
+  });
+
+  it('[S9] turns its guns to where the enemy will be when the mine comes down, and only then throws, four times less exactly than it shoots', () => {
+    const speed = 18;
+    for (let seed = 1; seed <= 12; seed++) {
+      // It stands still and looks the other way. The enemy drives past, from its left to its right.
+      const world = createWorld(flat, tuning, seed, [TOILET, TOILET], 1, 'fight', false);
+      const [enemy, bot] = world.cars;
+      Object.assign(bot, { x: 0, z: 0, yaw: 0, aimYaw: Math.PI });
+      control(bot, 'root', 1e6);
+      Object.assign(enemy, { x: -22, z: 14, yaw: Math.PI / 2 });
+      ticksUntil(() => world.mines.length > 0, () => {
+        Object.assign(enemy, { vx: speed, vz: 0, hp: 100 });
+        stepWorld(world, [neutralInput()], flat, tuning);
+      });
+      const [m] = world.mines;
+      const [vx, vz] = [m.vx, m.vz].map((v) => v / Math.hypot(m.vx, m.vz));
+      const there = enemy.x + speed * (enemy.z / vz / m.speed); // where the enemy is when the mine crosses its way
+      const off = wrapAngle(Math.atan2(vx, vz) - Math.atan2(there, enemy.z));
+      expect(Math.abs(off - 4 * world.bots[1]!.error), `seed ${seed}`).toBeLessThan(0.15);
+    }
+  });
+
+  it('[S9] one that is badly hurt uses its lid and runs', () => {
     let lids = 0;
-    let hides = 0;
+    let runs = 0;
     for (const seed of [1, 2, 3]) {
       const { events, world } = match('fight', TOILET, 60, seed, (i, w) => {
         const [me, bot] = w.cars;
@@ -64,12 +105,12 @@ describe('bots', () => {
       });
       const on = (slot: number, yes: boolean) => events.filter((e) => e.type === 'skill' && e.slot === slot && e.on === yes).length;
       lids += on(2, true);
-      hides += on(3, true);
+      runs += on(3, true);
       expect(on(3, true) - on(3, false)).toBeLessThanOrEqual(1);
       expect(world.cars[1].slots.every((s) => s.wait >= 0)).toBe(true);
     }
     expect(lids).toBeGreaterThan(3);
-    expect(hides).toBeGreaterThan(2);
+    expect(runs).toBeGreaterThan(3);
   });
 
   it('do nothing when they are targets, and never shoot when they only drive around', () => {
@@ -78,16 +119,7 @@ describe('bots', () => {
     const { x, z } = still.world.cars[1];
     expect(Math.hypot(x, z)).toBeCloseTo(48, 1);
     const roam = match('roam', TOILET, 60, 1, weave);
-    expect(roam.events.some((e) => e.type === 'shot' || e.type === 'mineSet' || e.type === 'skill')).toBe(false);
-  });
-
-  it('do not see a hidden car', () => {
-    const { world } = match('fight', TOILET, 20, 1, () => ({ move: true, throttle: 0 }));
-    // Pressed at the start and held: hidden for 10 s, so the bot found nobody until then.
-    expect(world.cars[0].slots[3].wait).toBeGreaterThan(0);
-    const hidden = match('fight', TOILET, 9, 1, () => ({ move: true }));
-    expect(hidden.world.bots[1]!.enemy).toBe(-1);
-    expect(hidden.events.some((e) => e.type === 'shot')).toBe(false);
+    expect(roam.events.some((e) => e.type === 'shot' || e.type === 'mineThrown' || e.type === 'skill')).toBe(false);
   });
 
   /** One alone in an open field, on its way to a place straight ahead. */

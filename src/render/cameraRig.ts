@@ -1,7 +1,6 @@
 import cameraJson from '../../data/camera.json';
 import { castRay, isSolidAt, rayToCylinder, solidsNear, terrainAt, toLocal, topAt, type Arena, type Solid } from '../game/arena';
 import type { CarState } from '../game/car';
-import { has } from '../game/effects';
 import { DEG, clamp, wrapAngle } from '../game/math';
 import { flatten, type Tuning } from '../game/tuning';
 
@@ -181,7 +180,7 @@ export interface AimPoint {
   car: number;
 }
 
-/** The first thing under the crosshair beyond the player's own car. A car in hiding must not give itself away here. */
+/** The first thing under the crosshair beyond the player's own car. */
 export function aimPoint(rig: CameraRig, self: number, cars: CarState[], arena: Arena, tuning: Tuning): AimPoint {
   const [dx, dy, dz] = viewDirection(rig);
   // The point above the car may be inside something that the car drives under, like a pipe: look on from behind it.
@@ -193,7 +192,7 @@ export function aimPoint(rig: CameraRig, self: number, cars: CarState[], arena: 
   );
   let car = -1;
   for (const c of cars) {
-    if (c.id === self || !c.alive || has(c, 'stealth')) continue;
+    if (c.id === self || !c.alive) continue;
     const { radius, size } = tuning.cars[c.model];
     const d = rayToCylinder(rig.pivotX, rig.pivotY, rig.pivotZ, dx, dy, dz, c.x, c.y, c.z, radius, size.height);
     if (d >= best) continue;

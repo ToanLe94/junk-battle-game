@@ -12,7 +12,7 @@ import { readGlb, type Glb, type GlbPart } from './glb';
 import type { Materials } from './materials';
 import { withOutline } from './outline';
 import { loadPicture } from './picture';
-import { muzzlesOf, onTurret, placeOf, roleOf, type Vec3 } from './rig';
+import { liftOf, muzzlesOf, onTurret, placeOf, roleOf, type Vec3 } from './rig';
 
 // Cars that look like their design: the models in assets/models, made by Tripo from the concept pictures and cut into
 // moving parts by tools/bake-car.mjs. The names of the parts say what they do (design/systems/car-models.md).
@@ -126,7 +126,7 @@ export class ModelBody implements CarBody {
   }
 
   show({ steer, rolled, aimYaw, aimPitch, recoil, closed, look, armed }: BodyFrame): void {
-    const material = look === 'ghost' ? this.materials.ghost : look === 'white' ? this.materials.white : this.model.material;
+    const material = look === 'white' ? this.materials.white : this.model.material;
     for (const mesh of this.own) mesh.material = material;
     this.model.parts.forEach((part, i) => {
       const node = this.nodes[i];
@@ -137,7 +137,7 @@ export class ModelBody implements CarBody {
           node.setEnabled(armed);
           break;
         case 'gun':
-          node.rotation.x = -aimPitch;
+          node.rotation.x = -liftOf(part, aimYaw, aimPitch);
           node.position.z = part.z - RECOIL * recoil;
           break;
         case 'lid':
@@ -153,7 +153,6 @@ export class ModelBody implements CarBody {
       wheel.angle = (wheel.angle + rolled / wheel.radius) % (2 * Math.PI);
       // A wheel that is turned around rolls the other way to go the same way.
       wheel.mesh.rotation.set(Math.cos(wheel.yaw) * wheel.angle, wheel.yaw + (wheel.front ? steer * FRONT_WHEEL_ANGLE : 0), 0);
-      wheel.mesh.setEnabled(look !== 'ghost');
     }
   }
 

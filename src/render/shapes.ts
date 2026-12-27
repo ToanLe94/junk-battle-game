@@ -31,8 +31,10 @@ export function createShapes(scene: Scene, materials: Materials) {
   };
   const { toon, toonRound, light, haze, bubble } = materials;
   const shapes = {
-    /** 1 m wide: smoke, dust and water. Wet copies shine. */
-    ball: swarm(CreateIcoSphere('ball', { radius: 0.5, subdivisions: 3, flat: false }, scene), toonRound, 480),
+    /** 1 m wide: smoke, dust and foam. */
+    ball: swarm(CreateIcoSphere('ball', { radius: 0.5, subdivisions: 3, flat: false }, scene), toonRound, 400),
+    /** The same for wet drops, which shine. They are small, and there are hundreds of them in a fight: half the triangles will do. */
+    drop: swarm(CreateIcoSphere('drop', { radius: 0.5, subdivisions: 2, flat: false }, scene), toonRound, 480),
     /** A 1 m block of scrap metal. */
     scrap: swarm(new MeshKit(0.09, true).box([1, 1, 1], [0, 0, 0], '#ffffff').build('scrap', scene), toon, 200),
     /** Spikes 1 m long, white in the middle: a flash. */
@@ -50,14 +52,14 @@ export function createShapes(scene: Scene, materials: Materials) {
       light, 80,
     ),
     /** What the guns of Bồn Cầu fire, 1 m wide. */
-    poo: swarm(buildPoo(new MeshKit(0.045, true)).build('poo', scene), toon, 48),
+    poo: swarm(buildPoo(new MeshKit(0.045, true)).build('poo', scene), toon, 96),
     /** A blot about 2 m across, lying on the ground. */
     splat: swarm(sculpted('splat', splatData()), toon, 96),
     /** A wavy line 1 m high. */
     wisp: swarm(sculpted('wisp', wispData()), haze, 64),
     /** Water: a ring of fingers 2 m wide and 1 m high, a column the same size, and a whirlpool lying on the ground. */
     crown: swarm(sculpted('crown', crownData()), toonRound, 24),
-    jet: swarm(sculpted('jet', jetData()), toonRound, 12),
+    jet: swarm(sculpted('jet', jetData()), toonRound, 32),
     swirl: swarm(sculpted('swirl', swirlData()), light, 16),
     /** Phao Thông Cống. The rubber takes the colour of its owner. */
     plunger: swarm(plungerMesh(scene), toon, 40),
@@ -66,7 +68,7 @@ export function createShapes(scene: Scene, materials: Materials) {
     /** A 1 m block of ice around a frozen car. */
     ice: swarm(new MeshKit(0).box([1, 1, 1], [0, 0, 0], '#ffffff').build('ice', scene), haze, 12),
   };
-  /** Giant household things, by car id, and the items, by slot. */
+  /** Giant household things, by car id, and the items, one for each place in KINDS. */
   const things = Object.fromEntries(
     Object.entries(THINGS).map(([id, build]) => [id, swarm(build(new MeshKit(0.055, true)).build(`thing-${id}`, scene), toon, 24)]),
   );

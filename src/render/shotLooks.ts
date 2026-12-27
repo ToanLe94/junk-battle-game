@@ -20,6 +20,8 @@ export interface ShotPose extends Point {
 export interface ShotLook {
   /** `color` is the colour of the player who owns it. */
   draw(shapes: Shapes, at: ShotPose, color: Rgb): void;
+  /** One that waits to be fired, `size` metres wide, with its front turned `yaw`. */
+  rest(shapes: Shapes, at: Point, size: number, yaw: number, color: Rgb): void;
   /** Every tick in flight. */
   trail(fx: Fx, at: Point, tick: number): void;
   /** At the end of the barrel. `ride` is the car: what flies out of it starts with its speed. */
@@ -73,6 +75,9 @@ const poo: ShotLook = {
       const r = POO_SIZE * (0.4 + 0.5 * t);
       shapes.hoop.add(...back(at, far), r, r, r, color, 0.8 * (1 - t * t), ring.yaw, ring.pitch);
     }
+  },
+  rest(shapes, { x, y, z }, size, yaw) {
+    shapes.poo.add(x, y, z, size, size, size, WHITE, 1, yaw);
   },
   trail(fx, at, tick) {
     if (tick % 2 === 0) {
@@ -131,6 +136,9 @@ const bolt: ShotLook = {
   draw(shapes, at, color) {
     const long = Math.min(at.flown, BOLT_LENGTH);
     if (long > 0) shapes.bolt.add(...back(at, long / 2), 0.26, 0.26, long, color, 1, at.yaw, at.pitch);
+  },
+  rest(shapes, { x, y, z }, size, yaw, color) {
+    shapes.bolt.add(x, y, z, 0.4 * size, 0.4 * size, 1.6 * size, color, 1, yaw, 0.5);
   },
   trail: () => undefined,
   muzzle(fx, tip, _, { vx, vz }, color) {

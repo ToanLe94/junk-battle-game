@@ -43,7 +43,11 @@ export const SLOTS = ['attack', 'trap', 'defense', 'move'] as const;
 export type SlotName = (typeof SLOTS)[number];
 export const [ATTACK, TRAP, DEFENSE, MOVE] = [0, 1, 2, 3];
 
-/** Fires a salvo of straight shots. */
+/** What falls from the sky, in the order of `Tuning.items` and `CarSpec.boosted`. Two of them are for the attack: whoever has one and takes the other changes over. */
+export const KINDS = ['giant', 'trap', 'defense', 'move', 'fan'] as const;
+export const [GIANT, FAN] = [0, 4];
+
+/** Fires a salvo of straight shots, or all of them at once in a cone. */
 export interface GunSkill {
   template: 'gun';
   damage: number;
@@ -53,20 +57,25 @@ export interface GunSkill {
   range: number;
   thickness: number;
   cooldown: number;
+  /** Radians from the middle of the cone to its edge. Only with an item. Without it the shots leave one after the other. */
+  spread?: number;
 }
 
-/** Drops a mine behind the car. */
+/** Throws a mine at whatever the driver aims at. */
 export interface MineSkill {
   template: 'mine';
   damage: number;
   root: number;
   reach: number;
+  /** Metres a second along the ground, and as far as it goes. */
+  speed: number;
+  range: number;
   cooldown: number;
   /** Times the ordinary size. Only an item makes it bigger. */
   size?: number;
 }
 
-/** Nothing can hurt the car for a while, and it cannot shoot. */
+/** Nothing can hurt the car for a while. Everything else goes on working. */
 export interface WardSkill {
   template: 'ward';
   duration: number;
@@ -75,14 +84,12 @@ export interface WardSkill {
   mirror?: boolean;
 }
 
-/** Unseen and fast until the button is pressed again. */
-export interface StealthSkill {
-  template: 'stealth';
+/** Fast for a while. Everything else goes on working. */
+export interface SprintSkill {
+  template: 'sprint';
   speed: number;
-  maxTime: number;
-  recover: number;
+  duration: number;
   cooldown: number;
-  cooldownPerSecond: number;
 }
 
 /** Throws the household thing the car is made of, far too big. Only an item gives this. */
@@ -121,14 +128,14 @@ export interface Impact {
 }
 
 /** `icon` names a picture of its own for the HUD (src/ui/icons.ts). Without one a skill has the picture of its template. */
-export type Skill = { name: string; text: string; icon?: string } & (GunSkill | MineSkill | WardSkill | StealthSkill | HurlSkill);
+export type Skill = { name: string; text: string; icon?: string } & (GunSkill | MineSkill | WardSkill | SprintSkill | HurlSkill);
 
 /** Which numbers of a template are durations. */
 const TIMES: Record<Skill['template'], string[]> = {
   gun: ['shotGap', 'cooldown'],
   mine: ['root', 'cooldown'],
   ward: ['duration', 'cooldown'],
-  stealth: ['maxTime', 'recover', 'cooldown'],
+  sprint: ['duration', 'cooldown'],
   hurl: ['cooldown'],
 };
 const NO_IMPACT: Impact = {
@@ -148,7 +155,7 @@ export interface CarSpec extends ClassTuning {
   size: { length: number; width: number; height: number };
   /** One skill per slot, or null for the cars whose skills are not made yet. */
   kit: Skill[] | null;
-  /** The same slots while an item makes them stronger. Cars without skills borrow somebody else's, so every item works for everybody. */
+  /** What each item turns a skill into, in the order of KINDS. Cars without skills borrow somebody else's, so every item works for everybody. */
   boosted: Skill[];
 }
 
@@ -172,8 +179,8 @@ export interface Tuning {
   drops: DropRules;
   /** Ticks an item lasts. */
   boostTime: number;
-  /** The name of the item for each slot. */
-  items: string[];
+  /** The items, in the order of KINDS. `slot` is the skill it is for, a place in SLOTS. */
+  items: { name: string; slot: number }[];
   cars: CarSpec[];
 }
 
@@ -189,9 +196,14 @@ function buildSkill(data: { name: string; text: string; template: string; icon?:
   return { name, text, template, ...(icon ? { icon } : {}), ...numbers } as unknown as Skill;
 }
 
-/** What an item makes of a skill. Attacks are not in here: they are replaced by something else. */
+/** What an item makes of a skill. The giant thing is not in here: it takes the place of the attack. */
 function strengthen(skill: Skill, kinds: ItemsData['kinds']): Skill {
   switch (skill.template) {
+    case 'gun': {
+      const { name, text, icon, knobs } = kinds.fan;
+      const { shots, spread, damage, cooldown } = flatten(knobs);
+      return { ...skill, name, text, icon, shots, spread: spread * DEG, damage: skill.damage * damage, cooldown: Math.round(skill.cooldown * cooldown) };
+    }
     case 'mine': {
       const { size, reach, damage, root, cooldown } = flatten(kinds.trap.knobs);
       return {
@@ -206,11 +218,10 @@ function strengthen(skill: Skill, kinds: ItemsData['kinds']): Skill {
         duration: Math.round(skill.duration * duration), cooldown: Math.round(skill.cooldown * cooldown),
       };
     }
-    case 'stealth': {
-      const { speed, recover, cooldown } = flatten(kinds.move.knobs);
+    case 'sprint': {
+      const { speed, cooldown } = flatten(kinds.move.knobs);
       return {
-        ...skill, name: kinds.move.name, text: kinds.move.text, speed: skill.speed * speed, recover: Math.round(skill.recover * recover),
-        cooldown: Math.round(skill.cooldown * cooldown), cooldownPerSecond: skill.cooldownPerSecond * cooldown,
+        ...skill, name: kinds.move.name, text: kinds.move.text, speed: skill.speed * speed, cooldown: Math.round(skill.cooldown * cooldown),
       };
     }
     default:
@@ -221,7 +232,7 @@ function strengthen(skill: Skill, kinds: ItemsData['kinds']): Skill {
 /** The giant thing of one car: the way it flies is the same for all, what it does is not. */
 function buildHurl(car: string, items: ItemsData): Skill {
   const { name, text, word, knobs } = items.things[car as keyof ItemsData['things']];
-  const { speed, range, size, cooldown } = flatten(items.kinds.attack.knobs);
+  const { speed, range, size, cooldown } = flatten(items.kinds.giant.knobs);
   const { damage, ...rest } = flatten(knobs as Record<string, Knob>);
   const impact: Impact = { ...NO_IMPACT, ...rest };
   for (const key of IMPACT_TIMES) impact[key] = toTicks(impact[key]);
@@ -267,6 +278,7 @@ export function buildTuning(
     return kit ? SLOTS.map((slot) => buildSkill(kit[slot])) : null;
   };
   const lent = buildKit(itemsData.lender)!;
+  const items = KINDS.map((kind) => ({ name: itemsData.kinds[kind].name, slot: SLOTS.indexOf(itemsData.kinds[kind].slot as SlotName) }));
   const cars = carsData.cars.map((car): CarSpec => {
     const carClass = car.class as ClassId;
     const kit = buildKit(car.id);
@@ -279,13 +291,12 @@ export function buildTuning(
       topSpeed: car.topSpeed.value,
       size: car.size,
       kit,
-      boosted: (kit ?? lent).map((skill, i) => (i === ATTACK ? buildHurl(car.id, itemsData) : strengthen(skill, itemsData.kinds))),
+      boosted: items.map(({ slot }, kind) => (kind === GIANT ? buildHurl(car.id, itemsData) : strengthen((kit ?? lent)[slot], itemsData.kinds))),
     };
   });
 
   return {
-    handling, ticks, rules, drops, cars,
+    handling, ticks, rules, drops, cars, items,
     boostTime: toTicks(itemsData.boost.knobs.duration.value),
-    items: SLOTS.map((slot) => itemsData.kinds[slot].name),
   };
 }

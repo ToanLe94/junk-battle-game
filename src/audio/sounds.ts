@@ -28,13 +28,15 @@ export const RANGE = 80;
 export const SOUNDS = {
   // Bồn Cầu itself
   engine: { files: ['toilet-engine'], volume: 0.3, loop: true, range: 55 },
-  drain: { files: ['toilet-drain'], volume: 0.5, loop: true },
+  /** What drives it while it runs on water. Faster than recorded: a jet, not a drain. */
+  water: { files: ['toilet-drain'], volume: 0.5, rate: 1.35, loop: true, range: 60 },
   wreck: { files: ['toilet-wreck'], volume: 1, range: 140 },
   // Súng Ray Đôi
   shot: { files: ['poo-shot-1', 'poo-shot-2'], volume: 0.5, jitter: 0.08, range: 90 },
   splat: { files: ['poo-splat-1', 'poo-splat-2'], volume: 0.7, jitter: 0.1 },
   splatWall: { files: ['poo-splat-2', 'poo-splat-1'], volume: 0.36, rate: 1.25, jitter: 0.12, range: 60 },
-  // Phao Thông Cống. One pop does for three moments, at three pitches.
+  // Phao Thông Cống. One pop does for three moments, at three pitches. It leaves with the thump of a giant thing, a lot lighter.
+  toss: { files: ['hurl-launch'], volume: 0.5, rate: 1.6, jitter: 0.05 },
   mineSet: { files: ['plunger-set'], volume: 0.6, range: 60 },
   mineArmed: { files: ['plunger-pop'], volume: 0.22, rate: 1.7, range: 40 },
   mineCatch: { files: ['plunger-catch'], volume: 0.85, range: 90 },
@@ -45,7 +47,7 @@ export const SOUNDS = {
   lidOpen: { files: ['lid-open'], volume: 0.6, range: 70 },
   deflect: { files: ['shield-deflect'], volume: 0.6, jitter: 0.08 },
   mirror: { files: ['mirror-ping'], volume: 0.7, jitter: 0.05 },
-  // Xả Nước
+  // Xả Nước, and the same with an item
   flush: { files: ['flush-down'], volume: 0.85, range: 100 },
   geyser: { files: ['geyser-up'], volume: 0.9, range: 110 },
   // Nộ

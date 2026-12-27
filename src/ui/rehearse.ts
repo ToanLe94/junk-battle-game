@@ -1,7 +1,7 @@
 import type { Arena } from '../game/arena';
 import { give } from '../game/effects';
 import type { SimEvent } from '../game/events';
-import { DEFENSE, MOVE, TRAP, type Tuning } from '../game/tuning';
+import { ATTACK, DEFENSE, FAN, GIANT, MOVE, TRAP, type Tuning } from '../game/tuning';
 import { createWorld } from '../game/world';
 import type { Hud } from './hud';
 
@@ -16,7 +16,7 @@ export async function rehearse(hud: Hud, arena: Arena, tuning: Tuning): Promise<
   const { cars, items } = createWorld(arena, tuning, 1, [armed, armed]);
   const [me, other] = cars;
   const at = { x: 0, y: 0, z: 0 };
-  const spot = (_: number, y: number) => (y === 1.2 ? null : { x: 300, y: 300 }); // the point where an item would be is out of the picture
+  const spot = (x: number, y: number) => (y === 1.2 ? null : { x: 300 + x, y: 300 }); // the point where an item would be is out of the picture
 
   const acts: { set(): void; events: SimEvent[]; aimedAt: number }[] = [
     {
@@ -25,19 +25,19 @@ export async function rehearse(hud: Hud, arena: Arena, tuning: Tuning): Promise<
         me.hp = other.hp = 20;
         me.slots[TRAP].wait = 600;
         me.slots[DEFENSE].active = 30;
-        for (const slot of me.slots) slot.boost = 300;
-        items.push(...me.slots.map((_, slot) => ({ id: slot + 1, slot, x: me.x, y: 0, z: me.z, fall: 0, life: 600 })));
+        me.slots.forEach((slot, i) => Object.assign(slot, { boost: 300, kind: tuning.items.findIndex((item) => item.slot === i) }));
+        items.push(...tuning.items.map((_, kind) => ({ id: kind + 1, kind, x: me.x, y: 0, z: me.z, fall: 0, life: 600 })));
       },
       events: [
         { type: 'hurt', car: 0, by: 1, how: 'shot', amount: 5, ...at }, { type: 'hurt', car: 1, by: 0, how: 'shot', amount: 5, ...at },
-        { type: 'taken', car: 0, slot: 0, ...at }, { type: 'smash', thing: 0, by: 0, car: 1, ...at },
+        { type: 'taken', car: 0, kind: GIANT, ...at }, { type: 'smash', thing: 0, by: 0, car: 1, ...at },
       ],
       aimedAt: 1,
     },
     {
       set: () => {
-        give(me, 'stealth', 60);
         me.slots[MOVE].active = 30;
+        me.slots[ATTACK].kind = FAN;
       },
       events: [{ type: 'blocked', car: 1, by: 0, ...at }],
       aimedAt: -1,
@@ -50,7 +50,7 @@ export async function rehearse(hud: Hud, arena: Arena, tuning: Tuning): Promise<
   for (const { set, events, aimedAt } of acts) {
     set();
     hud.show(events, cars, tuning, spot);
-    hud.update({ items, cars, poses: cars, tuning, dt: 1, stuck: true, viewYaw: 0, aimedAt, sees: () => true, spot });
+    hud.update({ items, cars, poses: cars, tuning, dt: 1, stuck: true, viewYaw: 0, aimedAt: { x: 0, y: 1, z: 20, car: aimedAt }, sees: () => true, spot });
     await nextFrame();
     await nextFrame();
     items.length = 0;

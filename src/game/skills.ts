@@ -1,10 +1,10 @@
 import type { Arena } from './arena';
 import type { CarInput, CarState, SlotState } from './car';
-import { drop, give, has } from './effects';
+import { give, has } from './effects';
 import type { SimEvent } from './events';
-import { placeMine } from './mines';
+import { throwMine } from './mines';
 import { shoot } from './projectiles';
-import { ATTACK, DEFENSE, MOVE, SLOTS, type Skill, type StealthSkill, type Tuning } from './tuning';
+import { ATTACK, MOVE, SLOTS, type Skill, type SprintSkill, type Tuning } from './tuning';
 import type { World } from './world';
 
 // The four skill slots of a car (skills.md, 3.2). A skill is one of a few templates plus its numbers from data/skills.json.
@@ -13,13 +13,28 @@ import type { World } from './world';
 /** What the button of a slot does right now: the car's own skill, or something stronger while an item lasts. null is nothing. */
 export function skillIn(c: CarState, i: number, tuning: Tuning): Skill | null {
   const { kit, boosted } = tuning.cars[c.model];
-  return c.slots[i].boost > 0 ? boosted[i] : kit?.[i] ?? null;
+  const { boost, kind } = c.slots[i];
+  return boost > 0 ? boosted[kind] : kit?.[i] ?? null;
+}
+
+/** What was used last in a slot. It ends the way it began, whatever happens to the item in the meantime. */
+export function lastIn(c: CarState, i: number, tuning: Tuning): Skill | null {
+  const { kit, boosted } = tuning.cars[c.model];
+  const { strong } = c.slots[i];
+  return strong >= 0 ? boosted[strong] : kit?.[i] ?? null;
+}
+
+/** What is running in a slot. */
+export const runningIn = (c: CarState, i: number, tuning: Tuning): Skill | null => (c.slots[i].active > 0 ? lastIn(c, i, tuning) : null);
+
+/** The skill that makes a car fast right now, if one does. */
+export function sprintOf(c: CarState, tuning: Tuning): SprintSkill | null {
+  const skill = runningIn(c, MOVE, tuning);
+  return skill?.template === 'sprint' ? skill : null;
 }
 
 /** Runs after driving and bumping, and before the shots move. */
 export function stepSkills(world: World, c: CarState, input: CarInput, arena: Arena, tuning: Tuning, events: SimEvent[]): void {
-  const { kit, boosted } = tuning.cars[c.model];
-  if (c.lockTime > 0) c.lockTime--;
   c.slots.forEach((slot, i) => {
     const down = input[SLOTS[i]];
     if (slot.wait > 0) slot.wait--;
@@ -28,11 +43,12 @@ export function stepSkills(world: World, c: CarState, input: CarInput, arena: Ar
     slot.down = down;
   });
 
-  // What is running goes first, so a skill that ends on this tick is out of the way of the next one, or locks it.
+  // What is running goes first, so a skill that ends on this tick is out of the way of the next one.
   c.slots.forEach((slot, i) => {
-    if (slot.active === 0) return;
+    const running = runningIn(c, i, tuning);
+    if (!running) return;
     slot.active++;
-    run(world, c, slot, i, slot.strong ? boosted[i] : kit![i], tuning, events);
+    run(world, c, slot, i, running, tuning, events);
   });
   c.slots.forEach((slot, i) => {
     // Attacks repeat while the button is held, everything else needs a press of its own.
@@ -40,23 +56,23 @@ export function stepSkills(world: World, c: CarState, input: CarInput, arena: Ar
     const skill = skillIn(c, i, tuning);
     if (!skill || !wanted || slot.wait > 0 || slot.active > 0 || !allowed(c, i)) return;
     slot.press = 0;
-    slot.strong = slot.boost > 0;
+    slot.strong = slot.boost > 0 ? slot.kind : -1;
     begin(world, c, slot, i, skill, arena, tuning, events);
   });
 }
 
-/** Is a slot free to be used, apart from its own cooldown? */
-export function allowed(c: CarState, i: number): boolean {
-  if (c.lockTime > 0 || has(c, 'silence') || has(c, 'freeze') || has(c, 'stealth')) return false;
-  if (i === ATTACK) return c.slots[DEFENSE].active === 0; // the lid is closed
-  if (i === MOVE) return !has(c, 'root');
-  return true;
-}
+/** Is a slot free to be used, apart from its own cooldown? No skill of the car itself stands in the way of another one. */
+export const allowed = (c: CarState, i: number): boolean =>
+  !has(c, 'silence') && !has(c, 'freeze') && (i !== MOVE || !has(c, 'root'));
 
 function begin(world: World, c: CarState, slot: SlotState, i: number, skill: Skill, arena: Arena, tuning: Tuning, events: SimEvent[]): void {
   switch (skill.template) {
     case 'gun':
       slot.wait = skill.cooldown;
+      if (skill.spread) {
+        for (let k = 0; k < skill.shots; k++) shoot(world, c, skill, k, tuning, events);
+        break;
+      }
       shoot(world, c, skill, 0, tuning, events);
       if (skill.shots > 1) slot.active = 1;
       break;
@@ -66,7 +82,7 @@ function begin(world: World, c: CarState, slot: SlotState, i: number, skill: Ski
       break;
     case 'mine':
       slot.wait = skill.cooldown;
-      placeMine(world, c, skill, arena, tuning, events);
+      throwMine(world, c, skill, arena, tuning, events);
       break;
     case 'ward':
       slot.active = 1;
@@ -74,10 +90,9 @@ function begin(world: World, c: CarState, slot: SlotState, i: number, skill: Ski
       if (skill.mirror) give(c, 'mirror', skill.duration);
       events.push({ type: 'skill', car: c.id, slot: i, on: true });
       break;
-    case 'stealth':
+    case 'sprint':
       slot.active = 1;
-      give(c, 'stealth', skill.maxTime);
-      give(c, 'speed', skill.maxTime, skill.speed);
+      give(c, 'speed', skill.duration, skill.speed);
       events.push({ type: 'skill', car: c.id, slot: i, on: true });
       break;
   }
@@ -85,14 +100,6 @@ function begin(world: World, c: CarState, slot: SlotState, i: number, skill: Ski
 
 function run(world: World, c: CarState, slot: SlotState, i: number, skill: Skill, tuning: Tuning, events: SimEvent[]): void {
   const since = slot.active - 1;
-  /** How long to wait afterwards. An item that arrived in the meantime counts. */
-  const rest = slot.boost > 0 ? tuning.cars[c.model].boosted[i] : skill;
-  const end = (wait: number) => {
-    slot.active = 0;
-    slot.press = 0;
-    slot.wait = wait;
-    events.push({ type: 'skill', car: c.id, slot: i, on: false });
-  };
   switch (skill.template) {
     case 'gun': {
       const shot = since / skill.shotGap;
@@ -104,15 +111,13 @@ function run(world: World, c: CarState, slot: SlotState, i: number, skill: Skill
       break;
     }
     case 'ward':
-      if (since >= skill.duration) end(rest.cooldown);
-      break;
-    case 'stealth':
-      if (slot.press > 0) drop(c, 'stealth');
-      // Pressed again, out of time or hurt: whichever came first took the effect away.
-      if (has(c, 'stealth')) break;
-      drop(c, 'speed');
-      c.lockTime = skill.recover;
-      end(rest.cooldown + Math.round(since * (rest as StealthSkill).cooldownPerSecond));
+    case 'sprint':
+      if (since < skill.duration) break;
+      slot.active = 0;
+      slot.press = 0;
+      // An item that arrived in the meantime counts. One that ran out in the meantime still does.
+      slot.wait = ((slot.boost > 0 && skillIn(c, i, tuning)) || skill).cooldown;
+      events.push({ type: 'skill', car: c.id, slot: i, on: false });
       break;
   }
 }

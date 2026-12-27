@@ -9,7 +9,6 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { Scene } from '@babylonjs/core/scene';
 import type { Arena } from '../game/arena';
 import type { CarState } from '../game/car';
-import { has } from '../game/effects';
 import type { SimEvent } from '../game/events';
 import type { Tuning } from '../game/tuning';
 import type { World } from '../game/world';
@@ -147,7 +146,7 @@ export class GameView {
     this.particles.draw(this.shapes, lag);
     this.clock += dt;
     this.shapes.show(this.clock);
-    const cars = world.cars.flatMap((c, i): CarBox[] => (c.alive && !has(c, 'stealth') ? [{ ...poses[i], ...tuning.cars[c.model].size }] : []));
+    const cars = world.cars.flatMap((c, i): CarBox[] => (c.alive ? [{ ...poses[i], ...tuning.cars[c.model].size }] : []));
     this.look?.update(hidesCar(this.arena, rig, poses[me]), cars, dt);
     this.camera.position.set(rig.x, rig.y, rig.z);
     this.camera.rotation.set(-rig.pitch, rig.yaw, roll);
@@ -168,24 +167,24 @@ export class GameView {
 
   /** Draw one of everything before the game starts, so no shader has to be compiled in the middle of a fight. */
   async warmUp(): Promise<void> {
-    // A car wears the last two only after a hit, or while it hides.
-    const { paint, white, ghost } = this.materials;
-    const probes: AbstractMesh[] = [paint, white, ghost].map((material) => {
+    // A car wears the second one only for a moment after a hit.
+    const { paint, white } = this.materials;
+    const probes: AbstractMesh[] = [paint, white].map((material) => {
       const mesh = new MeshKit().box([1, 1, 1], [0, 0, 0], '#ffffff').build('probe', this.scene);
       mesh.material = material;
       return mesh;
     });
     // Every model has a picture that takes a moment to reach the graphics card, and its wheels are drawn another way
-    // than the rest. Its meshes also carry more than the boxes do, which makes them another case for the other two.
+    // than the rest. Its meshes also carry more than the boxes do, which makes them another case for the white look.
     for (const { meshes } of this.models.values()) {
       const [first] = meshes;
-      probes.push(first.clone('probe'), first.createInstance('probe'));
-      for (const material of [white, ghost]) {
-        const probe = first.clone('probe');
-        probe.material = material;
-        probes.push(probe);
-      }
+      const hit = first.clone('probe');
+      hit.material = white;
+      probes.push(first.clone('probe'), first.createInstance('probe'), hit);
     }
+    // Without a copy Babylon readies the shader for a single wheel. The first copies would be drawn with that until
+    // theirs is ready: all wheels in one place, in the middle of the arena.
+    probes.push(this.parts.wheel.createInstance('probe'));
     for (const probe of probes) {
       probe.isVisible = true;
       probe.alwaysSelectAsActiveMesh = true;

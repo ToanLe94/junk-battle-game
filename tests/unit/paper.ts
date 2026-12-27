@@ -1,3 +1,4 @@
+import { KINDS } from '../../src/game/tuning';
 import type { Shapes } from '../../src/render/shapes';
 
 /** One copy of a shape, as it was asked for. */
@@ -25,7 +26,7 @@ export function paper() {
   });
   const shapes = new Proxy<Record<string, unknown>>({
     things: new Proxy({}, { get: () => pen('thing') }),
-    pickups: [0, 1, 2, 3].map(() => pen('pickup')),
+    pickups: KINDS.map(() => pen('pickup')),
   }, { get: (own, name: string) => own[name] ?? pen(name) });
   return { drawn, shapes: shapes as unknown as Shapes };
 }

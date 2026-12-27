@@ -6,13 +6,13 @@ import skillsJson from '../data/skills.json';
 import { BattleSounds } from './audio/battleSounds';
 import { SoundPlayer, type Ear } from './audio/soundPlayer';
 import { Controls } from './controls';
+import { muzzleHeight } from './game/aim';
 import { arenaData, buildArena, castRay, groundAt } from './game/arena';
 import { groundSpeed, setModel, type CarState } from './game/car';
 import type { SimEvent } from './game/events';
 import { orderItem } from './game/items';
 import { DT } from './game/math';
-import { muzzleHeight } from './game/projectiles';
-import { SLOTS, buildTuning } from './game/tuning';
+import { KINDS, SLOTS, buildTuning } from './game/tuning';
 import { placeCar } from './game/unstick';
 import { createWorld, stepWorld, type World } from './game/world';
 import { clock, debug, install, manual, params, seedFrom } from './hook';
@@ -37,8 +37,8 @@ const IMPACT_SPEED = 20;
 const STUCK_TICKS = 60;
 /** The player's car. */
 const ME = 0;
-/** While the game is being made: these keys bring an item at once, one for each place in SLOTS. */
-const ITEM_KEYS = ['KeyT', 'KeyY', 'KeyU', 'KeyI'];
+/** While the game is being made: these keys bring an item at once, one for each place in KINDS. */
+const ITEM_KEYS = ['KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO'];
 
 /** Where the match is. Checks and tuning can ask for another arena in the address bar. */
 const arenaId = Object.keys(arenaData).find((id) => id === params.get('arena')) ?? 'moon';
@@ -56,8 +56,8 @@ const knobGroups: KnobGroup[] = [
   { label: data.skills.rules.label, path: 'skills.rules', knobs: data.skills.rules.knobs },
   { label: data.items.drops.label, path: 'items.drops', knobs: data.items.drops.knobs },
   { label: data.items.boost.label, path: 'items.boost', knobs: data.items.boost.knobs },
-  ...SLOTS.map((slot): KnobGroup => ({ label: `Vật phẩm ${data.items.kinds[slot].name}`, path: `items.kinds.${slot}`, knobs: data.items.kinds[slot].knobs })),
-  ...Object.entries(data.items.things).map(([id, thing]): KnobGroup => ({ label: `Nộ: ${thing.name}`, path: `items.things.${id}`, knobs: thing.knobs })),
+  ...KINDS.map((kind): KnobGroup => ({ label: `Vật phẩm ${data.items.kinds[kind].name}`, path: `items.kinds.${kind}`, knobs: data.items.kinds[kind].knobs })),
+  ...Object.entries(data.items.things).map(([id, thing]): KnobGroup => ({ label: `${data.items.kinds.giant.name}: ${thing.name}`, path: `items.things.${id}`, knobs: thing.knobs })),
   { label: 'Máu từng xe', path: 'cars.hp', knobs: perCar('hp') },
   ...Object.entries(data.handling).map(([id, g]) => ({ label: g.label, path: `handling.${id}`, knobs: g.knobs })),
   ...Object.entries(data.cars.classes).map(([id, c]) => ({ label: `Xe hạng ${c.label.toLowerCase()}`, path: `cars.classes.${id}`, knobs: c.knobs })),
@@ -136,8 +136,8 @@ const controls = new Controls(canvas, {
   key: (code) => {
     const digit = /^Digit(\d)$/.exec(code)?.[1];
     if (digit) change({ car: tuning.cars[(Number(digit) + 9) % 10].id });
-    const slot = ITEM_KEYS.indexOf(code);
-    if (slot >= 0) orderItem(world, slot, world.cars[ME], arena, tuning);
+    const kind = ITEM_KEYS.indexOf(code);
+    if (kind >= 0) orderItem(world, kind, world.cars[ME], arena, tuning);
   },
 });
 ui.append(impact.element, hud.element, menu.element);
@@ -204,7 +204,7 @@ function tick(): void {
   const events = stepWorld(world, [{ ...drive, aimYaw: aim.yaw, aimPitch: aim.pitch }], arena, tuning);
   if (groundSpeed(world.cars[ME]) > tuning.handling.unstickMaxSpeed) stuck = 0;
   else if (drive.throttle !== 0) stuck++;
-  if (drive.attack) rig.idle = 0; // aiming with a still hand: the view must not turn away
+  if (drive.attack || drive.trap) rig.idle = 0; // aiming with a still hand: the view must not turn away
   view.tick(world, events, tuning, ME);
   sounds.play(battleSounds.tick(world, events, tuning, ME), ear());
   hud.show(events, world.cars, tuning, spot);
@@ -257,7 +257,7 @@ function follow(alpha: number, dt: number, look: { yaw: number; pitch: number })
 function draw(alpha: number, dt: number): void {
   const poses = world.cars.map((c, i) => interpolate(before[i], c, alpha));
   view.draw({ before, world, poses, lag: (1 - alpha) * DT, dt: running() ? dt : 0, me: ME, rig, aim, roll: impact.roll(dt), tuning });
-  hud.update({ items: world.items, cars: world.cars, poses, tuning, dt, stuck: stuck >= STUCK_TICKS, viewYaw: rig.yaw, aimedAt: aimedAt.car, sees, spot });
+  hud.update({ items: world.items, cars: world.cars, poses, tuning, dt, stuck: stuck >= STUCK_TICKS, viewYaw: rig.yaw, aimedAt, sees, spot });
   sounds.hum(battleSounds.hums(world, tuning, ME), ear());
 }
 

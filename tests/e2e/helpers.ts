@@ -20,20 +20,27 @@ const ready = (page: Page) => page.waitForFunction(() => typeof window.game?.ste
 
 declare global {
   interface Window {
+    /** Turn the view until the crosshair lies on this point of the arena, or on the middle of this car. */
+    aimTo(x: number, y: number, z: number): void;
     aimAt(car: number): void;
+    /** Shader programs the page has asked the graphics card for: all of them, and those that came too late. */
+    shaders: { all: number; late: number };
   }
 }
 
-/** Runs in the page. Turns the view until the crosshair lies on the middle of a car; the camera swings around with it, hence the few rounds. */
-function aimAt(id: number): void {
+/** These two run in the page. The camera swings around with the view, hence the few rounds. */
+function aimTo(x: number, y: number, z: number): void {
   const game = window.game!;
-  const car = game.state.cars[id];
   for (let round = 0; round < 8; round++) {
     const { camera, yaw, pitch } = game.view;
-    const [dx, dy, dz] = [car.x - camera.x, car.y + 1.3 - camera.y, car.z - camera.z];
+    const [dx, dy, dz] = [x - camera.x, y - camera.y, z - camera.z];
     const turn = Math.atan2(dx, dz) - yaw;
     game.look(Math.atan2(Math.sin(turn), Math.cos(turn)), Math.atan2(dy, Math.hypot(dx, dz)) - pitch);
   }
+}
+function aimAt(id: number): void {
+  const { x, y, z } = window.game!.state.cars[id];
+  window.aimTo(x, y + 1.3, z);
 }
 
 /** Where the tests drive unless they ask for another arena: it is quick to draw, and every place they use is on it. */
@@ -43,13 +50,36 @@ const onTrack = (query: string) => (query.includes('arena=') ? query : `arena=te
 export async function openStepped(page: Page, query = 'bots=0', seed = 1): Promise<void> {
   await page.goto(`/?manual=1&seed=${seed}&${query.includes('items=') ? '' : 'items=0&'}${onTrack(query)}`);
   await ready(page);
-  await page.evaluate(`window.aimAt = ${aimAt}`);
+  await page.evaluate(`window.aimTo = ${aimTo}; window.aimAt = ${aimAt}`);
 }
 
 /** The game as a player gets it, starting in the menu. */
 export async function openMenu(page: Page, query = 'bots=0'): Promise<void> {
   await page.goto(`/?seed=1&${onTrack(query)}`);
   await ready(page);
+}
+
+/**
+ * Call it before the game is opened, and `noLateShaders` after the fight. A shader that is only built when it is first
+ * needed leaves its effect out of the picture until it is ready, or something else is drawn in its place. So the game
+ * builds all of them before the first picture. It hides the canvas while it does that, which is how they are told apart.
+ */
+export async function watchShaders(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const { linkProgram } = WebGL2RenderingContext.prototype;
+    window.shaders = { all: 0, late: 0 };
+    WebGL2RenderingContext.prototype.linkProgram = function (program) {
+      const { all, late } = window.shaders;
+      const inTime = document.getElementById('game')!.style.visibility === 'hidden';
+      window.shaders = { all: all + 1, late: inTime ? 0 : late + 1 };
+      linkProgram.call(this, program);
+    };
+  });
+}
+export async function noLateShaders(page: Page): Promise<void> {
+  const { all, late } = await page.evaluate(() => window.shaders);
+  expect(all, 'shaders in all').toBeGreaterThan(10);
+  expect(late, 'shaders that were not ready in time').toBe(0);
 }
 
 export const aimAtCar = (page: Page, id: number): Promise<void> => page.evaluate((i) => window.aimAt(i), id);

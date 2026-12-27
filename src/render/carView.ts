@@ -4,7 +4,7 @@ import { groundAt, type Arena } from '../game/arena';
 import type { CarState } from '../game/car';
 import { has } from '../game/effects';
 import { DEG, DT, clamp, lerp } from '../game/math';
-import { ATTACK, type CarSpec, type Tuning } from '../game/tuning';
+import { ATTACK, GIANT, type CarSpec, type Tuning } from '../game/tuning';
 import { BlockBody, type CarBody, type CarParts } from './carBody';
 import { ModelBody, type CarModel } from './carModel';
 import type { Materials } from './materials';
@@ -16,7 +16,6 @@ const MAX_LEAN = 6 * DEG;
 const MAX_DIVE = 4 * DEG;
 /** Seconds. */
 const FLASH = 0.09;
-const VANISH = 0.32;
 /** How strong the light under a car is, 0..1. */
 const GLOW = 0.6;
 
@@ -60,10 +59,6 @@ export class CarView {
   private closed = 0;
   private recoil = 0;
   private flash = 0;
-  /** Seconds left of going down the drain, and where that happens: the car itself is already somewhere else. */
-  private vanish = 0;
-  private drain: Pose = { x: 0, y: 0, z: 0, yaw: 0 };
-  private wasHidden = false;
 
   /** `models` are the cars that have a model of their own, by car id. The others are boxes. */
   constructor(
@@ -96,10 +91,10 @@ export class CarView {
     this.squashSpeed -= Math.min(speed, 16) * 0.35;
   }
 
-  /** A shot left a barrel, or something giant took off from the roof. */
-  kick(giant = false): void {
-    if (giant) this.squashSpeed -= 5;
-    else this.recoil = 1;
+  /** Something left the car. The guns jump back, 1 for an ordinary shot, and the body is pressed down onto its wheels. */
+  kick(recoil: number, press = 0): void {
+    this.recoil = Math.max(this.recoil, recoil);
+    this.squashSpeed -= press;
   }
 
   /** Something hit the car. */
@@ -115,7 +110,7 @@ export class CarView {
     return { x: c.x + x * cos + z * sin, y: c.y + y, z: c.z - x * sin + z * cos };
   }
 
-  /** `own` is set for the player's own car: it turns its guns at once, and stays in sight while it hides from the others. */
+  /** `own` is set for the player's own car: it turns its guns at once. */
   update(before: CarState, now: CarState, pose: Pose, dt: number, arena: Arena, tuning: Tuning, own?: OwnView): void {
     const spec = tuning.cars[now.model];
     if (this.model !== now.model) this.setModel(now.model, spec);
@@ -142,22 +137,6 @@ export class CarView {
     this.lean += (lean - this.lean) * ease(0.1);
     this.dive += (dive - this.dive) * ease(0.12);
 
-    // Down the drain, and back up.
-    const hidden = now.alive && has(now, 'stealth');
-    if (hidden !== this.wasHidden) {
-      this.wasHidden = hidden;
-      if (hidden) this.drain = { ...pose };
-      this.vanish = hidden && !own ? VANISH : 0;
-      if (!hidden) {
-        this.squash = -0.6;
-        this.squashSpeed = 9;
-      }
-    }
-    this.vanish = Math.max(0, this.vanish - dt);
-    const down = this.vanish > 0 ? 1 - this.vanish / VANISH : 0;
-    const shown = now.alive && (!hidden || !!own || this.vanish > 0);
-    const place = down > 0 ? this.drain : pose;
-
     // A stiff spring for landings.
     const steps = Math.ceil(dt / 0.008);
     for (let i = 0; i < steps; i++) {
@@ -167,10 +146,9 @@ export class CarView {
     }
     const squash = clamp(this.squash, -0.6, 0.18);
 
-    this.root.setEnabled(shown);
-    this.root.position.set(place.x, place.y - down * 1.2, place.z);
-    this.root.rotation.set(-this.slopePitch, place.yaw + down * down * 9, this.slopeRoll);
-    this.root.scaling.setAll(1 - 0.75 * down);
+    this.root.setEnabled(now.alive);
+    this.root.position.set(pose.x, pose.y, pose.z);
+    this.root.rotation.set(-this.slopePitch, pose.yaw, this.slopeRoll);
     this.chassis.rotation.set(-this.dive, 0, this.lean);
     this.chassis.scaling.set(1 - squash * 0.4, 1 + squash, 1 - squash * 0.4);
 
@@ -178,18 +156,18 @@ export class CarView {
     this.closed += (shut - this.closed) * ease(shut ? 0.03 : 0.07);
     this.recoil *= Math.exp(-dt / 0.05);
     this.flash = Math.max(0, this.flash - dt);
-    const ghost = hidden && down === 0;
+    const { boost, kind } = now.slots[ATTACK];
     body.show({
       steer: now.steer, rolled: speed * dt,
       aimYaw: (own?.aim.yaw ?? now.aimYaw) - pose.yaw, aimPitch: own?.aim.pitch ?? now.aimPitch,
       recoil: this.recoil, closed: this.closed,
-      look: ghost ? 'ghost' : this.flash > 0 ? 'white' : 'paint',
-      armed: now.slots[ATTACK].boost === 0, // a giant thing takes the place of the guns
+      look: this.flash > 0 ? 'white' : 'paint',
+      armed: boost === 0 || kind !== GIANT, // a giant thing takes the place of the guns
     });
 
     // The shadow stays on the ground and shrinks as the car goes up: that is how a jump reads from above.
     // Around it lies light in the colour of the player, which tells two cars of the same kind apart.
-    if (!shown || hidden) return;
+    if (!now.alive) return;
     const drop = Math.max(0, pose.y - ground.y);
     const size = clamp(1 - drop * 0.09, 0.45, 1);
     this.parts.shadows.add({

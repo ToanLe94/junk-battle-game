@@ -1,18 +1,20 @@
 import { describe, expect, it } from 'vitest';
+import { groundAt, overlap } from '../../src/game/arena';
 import { groundSpeed, type CarInput, type CarState } from '../../src/game/car';
 import { collideCars, stepPairs, type RamPair } from '../../src/game/collide';
 import { control, give, has, slow, stepEffects } from '../../src/game/effects';
 import type { SimEvent } from '../../src/game/events';
+import { MINE_HEIGHT } from '../../src/game/mines';
 import { dash, impulse, launch, settleDash, swapCars } from '../../src/game/moves';
-import { DEFENSE, MOVE, TRAP, type GunSkill, type MineSkill, type StealthSkill, type WardSkill } from '../../src/game/tuning';
+import { DEFENSE, MOVE, TRAP, type GunSkill, type MineSkill, type SprintSkill, type WardSkill } from '../../src/game/tuning';
 import { createWorld, stepWorld } from '../../src/game/world';
-import { ALL_CARS, Stage, aimAt, atTopSpeed, count, drive, flat, newCar, openField, random, spec, step, timeUntil, track, tuning } from './helpers';
+import { ALL_CARS, Stage, aimAt, aimTo, atTopSpeed, count, drive, flat, lay, moon, newCar, openField, random, spec, step, ticksUntil, timeUntil, track, tuning } from './helpers';
 
 // [9] and [10] are criteria in design/systems/car-handling.md, section 11. [S1] and so on are in design/systems/skills.md, section 9.
 
 const model = (id: string) => tuning.cars.findIndex((c) => c.id === id);
 const [TOILET, LAVABO, PAN, FRIDGE] = ['toilet', 'lavabo', 'pan', 'refrigerator'].map(model);
-const [, mine, ward, stealth] = tuning.cars[TOILET].kit as unknown as [GunSkill, MineSkill, WardSkill, StealthSkill];
+const [, mine, ward, sprint] = tuning.cars[TOILET].kit as unknown as [GunSkill, MineSkill, WardSkill, SprintSkill];
 const { rules, handling: h } = tuning;
 
 // --- ramming ---
@@ -194,12 +196,10 @@ describe('effects', () => {
   it('a dash covers its distance, then leaves at the top speed, and ends early against a wall', () => {
     const c = newCar(LAVABO);
     dash(c, 10, tuning);
-    let used = 0;
-    while (c.dashTime > 0) {
+    const used = ticksUntil(() => c.dashTime <= 0, () => {
       step(c, { throttle: -1, steer: 1 });
       settleDash(c, tuning);
-      used++;
-    }
+    });
     expect(used).toBe(15);
     expect(Math.abs(c.z - 10)).toBeLessThan(0.1);
     expect(c.x).toBeCloseTo(0, 5);
@@ -363,7 +363,7 @@ describe('pressing a skill', () => {
       s.run(30 - early - 1);
       s.tap(0, 'trap');
       s.run(60);
-      return count(s.events, 'mineSet');
+      return count(s.events, 'mineThrown');
     };
     expect(pressedAt(0)).toBe(1);
     expect(pressedAt(8)).toBe(1);
@@ -372,9 +372,8 @@ describe('pressing a skill', () => {
 
   it('[S3] holding the button uses a skill once, apart from the attack', () => {
     const s = new Stage([[TOILET, 0, 0]]);
-    s.car(0).x = 0;
     s.run(60 * 14, { trap: true });
-    expect(count(s.events, 'mineSet')).toBe(1);
+    expect(count(s.events, 'mineThrown')).toBe(1);
   });
 
   it('[S3] silence stops every skill, and a salvo in the middle', () => {
@@ -383,7 +382,7 @@ describe('pressing a skill', () => {
     control(s.car(0), 'silence', 60);
     s.run(59, { attack: true, trap: true, defense: true, move: true });
     expect(count(s.events, 'shot')).toBe(1);
-    expect(s.events.filter((e) => e.type === 'mineSet' || e.type === 'skill')).toEqual([]);
+    expect(s.events.filter((e) => e.type === 'mineThrown' || e.type === 'skill')).toEqual([]);
     s.run(10, { attack: true });
     expect(count(s.events, 'shot')).toBe(3);
   });
@@ -391,21 +390,168 @@ describe('pressing a skill', () => {
 
 // --- Phao Thông Cống ---
 
-describe('the trap slot: a mine', () => {
-  /** The owner drops a mine at the origin and drives away; car 1 is parked far off. */
-  function withMine(other: [number, number, number, number?] = [PAN, 60, 60]) {
-    const s = new Stage([[TOILET, 0, spec(newCar(TOILET)).size.length / 2 + 0.9], other]);
+describe('the trap slot: a mine that is thrown', () => {
+  /** Runs until the mine of car 0 has come down, or has gone off. Returns how many ticks that took. */
+  function land(s: Stage): number {
+    let time = 0;
+    while (s.world.mines.some((m) => m.flying) && time < 600) {
+      s.run(1);
+      time++;
+    }
+    return time;
+  }
+
+  /** Car 0 throws a mine to the middle of the field and leaves. Car 1 is parked far off. */
+  function withMine(other = PAN) {
+    const s = new Stage([[TOILET, 0, -12], [other, 60, 60]]);
+    aimTo(s, 0, 0, 0, 0);
     s.tap(0, 'trap');
+    land(s);
     Object.assign(s.car(0), { x: -60, z: -60 });
     return s;
   }
 
-  it('[S4] lands behind the tail, on the ground', () => {
-    const s = withMine();
-    expect(s.world.mines).toHaveLength(1);
-    expect(s.world.mines[0]).toMatchObject({ owner: 0, y: 0 });
-    expect(Math.hypot(s.world.mines[0].x, s.world.mines[0].z)).toBeLessThan(0.01);
-    expect(s.car(0).slots[TRAP].wait).toBe(mine.cooldown - 1);
+  it('[S4] comes down where the driver aims, at 34 m a second, and the wait starts with the throw', () => {
+    for (const [x, z] of [[0, 20], [-9, 12], [3, -25], [0, 4]]) {
+      const s = new Stage([[TOILET, 0, 0]]);
+      aimTo(s, 0, x, 0, z);
+      s.tap(0, 'trap');
+      expect(s.events).toEqual([{ type: 'mineThrown', car: 0, mine: 1 }]);
+      expect(s.car(0).slots[TRAP].wait).toBe(mine.cooldown - 1);
+      const time = land(s) + 1;
+      const [m] = s.world.mines;
+      expect(Math.hypot(m.x - x, m.z - z), `${x}, ${z}`).toBeLessThan(0.02);
+      expect(m).toMatchObject({ owner: 0, y: 0, flying: false, vx: 0, vy: 0, vz: 0 });
+      expect(time).toBe(Math.ceil((Math.hypot(x, z) / mine.speed) * 60 - 1e-9));
+      expect(s.events.at(-1)).toMatchObject({ type: 'mineSet', owner: 0, mine: 1, x: m.x, z: m.z });
+    }
+  });
+
+  it('[S4] goes 28 m at most, and comes down there when nothing is in sight', () => {
+    for (const pitch of [-0.05, 0, 0.3]) {
+      const s = new Stage([[TOILET, 0, 0]]);
+      Object.assign(s.car(0), { aimYaw: 1, aimPitch: pitch });
+      s.tap(0, 'trap');
+      land(s);
+      const [m] = s.world.mines;
+      expect(Math.hypot(m.x, m.z)).toBeCloseTo(mine.range * Math.cos(pitch), 1);
+      expect(Math.atan2(m.x, m.z)).toBeCloseTo(1, 5);
+      expect(m.y).toBe(0);
+    }
+    // Nor does it get any further when the driver aims at a car out there.
+    const s = new Stage([[TOILET, 0, 0], [PAN, 0, 40]]);
+    aimAt(s, 0, 1);
+    s.tap(0, 'trap');
+    land(s);
+    expect(s.world.mines[0].z).toBeCloseTo(mine.range, 1);
+  });
+
+  it('[S4] takes no notice of wrecks, neither of those it is aimed at nor of those in its way', () => {
+    const s = new Stage([[TOILET, 0, 0], [PAN, 0, 12]]);
+    Object.assign(s.car(1), { alive: false, respawnTime: 1e6 });
+    aimAt(s, 0, 1);
+    s.tap(0, 'trap');
+    land(s);
+    expect(count(s.events, 'mineBurst')).toBe(0);
+    expect(s.world.mines[0].z).toBeGreaterThan(20);
+  });
+
+  it('[S4] falls right there when the guns are up against something, or in it', () => {
+    // So low that the car just fits below it, but not its roof.
+    const bridge = openField([{ kind: 'bridge', x: 0, z: 0, width: 8, length: 12, height: 3.7, thick: 0.6, rampAngle: 24.5 }]);
+    const s = new Stage([[TOILET, 0, 0]], bridge);
+    s.tap(0, 'trap');
+    expect(land(s)).toBeLessThan(60);
+    const [m] = s.world.mines;
+    expect(m.y).toBe(0);
+    expect(Math.hypot(m.x, m.z)).toBeLessThan(0.01);
+  });
+
+  it('[S4] never gets past a fence: it drops at the foot of it', () => {
+    const fence = openField([{ kind: 'box', x: 0, z: 12, width: 200, length: 0.6, height: 20, thin: true }]);
+    const r = random(6);
+    for (let i = 0; i < 300; i++) {
+      const s = new Stage([[TOILET, 0, r() * 10]], fence);
+      Object.assign(s.car(0), { aimYaw: (r() - 0.5) * 3, aimPitch: r() - 0.6 });
+      s.tap(0, 'trap');
+      land(s);
+      expect(s.world.mines).toHaveLength(1);
+      const [m] = s.world.mines;
+      expect(m.z).toBeLessThan(11.7 - 0.3); // and does not stick in it
+      expect(m.y).toBe(0);
+    }
+  });
+
+  it('[S4] comes down on top of a bridge, and not on top of one it hits from below', () => {
+    const bridge = openField([{ kind: 'bridge', x: 0, z: 16, width: 8, length: 12, height: 4.6, thick: 0.6, rampAngle: 24.5 }]);
+    const over = new Stage([[TOILET, 0, 0]], bridge);
+    over.car(0).y = 6;
+    over.car(0).grounded = false;
+    aimTo(over, 0, 0, 4.6, 16);
+    over.tap(0, 'trap');
+    land(over);
+    expect(over.world.mines[0].y).toBeCloseTo(4.6, 5);
+    // It stands under the bridge and aims at the deck over its head.
+    const under = new Stage([[TOILET, 0, 13]], bridge);
+    Object.assign(under.car(0), { aimYaw: 0, aimPitch: 1 });
+    under.tap(0, 'trap');
+    land(under);
+    expect(under.world.mines[0]).toMatchObject({ x: 0, y: 0 });
+    expect(under.world.mines[0].z).toBeCloseTo(13 + (4 - 3.25) / Math.tan(1), 1); // straight down from there
+  });
+
+  it.each([['the test track', track], ['the Moon', moon]])('[S4] thrown any way from anywhere on %s, it ends up in the open, on the ground or on top of something', (_, arena) => {
+    const r = random(5);
+    let beyond = 0;
+    for (let thrown = 0; thrown < 1500;) {
+      const [a, d] = [r() * 2 * Math.PI, Math.sqrt(r()) * 57];
+      const [x, z] = [d * Math.sin(a), d * Math.cos(a)];
+      const { y } = groundAt(arena, x, z, r() < 0.3 ? 6 : 0.3, h.stepUpHeight);
+      if (overlap(arena, x, z, y, 1.3, h.stepUpHeight, h.bodyHeight) > 0) continue; // no car can stand here
+      thrown++;
+      const s = new Stage([[TOILET, x, z]], arena);
+      Object.assign(s.car(0), { y, aimYaw: r() * 2 * Math.PI, aimPitch: r() * 0.9 - 0.6 });
+      s.tap(0, 'trap');
+      expect(land(s)).toBeLessThan(150);
+      const [m] = s.world.mines;
+      const from = `from ${x.toFixed(1)}, ${z.toFixed(1)} to ${m.x.toFixed(1)}, ${m.z.toFixed(1)}`;
+      expect(Math.abs(groundAt(arena, m.x, m.z, m.y + 0.01, h.stepUpHeight).y - m.y), from).toBeLessThan(0.02);
+      expect(overlap(arena, m.x, m.z, m.y, 0.3, h.stepUpHeight, MINE_HEIGHT), from).toBeLessThan(0.25);
+      expect(Math.hypot(m.x, m.z), from).toBeLessThan(arena.radius);
+      if (Math.hypot(m.x - x, m.z - z) > mine.range + 0.3) beyond++;
+    }
+    expect(beyond).toBeLessThan(10); // it skimmed over the edge of something, and went on down behind it
+  });
+
+  it('[S4] a car in its way is caught at once, and so is everybody within reach of that spot', () => {
+    const s = new Stage([[TOILET, 0, 0], [PAN, 0, 15], [LAVABO, 2.4, 14], [PAN, 12, 15]]);
+    aimAt(s, 0, 1);
+    s.tap(0, 'trap');
+    expect(land(s)).toBeLessThan(30);
+    expect(count(s.events, 'mineSet')).toBe(0);
+    expect(s.events.find((e) => e.type === 'mineBurst')).toMatchObject({ owner: 0, caught: 2 });
+    expect(s.world.cars.map((c) => c.hp)).toEqual([100, 105 - 8, 85 - 8, 105]);
+    expect(s.world.cars.map((c) => has(c, 'root'))).toEqual([false, true, true, false]);
+    expect(s.events.find((e) => e.type === 'hurt')).toMatchObject({ how: 'mine', by: 0 });
+    // A closed lid stops both.
+    const t = new Stage([[TOILET, 0, 0], [PAN, 0, 15]]);
+    give(t.car(1), 'invulnerable', 100);
+    aimAt(t, 0, 1);
+    t.tap(0, 'trap');
+    land(t);
+    expect(t.car(1).hp).toBe(105);
+    expect(has(t.car(1), 'root')).toBe(false);
+    expect(t.world.mines).toEqual([]);
+  });
+
+  it('[S4] nobody can shoot it out of the air', () => {
+    const s = new Stage([[TOILET, 0, 0], [PAN, 60, 60]]);
+    lay(s, { flying: true, x: 0, y: 3, z: 10, vy: 1, owner: 1 });
+    s.run(4, { attack: true });
+    expect(s.world.projectiles[0].z).toBeLessThan(10);
+    s.run(6);
+    expect(s.world.projectiles[0].z).toBeGreaterThan(12);
+    expect(count(s.events, 'mineBurst')).toBe(0);
   });
 
   it('[S4] roots for 1.5 s and takes 8 health when the edge of an enemy comes within 1.5 m', () => {
@@ -420,30 +566,25 @@ describe('the trap slot: a mine', () => {
     expect(s.world.mines).toEqual([]);
     expect(c.hp).toBe(105 - 8);
     expect(has(c, 'root')).toBe(true);
-    let rooted = 0;
-    while (has(c, 'root')) {
-      s.run(1, {}, { throttle: 1 });
-      rooted++;
-    }
-    expect(rooted).toBe(mine.root);
+    expect(s.until(() => !has(c, 'root'), {}, { throttle: 1 })).toBe(mine.root);
   });
 
-  it('[S4] waits 0.7 s before it is armed', () => {
-    const s = withMine([PAN, 0, 0.5]);
+  it('[S4] waits 0.7 s on the ground before it is armed', () => {
+    const s = withMine();
     Object.assign(s.car(1), { x: 1, z: 0 });
     let time = 0;
     while (s.world.mines.length && time < 300) {
       s.run(1);
       time++;
     }
-    expect(time).toBe(rules.mineArmTime - 1); // the tap took one more tick after it was dropped
+    expect(time).toBe(rules.mineArmTime);
   });
 
   it('[S4] catches a car that drives over it at any speed', () => {
     for (const speed of [5, 18, 32, 45]) {
-      const s = withMine([LAVABO, 0, -30]);
+      const s = withMine(LAVABO);
       s.run(rules.mineArmTime);
-      s.car(1).vz = speed;
+      Object.assign(s.car(1), { x: 0, z: -30, vz: speed });
       for (let i = 0; i < 600 && s.world.mines.length; i++) {
         s.car(1).vz = Math.max(s.car(1).vz, speed);
         s.run(1, {}, { throttle: 1 });
@@ -455,36 +596,32 @@ describe('the trap slot: a mine', () => {
   it('[S4] never harms its owner, and lasts 20 s', () => {
     const s = withMine();
     Object.assign(s.car(0), { x: 0, z: 0 });
-    s.run(rules.mineLife - 2);
+    s.run(rules.mineLife - 1);
     expect(s.world.mines).toHaveLength(1);
     expect(s.car(0)).toMatchObject({ hp: 100, effects: [] });
     s.run(1);
     expect(s.world.mines).toEqual([]);
   });
 
-  it('[S4] a third mine replaces the oldest of the same owner only', () => {
+  it('[S4] a third mine replaces the oldest of the same owner only, even in the air', () => {
     const s = new Stage([[TOILET, 0, 0], [TOILET, 50, 0]]);
     s.tap(1, 'trap');
     const ids: number[] = [];
     for (let i = 0; i < 3; i++) {
       s.car(0).slots[TRAP].wait = 0;
-      s.car(0).x += 8;
       s.tap(0, 'trap');
       ids.push(s.world.nextId - 1);
     }
+    expect(s.world.mines.every((m) => m.flying)).toBe(true);
     expect(s.world.mines.filter((m) => m.owner === 0).map((m) => m.id)).toEqual(ids.slice(1));
     expect(s.world.mines.filter((m) => m.owner === 1)).toHaveLength(1);
   });
 
   it('[S4] goes off when anybody shoots it, but only breaks before it is armed', () => {
     for (const armed of [true, false]) {
-      const s = withMine([PAN, 2.6, 0]);
-      const m = s.world.mines[0];
-      m.arm = armed ? 0 : 1000;
-      m.reach = 0.5; // the pan is too far to set it off itself
-      Object.assign(s.car(0), { x: 0, z: -12 });
-      s.car(0).aimYaw = 0;
-      s.car(0).aimPitch = Math.atan2(0.6 - 3.25, 12);
+      const s = new Stage([[TOILET, 0, -12], [PAN, 2.6, 0]]);
+      const m = lay(s, { arm: armed ? 0 : 1000, reach: 0.5 }); // the pan is too far to set it off itself
+      aimTo(s, 0, 0, 0.6, 0);
       m.reach = armed ? 0.5 : 5;
       s.run(1);
       if (armed) m.reach = 5; // from here on it would catch the pan
@@ -511,7 +648,7 @@ describe('the trap slot: a mine', () => {
 // --- Đậy Nắp ---
 
 describe('the defense slot: a lid', () => {
-  it('[S5] nothing takes health for exactly 1.5 s, and the car cannot shoot', () => {
+  it('[S5] nothing takes health for exactly 1.5 s, and the car goes on shooting as if nothing was', () => {
     const s = new Stage([[TOILET, 0, 0]]);
     const c = s.car(0);
     const safe: number[] = [];
@@ -522,8 +659,16 @@ describe('the defense slot: a lid', () => {
       if (count(events, 'shot')) shots.push(i);
     }
     expect([safe[0], safe.length]).toEqual([0, ward.duration]);
-    // The attack comes first within a tick, so one shot gets out before the lid is down. The rest of the salvo is lost.
-    expect(shots.slice(0, 2)).toEqual([0, ward.duration]);
+    expect(shots).toEqual([0, 5, 60, 65]);
+  });
+
+  it('[S5] the other two skills work under it too', () => {
+    const s = new Stage([[TOILET, 0, 0]]);
+    s.tap(0, 'defense');
+    s.run(1, { trap: true, move: true });
+    expect(has(s.car(0), 'invulnerable')).toBe(true);
+    expect(has(s.car(0), 'speed')).toBe(true);
+    expect(count(s.events, 'mineThrown')).toBe(1);
   });
 
   it('[S5] stops shots, mines and ramming, but not the push', () => {
@@ -556,123 +701,68 @@ describe('the defense slot: a lid', () => {
 
 // --- Xả Nước ---
 
-describe('the move slot: hiding', () => {
-  it('[S7] drives at 1.8 times the top speed until the second press, then costs 8 s and 2 s more for every second', () => {
+describe('the move slot: a sprint', () => {
+  it('[S7] drives at 1.8 times the top speed for 3 s, then costs 9 s', () => {
     const s = new Stage([[TOILET, 0, 0]]);
     s.tap(0, 'move');
-    s.run(178, { throttle: 1 });
-    expect(has(s.car(0), 'stealth')).toBe(true);
+    s.run(sprint.duration - 2, { throttle: 1 });
     expect(groundSpeed(s.car(0))).toBeCloseTo(1.8 * 18, 1);
-    s.run(1, { move: true });
-    const slot = s.car(0).slots[MOVE];
-    expect(has(s.car(0), 'stealth')).toBe(false);
-    expect(slot).toMatchObject({ active: 0, wait: stealth.cooldown + 2 * 180 });
+    expect(s.car(0).slots[MOVE]).toMatchObject({ active: sprint.duration, wait: 0 });
+    s.run(1, { throttle: 1 });
+    expect(s.car(0)).toMatchObject({ effects: [] });
+    expect(s.car(0).slots[MOVE]).toMatchObject({ active: 0, wait: sprint.cooldown });
     expect(s.events.filter((e) => e.type === 'skill').map((e) => e.on)).toEqual([true, false]);
-    s.run(120, { throttle: 1 });
+    s.run(60, { throttle: 1 });
     expect(groundSpeed(s.car(0))).toBeCloseTo(18, 1);
+    expect([sprint.duration, sprint.cooldown]).toEqual([180, 540]);
   });
 
-  it('[S7] ends by itself after 10 s and then costs 28 s', () => {
+  it('[S7] everything else goes on working, and pressing again changes nothing', () => {
     const s = new Stage([[TOILET, 0, 0]]);
     s.tap(0, 'move');
-    let hidden = 2;
-    while (has(s.car(0), 'stealth')) {
-      s.run(1);
-      hidden++;
-    }
-    expect(hidden - 1).toBe(stealth.maxTime);
-    expect(s.car(0).slots[MOVE].wait).toBe(28 * 60);
+    const shots: number[] = [];
+    for (let i = 0; i < 70; i++) if (count(s.run(1, { attack: true, throttle: 1, move: i % 2 === 0 }), 'shot')) shots.push(i);
+    expect(shots).toEqual([0, 5, 60, 65]);
+    s.run(1, { trap: true, defense: true });
+    expect(count(s.events, 'mineThrown')).toBe(1);
+    expect(has(s.car(0), 'invulnerable')).toBe(true);
+    expect(s.car(0).effects.filter((e) => e.kind === 'speed')).toHaveLength(1);
+    expect(s.car(0).slots[MOVE].active).toBe(73);
   });
 
-  it('[S7] nothing but coming back works while hidden, and nothing at all for 0.4 s afterwards', () => {
-    const s = new Stage([[TOILET, 0, 0]]);
-    s.tap(0, 'move');
-    s.run(60, { attack: true, trap: true, defense: true });
-    s.run(60);
-    expect(s.events.filter((e) => e.type === 'shot' || e.type === 'mineSet')).toEqual([]);
-    s.run(1, { move: true, attack: true });
-    let locked = 0;
-    while (count(s.run(1, { attack: true }), 'shot') === 0) locked++;
-    expect(locked + 1).toBe(stealth.recover);
-  });
-
-  it('[S7] shots fly through, cars do too, and walls do not', () => {
-    const s = new Stage([[TOILET, 0, 0], [TOILET, 0, 12], [FRIDGE, 0, 24]]);
+  it('[S7] others can hit it, hold it, and crash into it like any other car', () => {
+    const s = new Stage([[TOILET, 0, 0], [TOILET, 0, 12]]);
     s.tap(1, 'move');
-    aimAt(s, 0, 2);
+    aimAt(s, 0, 1);
     s.run(1, { attack: true });
-    s.run(60);
-    expect(s.car(1).hp).toBe(100);
-    expect(s.car(2).hp).toBe(125);
-    s.run(100, {}, { throttle: 1 });
-    expect(s.car(1).z).toBeGreaterThan(26);
-    expect(s.events.filter((e) => e.type === 'bump')).toEqual([]);
-    expect(s.car(2)).toMatchObject({ x: 0, z: 24 });
-
-    const wall = openField([{ kind: 'box', x: 0, z: 30, width: 40, length: 1, height: 5 }]);
-    const t = new Stage([[TOILET, 0, 0]], wall);
-    t.tap(0, 'move');
-    t.run(200, { throttle: 1 });
-    expect(t.car(0).z).toBeLessThan(30);
-  });
-
-  it('[S7] a mine finds it, and a hit gives it away', () => {
-    const s = new Stage([[TOILET, 0, 40], [TOILET, 0, 0]]);
-    s.tap(0, 'trap');
-    s.car(0).z = 80;
-    s.run(rules.mineArmTime);
-    s.tap(1, 'move');
-    s.run(200, {}, { throttle: 1 });
-    expect(count(s.events, 'mineBurst')).toBe(1);
-    expect(s.car(1).hp).toBe(92);
-    expect(has(s.car(1), 'stealth')).toBe(false);
-    expect(s.car(1).slots[MOVE]).toMatchObject({ active: 0 });
-    expect(s.car(1).slots[MOVE].wait).toBeGreaterThan(0);
-  });
-
-  it('[S7] being slowed or controlled gives it away too', () => {
-    for (const harm of [(c: CarState) => slow(c, 0.3, 60), (c: CarState) => control(c, 'silence', 60)]) {
-      const s = new Stage([[TOILET, 0, 0]]);
-      s.tap(0, 'move');
-      s.run(60);
-      expect(harm(s.car(0))).toBe(true);
-      s.run(1);
-      expect(has(s.car(0), 'stealth')).toBe(false);
-      expect(s.car(0).slots[MOVE].wait).toBeGreaterThan(stealth.cooldown);
-    }
-  });
-
-  it('[S7] being hit does not open a gap in which it can shoot at once', () => {
-    const s = new Stage([[TOILET, 0, 0], [TOILET, 40, 0]]);
-    s.tap(0, 'move');
     s.run(30);
-    s.world.mines.push({ id: 99, owner: 1, x: 0, y: 0, z: 0, arm: 0, life: 100, damage: 8, root: 0, reach: 1.5, size: 1 });
-    s.run(1, { attack: true });
-    expect(has(s.car(0), 'stealth')).toBe(false);
-    const first = timeUntil(() => count(s.events, 'shot') > 0, () => s.run(1, { attack: true })) * 60;
-    expect(first).toBe(stealth.recover);
-  });
+    expect(s.car(1).hp).toBe(90);
+    expect(s.car(1).slots[MOVE].active).toBeGreaterThan(0); // a hit does not end it
 
-  it('[S7] coming back on top of another car parts them without a crash', () => {
-    // Past the middle of the other car, and still on the way in.
-    for (const [dx, dz] of [[0, 0], [0.4, 0], [-1, 0.6], [0, 2.4], [0, -1.2], [0.5, -2.2]]) {
-      const s = new Stage([[TOILET, dx, dz], [FRIDGE, 0, 0]]);
-      give(s.car(0), 'stealth', 5);
-      s.car(0).vz = 32;
-      s.car(0).z -= 32 * 5 / 60;
-      s.run(90);
-      const [a, b] = s.world.cars;
-      expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(spec(a).radius + spec(b).radius - 0.01);
-      expect([a.hp, b.hp]).toEqual([100, 135]);
-      expect(s.events.filter((e) => e.type === 'hurt' || e.type === 'bump')).toEqual([]);
-    }
+    const caught = new Stage([[TOILET, -40, 0], [TOILET, 0, -20]]);
+    lay(caught);
+    caught.tap(1, 'move');
+    caught.until(() => caught.world.mines.length === 0, {}, { throttle: 1 });
+    caught.run(25, {}, { throttle: 1 });
+    expect(caught.car(1).hp).toBe(92);
+    expect(groundSpeed(caught.car(1))).toBe(0);
+
+    // At that speed ramming hurts more than twice as much.
+    const damage = (fast: boolean) => {
+      const t = new Stage([[TOILET, 0, 0], [PAN, 0, 40]]);
+      if (fast) t.tap(0, 'move');
+      t.until(() => count(t.events, 'hurt') > 0, { throttle: 1 });
+      return 105 - t.car(1).hp;
+    };
+    expect(damage(false)).toBeCloseTo(7, 0);
+    expect(damage(true)).toBeCloseTo(17, 0);
   });
 
   it('[S7] a rooted car cannot start it', () => {
     const s = new Stage([[TOILET, 0, 0]]);
     control(s.car(0), 'root', 60);
     s.tap(0, 'move');
-    expect(has(s.car(0), 'stealth')).toBe(false);
+    expect(has(s.car(0), 'speed')).toBe(false);
     s.run(1, { trap: true, defense: true });
     expect(s.world.mines).toHaveLength(1);
     expect(s.car(0).slots[DEFENSE].active).toBe(1);
@@ -688,7 +778,7 @@ describe('knockouts', () => {
       s.car(0).hp = 11;
       aimAt(s, 1, 0);
       s.tap(1, 'attack');
-      while (count(s.events, 'hurt') < 2) s.run(1);
+      s.until(() => count(s.events, 'hurt') > 1);
       expect(s.car(0).hp).toBe(1);
       s.run(delay);
       s.car(0).hp = 0; // something nobody did, like the dome
@@ -752,10 +842,11 @@ describe('knockouts', () => {
   });
 
   it('a mine keeps working when its owner is out', () => {
-    const s = new Stage([[TOILET, 0, 2.2], [PAN, 40, 0]]);
+    const s = new Stage([[TOILET, 0, -12], [PAN, 40, 0]]);
+    aimTo(s, 0, 0, 0, 0);
     s.tap(0, 'trap');
-    s.car(0).hp = 0;
-    s.run(rules.mineArmTime);
+    s.car(0).hp = 0; // while it is still in the air
+    s.run(60 + rules.mineArmTime);
     Object.assign(s.car(1), { x: 2, z: 0 });
     s.run(1);
     expect(s.car(1).hp).toBe(97);

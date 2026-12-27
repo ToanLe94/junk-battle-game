@@ -58,11 +58,5 @@ export function createMaterials(scene: Scene) {
   // Clear in the middle and bright at the edge, like a soap bubble. The alpha of a copy is added on top: 0 is a plain bubble.
   const bubble = createBubbleMaterial(scene, 'bubble');
 
-  // The player's own car while nobody else can see it.
-  const ghost = matte('ghost');
-  ghost.alpha = 0.42;
-  ghost.emissiveColor = new Color3(0.1, 0.28, 0.36);
-  ghost.needDepthPrePass = true;
-
-  return { paint, fadedPaint, ground, wall, sky, toon, toonRound, light, white, haze, bubble, ghost };
+  return { paint, fadedPaint, ground, wall, sky, toon, toonRound, light, white, haze, bubble };
 }

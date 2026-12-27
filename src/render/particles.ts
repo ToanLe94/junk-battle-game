@@ -181,7 +181,7 @@ export class Particles {
           const s = p.size * (t < 0.25 ? 0.4 + 2.4 * t : 1 - ((t - 0.25) / 0.75) ** 2);
           const flat = Math.hypot(p.vx, p.vz);
           const pull = Math.min(0.9, Math.hypot(flat, p.vy) * 0.06);
-          shapes.ball.add(x, y, z, s * (1 - 0.3 * pull), s * (1 - 0.3 * pull), s * (1 + pull), p.color, 1, Math.atan2(p.vx, p.vz), Math.atan2(p.vy, flat));
+          shapes.drop.add(x, y, z, s * (1 - 0.3 * pull), s * (1 - 0.3 * pull), s * (1 + pull), p.color, 1, Math.atan2(p.vx, p.vz), Math.atan2(p.vy, flat));
           break;
         }
         case 'scrap': {

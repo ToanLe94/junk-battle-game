@@ -18,8 +18,9 @@
   },
   "lender": "toilet",
   "kinds": {
-    "attack": {
-      "name": "Nộ",
+    "giant": {
+      "slot": "attack",
+      "name": "Nộ Khổng Lồ",
       "knobs": {
         "speed": { "value": 45, "min": 20, "max": 120, "step": 5, "label": "Tốc độ bay (m/s)" },
         "range": { "value": 45, "min": 10, "max": 90, "step": 1, "label": "Tầm bay (m)" },
@@ -28,6 +29,7 @@
       }
     },
     "trap": {
+      "slot": "trap",
       "name": "Trap Khổng Lồ",
       "text": "Mìn to gấp đôi, nổ rộng hơn, trói lâu hơn",
       "knobs": {
@@ -39,6 +41,7 @@
       }
     },
     "defense": {
+      "slot": "defense",
       "name": "Khiên Vàng",
       "text": "Bất tử lâu gấp đôi và bật đạn về phía kẻ bắn",
       "knobs": {
@@ -47,12 +50,24 @@
       }
     },
     "move": {
+      "slot": "move",
       "name": "Siêu Tốc",
-      "text": "Chạy nhanh hơn, hiện hình là đánh được ngay, hồi chiêu giảm 80%",
+      "text": "Chạy còn nhanh hơn, hồi chiêu giảm 80%",
       "knobs": {
         "speed": { "value": 1.15, "min": 1, "max": 1.4, "step": 0.05, "label": "Nhân tốc độ của skill" },
-        "recover": { "value": 0, "min": 0, "max": 1, "step": 0.1, "label": "Nhân thời gian khóa skill lúc hiện hình" },
         "cooldown": { "value": 0.2, "min": 0, "max": 1, "step": 0.05, "label": "Nhân hồi chiêu" }
+      }
+    },
+    "fan": {
+      "slot": "attack",
+      "name": "Nộ Chùm",
+      "text": "Mỗi phát ra 6 viên, tỏa thành hình nón. Càng gần càng đau",
+      "icon": "fan",
+      "knobs": {
+        "shots": { "value": 6, "min": 2, "max": 12, "step": 1, "label": "Số viên mỗi phát" },
+        "spread": { "value": 12, "min": 2, "max": 30, "step": 1, "label": "Tỏa ra mỗi bên (độ)" },
+        "damage": { "value": 1, "min": 0.2, "max": 3, "step": 0.1, "label": "Nhân sát thương mỗi viên" },
+        "cooldown": { "value": 1, "min": 0.2, "max": 3, "step": 0.1, "label": "Nhân hồi chiêu" }
       }
     }
   },

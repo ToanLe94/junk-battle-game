@@ -12,9 +12,8 @@ const NAMES: Record<EffectKind, string> = {
   speed: 'Tăng tốc',
   invulnerable: 'Bất tử',
   mirror: 'Phản đạn',
-  stealth: 'Tàng hình',
 };
-const GOOD: readonly EffectKind[] = ['steady', 'speed', 'invulnerable', 'mirror', 'stealth'];
+const GOOD: readonly EffectKind[] = ['steady', 'speed', 'invulnerable', 'mirror'];
 
 /** What is stuck to a car, each kind once, with the seconds it still lasts. */
 export function effectText(c: CarState): { name: string; good: boolean; seconds: number }[] {

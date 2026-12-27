@@ -193,7 +193,7 @@ describe('the world', () => {
         if (c.hp < 0 || c.hp > 135) throw new Error(`car ${j} has ${c.hp} health`);
         worst.outside = Math.max(worst.outside, Math.hypot(c.x, c.z) + radius - arena.radius);
         below[j] = c.y < groundAt(arena, c.x, c.z, c.y + 0.5, stepUpHeight).y - 0.4 ? below[j] + 1 : 0;
-        inside[j] = insideSolid(arena, c.x, c.z, c.y, radius) > 0.3 ? inside[j] + 1 : 0;
+        inside[j] = c.alive && insideSolid(arena, c.x, c.z, c.y, radius) > 0.3 ? inside[j] + 1 : 0; // a wreck stays where it was hit
         // The first car has a driver who may hold the brake, so only bots count as stuck.
         stuck[j] = world.bots[j] && c.alive && groundSpeed(c) < 1 && !has(c, 'root') ? stuck[j] + 1 : 0;
         worst.below = Math.max(worst.below, below[j]);

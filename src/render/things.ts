@@ -139,7 +139,7 @@ export const THINGS: Record<string, (kit: MeshKit) => MeshKit> = {
     .box([0.46, 0.18, 0.24], [0.82, -0.04, 0], PURPLE),
 };
 
-/** What falls from the sky, one for each place in SLOTS, about 1.4 m big. */
+/** What falls from the sky, one for each place in KINDS, about 1.4 m big. */
 export const PICKUPS: ((kit: MeshKit) => MeshKit)[] = [
   // A red-hot chili
   (kit) => {
@@ -182,5 +182,21 @@ export const PICKUPS: ((kit: MeshKit) => MeshKit)[] = [
         .box([0.4, 0.13, 0.08], [0, 0, z], '#fff27a');
     }
     return kit;
+  },
+  // A bunch of small chilies, spreading like the shots they bring
+  (kit) => {
+    for (const side of [-1, 0, 1]) {
+      const a = side * 0.66;
+      for (let i = 0; i < 7; i++) {
+        const t = i / 6.4;
+        kit.sphere(
+          0.46 * (1 - t ** 2) + 0.05, [(1.3 * t + 0.1) * Math.sin(a) + side * 0.1 * t, 0.58 - (1.3 * t + 0.05) * Math.cos(a), side * 0.13],
+          side === 0 ? '#ffa52e' : '#ff7d14', i < 4 ? 3 : 2,
+        );
+      }
+    }
+    return kit
+      .cylinder({ bottom: 0.6, top: 0.3, height: 0.18, sides: 8 }, [0, 0.78, 0], '#3fbf5a')
+      .cylinder({ bottom: 0.14, height: 0.36, sides: 8 }, [0, 0.98, 0], '#3fbf5a');
   },
 ];

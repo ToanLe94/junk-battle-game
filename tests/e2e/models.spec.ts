@@ -1,14 +1,7 @@
-import { expect, openStepped, pixels, test } from './helpers';
+import { expect, noLateShaders, openStepped, pixels, test, watchShaders } from './helpers';
 
 // What is in the model files is checked in tests/unit/models.test.ts, and what the game does with their parts in
 // tests/unit/carModel.test.ts. Here: does the game draw them?
-
-declare global {
-  interface Window {
-    /** Shader programs the page has asked the graphics card for. */
-    linked: number;
-  }
-}
 
 test('[M8] Bồn Cầu is drawn from its model: white china, dark tyres, and the light of its player on the ground', async ({ page }) => {
   await openStepped(page, 'bots=1&mode=fight'); // the bot gets the same car
@@ -24,7 +17,7 @@ test('[M8] Bồn Cầu is drawn from its model: white china, dark tyres, and the
   for (const [car, more, less] of [[cars[0], 0, 2], [cars[1], 2, 0]] as const) {
     // From behind: the back of the tank, the tread of both rear tyres, and the ground right and left of the car.
     const [tank, right, left, ...ground] = await pixels(page, [
-      [car.x, car.y + 1.75, car.z - 1.25], [car.x + 0.79, car.y + 0.45, car.z - 1.1], [car.x - 0.79, car.y + 0.45, car.z - 1.1],
+      [car.x + 0.25, car.y + 1.92, car.z - 1.25], [car.x + 0.79, car.y + 0.45, car.z - 1.1], [car.x - 0.79, car.y + 0.45, car.z - 1.1],
       [car.x + 1.5, car.y + 0.02, car.z], [car.x - 1.5, car.y + 0.02, car.z],
     ]);
     expect(Math.min(...tank), `tank of car ${car.id}`).toBeGreaterThan(170);
@@ -52,23 +45,14 @@ test('[M8] a car without a model is still a box in the colour of its player, wit
   for (const spot of ground) expect(spot[0]).toBeGreaterThan(spot[2] + 30);
 });
 
-test('[M8] a model car turns white when hit, see-through when it hides and shuts its lid without a shader being built in the fight', async ({ page }) => {
-  // A shader that is only built when it is first needed leaves the car out of the picture until it is ready.
-  await page.addInitScript(() => {
-    const { linkProgram } = WebGL2RenderingContext.prototype;
-    window.linked = 0;
-    WebGL2RenderingContext.prototype.linkProgram = function (program) {
-      window.linked++;
-      linkProgram.call(this, program);
-    };
-  });
-  await openStepped(page, 'bots=1&mode=fight'); // the bot gets the same car, and shoots back
-  const atStart = await page.evaluate(() => window.linked);
-  expect(atStart).toBeGreaterThan(10);
+test('[M8] a model car turns white when hit, runs on water and shuts its lid without a shader being built in the fight', async ({ page }) => {
+  await watchShaders(page);
+  await openStepped(page, 'bots=2&mode=fight'); // one gets the same car and shoots back, the other is made of boxes
   const seen = await page.evaluate(() => {
     const game = window.game!;
     game.place(0, 24, -22);
     game.place(1, 24, -12);
+    game.place(2, 28, -12);
     const has = (kind: string) => game.state.cars[0].effects.some((e) => e.kind === kind);
     /** Draw every tick: a flash is over after five of them. */
     const until = (done: () => boolean, most: number) => {
@@ -84,18 +68,15 @@ test('[M8] a model car turns white when hit, see-through when it hides and shuts
     game.hold('Mouse0', false);
     until(() => false, 6);
     game.press('ShiftLeft');
-    const hidden = until(() => has('stealth'), 6);
-    until(() => false, 3);
-    game.press('ShiftLeft');
-    const back = until(() => !has('stealth'), 30);
-    game.step(40, false); // a car that has just come back up cannot do anything for a moment
+    const fast = until(() => has('speed'), 6);
+    until(() => false, 12);
     game.press('KeyE');
     const shut = until(() => has('invulnerable'), 6);
     until(() => false, 12);
-    return { hit, hidden, back, shut };
+    return { hit, fast, shut };
   });
-  expect(seen).toEqual({ hit: true, hidden: true, back: true, shut: true });
-  expect(await page.evaluate(() => window.linked)).toBe(atStart);
+  expect(seen).toEqual({ hit: true, fast: true, shut: true });
+  await noLateShaders(page);
 });
 
 test('[M2] [E11] ten cars in a fight stay in the budget of the picture, and one more model car costs five draw calls', async ({ page }) => {

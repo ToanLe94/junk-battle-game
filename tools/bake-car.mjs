@@ -110,19 +110,22 @@ const inside = (p, [min, max]) => p.every((v, k) => v >= min[k] && v <= max[k]);
 // --- repairs: what Tripo got wrong, put right before the pieces are sorted ---
 
 /**
- * A model can come with a piece too many, one in the wrong place, two that have grown together, or black where no picture
- * showed it. Every entry of `fix` picks pieces by a box around their centre. The entries are done in the order of the list:
- *   "cut": box          only what is inside this second box: it comes off, and is a piece of its own from then on
- *   "drop": true        leave it out
- *   "move": [x, y, z]   put it this much further
- *   "paint": [u, v]     give it the one colour that is at this spot of the picture, 0 to 1 from the top left
+ * A model can come with a piece too many or too few, one in the wrong place, two that have grown together, or black where
+ * no picture showed it. Every entry of `fix` picks pieces by a box around their centre. The entries are done in the order
+ * of the list:
+ *   "cut": box                only what is inside this second box: it comes off, and is a piece of its own from then on
+ *   "copy": { size, mirror }  leave it as it is, and go on with a copy: `size` times as big, or its image in a mirror that
+ *                             stands across an axis of the file, like { "x": -0.2 }
+ *   "drop": true              leave it out
+ *   "move": [x, y, z]         put it this much further
+ *   "paint": [u, v]           give it the one colour that is at this spot of the picture, 0 to 1 from the top left
  */
 function repair(source, pieces, fixes = []) {
   const log = [];
-  for (const { why, box, cut, drop, move, paint } of fixes) {
+  for (const { why, box, cut, copy, drop, move, paint } of fixes) {
     let picked = pieces.filter((piece) => inside(piece.centre, box));
     if (picked.length === 0) throw new Error(`fix "${why}": no piece has its centre in the box`);
-    if (!cut && !drop && !move && !paint) throw new Error(`fix "${why}": says neither cut, drop, move nor paint`);
+    if (!cut && !copy && !drop && !move && !paint) throw new Error(`fix "${why}": says neither cut, copy, drop, move nor paint`);
     const rest = pieces.filter((piece) => !picked.includes(piece));
     if (cut) {
       const halves = picked.map((piece) => ({ piece, ...split(source, piece, cut) }));
@@ -131,12 +134,38 @@ function repair(source, pieces, fixes = []) {
       picked = made('inside');
       if (picked.length === 0) throw new Error(`fix "${why}": there is nothing in the box to cut off`);
     }
+    if (copy) {
+      rest.push(...picked);
+      picked = picked.map((piece) => copyOf(source, piece, copy));
+    }
     if (!drop) rest.push(...picked.map((piece) => pieceOf(source, piece.triangles, { by: piece.by.map((v, k) => v + (move?.[k] ?? 0)), paint: paint ?? piece.paint })));
     pieces = rest;
-    const done = [cut && 'cut off', drop && 'dropped', move && 'moved', paint && 'painted'].filter(Boolean).join(' and ');
+    const done = [cut && 'cut off', copy && 'copied', drop && 'dropped', move && 'moved', paint && 'painted'].filter(Boolean).join(' and ');
     log.push(`${done}: ${picked.reduce((sum, p) => sum + p.triangles.length, 0)} triangles, ${why}`);
   }
   return { pieces, log };
+}
+
+/** A piece once more, with corners of its own. It grows around its middle, and then goes behind the mirror. */
+function copyOf(source, { triangles, by, paint, centre }, { size = 1, mirror = {} }) {
+  const { positions: P, normals: N, uvs: U, indices: I } = source;
+  const planes = ['x', 'y', 'z'].map((axis) => mirror[axis]);
+  const twins = new Map(); // by the corner they are a copy of
+  const twin = (i) => {
+    if (!twins.has(i)) {
+      twins.set(i, P.length / 3);
+      planes.forEach((plane, k) => {
+        const v = centre[k] + (P[3 * i + k] + by[k] - centre[k]) * size;
+        P.push(plane === undefined ? v : 2 * plane - v);
+        N.push(plane === undefined ? N[3 * i + k] : -N[3 * i + k]);
+      });
+      U.push(U[2 * i], U[2 * i + 1]);
+    }
+    return twins.get(i);
+  };
+  // An image is inside out until its corners run the other way round.
+  const order = planes.filter((plane) => plane !== undefined).length % 2 ? [0, 2, 1] : [0, 1, 2];
+  return pieceOf(source, triangles.map((t) => I.push(...order.map((k) => twin(I[3 * t + k]))) / 3 - 1), { paint });
 }
 
 /** The triangles of a piece inside a box and outside it. Those across the border are cut along it. */
@@ -210,7 +239,17 @@ function level([x, y, z], origin, degrees) {
 
 function bake(source, pieces, rig, size) {
   const turn = TURN[rig.front];
-  const all = bounds(pieces.flatMap((piece) => [piece.min, piece.max]).map(turn));
+  const sorted = sortPieces(pieces, rig);
+  const boxOf = (part) => bounds(part.pieces.flatMap((piece) => [piece.min, piece.max]));
+  /** The corners of the room a part takes as it is drawn. One that borrows the mesh of another may be wider or narrower than its own pieces. */
+  const drawn = (part) => {
+    if (!part.pieces.length) return [];
+    const { min, max, centre, size } = boxOf(part);
+    const like = part.like && boxOf(sorted.find((p) => p.name === part.like)).size;
+    if (!like) return [min, max];
+    return [-1, 1].map((side) => centre.map((v, k) => v + (side * like[k] * size[1]) / like[1] / 2));
+  };
+  const all = bounds(sorted.flatMap(drawn).map(turn));
   const scale = Math.min(size.width / all.size[0], size.height / all.size[1], size.length / all.size[2]);
   /** A point of the source, in metres from where the car stands. */
   const place = (p) => {
@@ -218,7 +257,7 @@ function bake(source, pieces, rig, size) {
     return [(x - all.centre[0]) * scale, (y - all.min[1]) * scale, (z - all.centre[2]) * scale];
   };
 
-  const parts = sortPieces(pieces, rig).map((part) => {
+  const parts = sorted.map((part) => {
     const corners = part.pieces.flatMap((piece) => [piece.min, piece.max]).map(place);
     const box = corners.length ? bounds(corners) : null;
     const origin = part.name === 'body' ? [0, 0, 0] : part.origin ? place(part.origin) : box?.centre;

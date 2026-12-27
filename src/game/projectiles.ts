@@ -1,3 +1,4 @@
+import { aimOf, muzzleHeight } from './aim';
 import { castRay, rayToCylinder, type Arena } from './arena';
 import type { CarState } from './car';
 import { hurt } from './damage';
@@ -6,7 +7,7 @@ import type { SimEvent } from './events';
 import { DT } from './math';
 import { MINE_HEIGHT, MINE_RADIUS, burstMine } from './mines';
 import { smash } from './smash';
-import type { CarSpec, GunSkill, HurlSkill, Tuning } from './tuning';
+import type { GunSkill, HurlSkill, Tuning } from './tuning';
 import type { World } from './world';
 
 /** A shot, or a giant thing, flying in a straight line. */
@@ -33,29 +34,42 @@ export interface Projectile {
   model: number;
 }
 
-/** Shots start here, on the axis of the car. High enough to clear its own roof. */
-export const muzzleHeight = (spec: CarSpec): number => spec.size.height - 0.25;
-
 /** Half the distance between two barrels. */
 export const BARREL_SIDE = 0.25;
 
-/** Starts on the axis of the car, not at the end of the barrel, so a car with its nose to a wall cannot shoot through it. */
-export function shoot(world: World, c: CarState, skill: GunSkill | HurlSkill, barrel: number, tuning: Tuning, events: SimEvent[]): void {
+/** A cone is this much lower than it is wide: cars drive to the sides, not up. */
+export const CONE_HEIGHT = 1 / 3;
+
+const MIDDLE = { right: 0, up: 0 };
+
+/** Where the shots of a cone go, seen from behind the gun: 1 is the edge of it. The first one goes where the driver aims, the others lie around it. */
+function inCone(shot: number, shots: number): { right: number; up: number } {
+  if (shot === 0) return MIDDLE;
+  const a = (2 * Math.PI * (shot - 1)) / (shots - 1);
+  return { right: Math.sin(a), up: Math.cos(a) * CONE_HEIGHT };
+}
+
+/**
+ * `shot` counts from 0 within one salvo. It starts on the axis of the car, not at the end of the barrel, so a car with
+ * its nose to a wall cannot shoot through it.
+ */
+export function shoot(world: World, c: CarState, skill: GunSkill | HurlSkill, shot: number, tuning: Tuning, events: SimEvent[]): void {
   const giant = skill.template === 'hurl';
-  const side = !giant && skill.shots > 1 ? (barrel % 2 ? BARREL_SIDE : -BARREL_SIDE) : 0;
-  const flat = Math.cos(c.aimPitch);
-  const sin = Math.sin(c.aimYaw);
-  const cos = Math.cos(c.aimYaw);
+  const shots = giant ? 1 : skill.shots;
+  const spread = giant ? 0 : skill.spread ?? 0;
+  const { right, up } = spread > 0 ? inCone(shot, shots) : MIDDLE;
+  // The barrels take turns. In a cone the left half comes out of the left one, so no two shots cross.
+  const turn = spread > 0 ? Math.sign(Math.round(right * 100)) : shot % 2 ? 1 : -1;
+  const side = shots > 1 ? BARREL_SIDE * turn : 0;
+  const { x: dx, y: dy, z: dz } = aimOf(c.aimYaw + right * spread, c.aimPitch + up * spread);
   const id = world.nextId++;
   world.projectiles.push({
     id,
     owner: c.id,
-    x: c.x + side * cos,
+    x: c.x + side * Math.cos(c.aimYaw),
     y: c.y + muzzleHeight(tuning.cars[c.model]),
-    z: c.z - side * sin,
-    dx: sin * flat,
-    dy: Math.sin(c.aimPitch),
-    dz: cos * flat,
+    z: c.z - side * Math.sin(c.aimYaw),
+    dx, dy, dz,
     speed: skill.speed,
     flown: 0,
     left: skill.range,
@@ -64,7 +78,7 @@ export function shoot(world: World, c: CarState, skill: GunSkill | HurlSkill, ba
     thing: giant ? c.model : -1,
     model: c.model,
   });
-  events.push({ type: 'shot', car: c.id, barrel, shot: id });
+  events.push({ type: 'shot', car: c.id, barrel: spread > 0 && turn !== 0 ? Number(turn > 0) : shot, shot: id, together: spread > 0 ? shots : 1 });
 }
 
 /** A mirror sends a shot back to where its shooter is now. From here on it is the shot of the car with the mirror. */
@@ -74,8 +88,8 @@ function sendBack(p: Projectile, c: CarState, cars: CarState[], tuning: Tuning):
   const dy = from.y + tuning.cars[from.model].size.height / 2 - p.y;
   const dz = from.z - p.z;
   const d = Math.hypot(dx, dy, dz);
-  const seen = from.alive && !has(from, 'stealth') && d > 1;
-  Object.assign(p, seen ? { dx: dx / d, dy: dy / d, dz: dz / d } : { dx: -p.dx, dy: -p.dy, dz: -p.dz });
+  const there = from.alive && d > 1;
+  Object.assign(p, there ? { dx: dx / d, dy: dy / d, dz: dz / d } : { dx: -p.dx, dy: -p.dy, dz: -p.dz });
   p.owner = c.id;
   p.left = p.flown + 10; // all the way back, and a little further
   p.flown = 0;
@@ -94,8 +108,7 @@ export function stepProjectiles(world: World, arena: Arena, tuning: Tuning, even
 
     let car: CarState | null = null;
     for (const c of world.cars) {
-      // Never its own car, and nobody can hit what is in hiding.
-      if (c.id === p.owner || !c.alive || has(c, 'stealth')) continue;
+      if (c.id === p.owner || !c.alive) continue; // never its own car
       const { radius, size } = tuning.cars[c.model];
       const d = to(c.x, c.y, c.z, radius, size.height);
       if (d > reach || d >= best) continue;
@@ -104,6 +117,7 @@ export function stepProjectiles(world: World, arena: Arena, tuning: Tuning, even
     }
     let mine = null;
     for (const m of world.mines) {
+      if (m.flying) continue;
       const d = to(m.x, m.y, m.z, MINE_RADIUS * m.size, MINE_HEIGHT * m.size);
       if (d > reach || d >= best) continue;
       best = d;

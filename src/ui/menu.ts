@@ -1,6 +1,6 @@
 import type { BotMode } from '../game/bots';
-import { SLOTS, type CarSpec, type ClassId } from '../game/tuning';
-import { SLOT_COLORS } from '../render/palette';
+import { SLOTS, type CarSpec, type ClassId, type SlotName, type Tuning } from '../game/tuning';
+import { KIND_COLORS } from '../render/palette';
 import { prefersReducedMotion, type Settings } from '../settings';
 import { el, setText } from './dom';
 import { ITEM_ICONS, keyCap, svg } from './icons';
@@ -19,6 +19,12 @@ const CONTROLS: [keys: string[], what: string][] = [
   [['Esc'], 'Tạm dừng và mở bảng này'],
 ];
 
+/** Brings each item at once while the game is being made, in the order of KINDS. */
+const ITEM_KEYS = ['T', 'Y', 'U', 'I', 'O'];
+
+/** Everything that works a skill. The trap has a key as well, for a mouse or a hand that is short of a button. */
+const keysOf = (slot: SlotName): HTMLElement[] => [keyCap(slot), ...(slot === 'trap' ? [el('kbd', {}, 'Q')] : [])];
+
 export interface MenuActions {
   play(): void;
   restart(): void;
@@ -34,9 +40,9 @@ export class Menu {
   private readonly skills = el('div', { className: 'kit' });
   private readonly boosts = el('dl', { className: 'boosts' });
 
-  /** `items` are the names of the items, one for each place in SLOTS, and `seconds` is how long they last. */
+  /** `seconds` is how long an item lasts. */
   constructor(
-    arena: string, private readonly cars: CarSpec[], private readonly items: string[], seconds: number, settings: Settings,
+    arena: string, private readonly cars: CarSpec[], private readonly items: Tuning['items'], seconds: number, settings: Settings,
     actions: MenuActions, private readonly tuningPanel: HTMLElement | null,
   ) {
     this.playButton = el('button', { className: 'play', onclick: actions.play }, 'Bấm để chơi');
@@ -98,7 +104,7 @@ export class Menu {
       el('p', {}, `Rơi xuống chỗ có cột sáng. Lái xe chạm vào là nhặt, một skill mạnh lên trong ${seconds} giây.`),
       this.boosts,
       toggle('Cho vật phẩm rơi', settings.items, (on) => actions.change({ items: on })),
-      el('p', {}, ...['T', 'Y', 'U', 'I'].map((k) => el('kbd', {}, k)), 'Gọi ngay từng loại, theo thứ tự trên (chỉ có ở bản thử)'),
+      el('p', {}, ...ITEM_KEYS.map((k) => el('kbd', {}, k)), 'Gọi ngay từng loại, theo thứ tự trên (chỉ có ở bản thử)'),
     );
     if (tuningPanel) {
       tuningPanel.hidden = true;
@@ -124,14 +130,14 @@ export class Menu {
   markCar(id: string): void {
     for (const [car, button] of this.carButtons) button.setAttribute('aria-pressed', String(car === id));
     const car = this.cars.find((c) => c.id === id)!;
-    const rows = car.kit?.flatMap((skill, i) => [el('dt', {}, keyCap(SLOTS[i])), el('dd', {}, el('b', {}, skill.name), `. ${skill.text}`)]);
+    const rows = car.kit?.flatMap((skill, i) => [el('dt', {}, ...keysOf(SLOTS[i])), el('dd', {}, el('b', {}, skill.name), `. ${skill.text}`)]);
     this.skills.replaceChildren(
       el('h2', {}, `Skill của ${car.name}`),
       rows ? el('dl', {}, ...rows) : el('p', {}, 'Chưa có, xe này chỉ lái và đâm xe. Nhặt vật phẩm thì mượn được skill. Hiện chỉ Bồn Cầu có đủ 4 skill.'),
     );
     this.boosts.replaceChildren(...car.boosted.flatMap((skill, i) => [
-      el('dt', { className: 'badge', style: `--slot: ${SLOT_COLORS[i]}` }, svg('0 0 48 48', ITEM_ICONS[i])),
-      el('dd', {}, el('b', {}, this.items[i]), skill.template === 'hurl' ? `. Bắn ra ${skill.name.toLowerCase()}` : '', `. ${skill.text}`),
+      el('dt', { className: 'badge', style: `--slot: ${KIND_COLORS[i]}` }, svg('0 0 48 48', ITEM_ICONS[i])),
+      el('dd', {}, el('b', {}, this.items[i].name), skill.template === 'hurl' ? `. Bắn ra ${skill.name.toLowerCase()}` : '', `. ${skill.text}`),
     ]));
   }
 

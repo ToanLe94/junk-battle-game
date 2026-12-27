@@ -15,9 +15,7 @@ export type EffectKind =
   | 'speed'
   | 'invulnerable'
   /** Shots fly back to whoever fired them. Always together with `invulnerable`. */
-  | 'mirror'
-  /** Unseen, and driving through other cars. */
-  | 'stealth';
+  | 'mirror';
 
 export interface Effect {
   kind: EffectKind;
@@ -48,14 +46,9 @@ export function give(c: CarState, kind: EffectKind, time: number, amount = 0, st
   if (time > 0) c.effects.push({ kind, time, amount, steer });
 }
 
-export function drop(c: CarState, kind: EffectKind): void {
-  if (has(c, kind)) c.effects = c.effects.filter((e) => e.kind !== kind);
-}
-
-/** `amount` 0.45 takes 45% of the top speed. Returns whether it took hold. Like all harm, it gives a hiding place away. */
+/** `amount` 0.45 takes 45% of the top speed. Returns whether it took hold. */
 export function slow(c: CarState, amount: number, time: number): boolean {
   if (has(c, 'invulnerable')) return false;
-  drop(c, 'stealth');
   give(c, 'slow', time, amount);
   return true;
 }
@@ -63,7 +56,6 @@ export function slow(c: CarState, amount: number, time: number): boolean {
 /** Take control away. Never works twice in a row: not during another control, nor for a while after it. */
 export function control(c: CarState, kind: ControlKind, time: number): boolean {
   if (time <= 0 || controlled(c) || has(c, 'steady') || has(c, 'invulnerable')) return false;
-  drop(c, 'stealth');
   give(c, kind, time);
   c.drifting = false;
   c.charge = 0;

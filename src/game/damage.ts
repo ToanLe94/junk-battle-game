@@ -1,5 +1,5 @@
 import type { CarState } from './car';
-import { drop, has } from './effects';
+import { has } from './effects';
 import type { SimEvent } from './events';
 import type { Rules, Tuning } from './tuning';
 
@@ -23,7 +23,6 @@ export function hurt(c: CarState, amount: number, by: number, how: Harm, at: Poi
   c.hp -= lost;
   c.hitBy = by;
   c.hitTime = rules.creditTime;
-  drop(c, 'stealth'); // anything that hurts gives the hiding place away
   events.push({ type: 'hurt', car: c.id, by, how, amount, x, y, z });
   return lost;
 }

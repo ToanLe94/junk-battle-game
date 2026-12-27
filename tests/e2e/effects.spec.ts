@@ -1,15 +1,8 @@
-import { aimAtCar, colours, expect, openMenu, openStepped, pixels, step, test, type Point } from './helpers';
+import { aimAtCar, colours, expect, noLateShaders, openMenu, openStepped, pixels, step, test, watchShaders, type Point } from './helpers';
 
 // What is drawn where and for whom is checked in tests/unit/effects.test.ts, and which sound is asked for when in
 // tests/unit/sounds.test.ts. Here: does the browser really draw it, in flat steps of light, and does it get the sounds?
 // [E9] and so on are criteria in design/systems/effects.md, section 9.
-
-declare global {
-  interface Window {
-    /** Shader programs the page has asked the graphics card for. */
-    linked: number;
-  }
-}
 
 /**
  * Brown as the heap is, in its light and in its shade: clearly more red than green, and more green than blue. Not the
@@ -54,8 +47,12 @@ test('[E9] the guns fire a brown heap, and where it lands the car is brown too',
 
 test('[E9] light falls on effects in flat steps: a plunger has a few plain colours, not a gradient', async ({ page }) => {
   await openStepped(page);
+  await page.evaluate(() => {
+    window.game!.place(0, 0, -36);
+    window.aimTo(0, 0, -22);
+  });
   await page.keyboard.press('KeyQ');
-  await step(page, 60);
+  await step(page, 100);
   // From a little to the left, so the car is not in the way.
   const mine = await page.evaluate(() => {
     const game = window.game!;
@@ -85,19 +82,9 @@ test('[E9] light falls on effects in flat steps: a plunger has a few plain colou
   }
 });
 
-test('[E10] every skill, an item and a knockout are on screen without anything being built for them in the fight', async ({ page }) => {
-  // A shader that is only built when it is first needed leaves its effect out of the picture until it is ready.
-  await page.addInitScript(() => {
-    const { linkProgram } = WebGL2RenderingContext.prototype;
-    window.linked = 0;
-    WebGL2RenderingContext.prototype.linkProgram = function (program) {
-      window.linked++;
-      linkProgram.call(this, program);
-    };
-  });
+test('[E10] every skill, every item and a knockout are on screen without anything being built for them in the fight', async ({ page }) => {
+  await watchShaders(page);
   await openStepped(page, 'bots=1&mode=still&car=toilet');
-  const atStart = await page.evaluate(() => window.linked);
-  expect(atStart).toBeGreaterThan(10);
   const seen = await page.evaluate(() => {
     const game = window.game!;
     const heard = new Set<string>();
@@ -120,30 +107,38 @@ test('[E10] every skill, an item and a knockout are on screen without anything b
     game.look(0, -0.5);
     game.press('Mouse0');
     run(40);
-    // A mine under the other car, which then lets go of it.
-    game.press('KeyQ');
-    run(50);
+    // A mine that flies, lands and arms itself. Then the other car stands on it, and it lets go again.
+    window.aimTo(3, 0, -12);
+    game.press('Mouse2');
+    run(100);
     const [m] = game.state.mines;
     game.place(1, m.x + 1, m.z, 2);
     run(110);
-    // The lid, then down the drain and back up.
+    // The lid, and off on two jets of water.
     game.press('KeyE');
-    run(100);
     game.press('ShiftLeft');
-    run(40);
-    game.press('ShiftLeft');
-    run(50);
-    // The chili: a giant toilet into the other car. The pot lid: a golden shield with its mirrors.
-    face();
-    game.press('KeyT');
-    run(32);
-    window.aimAt(1);
-    game.press('Mouse0');
-    run(50);
-    game.press('KeyU');
-    run(32);
-    game.press('KeyE');
-    run(40);
+    game.hold('KeyW', true);
+    run(60);
+    game.hold('KeyW', false);
+    run(140);
+    // The chili: a giant toilet into the other car. Three of them: six shots at once.
+    for (const key of ['KeyT', 'KeyO']) {
+      face();
+      game.press(key);
+      run(32);
+      window.aimAt(1);
+      game.press('Mouse0');
+      run(70);
+    }
+    // The pot lid: a golden shield with its mirrors. The can: bigger jets. The magnet: a giant mine, right into the other car.
+    for (const [item, key] of [['KeyU', 'KeyE'], ['KeyI', 'ShiftLeft'], ['KeyY', 'KeyQ']]) {
+      face();
+      game.press(item);
+      run(32);
+      window.aimAt(1);
+      game.press(key);
+      run(40);
+    }
     // And the end of the other car.
     face();
     game.hold('Mouse0', true);
@@ -159,12 +154,12 @@ test('[E10] every skill, an item and a knockout are on screen without anything b
   expect(seen.alive).toBe(false);
   // Every sound of the fight was asked for on the way. The car that went to pieces was a Lavabo, which has no sound for that yet.
   expect(seen.heard).toEqual([
-    'flush', 'geyser', 'hurl', 'lidOpen', 'lidShut', 'mineArmed', 'mineCatch', 'mineRelease', 'mineSet', 'shot', 'smash', 'splat', 'splatWall',
+    'flush', 'geyser', 'hurl', 'lidOpen', 'lidShut', 'mineArmed', 'mineCatch', 'mineRelease', 'mineSet', 'shot', 'smash', 'splat', 'splatWall', 'toss',
   ]);
-  expect(await page.evaluate(() => window.linked)).toBe(atStart);
+  await noLateShaders(page);
 });
 
-test('[E9] the tile of the guns shows the heap they fire, and the flame while an item makes it a giant toilet', async ({ page }) => {
+test('[E9] the tile of the guns shows the heap they fire, a flame for the giant toilet and six dots for a cone of shots', async ({ page }) => {
   await openStepped(page);
   const tile = page.locator('.skill').first();
   await step(page, 1);
@@ -173,6 +168,10 @@ test('[E9] the tile of the guns shows the heap they fire, and the flame while an
   await step(page, 31);
   await expect(tile).toHaveClass(/boosted/);
   await expect(tile.locator('svg ellipse')).toHaveCount(0);
+  await expect(tile.locator('svg circle')).toHaveCount(0);
+  await page.keyboard.press('KeyO');
+  await step(page, 31);
+  await expect(tile.locator('svg circle')).toHaveCount(6);
 });
 
 test('[A6] every sound file is read by the browser, and none is missing', async ({ page }) => {

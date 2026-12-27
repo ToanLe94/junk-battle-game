@@ -1,7 +1,8 @@
 # Junk Battle — Game Brief
 
 Trạng thái: **đã chốt** (v0.2, 2026-12-26). v0.2 sửa theo `design/reviews/game-brief-2026-12-26.md`, người
-dùng đã duyệt; file đó cũng liệt kê những số mới thêm vào chỗ còn trống.
+dùng đã duyệt; file đó cũng liệt kê những số mới thêm vào chỗ còn trống. v0.3 (2026-12-27) đổi luật skill chung và kit Bồn Cầu
+theo yêu cầu 1.3 của bạn (nguyên văn ngay bên dưới), chờ bạn chơi thử.
 Mọi con số là số khởi điểm, sẽ chỉnh khi chơi thử, và chuyển dần vào `data/*.json` khi code tới.
 Lái xe, va chạm và camera có tài liệu riêng: `design/systems/car-handling.md`.
 Viết tắt: HP = máu, ST = sát thương, CD = hồi chiêu.
@@ -38,6 +39,13 @@ Câu trả lời thêm:
   - Trap: cường hóa skill trap lên , có thể tăng kích thước trap to lên
   - Phòng thủ: cường hóa skill phòng thủ lên
   - Di chuyển: cường hóa skill di lên ( có thể là giảm hồi chiêu)"
+- **Thiết kế lại skill (2026-12-27):** "1.3 Design lại skill chung và cho xe bồn cầu:
+  - 1.3.1 Skill siêu tốc của bồn cầu đổi lại không tàng hình nữa nhưng sẽ chạy nhanh và có thể bắn và dùng skill khác bình thường
+  - 1.3.2 Skill bật giáp có thể tấn công tương ứng
+  - 1.3.3 Skill nộ có 2 loại:
+  - 1.3.3.1 Nộ loại 1: có tăng kích thước và sát thường và đổi vfx của skill (ví dụ: xe bồn cầu sẽ bắn ra bồn cầu)
+  - 1.3.3.2 Nộ loại 2: Bắn 1 lần ra nhiều đạn theo hình nón (6 đạn)
+  - 1.3.3: Skill trap (Q) bây giờ có thể bắn ra, có thể đổi sang chuột phải để bắn trap"
 
 ## Tên tạm · Pitch
 
@@ -56,7 +64,7 @@ sinh tồn trong các vòm năng lượng.
 | Nền tảng | Web, Babylon.js + TypeScript. Desktop trước: bàn phím + chuột, có gamepad |
 | Camera | Chase cam third-person sau xe, góc rộng |
 | Xe | 10 xe từ đồ toilet, nhà bếp, đồ gia dụng. Mỗi xe 4 skill: tấn công, trap, phòng thủ, di chuyển. Chỉ hồi chiêu, không mana |
-| Item | Rơi từ quỹ đạo: 4 vật phẩm cường hóa skill (10 s), vũ khí nhặt, hồi máu, giáp, Quá Tải (30 s), Bùa Hồi Sinh, Hoán Đổi |
+| Item | Rơi từ quỹ đạo: 5 vật phẩm cường hóa skill (10 s), vũ khí nhặt, hồi máu, giáp, Quá Tải (30 s), Bùa Hồi Sinh, Hoán Đổi |
 | Hình ảnh | Cartoon, toon/anime shader, arena ngoài hành tinh |
 | Độ dài | Round tối đa ~3 phút 15 giây, trận 3–5 round (thường ~8–15 phút, dài nhất ~17.5 phút) |
 
@@ -65,12 +73,12 @@ sinh tồn trong các vòm năng lượng.
 - **Xe là đồ gia dụng có tính cách.** Bồn cầu gắn súng ray, máy giặt xoay lồng, nồi cơm bật khiên: nhìn bóng xe là biết nó làm gì.
 - **Mỗi xe là một "tướng" 4 skill trên bánh xe.** Chọn xe là chọn lối chơi.
 - **Rác rơi từ quỹ đạo, vòm năng lượng thu hẹp.** Cả phòng bị dồn vào tranh cùng một món.
-- **Những pha lật kèo.** Hoán Đổi cướp nguyên chiếc xe của kẻ đang dẫn đầu; Xả Nước biến mất rồi trồi lên chỗ khác.
+- **Những pha lật kèo.** Hoán Đổi cướp nguyên chiếc xe của kẻ đang dẫn đầu; nhặt được ớt đỏ thì súng bắn ra cả một cái bồn cầu.
 
 ## Vòng lặp chơi
 
 1. **Chọn xe**: một trong 10 xe, mỗi xe một bộ 4 skill.
-2. **Lao vào đấu**: lái, ngắm bắn, thả trap sau đuôi, bật phòng thủ, né bằng skill di chuyển.
+2. **Lao vào đấu**: lái, ngắm bắn, bắn trap chặn đường, bật phòng thủ, né bằng skill di chuyển. Bốn skill dùng cùng lúc được.
 3. **Tranh item**: pod rác rơi từ quỹ đạo; vòm thu hẹp dồn mọi người lại gần nhau.
 4. **Sống sót cuối cùng**: thắng round, cộng điểm, vào round mới ngay.
 
@@ -120,8 +128,8 @@ theo tâm ngắm, thân xe lái riêng bằng WASD, nên bắn ngang và bắn r
 | Drift (phanh tay) | `Space` | A |
 | Ngắm, xoay camera | Chuột | Cần phải (aim assist nhẹ, chỉ gamepad) |
 | Skill tấn công | Chuột trái | RB |
-| Vũ khí nhặt được | Chuột phải | LB |
-| Skill trap (thả sau đuôi xe) | `Q` | X |
+| Skill trap (bắn ra chỗ đang ngắm) | Chuột phải hoặc `Q` | X |
+| Vũ khí nhặt được | Chốt ở mốc 4, vì chuột phải giờ là trap | LB |
 | Skill phòng thủ | `E` | B |
 | Skill di chuyển | `Shift` | Y |
 | Item chủ động (Hoán Đổi) | `F` | D-pad lên |
@@ -132,15 +140,16 @@ Xe luôn đáp bằng bánh, không bao giờ nằm ngửa. Khi bị hất, thâ
 
 ## 10 chiếc xe
 
-Kit dựa trên vũ khí và chi tiết trong ảnh mẫu `Mockup-References/Cars/Views/`. Kit giữ nguyên như dưới
-đây; việc đổi skill hay vai trò của xe nào sẽ quyết định sau khi chơi thử. Làm theo 3 đợt:
+Kit dựa trên vũ khí và chi tiết trong ảnh mẫu `Mockup-References/Cars/Views/`. Kit Bồn Cầu đã đổi theo yêu cầu 1.3
+(2026-12-27). Chín kit còn lại giữ nguyên như dưới đây, theo luật chung mới ở mục sau; việc đổi skill hay vai trò của xe nào sẽ
+quyết định sau khi chơi thử. Làm theo 3 đợt:
 - **Đợt 1:** Bồn Cầu, Chảo, Tủ Lạnh
 - **Đợt 2:** Lavabo, Lò Nướng Bánh, Nồi Cơm Điện
 - **Đợt 3:** Bồn Rửa, Máy Giặt, Lò Vi Sóng, Máy Xay
 
 | # | Xe (file ảnh) | Vai trò | HP | Tốc độ | Hạng | Điểm bắn (theo ảnh mẫu) |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Bồn Cầu (Toilet) | Kẻ lừa lọc đa năng | 100 | 18 m/s | Trung | Hai nòng trên nóc két nước |
+| 1 | Bồn Cầu (Toilet) | Đa năng, vừa chạy vừa đánh | 100 | 18 m/s | Trung | Một nòng ở giữa nóc két nước |
 | 2 | Lavabo (Lavabo) | Du kích kháng hiệu ứng | 85 | 20 m/s | Nhẹ | Hai vòi ở hai bên hông |
 | 3 | Chảo (Pan) | Đấu sĩ áp sát | 105 | 18.5 m/s | Trung | Hai cụm ba nòng trên khung mui |
 | 4 | Bồn Rửa (Sink) | Búa tạ cận chiến | 120 | 16.5 m/s | Nặng | Không bắn: hai búa ở hai bên hông, nện trước mũi xe |
@@ -154,19 +163,16 @@ Kit dựa trên vũ khí và chi tiết trong ảnh mẫu `Mockup-References/Car
 **Điểm bắn** chỉ quyết định đạn bay ra từ đâu. Súng đặt ở đâu cũng xoay 360° theo tâm ngắm, và đạn không bao
 giờ trúng xe mình. Vũ khí nhặt bắn từ nóc xe. Kích thước từng xe: `design/systems/car-handling.md` mục 5.2.
 
-### 1. Bồn Cầu — Kẻ lừa lọc đa năng
+### 1. Bồn Cầu — Đa năng, vừa chạy vừa đánh
 | Skill | Tên và tác dụng | CD |
 | --- | --- | --- |
 | Tấn công | **Súng Ray Đôi**: loạt 2 viên bay nhanh (120 m/s), 2 × 5 ST, tầm 45 m | 1.0 s |
-| Trap | **Phao Thông Cống**: hút dính xe tại chỗ 1.5 s (trói) + 8 ST | 12 s |
-| Phòng thủ | **Đậy Nắp**: bất tử 1.5 s, trong lúc đó không bắn được | 16 s |
-| Di chuyển | **Xả Nước** (tốc biến tàng hình): bấm để tàng hình và chạy nhanh ×1.8, lái bằng WASD tới chỗ muốn đến, bấm lần nữa để hiện hình. Tối đa 10 s | 8 s + 2 s mỗi giây tàng hình |
+| Trap | **Phao Thông Cống**: bắn tới chỗ đang ngắm, xa tới 28 m. Hút dính xe tại chỗ 1.5 s (trói) + 8 ST | 12 s |
+| Phòng thủ | **Đậy Nắp**: bất tử 1.5 s, trong lúc đó vẫn đánh được | 16 s |
+| Di chuyển | **Xả Nước**: chạy nhanh ×1.8 trong 3 s, trong lúc đó vẫn bắn và dùng skill khác | 9 s |
 
-Luật Xả Nước: khi tàng hình không bị ngắm bắn, nhưng vẫn dính bẫy, nổ lan và sát thương ngoài vòm;
-dính thì lộ hình. Không bắn, không nhặt item được. Vừa hiện hình thì 0.4 s chưa làm gì được.
-Đi xuyên qua xe khác nhưng không xuyên tường. Hiện hình đè lên xe khác thì hai xe bị đẩy tách ra, không có
-sát thương.
-**Khắc chế:** bẫy và nổ lan làm nó lộ hình; đánh ngay lúc vừa hiện hình.
+Xả Nước không giấu xe: ai cũng thấy hai luồng nước phụt ra sau đuôi. Đâm bằng tốc độ này đau hơn.
+**Khắc chế:** đặt trap trên đường nó chạy, bị trói thì vẫn phải đứng lại; chờ nắp mở rồi mới dồn đòn.
 
 ### 2. Lavabo — Du kích kháng hiệu ứng
 | Skill | Tên và tác dụng | CD |
@@ -261,12 +267,13 @@ sát thương.
 ## Luật chung cho skill
 
 - **Chỉ hồi chiêu, không mana.** Skill tấn công hồi nhanh (0.17–2.4 s) và là nguồn sát thương chính. Ba skill còn lại phần lớn hồi 9–20 s. Phòng thủ và di chuyển bắt đầu hồi chiêu khi hiệu ứng kết thúc.
-- **Trap thả sau đuôi xe** (không cần chọn điểm). Mìn mất 0.7 s để kích hoạt, sau đó nổ khi mép một xe địch vào trong 1.5 m. Tồn tại 20 s, mỗi người tối đa 2 mìn. Đối thủ thấy mìn từ 25 m, kèm một cột sáng mờ theo màu chủ, vì 8–14 m mặt đường ngay trước mũi xe bị chính xe mình che. Bắn vào thì mìn nổ. Trap không ảnh hưởng chủ, trừ bom.
+- **Skill của mình không khóa skill khác của mình.** Đang bất tử hay đang chạy nhanh vẫn bắn và dùng skill khác như thường. Chỉ đối thủ mới khóa được skill của bạn, bằng khống chế.
+- **Trap bắn ra** theo tâm ngắm, xa tới 28 m. Nằm xuống 0.7 s thì kích hoạt, sau đó nổ khi mép một xe địch vào trong 1.5 m; đang bay mà trúng xe thì nổ luôn. Tồn tại 20 s, mỗi người tối đa 2 mìn. Đối thủ thấy mìn từ 25 m, kèm một cột sáng mờ theo màu chủ, vì 8–14 m mặt đường ngay trước mũi xe bị chính xe mình che. Bắn vào thì mìn nổ. Trap không ảnh hưởng chủ, trừ bom.
 - **Chống khống chế dây chuyền.** Sau khi hết đóng băng, trói, đảo lái, câm lặng hoặc hất tung, xe được miễn các hiệu ứng này 2.5 s. Làm chậm, trượt bánh và hất lùi không tính là khống chế.
 - **Làm chậm không cộng dồn.** Chỉ cái chậm mạnh nhất có tác dụng, và tốc độ tối đa không bao giờ xuống dưới 40% bình thường.
 - **Đâm xe là một đòn đánh.** Sát thương tính theo tốc độ tương đối và khối lượng, tối đa 20 ST mỗi cú; xe lao vào chịu ít hơn. Tốc độ của skill lướt không cộng vào sát thương đâm. Công thức ở `design/systems/car-handling.md` mục 3.6.
 - **Mốc cân bằng.** HP 80–135. Skill tấn công ~9 ST/giây, tức hạ xe hạng trung ~11 s nếu trúng hết. Ví dụ: Bồn Cầu bắn Tủ Lạnh (135 HP) mất 13.5 s, có Giáp Băng ~15 s. Vũ khí nhặt, trap và đâm xe rút ngắn thời gian này.
-- **40 skill dựng trên ~14 khuôn code** (đạn bay, tia, đòn cận chiến, mìn, vùng hiệu ứng, khiên, tăng tốc, lướt, nhảy, tàng hình…). Mỗi skill = một khuôn + bộ số trong `data/skills.json`.
+- **40 skill dựng trên ~13 khuôn code** (đạn bay, tia, đòn cận chiến, mìn, vùng hiệu ứng, khiên, tăng tốc, lướt, nhảy…). Mỗi skill = một khuôn + bộ số trong `data/skills.json`.
 
 ## Item rơi từ quỹ đạo
 
@@ -277,13 +284,15 @@ Cột sáng báo trước 3 giây. Bệ nằm ngoài vòm thì ngừng nhận po
 
 ### Vật phẩm cường hóa skill (thêm ngày 2026-12-27, đã làm trên sân thử)
 
-Mỗi món làm một skill mạnh lên trong 10 giây. Luật, số liệu và mười món đồ khổng lồ: `design/systems/items.md`.
+Mỗi món làm một skill mạnh lên trong 10 giây. Skill tấn công có hai loại nộ khác nhau. Luật, số liệu và mười món đồ khổng lồ:
+`design/systems/items.md`.
 
 | Item | Skill | Tác dụng | Khắc chế |
 | --- | --- | --- | --- |
-| Nộ | Tấn công | Bắn ra món đồ khổng lồ của chính chiếc xe, mỗi xe một hiệu ứng trúng riêng | Món đồ bay chậm: né ngang, bật khiên, hoặc trốn hết 10 giây |
+| Nộ Khổng Lồ | Tấn công | Bắn ra món đồ khổng lồ của chính chiếc xe, mỗi xe một hiệu ứng trúng riêng | Món đồ bay chậm: né ngang, bật khiên, hoặc trốn hết 10 giây |
+| Nộ Chùm | Tấn công | Mỗi phát 6 viên tỏa hình nón, trúng hết là 30 ST | Chỉ đau khi áp sát: giữ khoảng cách trên 20 m |
 | Trap Khổng Lồ | Trap | Mìn to gấp đôi, nổ rộng 3.9 m | To nên dễ thấy: bắn nổ từ xa |
-| Khiên Vàng | Phòng thủ | Bất tử 3 giây, bật đạn về kẻ bắn | Ngừng bắn, chờ khiên tắt |
+| Khiên Vàng | Phòng thủ | Bất tử 3 giây, bật đạn và trap đang bay về kẻ bắn | Ngừng bắn, chờ khiên tắt |
 | Siêu Tốc | Di chuyển | Nhanh hơn, hồi chiêu giảm 80% | Đặt mìn trên đường nó hay chạy |
 
 Tỉ lệ rơi so với các món bên dưới sẽ chia lại ở mốc 4, khi có đủ mọi loại item.
@@ -296,11 +305,12 @@ Tỉ lệ rơi so với các món bên dưới sẽ chia lại ở mốc 4, khi 
 | Giáp phế liệu | +30 giáp, chịu đòn thay máu, không tự hồi | Sát thương theo thời gian (bỏng) vẫn bào được |
 | Quá Tải | 30 s, kích hoạt ngay khi nhặt. Skill tấn công bắn nhanh gấp đôi; trap, phòng thủ, di chuyển giảm 80% hồi chiêu (tối thiểu 1 s). Xe phát sáng, cả phòng được báo. Nếu chơi thử thấy quá mạnh: rút xuống 20 s | Né trong 30 s, khống chế, hoặc Hoán Đổi cướp luôn chiếc xe đang Quá Tải |
 | Bùa Hồi Sinh | Thêm 1 mạng trong round. Hết máu thì 1.5 s sau xe ráp lại tại chỗ với 50% HP và 2 s bất tử. Giữ tối đa 1 bùa, hết round là mất. Người hạ vẫn được điểm hạ gục | Biểu tượng bùa hiện trên đầu xe; để dành sát thương cho lần hạ thứ hai |
-| Hoán Đổi | Item chủ động (`F`). Giữ tâm ngắm trên một xe địch trong 40 m suốt 1 s, hai xe đổi cho nhau nguyên chiếc tại chỗ: loại xe, máu, giáp, 4 skill kèm hồi chiêu đang chạy, vũ khí nhặt, hiệu ứng đang dính. Giữ nguyên: vị trí, điểm số, tên và màu người chơi, Bùa Hồi Sinh | Mục tiêu thấy tia cảnh báo: nấp sau vật cản, bật bất tử, tàng hình, miễn hiệu ứng. Sau khi đổi, 10 s không bị đổi lần nữa |
+| Hoán Đổi | Item chủ động (`F`). Giữ tâm ngắm trên một xe địch trong 40 m suốt 1 s, hai xe đổi cho nhau nguyên chiếc tại chỗ: loại xe, máu, giáp, 4 skill kèm hồi chiêu đang chạy, vũ khí nhặt, hiệu ứng đang dính. Giữ nguyên: vị trí, điểm số, tên và màu người chơi, Bùa Hồi Sinh | Mục tiêu thấy tia cảnh báo: nấp sau vật cản, bật bất tử, miễn hiệu ứng. Sau khi đổi, 10 s không bị đổi lần nữa |
 
 ### Vũ khí nhặt
 
-Mỗi xe có 1 ô vũ khí, bắn bằng chuột phải. Hết đạn thì mất. Nhặt món mới thay món cũ.
+Mỗi xe có 1 ô vũ khí. Hết đạn thì mất. Nhặt món mới thay món cũ. Nút bắn chốt ở mốc 4, vì chuột phải giờ là trap. Đề xuất: vũ khí
+nhặt tạm thay súng của xe trên chuột trái cho tới khi hết đạn.
 
 | Vũ khí | Đạn | Tác dụng | Khắc chế |
 | --- | --- | --- | --- |
@@ -355,7 +365,7 @@ khỏi thân để quay được: thử trên 1 xe trước khi làm hàng loạ
 `design/systems/car-models.md`.
 
 **Âm thanh:** động cơ, vũ khí, item và giọng phát thanh viên gen bằng ElevenLabs. Hỏi trước khi gen hàng loạt.
-Đã làm trọn cho Bồn Cầu (2026-12-27): 18 âm cho máy nổ, 4 skill, đòn nộ và lúc bị hạ, cùng bộ hiệu ứng hình dùng shader toon.
+Đã làm trọn cho Bồn Cầu (2026-12-27): 18 âm cho máy nổ, 4 skill, hai loại nộ và lúc bị hạ, cùng bộ hiệu ứng hình dùng shader toon.
 Danh sách âm, cách gen và chi phí ở `design/systems/effects.md`.
 
 ## Online
@@ -363,7 +373,7 @@ Danh sách âm, cách gen và chi phí ở `design/systems/effects.md`.
 - **Đi theo hướng:** local + bot trước (mốc 1–2), rồi multiplayer theo phòng, server-authoritative (từ mốc 3).
 - **Server quyết định mọi kết quả** (sát thương, hạ gục, item, điểm, ngẫu nhiên). Client chỉ gửi input.
 - Client dự đoán xe mình và reconcile. Xe khác cũng chạy tiếp bằng cùng mô phỏng từ input cuối của họ, không nội suy: ở ping 150 ms, nội suy vẽ xe địch lệch ~4.4 m nên đâm xe sẽ trượt. Server gửi snapshot 20 lần/giây, mô phỏng bước cố định 60 Hz.
-- Xe đang tàng hình: server không gửi vị trí của nó cho người khác (`StateView` của Colyseus), để không hack nhìn thấy được.
+- Mìn của địch đã nằm xuống ở xa hơn 25 m: server không gửi cho người mới tới (`StateView` của Colyseus), để bản hack không quét được cả sân.
 - `src/game/` là mô phỏng thuần TypeScript, chạy chung ở client và server Node. `src/render/` (Babylon.js) chỉ đọc state.
 - **Vật lý xe:** xe arcade tự viết trong `src/game/` để client và server tính ra cùng kết quả. Havok chỉ dùng cho mảnh vỡ trang trí ở client. Kiểm chứng ở mốc 1 và 3.
 - **Mục tiêu mạng:** chơi tốt ở ping 150 ms, mất gói 2%.
@@ -414,8 +424,9 @@ kill cam. Xe biến dạng khi va chạm. Khán giả tương tác. Arena 2–4 
 | 6. Mở rộng | Đợt xe 2 và 3, thêm vũ khí, arena 2–4. Khi có arena 2, bật trọng lực thấp cho Mặt Trăng. Kiểm cân bằng sau mỗi đợt | Đủ 10 xe, 4 arena, đạt ngân sách hiệu năng ở trên |
 
 **Tới đâu rồi (2026-12-27):** mốc 1 xong, bạn đã lái và thấy ổn. Mốc 2 đã code và test xanh
-(`design/systems/skills.md`). Làm sớm một phần của mốc 4 theo yêu cầu của bạn: bốn vật phẩm cường hóa skill
-(`design/systems/items.md`), chờ bạn chơi thử. Làm sớm một phần của mốc 5: Bồn Cầu đã có mô hình 3D từ Tripo, có
+(`design/systems/skills.md`). Theo yêu cầu 1.3, luật skill chung và kit Bồn Cầu đã thiết kế lại và đã vào game: Xả Nước không
+còn tàng hình, bật khiên vẫn đánh được, trap bắn ra bằng chuột phải, hai loại nộ. Làm sớm một phần của mốc 4: năm vật phẩm cường hóa
+skill (`design/systems/items.md`), chờ bạn chơi thử. Làm sớm một phần của mốc 5: Bồn Cầu đã có mô hình 3D từ Tripo, có
 tháp pháo, nắp và bánh xe cử động (`design/systems/car-models.md`); chín xe còn lại vẫn là khối hộp, chờ bạn
 đồng ý về credit. Bồn Cầu cũng đã có trọn bộ hiệu ứng và âm thanh: đạn là viên poo hoạt hình, shader toon cho mọi hiệu ứng,
 18 âm gen bằng ElevenLabs (`design/systems/effects.md`), chờ bạn xem và nghe. Arena Mặt Trăng đã vào game và là sân mặc định, có
@@ -425,7 +436,7 @@ viền nét, bóng đổ và đèn neon tỏa sáng (`design/systems/arenas.md`)
 
 - **Khối lượng:** 10 xe × 4 skill = 40 skill, cộng netcode. Giảm bằng cách làm theo đợt và dựng skill trên khuôn chung.
 - **Chết sớm phải ngồi chờ:** giữ round dưới ~3 phút, có camera theo dõi, vào round mới nhanh.
-- **Quá Tải 30 s và tàng hình 10 s** có thể định đoạt cả round: đã có luật giới hạn, đo lại khi chơi thử.
+- **Quá Tải 30 s và hai loại nộ 10 s** có thể định đoạt cả round: đã có luật giới hạn, đo lại khi chơi thử.
 - **Quá nhiều khống chế** gây ức chế: luật miễn khống chế 2.5 s và mìn nhìn thấy được.
 - **Tách tháp pháo và bánh xe** từ mô hình Tripo: đã thử trên Bồn Cầu và tách sạch, vì Smart Mesh cho ra mô hình gồm các
   mảnh rời. Chín xe còn lại chưa gen, nên chưa chắc xe nào cũng sạch như vậy.

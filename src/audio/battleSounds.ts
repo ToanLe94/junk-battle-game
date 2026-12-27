@@ -1,12 +1,14 @@
 import { groundSpeed, type CarState } from '../game/car';
 import { has } from '../game/effects';
 import type { SimEvent } from '../game/events';
-import { ATTACK, type Tuning } from '../game/tuning';
+import { lastIn, sprintOf } from '../game/skills';
+import { ATTACK, GIANT, MOVE, type Tuning } from '../game/tuning';
 import type { World } from '../game/world';
 import { voiceOf, type SoundId } from './sounds';
 
 // What a fight sounds like, read from the simulation the same way battleView.ts reads what it looks like, and with the
-// same rule: nothing gives a hidden car away. No sound is made in here: this only says what should be heard, and where.
+// same rule: a mine that cannot be seen is not heard either. No sound is made in here: this only says what should be
+// heard, and where.
 
 /** One sound, once. */
 export interface Cue {
@@ -25,12 +27,12 @@ export interface Cue {
 export interface Hum extends Cue {
   /** The same from one frame to the next for the same thing. */
   key: string;
-  /** Heard as from under water. */
-  muffled: boolean;
 }
 
 /** Engines of other cars that are heard at once. The nearest win. */
 const ENGINES = 4;
+/** All shots of a cone are one bang: the sound of a single shot, louder and deeper. */
+const VOLLEY = { volume: 1.7, rate: 0.7 };
 
 export class BattleSounds {
   /** Was each car held by a plunger a tick ago? */
@@ -46,8 +48,8 @@ export class BattleSounds {
     const ear = cars[me];
     const cues: Cue[] = [];
     const idOf = (model: number) => tuning.cars[model].id;
-    /** What happens to a hidden car must not give its place away. */
-    const secret = (id: number) => id !== me && has(cars[id], 'stealth');
+    /** The car whose cone of shots has been heard on this tick. */
+    let volley = -1;
     const say = (sound: SoundId | undefined, at: { x: number; y: number; z: number }, own = false, volume = 1, rate = 1) => {
       if (sound) cues.push({ sound, x: at.x, y: at.y, z: at.z, volume, rate, own });
     };
@@ -59,8 +61,11 @@ export class BattleSounds {
       switch (e.type) {
         case 'shot': {
           const c = cars[e.car];
-          const giant = world.projectiles.find((p) => p.id === e.shot)?.thing ?? (c.slots[ATTACK].strong ? c.model : -1);
-          say(giant >= 0 ? 'hurl' : voiceOf(idOf(c.model)).shot, c, e.car === me);
+          const { shot } = voiceOf(idOf(c.model));
+          if (c.slots[ATTACK].strong === GIANT) say('hurl', c, e.car === me);
+          else if (e.together === 1) say(shot, c, e.car === me);
+          else if (volley !== e.car) say(shot, c, e.car === me, VOLLEY.volume, VOLLEY.rate);
+          volley = e.car;
           break;
         }
         case 'hit':
@@ -81,6 +86,9 @@ export class BattleSounds {
         case 'smash':
           say(voiceOf(idOf(e.thing)).smash, e, e.car === me);
           break;
+        case 'mineThrown':
+          say('toss', cars[e.car], e.car === me, 1, (world.mines.find((m) => m.id === e.mine)?.size ?? 1) > 1 ? 0.75 : 1);
+          break;
         case 'mineSet':
           if (!far(e.owner, e)) say('mineSet', e, e.owner === me);
           break;
@@ -88,11 +96,10 @@ export class BattleSounds {
           say(e.caught ? 'mineCatch' : 'mineBreak', e, false, 1, e.size > 1 ? 0.85 : 1); // a big one sounds deeper
           break;
         case 'skill': {
-          // `boosted` and not `kit`: a car without skills may have borrowed this one.
-          const { template } = tuning.cars[cars[e.car].model].boosted[e.slot];
-          const own = e.car === me;
-          if (template === 'stealth') say(e.on ? 'flush' : 'geyser', cars[e.car], own); // where a car goes down and comes up is for everybody
-          if (template === 'ward' && !secret(e.car)) say(e.on ? 'lidShut' : 'lidOpen', cars[e.car], own);
+          const c = cars[e.car];
+          const template = lastIn(c, e.slot, tuning)?.template;
+          if (template === 'sprint' && e.on) say(c.slots[MOVE].strong >= 0 ? 'geyser' : 'flush', c, e.car === me);
+          if (template === 'ward') say(e.on ? 'lidShut' : 'lidOpen', c, e.car === me);
           break;
         }
         case 'knockout':
@@ -112,20 +119,19 @@ export class BattleSounds {
     }
     for (const c of cars) {
       const held = c.alive && has(c, 'root');
-      // No need to ask whether it hides: being caught gave it away, and it cannot hide while it is held.
       if (this.held[c.id] && !held && c.alive) say('mineRelease', c, c.id === me);
       this.held[c.id] = held;
     }
     return cues;
   }
 
-  /** What hums on right now: the engines, and the drain the player's own hidden car swims in. */
+  /** What hums on right now: the engines, and the water that pushes a car along. */
   hums(world: World, tuning: Tuning, me: number): Hum[] {
     const { cars } = world;
     const ear = cars[me];
     const gap = (c: CarState) => Math.hypot(c.x - ear.x, c.z - ear.z);
     const others = cars
-      .filter((c) => c.id !== me && c.alive && !has(c, 'stealth') && voiceOf(tuning.cars[c.model].id).engine)
+      .filter((c) => c.id !== me && c.alive && voiceOf(tuning.cars[c.model].id).engine)
       .sort((a, b) => gap(a) - gap(b))
       .slice(0, ENGINES);
     const hums: Hum[] = [];
@@ -136,11 +142,12 @@ export class BattleSounds {
       const pace = Math.min(1.4, groundSpeed(c) / spec.topSpeed);
       const own = c.id === me;
       hums.push({
-        key: `engine${c.id}`, sound, x: c.x, y: c.y, z: c.z, own, muffled: own && has(c, 'stealth'),
-        volume: 0.55 + 0.45 * Math.min(1, pace), rate: 0.8 + 0.7 * pace,
+        key: `engine${c.id}`, sound, x: c.x, y: c.y, z: c.z, own, volume: 0.55 + 0.45 * Math.min(1, pace), rate: 0.8 + 0.7 * pace,
       });
     }
-    if (ear.alive && has(ear, 'stealth')) hums.push({ key: 'drain', sound: 'drain', x: ear.x, y: ear.y, z: ear.z, own: true, muffled: false, volume: 1, rate: 1 });
+    for (const c of cars) {
+      if (c.alive && sprintOf(c, tuning)) hums.push({ key: `water${c.id}`, sound: 'water', x: c.x, y: c.y, z: c.z, own: c.id === me, volume: 1, rate: 1 });
+    }
     return hums;
   }
 }

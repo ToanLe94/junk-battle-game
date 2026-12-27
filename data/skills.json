@@ -5,7 +5,8 @@
       "controlImmunity": { "value": 2.5, "min": 0, "max": 6, "step": 0.5, "label": "Miễn khống chế sau khi vừa hết khống chế (s)" },
       "creditTime": { "value": 5, "min": 1, "max": 10, "step": 1, "label": "Gây sát thương xong, còn được tính hạ gục trong (s)" },
       "pressBuffer": { "value": 0.15, "min": 0.02, "max": 0.4, "step": 0.01, "label": "Bấm sớm trước khi hồi xong vẫn tính (s)" },
-      "mineArmTime": { "value": 0.7, "min": 0, "max": 2, "step": 0.1, "label": "Mìn: chờ kích hoạt (s)" },
+      "mineFall": { "value": 30, "min": 10, "max": 80, "step": 5, "label": "Mìn bay: rơi nhanh (m/s²)" },
+      "mineArmTime": { "value": 0.7, "min": 0, "max": 2, "step": 0.1, "label": "Mìn: chạm đất rồi chờ kích hoạt (s)" },
       "mineLife": { "value": 20, "min": 5, "max": 60, "step": 5, "label": "Mìn: tồn tại (s)" },
       "mineLimit": { "value": 2, "min": 1, "max": 5, "step": 1, "label": "Mìn: tối đa mỗi người" },
       "mineSight": { "value": 25, "min": 10, "max": 60, "step": 5, "label": "Mìn: đối thủ thấy từ (m)" },
@@ -31,18 +32,20 @@
       },
       "trap": {
         "name": "Phao Thông Cống",
-        "text": "Thả sau đuôi. Xe địch chạm vào bị dính tại chỗ",
+        "text": "Bắn ra chỗ tâm ngắm. Trúng xe hoặc xe địch tới gần thì dính tại chỗ",
         "template": "mine",
         "knobs": {
           "damage": { "value": 8, "min": 0, "max": 40, "step": 1, "label": "Sát thương" },
           "root": { "value": 1.5, "min": 0, "max": 4, "step": 0.1, "label": "Trói (s)" },
           "reach": { "value": 1.5, "min": 0.5, "max": 6, "step": 0.1, "label": "Nổ khi mép xe địch vào trong (m)" },
+          "speed": { "value": 34, "min": 10, "max": 80, "step": 2, "label": "Tốc độ bay (m/s)" },
+          "range": { "value": 28, "min": 8, "max": 60, "step": 1, "label": "Bắn xa nhất (m)" },
           "cooldown": { "value": 12, "min": 1, "max": 30, "step": 1, "label": "Hồi chiêu (s)" }
         }
       },
       "defense": {
         "name": "Đậy Nắp",
-        "text": "Bất tử một lúc, nhưng không bắn được",
+        "text": "Bất tử một lúc, vẫn bắn và dùng skill khác được",
         "template": "ward",
         "knobs": {
           "duration": { "value": 1.5, "min": 0.3, "max": 5, "step": 0.1, "label": "Bất tử (s)" },
@@ -51,14 +54,12 @@
       },
       "move": {
         "name": "Xả Nước",
-        "text": "Tàng hình và chạy nhanh. Bấm lần nữa để hiện hình",
-        "template": "stealth",
+        "text": "Nước xối ra sau, xe lao đi thật nhanh. Vẫn bắn và dùng skill khác được",
+        "template": "sprint",
         "knobs": {
           "speed": { "value": 1.8, "min": 1, "max": 2.5, "step": 0.1, "label": "Nhân tốc độ tối đa" },
-          "maxTime": { "value": 10, "min": 1, "max": 20, "step": 1, "label": "Tàng hình tối đa (s)" },
-          "recover": { "value": 0.4, "min": 0, "max": 2, "step": 0.1, "label": "Vừa hiện hình, chờ rồi mới dùng skill được (s)" },
-          "cooldown": { "value": 8, "min": 1, "max": 30, "step": 1, "label": "Hồi chiêu, tính từ lúc hiện hình (s)" },
-          "cooldownPerSecond": { "value": 2, "min": 0, "max": 5, "step": 0.5, "label": "Cộng thêm hồi chiêu cho mỗi giây tàng hình (s)" }
+          "duration": { "value": 3, "min": 0.5, "max": 10, "step": 0.5, "label": "Chạy nhanh trong (s)" },
+          "cooldown": { "value": 9, "min": 1, "max": 30, "step": 1, "label": "Hồi chiêu, tính từ lúc hết nhanh (s)" }
         }
       }
     }

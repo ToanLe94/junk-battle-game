@@ -43,13 +43,17 @@ test('choices in the menu apply at once and are still there after a reload', asy
   const cars = () => page.evaluate(() => window.game!.state.cars.map((c) => c.model));
   expect(await cars()).toEqual([0, 0]); // Bồn Cầu against a bot that has skills too
   await expect(page.locator('.kit')).toContainText('Súng Ray Đôi');
+  const trap = page.locator('.kit dt').nth(1).locator('kbd'); // the right button, or a key for who has none
+  await expect(trap).toHaveText(['', 'Q']);
+  await expect(trap.first()).toHaveAttribute('aria-label', 'Chuột phải');
 
   await page.getByRole('button', { name: /Tủ Lạnh/ }).click();
   await expect(page.locator('.kit')).toContainText('xe này chỉ lái và đâm xe');
   await page.getByLabel('Số bot trên sân').fill('3');
   await expect.poll(cars).toEqual([4, 0, 6, 0]); // every second one can shoot
   await page.getByText('Chạy vòng').click();
-  await expect(page.locator('.boosts')).toContainText('Nộ. Bắn ra tủ lạnh khổng lồ');
+  await expect(page.locator('.boosts')).toContainText('Nộ Khổng Lồ. Bắn ra tủ lạnh khổng lồ');
+  await expect(page.locator('.boosts')).toContainText('Nộ Chùm. Mỗi phát ra 6 viên');
   const dropTime = () => page.evaluate(() => window.game!.state.dropTime);
   expect(await dropTime()).toBeGreaterThan(0);
   await page.getByLabel('Cho vật phẩm rơi').uncheck();

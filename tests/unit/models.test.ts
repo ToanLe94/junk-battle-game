@@ -3,7 +3,7 @@ import cameraJson from '../../data/camera.json' with { type: 'json' };
 import { readGlb, type Glb, type GlbMesh, type GlbPart } from '../../src/render/glb';
 import { withOutline } from '../../src/render/outline';
 import { DEG } from '../../src/game/math';
-import { muzzlesOf, onTurret, placeOf, roleOf } from '../../src/render/rig';
+import { liftOf, muzzlesOf, onTurret, placeOf, roleOf } from '../../src/render/rig';
 import { bakeCar, split } from '../../tools/bake-car.mjs';
 import { tuning } from './helpers';
 import { files, rigs, sources } from './modelFiles';
@@ -58,6 +58,20 @@ function rise(points: Point[]): number {
   const together = points.reduce((sum, p) => sum + (p[2] - length) * (p[1] - height), 0);
   const along = points.reduce((sum, p) => sum + (p[2] - length) ** 2, 0);
   return Math.atan(together / along) / DEG;
+}
+
+/** Points all over a mesh, no further apart than `step` metres. */
+function spots({ positions, indices }: GlbMesh, step: number): Point[] {
+  const found: Point[] = [];
+  for (let t = 0; t < indices.length; t += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => positions.subarray(3 * indices[t + k], 3 * indices[t + k] + 3));
+    const side = (p: Float32Array, q: Float32Array) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+    const n = Math.ceil(Math.max(side(a, b), side(b, c), side(c, a), step) / step);
+    for (let i = 0; i <= n; i++) {
+      for (let j = 0; i + j <= n; j++) found.push([0, 1, 2].map((k) => (a[k] * (n - i - j) + b[k] * i + c[k] * j) / n) as Point);
+    }
+  }
+  return found;
 }
 
 /** Width and height of a JPEG picture. */
@@ -133,6 +147,10 @@ describe('car models', () => {
       // It stands on the ground: its middle is as high as it is big.
       expect(wheel.extras.radius, wheel.name).toBeGreaterThan(0.25);
       expect(Math.abs(wheel.y - wheel.extras.radius), wheel.name).toBeLessThan(0.03);
+      // And it is round, not half a wheel: it reaches as far to the front and to the back as up and down.
+      const { positions } = glb.meshes[wheel.mesh];
+      const reach = (k: number, side: number) => Math.max(...positions.filter((_, i) => i % 3 === k).map((v) => v * side)) * wheel.scale;
+      for (const k of [1, 2]) for (const side of [-1, 1]) expect(Math.abs(reach(k, side) / wheel.extras.radius - 1), wheel.name).toBeLessThan(0.05);
       expect(wheel.parent).toBe(-1);
     }
     // Both wheels of an axle look outwards: one of them is the other turned around.
@@ -161,33 +179,72 @@ describe('car models', () => {
     }
   }));
 
-  it('[M5] Bồn Cầu: two barrels, left before right, that turn with the turret and rise with the guns', () => {
+  it('[M5] Bồn Cầu: one barrel, in the middle, that turns with the turret and rises with the gun', () => {
     const { parts } = models.get('toilet')!;
-    const [left, right] = muzzlesOf(parts);
-    expect(muzzlesOf(parts)).toHaveLength(2);
-    const ahead = placeOf(parts, left, 0, 0);
-    expect(ahead[0]).toBeLessThan(-0.3);
-    expect(placeOf(parts, right, 0, 0)[0]).toBeGreaterThan(0.3);
+    const barrels = muzzlesOf(parts);
+    expect(barrels).toHaveLength(1);
+    const [barrel] = barrels;
+    const ahead = placeOf(parts, barrel, 0, 0);
+    expect(Math.abs(ahead[0])).toBeLessThan(0.05);
     expect(ahead[1]).toBeGreaterThan(2.5);
     expect(ahead[1]).toBeLessThan(3.3);
 
     const turret = placeOf(parts, parts.findIndex((p) => p.name === 'turret'), 0, 0);
     const reach = (p: number[]) => Math.hypot(p[0] - turret[0], p[2] - turret[2]);
     // Turned to the right, the barrel is to the right of the turret, as far from it as before.
-    const toRight = placeOf(parts, left, Math.PI / 2, 0);
+    const up = 0.5;
+    const lifted = placeOf(parts, barrel, 0, up);
+    const toRight = placeOf(parts, barrel, Math.PI / 2, up);
     expect(toRight[0] - turret[0]).toBeGreaterThan(1);
-    expect(reach(toRight)).toBeCloseTo(reach(ahead), 6);
-    expect(toRight[1]).toBeCloseTo(ahead[1], 6);
+    expect(reach(toRight)).toBeCloseTo(reach(lifted), 6);
+    expect(toRight[1]).toBeCloseTo(lifted[1], 6);
     // Turned around, it is behind.
-    expect(placeOf(parts, left, Math.PI, 0)[2]).toBeLessThan(turret[2] - 1);
+    expect(placeOf(parts, barrel, Math.PI, 0)[2]).toBeLessThan(turret[2] - 1);
     // Lifted, it is higher and less far out.
-    const up = placeOf(parts, left, 0, 0.5);
-    expect(up[1]).toBeGreaterThan(ahead[1] + 0.5);
-    expect(up[2]).toBeLessThan(ahead[2]);
-    expect(up[0]).toBeCloseTo(ahead[0], 6);
+    expect(lifted[1]).toBeGreaterThan(ahead[1] + 0.5);
+    expect(lifted[2]).toBeLessThan(ahead[2]);
+    expect(lifted[0]).toBeCloseTo(ahead[0], 6);
   });
 
-  it('[M5] Bồn Cầu: one heap of poo, in the hopper between the guns, and a lid that is white all over', () => {
+  it('[M5] Bồn Cầu: the gun never touches the helmet of the driver it lies over, however far down its player aims', () => {
+    const { parts, meshes } = models.get('toilet')!;
+    const [gun, driver] = ['gun', 'driver'].map((name) => parts.findIndex((p) => p.name === name));
+    const CELL = 0.02; // a coarser one mixes up what is next to each other on the round helmet
+    const cell = (x: number, z: number) => `${Math.round(x / CELL)},${Math.round(z / CELL)}`;
+    /** The highest point of the driver above every spot of the car. */
+    const tops = new Map<string, number>();
+    const [seatX, seatY, seatZ] = placeOf(parts, driver, 0, 0);
+    for (const [x, y, z] of spots(meshes[parts[driver].mesh], CELL / 2)) {
+      const at = cell(seatX + x, seatZ + z);
+      tops.set(at, Math.max(tops.get(at) ?? 0, seatY + y));
+    }
+    const steel = spots(meshes[parts[gun].mesh], 2 * CELL);
+    /** Metres of air between the two, where one is above the other. */
+    const air = (yaw: number, pitch: number) => {
+      const marked = [...parts, ...steel.map(([x, y, z]): GlbPart => ({ name: 'spot', parent: gun, x, y, z, yaw: 0, scale: 1, mesh: -1, extras: {} }))];
+      return Math.min(...steel.map((_, i) => {
+        const [x, y, z] = placeOf(marked, parts.length + i, yaw * DEG, pitch * DEG);
+        return y - (tops.get(cell(x, z)) ?? -Infinity);
+      }));
+    };
+    // Aiming is a matter of the camera, and this is the furthest it can be set to look down.
+    const down = cameraJson.camera.knobs.pitchMin.min;
+    let least = Infinity;
+    for (let yaw = -180; yaw < 180; yaw += 4) least = Math.min(least, air(yaw, down));
+    // Room for the black line around both of them.
+    expect(least).toBeGreaterThan(0.05);
+    expect(least).toBeLessThan(0.2); // it does lie over the driver: this looked at the right place
+  });
+
+  it('[M5] Bồn Cầu: nothing that turns with the gun hangs down the tank, where it would come loose', () => {
+    // The design has a hose from the gun to the back of the tank. It came off as soon as the gun turned.
+    const { parts, meshes } = models.get('toilet')!;
+    const i = parts.findIndex((p) => p.name === 'turret');
+    const lowest = Math.min(...meshes[parts[i].mesh].positions.filter((_, k) => k % 3 === 1));
+    expect(lowest).toBeGreaterThan(-0.15);
+  });
+
+  it('[M5] Bồn Cầu: one heap of poo, in the hopper on the gun, and a lid that is white all over', () => {
     const { parts, meshes } = models.get('toilet')!;
     const top = (name: string) => {
       const i = parts.findIndex((p) => p.name === name);
@@ -197,12 +254,35 @@ describe('car models', () => {
       const [x, y] = placeOf(parts, i, 0, 0);
       return { x: x + positions[at - 1], y: y + highest };
     };
-    // Tripo put a second one on the right gun, as high as the first. Nothing else comes near the tip of the heap now.
+    // It is the highest thing on the car: nothing else comes near its tip.
     expect(Math.abs(top('turret').x)).toBeLessThan(0.1);
     for (const name of ['body', 'gun', 'lid', 'driver']) expect(top(name).y, name).toBeLessThan(top('turret').y - 0.2);
-    // The side of the lid that shows when it is shut came out black. It has the one colour of clean china now.
+    // Tripo painted a shadow on both sides of the lid. It has the one colour of clean china now.
     const { uvs } = meshes[parts.find((p) => p.name === 'lid')!.mesh];
     for (let i = 0; i < uvs.length; i++) expect(uvs[i]).toBe(uvs[i % 2]);
+  });
+});
+
+describe('a gun over the head of its driver', () => {
+  const gun = (extras: Record<string, number>): GlbPart => ({ name: 'gun', parent: -1, x: 0, y: 0, z: 0, yaw: 0, scale: 1, mesh: -1, extras });
+  const lift = (extras: Record<string, number>, yaw: number, pitch: number) => liftOf(gun(extras), yaw * DEG, pitch * DEG) / DEG;
+
+  it('[M9] stays up as far as its file says, and comes down the further it is turned to the side', () => {
+    const over = { lowest: 3, over: 16 };
+    for (const [yaw, down] of [[0, 3], [10, 3], [16, 3], [17, 2], [-17, 2], [30, -11], [-30, -11], [45, -26], [180, -35]]) {
+      expect(lift(over, yaw, -35), `turned by ${yaw}`).toBeCloseTo(down, 6);
+    }
+    // Aiming higher than that is up to the player, and a full turn makes no difference.
+    expect(lift(over, 0, 3.5)).toBeCloseTo(3.5, 6);
+    expect(lift(over, 30, 0)).toBeCloseTo(0, 6);
+    expect(lift(over, 350, -35)).toBeCloseTo(3, 6);
+    expect(lift(over, -330, -35)).toBeCloseTo(-11, 6);
+    // Without a width it comes down from the first degree on.
+    expect(lift({ lowest: 3 }, 5, -35)).toBeCloseTo(-2, 6);
+  });
+
+  it('[M9] any other gun goes where its player aims', () => {
+    for (const pitch of [-35, -3, 0, 15]) expect(lift({}, 0, pitch)).toBeCloseTo(pitch, 6);
   });
 });
 
@@ -211,9 +291,9 @@ describe('repairing a model', () => {
   const source = sources.get('toilet')!;
   const { size } = tuning.cars.find((c) => c.id === 'toilet')!;
   const around = ([x, y, z]: number[], by = 0.004) => [[x - by, y - by, z - by], [x + by, y + by, z + by]];
-  const tank = around([-0.225, 0.542, -0.001]);
+  const tank = around([-0.221, 0.509, 0]);
   const front = [[-0.14, 0.45, -0.1], [-0.1, 0.6, 0.1]]; // a window in the front of the tank, across both of its triangles
-  const handle = [0.055, 0.609, 0.159];
+  const flange = [-0.336, 0.565, -0.001]; // a brass ring on the back of the tank
   const baked = async (fix: unknown[], parts: unknown[] = []) => {
     const { file, scale } = await bakeCar(source, { source: 'a test', front: '+x', fix, parts }, size);
     const glb = readGlb(file);
@@ -278,34 +358,89 @@ describe('repairing a model', () => {
   });
 
   it('[M12] moves, paints and drops the pieces it is told to, and no others', async () => {
-    const one = (box: number[][]) => [{ name: 'handle', box }];
-    const before = await baked([], one(around(handle)));
-    const moved = await baked([{ why: 'moved', box: around(handle), move: [-0.175, 0.01, 0.02] }], one(around([handle[0] - 0.175, handle[1] + 0.01, handle[2] + 0.02])));
-    expect(moved.part('handle').x - before.part('handle').x).toBeCloseTo(0.02 * before.scale, 3); // +z of the file is to the right of the car
-    expect(moved.part('handle').y - before.part('handle').y).toBeCloseTo(0.01 * before.scale, 3);
-    expect(moved.part('handle').z - before.part('handle').z).toBeCloseTo(-0.175 * before.scale, 3);
-    moved.mesh('handle').positions.forEach((v, i) => expect(v).toBeCloseTo(before.mesh('handle').positions[i], 5));
+    const one = (box: number[][]) => [{ name: 'flange', box }];
+    const there = around([flange[0] + 0.05, flange[1] + 0.01, flange[2] + 0.02]);
+    const before = await baked([], one(around(flange)));
+    const moved = await baked([{ why: 'moved', box: around(flange), move: [0.05, 0.01, 0.02] }], one(there));
+    expect(moved.part('flange').x - before.part('flange').x).toBeCloseTo(0.02 * before.scale, 3); // +z of the file is to the right of the car
+    expect(moved.part('flange').y - before.part('flange').y).toBeCloseTo(0.01 * before.scale, 3);
+    expect(moved.part('flange').z - before.part('flange').z).toBeCloseTo(0.05 * before.scale, 3);
+    moved.mesh('flange').positions.forEach((v, i) => expect(v).toBeCloseTo(before.mesh('flange').positions[i], 5));
     expect(moved.mesh('body')).toEqual(before.mesh('body'));
     // Two moves add up.
-    const halfway = [handle[0] - 0.1, handle[1], handle[2]];
-    const twice = await baked([{ why: 'once', box: around(handle), move: [-0.1, 0, 0] }, { why: 'twice', box: around(halfway), move: [-0.075, 0.01, 0.02] }], one(around([handle[0] - 0.175, handle[1] + 0.01, handle[2] + 0.02])));
-    for (const k of ['x', 'y', 'z'] as const) expect(twice.part('handle')[k]).toBeCloseTo(moved.part('handle')[k], 4);
+    const halfway = around([flange[0] + 0.03, flange[1], flange[2]]);
+    const twice = await baked([{ why: 'once', box: around(flange), move: [0.03, 0, 0] }, { why: 'twice', box: halfway, move: [0.02, 0.01, 0.02] }], one(there));
+    for (const k of ['x', 'y', 'z'] as const) expect(twice.part('flange')[k]).toBeCloseTo(moved.part('flange')[k], 4);
 
-    const painted = await baked([{ why: 'painted', box: around(handle), paint: [0.25, 0.75] }], one(around(handle)));
-    expect(new Set(painted.mesh('handle').uvs)).toEqual(new Set([0.25, 0.75]));
-    expect(painted.mesh('handle').positions).toEqual(before.mesh('handle').positions);
+    const painted = await baked([{ why: 'painted', box: around(flange), paint: [0.25, 0.75] }], one(around(flange)));
+    expect(new Set(painted.mesh('flange').uvs)).toEqual(new Set([0.25, 0.75]));
+    expect(painted.mesh('flange').positions).toEqual(before.mesh('flange').positions);
     expect(painted.mesh('body')).toEqual(before.mesh('body'));
 
     // Without a part of its own, a piece belongs to the body: dropped, it is what the body is without it.
-    const dropped = await baked([{ why: 'dropped', box: around(handle), drop: true }]);
+    const dropped = await baked([{ why: 'dropped', box: around(flange), drop: true }]);
     expect(dropped.mesh('body')).toEqual(before.mesh('body'));
+  });
+
+  it('[M12] copies a piece, as big as it says, and the first one stays as it was', async () => {
+    const there = [flange[0] + 0.05, flange[1] + 0.01, flange[2] + 0.02];
+    const before = await baked([], [{ name: 'first', box: around(flange) }]);
+    const both = [{ name: 'first', box: around(flange) }, { name: 'copy', box: around(there) }];
+    const { mesh, part, scale } = await baked([{ why: 'one more', box: around(flange), copy: { size: 1.5 }, move: [0.05, 0.01, 0.02] }], both);
+    expect(mesh('first')).toEqual(before.mesh('first'));
+    expect(mesh('body')).toEqual(before.mesh('body'));
+    // It grows around its middle, so it is where the move puts it.
+    expect(part('copy').x - part('first').x).toBeCloseTo(0.02 * scale, 3);
+    expect(part('copy').y - part('first').y).toBeCloseTo(0.01 * scale, 3);
+    expect(part('copy').z - part('first').z).toBeCloseTo(0.05 * scale, 3);
+    mesh('copy').positions.forEach((v, i) => expect(v).toBeCloseTo(1.5 * mesh('first').positions[i], 4));
+    for (const same of ['normals', 'uvs', 'indices'] as const) expect(mesh('copy')[same], same).toEqual(mesh('first')[same]);
+    // Colour and drop are for the copy alone too, and a copy of something that was moved and painted is of how it is now.
+    const painted = await baked([{ why: 'a red one', box: around(flange), copy: {}, move: [0.05, 0.01, 0.02], paint: [0.25, 0.75] }], both);
+    expect(painted.mesh('first')).toEqual(before.mesh('first'));
+    expect(new Set(painted.mesh('copy').uvs)).toEqual(new Set([0.25, 0.75]));
+    const later = await baked([
+      { why: 'changed', box: around(flange), move: [0.03, 0, 0], paint: [0.25, 0.75] },
+      { why: 'then copied', box: around([flange[0] + 0.03, flange[1], flange[2]]), copy: {}, move: [0.02, 0.01, 0.02] },
+    ], [{ name: 'copy', box: around(there) }]);
+    for (const k of ['x', 'y', 'z'] as const) expect(later.part('copy')[k]).toBeCloseTo(part('copy')[k], 4);
+    expect(new Set(later.mesh('copy').uvs)).toEqual(new Set([0.25, 0.75]));
+  });
+
+  it('[M12] puts the copy behind a mirror, with its right side out', async () => {
+    /** How many triangles of a mesh are seen from the side their corners say. Babylon has them run clockwise. */
+    const rightSideOut = ({ positions: P, normals: N, indices: I }: GlbMesh) => {
+      let count = 0;
+      for (let t = 0; t < I.length; t += 3) {
+        const [a, b, c] = [0, 1, 2].map((k) => P.subarray(3 * I[t + k], 3 * I[t + k] + 3));
+        const [u, v] = [b.map((q, d) => q - a[d]), c.map((q, d) => q - a[d])];
+        const face = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+        if (face.reduce((sum, f, d) => sum + f * [0, 1, 2].reduce((all, k) => all + N[3 * I[t + k] + d], 0), 0) < 0) count++;
+      }
+      return count;
+    };
+    // The mirrors stand a little off the piece. Across x of the file is along the car (z in the game), across z is across it (x).
+    for (const [mirror, flip] of [[{ x: -0.3 }, [1, 1, -1]], [{ z: 0.05 }, [-1, 1, 1]], [{ x: -0.3, z: 0.05 }, [-1, 1, -1]]] as const) {
+      const image = ['x', 'y', 'z'].map((axis, k) => (axis in mirror ? 2 * (mirror as Record<string, number>)[axis] - flange[k] : flange[k]));
+      const { mesh, part, scale } = await baked([{ why: 'an image', box: around(flange), copy: { mirror } }], [{ name: 'first', box: around(flange) }, { name: 'image', box: around(image) }]);
+      const [first, copy] = [mesh('first'), mesh('image')];
+      expect(part('image').x - part('first').x).toBeCloseTo((image[2] - flange[2]) * scale, 3);
+      expect(part('image').z - part('first').z).toBeCloseTo((image[0] - flange[0]) * scale, 3);
+      // Corner by corner it is the first one with one or two directions turned around, and the same picture on it.
+      expect(copy.indices.length).toBe(first.indices.length);
+      const corners = ({ positions: P, normals: N, uvs: U }: GlbMesh, turned: readonly number[]) => Array.from({ length: P.length / 3 }, (_, i) =>
+        [...[0, 1, 2].map((k) => P[3 * i + k] * turned[k] * 1000), ...[0, 1, 2].map((k) => N[3 * i + k] * turned[k] * 100), U[2 * i] * 1000, U[2 * i + 1] * 1000].map((v) => Math.round(v) || 0).join()).sort();
+      expect(corners(copy, flip), JSON.stringify(mirror)).toEqual(corners(first, [1, 1, 1]));
+      expect(rightSideOut(copy), JSON.stringify(mirror)).toBe(rightSideOut(first));
+      expect(rightSideOut(first)).toBeGreaterThan(0.9 * first.indices.length / 3);
+    }
   });
 
   it('[M12] says so when a repair no longer finds what it was written for', async () => {
     const nowhere = around([2, 2, 2]);
     await expect(baked([{ why: 'gone', box: nowhere, drop: true }])).rejects.toThrow(/"gone": no piece has its centre in the box/);
     await expect(baked([{ why: 'missed', box: tank, cut: nowhere }])).rejects.toThrow(/"missed": there is nothing in the box to cut off/);
-    await expect(baked([{ why: 'idle', box: tank }])).rejects.toThrow(/"idle": says neither cut, drop, move nor paint/);
+    await expect(baked([{ why: 'idle', box: tank }])).rejects.toThrow(/"idle": says neither cut, copy, drop, move nor paint/);
   });
 });
 
@@ -319,13 +454,14 @@ describe('reading a model', () => {
   it('[M6] puts x to the right: the flush handle of Bồn Cầu is on the right of the tank, as in the design', () => {
     const glb = models.get('toilet')!;
     const { positions, uvs } = glb.meshes[glb.parts.find((p) => p.name === 'body')!.mesh];
-    // Its knob is the only thing that sticks out of the front of the tank, near the top. It is fixed there: Tripo had it
-    // floating next to the driver's head.
+    // Its knob stands out further from the front of the tank than anything else near the top, its own lever included.
+    // Tripo left both out: the rig makes them from copies of two other pieces.
+    const tank = glb.parts.find((p) => p.name === 'turret')!; // it turns around the middle of the tank
     const knob = (side: number) => Array.from({ length: positions.length / 3 }, (_, k) => [...positions.subarray(3 * k, 3 * k + 3)])
-      .filter(([x, y, z]) => y > 1.9 && y < 2.15 && z > -0.36 && z < 0.3 && side * x > 0.42 && side * x < 0.65);
+      .filter(([x, y, z]) => y > tank.y - 0.45 && y < tank.y - 0.2 && z > tank.z + 0.44 && z < 0.3 && side * x > 0.42 && side * x < 0.65);
     expect(knob(1).length).toBeGreaterThan(10);
     expect(knob(-1)).toHaveLength(0);
-    expect(Math.max(...knob(1).map(([, , z]) => z))).toBeLessThan(-0.15);
+    expect(Math.max(...knob(1).map(([, , z]) => z))).toBeLessThan(tank.z + 0.55);
     expect(uvs.every((v) => v >= 0 && v <= 1)).toBe(true);
   });
 });
@@ -346,7 +482,8 @@ describe('the outline', () => {
         expect([...skin.colors.subarray(4 * i, 4 * i + 4)]).toEqual([1, 1, 1, 1]);
         expect([...skin.colors.subarray(4 * (count + i), 4 * (count + i) + 4)]).toEqual([0, 0, 0, 1]);
       }
-      expect(outwards / count).toBeGreaterThan(0.97);
+      // Not all of them: along an open edge, where a piece was cut off, the faces on one side pull a corner inwards.
+      expect(outwards / count).toBeGreaterThan(0.9);
       // The second half is the first with two corners of every face swapped.
       const t = mesh.indices.length;
       expect([skin.indices[t], skin.indices[t + 1], skin.indices[t + 2]]).toEqual([count + mesh.indices[0], count + mesh.indices[2], count + mesh.indices[1]]);

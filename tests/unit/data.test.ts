@@ -5,7 +5,7 @@ import cars from '../../data/cars.json';
 import handling from '../../data/handling.json';
 import items from '../../data/items.json';
 import skills from '../../data/skills.json';
-import { ATTACK, SLOTS, type HurlSkill, type Knob } from '../../src/game/tuning';
+import { GIANT, KINDS, SLOTS, type HurlSkill, type Knob } from '../../src/game/tuning';
 import { LOOKS } from '../../src/render/smashes';
 import { PICKUPS, THINGS } from '../../src/render/things';
 import { tuning } from './helpers';
@@ -41,16 +41,20 @@ describe('data/*.json', () => {
     // Durations are whole ticks.
     expect(tuning.rules).toMatchObject({ controlImmunity: 150, creditTime: 300, pressBuffer: 9, mineLife: 1200, mineLimit: 2, mineSight: 25 });
     expect(tuning.cars[0].kit![0]).toMatchObject({ icon: 'poo', damage: 5, shots: 2, shotGap: 5, speed: 120, range: 45, cooldown: 60 });
-    expect(tuning.cars[0].kit![3]).toMatchObject({ speed: 1.8, maxTime: 600, recover: 24, cooldown: 480, cooldownPerSecond: 2 });
+    expect(tuning.cars[0].kit![1]).toMatchObject({ damage: 8, root: 90, reach: 1.5, speed: 34, range: 28, cooldown: 720 });
+    expect(tuning.cars[0].kit![3]).toMatchObject({ speed: 1.8, duration: 180, cooldown: 540 });
   });
 
   it('every car has a giant thing: a shape, a way to break and every number from data/items.json', () => {
     const ids = tuning.cars.map((c) => c.id).sort();
     for (const table of [THINGS, LOOKS, items.things]) expect(Object.keys(table).sort()).toEqual(ids);
-    expect(PICKUPS).toHaveLength(SLOTS.length);
-    expect(tuning.items).toEqual(['Nộ', 'Trap Khổng Lồ', 'Khiên Vàng', 'Siêu Tốc']);
+    expect(Object.keys(items.kinds)).toEqual([...KINDS]);
+    expect(PICKUPS).toHaveLength(KINDS.length);
+    expect(tuning.items).toEqual([
+      { name: 'Nộ Khổng Lồ', slot: 0 }, { name: 'Trap Khổng Lồ', slot: 1 }, { name: 'Khiên Vàng', slot: 2 }, { name: 'Siêu Tốc', slot: 3 }, { name: 'Nộ Chùm', slot: 0 },
+    ]);
     for (const { id, boosted } of tuning.cars) {
-      const { damage, impact } = boosted[ATTACK] as HurlSkill;
+      const { damage, impact } = boosted[GIANT] as HurlSkill;
       const raw: Record<string, Knob> = items.things[id as keyof typeof items.things].knobs;
       const arrived: Record<string, number> = { damage, ...impact };
       const seconds = ['slip', 'slowTime', 'freeze', 'invert', 'silence', 'launch'];

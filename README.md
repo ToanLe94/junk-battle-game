@@ -22,11 +22,12 @@ neon lights in the menu.
 Bồn Cầu is drawn from its 3D model. The other nine cars are boxes of their real size until their models are made. The light
 on the ground under a car is the colour of its player.
 
-Bồn Cầu also has its effects and its sounds: its guns fire cartoon heaps that leave the car they hit dirty, and every
+Bồn Cầu also has its effects and its sounds: its gun fires cartoon heaps that leave the car they hit dirty, and every
 effect is drawn with a toon shader. The other cars are silent until theirs are made.
 
 Items fall where a column of light stands. Each one makes one skill stronger for ten seconds, and cars without skills borrow
-it. The red one lets every car throw its own household thing, far too big: ten cars, ten different impacts.
+it. The red one lets every car throw its own household thing, far too big: ten cars, ten different impacts. The orange one
+fires six shots at once, in a cone.
 
 | Key | Gamepad | |
 | --- | --- | --- |
@@ -35,12 +36,12 @@ it. The red one lets every car throw its own household thing, far too big: ten c
 | `Space` | A | Drift. Let go when the smoke changes colour to get a boost |
 | Mouse | Right stick | Look and aim |
 | Left button | RB | Attack. Hold to keep shooting |
-| `Q` | X | Trap: drop a mine behind the car |
-| `E` | B | Defense: nothing can hurt you for a moment, but you cannot shoot |
-| `Shift` | Y | Move: hide and drive fast, press again to come back |
+| Right button or `Q` | X | Trap: throw a mine to where you aim |
+| `E` | B | Defense: nothing can hurt you for a moment, and you can go on shooting |
+| `Shift` | Y | Move: drive a lot faster for three seconds, with guns and skills as usual |
 | `R` | D-pad down | Unstick a car that stands still |
 | `1` to `0` | | Switch to another car |
-| `T` `Y` `U` `I` | | Bring an item at once: attack, trap, defense, move |
+| `T` `Y` `U` `I` `O` | | Bring an item at once: giant attack, trap, defense, move, cone of shots |
 | `Esc` | Start | Pause and open the menu |
 
 ## Test it

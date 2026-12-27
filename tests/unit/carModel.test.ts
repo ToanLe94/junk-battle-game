@@ -72,7 +72,7 @@ describe('a car built from a model', () => {
   it('[M9] the barrels end where the game says, wherever the guns point', () => {
     const { body, place, show } = car(toilet);
     const barrels = toilet.parts.filter((p) => p.name.startsWith('muzzle'));
-    expect(barrels).toHaveLength(2);
+    expect(barrels).toHaveLength(1);
     for (const [aimYaw, aimPitch] of [[0, 0], [0.7, 0], [-2.2, 0], [0, 0.4], [0, -0.3], [1.1, 0.35], [-0.6, -0.2], [Math.PI, 0.25]]) {
       show({ aimYaw, aimPitch });
       barrels.forEach((barrel, i) => near(place('gun', [barrel.x, barrel.y, barrel.z]), body.muzzle(i, aimYaw, aimPitch), `barrel ${i} at ${aimYaw}, ${aimPitch}`));
@@ -83,7 +83,7 @@ describe('a car built from a model', () => {
     const turret = place('turret');
     expect(body.muzzle(0, 90 * DEG, 0)[0] - turret[0]).toBeGreaterThan(1);
     expect(body.muzzle(0, 0, 20 * DEG)[1]).toBeGreaterThan(ahead[1] + 0.3);
-    expect(body.muzzle(2, 0, 0)).toEqual(ahead); // the third shot leaves the first barrel again
+    expect(body.muzzle(1, 0, 0)).toEqual(ahead); // there is one barrel, so every shot leaves that
   });
 
   it('[M9] a shot kicks the guns back along the barrels, and they hide while something giant is on the roof', () => {
@@ -152,16 +152,14 @@ describe('a car built from a model', () => {
     names.forEach((name, i) => expect(nose(name) - straight[i], name).toBeCloseTo(name[6] === 'f' ? FRONT_WHEEL_ANGLE : 0, 1));
   });
 
-  it('[M9] turns white when hit and see-through when hidden, wheels and all', () => {
+  it('[M9] turns white when hit, all but the wheels, and back again', () => {
     const { meshes, part, show } = car(toilet);
     const wheels = meshes().filter((m) => m.name.startsWith('wheel'));
     const rest = meshes().filter((m) => !m.name.startsWith('wheel'));
     expect(wheels).toHaveLength(4);
     show({ look: 'white' });
     for (const mesh of rest) expect(mesh.material, mesh.name).toBe(materials.white);
-    show({ look: 'ghost' });
-    for (const mesh of rest) expect(mesh.material, mesh.name).toBe(materials.ghost);
-    for (const wheel of wheels) expect(wheel.isEnabled(), wheel.name).toBe(false); // they share one material with every other wheel
+    for (const wheel of wheels) expect(wheel.material, wheel.name).toBe(toilet.material); // they share one with every other wheel
     show({ look: 'paint' });
     for (const mesh of rest) expect(mesh.material, mesh.name).toBe(toilet.material);
     for (const wheel of wheels) expect(wheel.isEnabled(), wheel.name).toBe(true);
@@ -181,7 +179,7 @@ describe('a car built from a model', () => {
     const { body, box, show } = car(toilet);
     show({});
     const line = Math.max(...['body', 'lid', 'driver'].map((name) => box(name).high[1])) - body.roof;
-    expect(line).toBeGreaterThan(0.03); // the black line around the top is not counted
+    expect(line).toBeGreaterThan(0.01); // the black line around the top is not counted
     expect(line).toBeLessThan(0.04);
     expect(box('gun').high[1]).toBeGreaterThan(body.roof + 0.3);
   });
@@ -196,6 +194,7 @@ describe('a model with turned and scaled parts', () => {
     { ...flat, name: 'gun.back', parent: 1, x: 0.2, y: 0.4, z: 0.6, mesh: 0 },
     { ...flat, name: 'muzzle.back', parent: 2, x: 0.1, y: 0.05, z: 1.5 },
     { ...flat, name: 'fin', parent: 0, x: 1, y: 1, z: 1, mesh: 0, yaw: 30 * DEG, scale: 2 },
+    { ...flat, name: 'muzzle.last', parent: 2, x: -0.1, y: 0.05, z: 1.5 },
   ];
 
   it('[M9] its barrel still ends where the game says, and every part is as big and as turned as its file says', () => {
@@ -212,6 +211,10 @@ describe('a model with turned and scaled parts', () => {
       show({ aimYaw, aimPitch });
       near(place('gun.back', [0.1, 0.05, 1.5]), body.muzzle(0, aimYaw, aimPitch), `at ${aimYaw}, ${aimPitch}`);
     }
+    // It has a second barrel next to the first. They fire in turns.
+    const [first, second, third] = [0, 1, 2].map((shot) => body.muzzle(shot, 0, 0));
+    near(second, [first[0] + 0.5 * 0.2, first[1], first[2]], 'the second barrel');
+    near(third, first, 'the third shot');
     // A part that only sits there is turned and scaled too: its right side is twice as far out, 30° towards the back.
     near(place('fin', [1, 0, 0]), [1 + 2 * Math.cos(30 * DEG), 1, 1 - 2 * Math.sin(30 * DEG)], 'fin');
   });

@@ -25,12 +25,12 @@ export interface BodyFrame {
   /** Where the guns point, seen from the nose of the car. Radians. */
   aimYaw: number;
   aimPitch: number;
-  /** 1 right after a shot, then back to 0. */
+  /** 1 right after a shot, then back to 0. More after a volley. */
   recoil: number;
   /** 0 open, 1 closed: the lid over the driver of a car that cannot be hurt. */
   closed: number;
-  /** `white` for a moment after a hit. `ghost` is the player's own car while nobody else sees it. */
-  look: 'paint' | 'white' | 'ghost';
+  /** `white` for a moment after a hit. */
+  look: 'paint' | 'white';
   /** Are the guns in their place? Not while something giant waits on the roof. */
   armed: boolean;
 }
@@ -111,13 +111,9 @@ export class BlockBody implements CarBody {
   }
 
   show({ steer, rolled, look }: BodyFrame): void {
-    const { paint, white, ghost } = this.materials;
-    this.mesh.material = look === 'ghost' ? ghost : look === 'white' ? white : paint;
+    this.mesh.material = look === 'white' ? this.materials.white : this.materials.paint;
     this.spin = (this.spin + rolled / this.radius) % (2 * Math.PI);
-    this.wheels.forEach((wheel, i) => {
-      wheel.rotation.set(this.spin, i < 2 ? steer * FRONT_WHEEL_ANGLE : 0, 0);
-      wheel.setEnabled(look !== 'ghost'); // they share a material with every other wheel, so they cannot fade
-    });
+    this.wheels.forEach((wheel, i) => wheel.rotation.set(this.spin, i < 2 ? steer * FRONT_WHEEL_ANGLE : 0, 0));
   }
 
   dispose(): void {

@@ -101,7 +101,7 @@ export function drag(c: CarState, vx: number, vz: number): void {
 
 /** Two drivers trade cars: model, health, skills and whatever is stuck to them. Each stays where they are, as fast as they were. */
 export function swapCars(a: CarState, b: CarState, tuning: Tuning): void {
-  for (const key of ['model', 'hp', 'effects', 'slots', 'lockTime'] as const) swapField(a, b, key);
+  for (const key of ['model', 'hp', 'effects', 'slots'] as const) swapField(a, b, key);
   a.slots.forEach((slot, i) => {
     [slot.down, b.slots[i].down] = [b.slots[i].down, slot.down]; // the fingers stay with the driver
   });

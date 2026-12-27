@@ -1,11 +1,11 @@
+import { muzzleHeight } from './aim';
 import { castRay, march, type Arena } from './arena';
 import { groundSpeed, neutralInput, type CarInput, type CarState } from './car';
-import { has, stuck } from './effects';
+import { stuck } from './effects';
 import { DT, clamp, lerp, wrapAngle } from './math';
-import { muzzleHeight } from './projectiles';
 import { nextRandom } from './rng';
 import { skillIn } from './skills';
-import { ATTACK, DEFENSE, MOVE, type GunSkill, type HurlSkill, type Tuning } from './tuning';
+import { ATTACK, DEFENSE, TRAP, type GunSkill, type HurlSkill, type MineSkill, type Tuning } from './tuning';
 import type { World } from './world';
 
 // Drivers for the test track. They get no more than a player: what is in plain sight, and the same input.
@@ -33,15 +33,13 @@ export interface BotState {
   seen: number;
   /** How far off it is aiming, radians. */
   error: number;
-  /** Ticks it wants to stay hidden this time. */
-  hide: number;
   /** The id of the item it is driving to, or -1, and of the last one it has made up its mind about. */
   item: number;
   news: number;
 }
 
 export const createBot = (): BotState => ({
-  targetX: 0, targetZ: 0, way: 0, room: 0, patience: 0, reverse: 0, slow: 0, enemy: -1, seen: 0, error: 0, hide: 0, item: -1, news: 0,
+  targetX: 0, targetZ: 0, way: 0, room: 0, patience: 0, reverse: 0, slow: 0, enemy: -1, seen: 0, error: 0, item: -1, news: 0,
 });
 
 const ARRIVED = 6;
@@ -70,13 +68,26 @@ const TURRET_SPEED = 3;
 const RING = { near: 9, far: 20, patience: 150 };
 /** It fires for part of every few seconds, which leaves gaps to come closer in. */
 const BURST = { on: 180, of: 300 };
+/** It throws a mine from no nearer than this many metres, from no further than this share of the range, and so many times worse than it shoots. */
+const THROW = { near: 6, share: 0.8, error: 4 };
+/** With less of its health than this it takes cover behind its shield, and runs. */
+const WORRIED = 0.7;
+const SCARED = 0.5;
 /** The share of the items it goes for, and only those within this many metres. The rest are left to the others. */
 const GREED = { share: 0.5, distance: 60 };
+/** It runs to an item that is further away than this. */
+const RUSH = 25;
 
 /** What it shoots with right now, if anything. */
 function gunOf(c: CarState, tuning: Tuning): GunSkill | HurlSkill | null {
   const skill = skillIn(c, ATTACK, tuning);
   return skill?.template === 'gun' || skill?.template === 'hurl' ? skill : null;
+}
+
+/** The mine it could throw right now, if any. */
+function mineOf(c: CarState, tuning: Tuning): MineSkill | null {
+  const skill = c.slots[TRAP].wait === 0 ? skillIn(c, TRAP, tuning) : null;
+  return skill?.template === 'mine' ? skill : null;
 }
 
 export function driveBot(bot: BotState, c: CarState, world: World, arena: Arena, tuning: Tuning): CarInput {
@@ -85,7 +96,6 @@ export function driveBot(bot: BotState, c: CarState, world: World, arena: Arena,
   const enemy = world.botMode === 'fight' ? lookAround(bot, c, world, arena, tuning) : null;
   if (world.botMode === 'fight') watchItems(bot, c, world);
   if (enemy) fight(bot, c, enemy, input, world, tuning);
-  if (has(c, 'stealth')) hide(bot, c, input, world);
   drive(bot, c, enemy, input, world, arena, tuning);
   return input;
 }
@@ -113,7 +123,7 @@ function watchItems(bot: BotState, c: CarState, world: World): void {
   for (const { id, x, z } of world.items) {
     if (id <= bot.news) continue;
     bot.news = id;
-    if (nextRandom(world) >= GREED.share || Math.hypot(x - c.x, z - c.z) > GREED.distance || has(c, 'stealth')) continue;
+    if (nextRandom(world) >= GREED.share || Math.hypot(x - c.x, z - c.z) > GREED.distance) continue;
     Object.assign(bot, { item: id, targetX: x, targetZ: z });
   }
 }
@@ -155,8 +165,11 @@ function drive(bot: BotState, c: CarState, enemy: CarState | null, input: CarInp
     input.aimPitch = 0;
   }
   input.throttle = Math.abs(off) > 2 ? 0.6 : 1;
-  // Slow down for an item it would otherwise drive circles around.
-  if (bot.item >= 0 && Math.abs(off) > 0.4 && speed > 7 && Math.hypot(bot.targetX - c.x, bot.targetZ - c.z) < 14) input.throttle = 0;
+  if (bot.item >= 0) {
+    const far = Math.hypot(bot.targetX - c.x, bot.targetZ - c.z);
+    if (Math.abs(off) > 0.4 && speed > 7 && far < 14) input.throttle = 0; // it would drive circles around it
+    if (Math.abs(off) < 0.2 && far > RUSH) input.move ||= tapping(world); // be there before somebody else
+  }
   // Something is in front of it, and it will not get around that at this speed.
   if (Math.abs(off) > 0.2 && speed > SLOW && bot.room < Math.min(AHEAD, speed * CAREFUL)) input.throttle = -1;
   input.steer = clamp(off * 2, -1, 1);
@@ -179,7 +192,7 @@ function drive(bot: BotState, c: CarState, enemy: CarState | null, input: CarInp
 function lookAround(bot: BotState, c: CarState, world: World, arena: Arena, tuning: Tuning): CarState | null {
   if ((world.tick + c.id) % LOOK === 0) {
     const found = world.cars
-      .filter((o) => o !== c && visible(o) && Math.hypot(o.x - c.x, o.z - c.z) < SIGHT)
+      .filter((o) => o !== c && o.alive && Math.hypot(o.x - c.x, o.z - c.z) < SIGHT)
       .sort((a, b) => Math.hypot(a.x - c.x, a.z - c.z) - Math.hypot(b.x - c.x, b.z - c.z))
       .find((o) => inSight(c, o, arena, tuning));
     const id = found?.id ?? -1;
@@ -191,12 +204,10 @@ function lookAround(bot: BotState, c: CarState, world: World, arena: Arena, tuni
     bot.error = (nextRandom(world) + nextRandom(world) - 1) * AIM_ERROR; // small errors are the most common
   }
   const enemy = bot.enemy >= 0 ? world.cars[bot.enemy] : null;
-  if (!enemy || !visible(enemy)) return null;
+  if (!enemy?.alive) return null;
   bot.seen++;
   return enemy;
 }
-
-const visible = (c: CarState): boolean => c.alive && !has(c, 'stealth');
 
 function inSight(c: CarState, o: CarState, arena: Arena, tuning: Tuning): boolean {
   const eye = c.y + muzzleHeight(tuning.cars[c.model]);
@@ -216,11 +227,15 @@ function fight(bot: BotState, c: CarState, enemy: CarState, input: CarInput, wor
   const dx = enemy.x - c.x;
   const dz = enemy.z - c.z;
   const distance = Math.hypot(dx, dz);
+  const mine = mineOf(c, tuning);
+  const throwing = !!mine && bot.seen > REACTION && distance > THROW.near && distance < mine.range * THROW.share;
 
-  // Aim at where the enemy will be, a little off, and no faster than a hand can.
-  const flight = gun ? distance / gun.speed : 0;
-  const yaw = Math.atan2(dx + enemy.vx * flight, dz + enemy.vz * flight) + bot.error;
-  const pitch = Math.atan2(enemy.y + tuning.cars[enemy.model].size.height / 2 - c.y - muzzleHeight(spec), distance);
+  // Aim at where the enemy will be, a little off, and no faster than a hand can. A mine has to come down at its feet.
+  const flight = distance / (throwing ? mine.speed : gun?.speed ?? Infinity);
+  const ahead = { x: dx + enemy.vx * flight, z: dz + enemy.vz * flight };
+  const yaw = Math.atan2(ahead.x, ahead.z) + bot.error * (throwing ? THROW.error : 1);
+  const at = enemy.y + (throwing ? 0 : tuning.cars[enemy.model].size.height / 2);
+  const pitch = Math.atan2(at - c.y - muzzleHeight(spec), throwing ? Math.hypot(ahead.x, ahead.z) : distance);
   const off = wrapAngle(yaw - c.aimYaw);
   const step = TURRET_SPEED * DT;
   input.aimYaw = wrapAngle(c.aimYaw + clamp(off, -step, step));
@@ -228,23 +243,13 @@ function fight(bot: BotState, c: CarState, enemy: CarState, input: CarInput, wor
 
   const inRange = !!gun && distance < gun.range * 0.9;
   const inBurst = (world.tick + c.id * 70) % BURST.of < BURST.on;
-  input.attack = inRange && inBurst && bot.seen > REACTION && Math.abs(off) < 0.2;
+  const onTarget = Math.abs(off) < step;
+  input.attack = inRange && inBurst && !throwing && bot.seen > REACTION && Math.abs(off) < 0.2;
 
   if (!tapping(world)) return;
-  const behind = Math.abs(wrapAngle(Math.atan2(dx, dz) - c.yaw)) > 2.3;
   const health = c.hp / spec.hp;
   const justHurt = c.hitTime > tuning.rules.creditTime - 20;
-  input.trap = behind && distance > 4 && distance < 20;
-  input.defense = justHurt && (health < 0.7 || c.slots[DEFENSE].boost > 0);
-  input.move = justHurt && health < 0.45;
-}
-
-/** Slip away for a few seconds, then come back. */
-function hide(bot: BotState, c: CarState, input: CarInput, world: World): void {
-  const { active } = c.slots[MOVE];
-  if (active <= 1) {
-    bot.hide = Math.round(120 + 120 * nextRandom(world));
-    bot.patience = 0;
-  }
-  input.move = active > bot.hide && tapping(world);
+  input.trap = throwing && onTarget;
+  input.defense = justHurt && (health < WORRIED || c.slots[DEFENSE].boost > 0);
+  input.move = justHurt && health < SCARED;
 }

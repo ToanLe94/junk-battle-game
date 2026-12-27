@@ -1,9 +1,25 @@
-import type { Page } from '@playwright/test';
-import { aimAtCar, expect, openStepped, pixels, step, test, type Point } from './helpers';
+import type { Locator, Page } from '@playwright/test';
+import { DEG, aimAtCar, expect, openStepped, pixels, project, step, test, type Point } from './helpers';
 
 // The rules themselves are checked in tests/unit/items.test.ts. Here: can a player see items, pick them up and use them?
 
 const tile = (page: Page, i: number) => page.locator('.skill').nth(i);
+
+/** The skill each kind of item is for, in the order of data/items.json, and the key or the button of the mouse that works it. */
+const SLOT_OF = [0, 1, 2, 3, 0];
+const KEYS = ['Chuột trái', 'Chuột phải', 'E', 'Shift'];
+
+/** The tile of the guns glows in the colour of the item that has changed them: there are two of those. */
+const RED = 'rgb(255, 59, 78)';
+const ORANGE = 'rgb(255, 138, 31)';
+
+/** A sign shows what to press: the name of a key, or a picture of the mouse with a name for who cannot see it. */
+async function showsKeyOf(sign: Locator, kind: number): Promise<void> {
+  const key = KEYS[SLOT_OF[kind]];
+  const picture = key.startsWith('Chuột');
+  await expect(sign).toHaveText(picture ? '' : key);
+  if (picture) await expect(sign.locator('kbd')).toHaveAttribute('aria-label', key);
+}
 
 test('[I11] an item falls onto a pad, says which key it is for, and is picked up by driving into it', async ({ page }) => {
   await openStepped(page, 'bots=1&mode=still&items=1');
@@ -21,9 +37,8 @@ test('[I11] an item falls onto a pad, says which key it is for, and is picked up
   const aside = page.locator('.aside');
   await expect(tag).toHaveCount(0); // announced, but still far up
   await step(page, 65);
-  const key = ['', 'Q', 'E', 'Shift'][item.slot];
   await expect(tag).toBeVisible();
-  await expect(tag).toHaveText(key);
+  await showsKeyOf(tag, item.kind);
 
   // Looking somewhere else, a sign at the side of the picture says which way to turn.
   await expect(aside).toBeHidden();
@@ -32,7 +47,7 @@ test('[I11] an item falls onto a pad, says which key it is for, and is picked up
     if (right === null) await expect(aside).toBeHidden();
     else {
       await expect(aside).toBeVisible();
-      await expect(aside).toHaveText(key);
+      await showsKeyOf(aside, item.kind);
       expect(await aside.evaluate((e) => e.getBoundingClientRect().left > window.innerWidth / 2)).toBe(right);
     }
   }
@@ -41,11 +56,12 @@ test('[I11] an item falls onto a pad, says which key it is for, and is picked up
   await page.keyboard.down('KeyW');
   await step(page, 90); // it may have to climb out of the bowl first
   await page.keyboard.up('KeyW');
-  await expect(tile(page, item.slot)).toHaveClass(/boosted/);
+  await expect(tile(page, SLOT_OF[item.kind])).toHaveClass(/boosted/);
   await expect(page.locator('.boosted')).toHaveCount(1);
   await expect(tag).toHaveCount(0);
   await expect(aside).toBeHidden();
-  expect((await page.evaluate(() => window.game!.state.cars[0].slots[0])).boost > 0).toBe(item.slot === 0);
+  const slots = await page.evaluate(() => window.game!.state.cars[0].slots);
+  expect(slots.map((s) => (s.boost > 0 ? s.kind : -1))).toEqual([0, 1, 2, 3].map((i) => (i === SLOT_OF[item.kind] ? item.kind : -1)));
 });
 
 test('[I12] with the chili, the left button throws a giant toilet that throws the other one back', async ({ page }) => {
@@ -58,9 +74,10 @@ test('[I12] with the chili, the left button throws a giant toilet that throws th
   const { hp, z } = await bot();
   await page.keyboard.press('KeyT');
   await step(page, 31);
-  await expect(page.locator('.toast')).toHaveText('Nộ!');
+  await expect(page.locator('.toast')).toHaveText('Nộ Khổng Lồ!');
   await expect(page.locator('.tip')).toContainText('Bồn Cầu Khổng Lồ. Vỡ ra thì nước xối văng mọi xe gần đó');
   await expect(tile(page, 0)).toHaveClass(/boosted/);
+  await expect(tile(page, 0).locator('.face')).toHaveCSS('outline-color', RED);
 
   await aimAtCar(page, 1);
   await page.mouse.move(640, 360);
@@ -87,6 +104,57 @@ test('[I12] with the chili, the left button throws a giant toilet that throws th
     game.step(1);
   });
   await expect(page.locator('.feed li')).toHaveText('Bạn hạ BOT 1bồn cầu');
+});
+
+test('[I17] with the three chilies one click is six heaps in a cone, and the crosshair shows how wide it opens', async ({ page }) => {
+  await openStepped(page, 'bots=1&mode=still');
+  await page.evaluate(() => {
+    window.game!.place(0, 0, -20);
+    window.game!.place(1, 0, -14, 2);
+  });
+  const crosshair = page.locator('.crosshair');
+  await step(page, 1);
+  await expect(crosshair).not.toHaveClass(/spreading/);
+  await page.keyboard.press('KeyO');
+  await step(page, 31);
+  await expect(page.locator('.toast')).toHaveText('Nộ Chùm!');
+  await expect(page.locator('.tip')).toContainText('Nộ Chùm. Mỗi phát ra 6 viên');
+  await expect(tile(page, 0)).toHaveClass(/boosted/);
+  await expect(tile(page, 0).locator('.face')).toHaveCSS('outline-color', ORANGE);
+  await expect(crosshair).toHaveClass(/spreading/);
+
+  // The arcs end where the outermost shots will be when they get as far as what the player aims at. Near by and far off.
+  for (const far of [false, true]) {
+    if (far) await page.evaluate(() => window.game!.look(0.6, 0.02));
+    else await aimAtCar(page, 1);
+    await step(page, 60);
+    const { aim, viewProjection, car, wide } = await page.evaluate(() => ({
+      aim: window.game!.view.aim, viewProjection: window.game!.view.viewProjection, car: window.game!.state.cars[0],
+      wide: document.querySelector('.crosshair .cone')!.getBoundingClientRect().width,
+    }));
+    const from: Point = [car.x, car.y + 3.25, car.z];
+    const [dx, dy, dz] = [aim.x - from[0], aim.y - from[1], aim.z - from[2]];
+    const share = Math.min(1, 45 / Math.hypot(dx, dy, dz));
+    const [flat, yaw] = [Math.hypot(dx, dz) * share, Math.atan2(dx, dz)];
+    const [middle, edge] = [0, 12 * DEG].map((turn) =>
+      project(viewProjection, [from[0] + flat * Math.sin(yaw + turn), from[1] + dy * share, from[2] + flat * Math.cos(yaw + turn)]));
+    const { width } = page.viewportSize()!;
+    expect(wide / 2, far ? 'far off' : 'near by').toBeGreaterThan(((edge.x - middle.x) / 2) * width * 0.9);
+    expect(wide / 2, far ? 'far off' : 'near by').toBeLessThan(((edge.x - middle.x) / 2) * width * 1.15);
+  }
+
+  await aimAtCar(page, 1);
+  const { hp } = await page.evaluate(() => window.game!.state.cars[1]);
+  await page.mouse.move(640, 360);
+  await page.mouse.down();
+  await step(page, 1);
+  await page.mouse.up();
+  expect(await page.evaluate(() => window.game!.state.projectiles.length)).toBe(6);
+  await step(page, 12);
+  expect((await page.evaluate(() => window.game!.state.cars[1])).hp).toBe(hp - 30); // so close that all of them hit
+  await step(page, 600);
+  await expect(crosshair).not.toHaveClass(/spreading/);
+  await expect(tile(page, 0)).not.toHaveClass(/boosted/);
 });
 
 test('[I12] a giant thing and an item are really that big and that colour on the screen', async ({ page }) => {

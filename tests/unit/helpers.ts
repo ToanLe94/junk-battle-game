@@ -1,6 +1,7 @@
 import { buildArena, type Arena, type ArenaData } from '../../src/game/arena';
 import { createCar, groundSpeed, neutralInput, stepCar, type CarInput, type CarState } from '../../src/game/car';
 import type { SimEvent } from '../../src/game/events';
+import type { Mine } from '../../src/game/mines';
 import { nextRandom } from '../../src/game/rng';
 import { buildTuning } from '../../src/game/tuning';
 import { createWorld, stepWorld, type World } from '../../src/game/world';
@@ -53,6 +54,16 @@ export function timeUntil(done: () => boolean, tick: () => void, limit = 10): nu
   return Infinity;
 }
 
+/** Ticks until `done` is true. A wait in vain ends in an error: no test goes round for ever. */
+export function ticksUntil(done: () => boolean, tick: () => void, limit = 3600): number {
+  let i = 0;
+  for (; !done(); i++) {
+    if (i === limit) throw new Error(`Not even after ${limit} ticks: ${done}`);
+    tick();
+  }
+  return i;
+}
+
 /** Radius of the circle a car is driving, averaged over two seconds. */
 export function turnRadius(c: CarState, input: () => Partial<CarInput>): number {
   const yaw = c.yaw;
@@ -99,6 +110,11 @@ export class Stage {
     return now;
   }
 
+  /** Run until this is so, and return how many ticks that took. */
+  until(done: () => boolean, ...buttons: Buttons[]): number {
+    return ticksUntil(done, () => this.run(1, ...buttons));
+  }
+
   /** Press a button for one tick, then let go of it for one tick. */
   tap(i: number, button: 'attack' | 'trap' | 'defense' | 'move'): SimEvent[] {
     const buttons: Buttons[] = [];
@@ -107,11 +123,25 @@ export class Stage {
   }
 }
 
+/** Put a mine on the ground, armed and ready. */
+export function lay(s: Stage, mine: Partial<Mine> = {}): Mine {
+  const m: Mine = {
+    id: 99, owner: 0, x: 0, y: 0, z: 0, flying: false, vx: 0, vy: 0, vz: 0, speed: 34,
+    arm: 0, life: 1200, damage: 8, root: 90, reach: 1.5, size: 1, ...mine,
+  };
+  s.world.mines.push(m);
+  return m;
+}
+
 export const count = (events: SimEvent[], type: SimEvent['type']) => events.filter((e) => e.type === type).length;
+/** Point car `i` at a place. */
+export function aimTo(s: Stage, i: number, x: number, y: number, z: number): void {
+  const c = s.car(i);
+  c.aimYaw = Math.atan2(x - c.x, z - c.z);
+  c.aimPitch = Math.atan2(y - c.y - spec(c).size.height + 0.25, Math.hypot(x - c.x, z - c.z));
+}
 /** Point car `i` at the middle of car `j`. */
 export function aimAt(s: Stage, i: number, j: number): void {
-  const a = s.car(i);
-  const b = s.car(j);
-  a.aimYaw = Math.atan2(b.x - a.x, b.z - a.z);
-  a.aimPitch = Math.atan2(b.y + spec(b).size.height / 2 - a.y - spec(a).size.height + 0.25, Math.hypot(b.x - a.x, b.z - a.z));
+  const { x, y, z } = s.car(j);
+  aimTo(s, i, x, y + spec(s.car(j)).size.height / 2, z);
 }

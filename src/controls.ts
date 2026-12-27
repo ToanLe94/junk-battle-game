@@ -7,7 +7,7 @@ import { SLOTS, type SlotName } from './game/tuning';
 
 const SKILL_KEYS: Record<SlotName, string[]> = {
   attack: ['Mouse0'],
-  trap: ['KeyQ'],
+  trap: ['Mouse2', 'KeyQ'],
   defense: ['KeyE'],
   move: ['ShiftLeft', 'ShiftRight'],
 };
@@ -56,7 +56,8 @@ export class Controls {
       if (this.active) this.pressed.add(code);
     });
     window.addEventListener('mouseup', (e) => this.held.delete(`Mouse${e.button}`));
-    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    // The right button throws the trap. Its menu comes up when the button is let go, wherever the free cursor is then.
+    window.addEventListener('contextmenu', (e) => (this.active || e.target === canvas) && e.preventDefault());
     window.addEventListener('mousemove', (e) => {
       if (!this.active) return;
       this.lookX += e.movementX;

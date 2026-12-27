@@ -4,6 +4,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { Scene } from '@babylonjs/core/scene';
 import { describe, expect, it } from 'vitest';
+import { KINDS } from '../../src/game/tuning';
 import { buildPoo, crownData, glintData, hoopData, jetData, splatData, swirlData, wispData } from '../../src/render/effectShapes';
 import { createMaterials } from '../../src/render/materials';
 import { MeshKit } from '../../src/render/meshKit';
@@ -143,21 +144,27 @@ describe('the shapes as the game has them', () => {
 
   it('[E8] are small enough to be drawn by the hundred', () => {
     const most: Record<string, number> = {
-      ball: 180, scrap: 24, star: 60, glint: 24, wall: 80, hoop: 96, dashes: 80, bolt: 48, poo: 3000, splat: 420, wisp: 56,
+      ball: 180, drop: 80, scrap: 24, star: 60, glint: 24, wall: 80, hoop: 96, dashes: 80, bolt: 48, poo: 1600, splat: 420, wisp: 56,
       crown: 900, jet: 200, swirl: 420, plunger: 620, shell: 1300, ice: 12,
     };
     const names = Object.keys(shapes).filter((name) => !['things', 'pickups', 'show', 'preload'].includes(name));
     expect(names.sort()).toEqual(Object.keys(most).sort());
     for (const name of names) expect(triangles(name === 'wall' ? 'lightWall' : name), name).toBeLessThanOrEqual(most[name]);
-    // Ten heaps in the air, a hundred blots and bits of water, and all balls at once: far below what a frame may hold.
-    const busy = 10 * triangles('poo') + 56 * triangles('splat') + 480 * triangles('ball') + 12 * triangles('crown') + 4 * triangles('jet') + 8 * triangles('swirl');
-    expect(busy).toBeLessThan(160_000);
+    // Two cars with Nộ Chùm, six heaps in the air and six on the roof each; every blot, and as many drops and puffs as there
+    // may be; ten cars that run on water. Half of what a frame may hold: the arena and the cars need the other half.
+    const busy = 24 * triangles('poo') + 56 * triangles('splat') + 400 * triangles('drop') + 200 * triangles('ball') +
+      12 * triangles('crown') + 20 * triangles('jet') + 8 * triangles('swirl');
+    expect(busy).toBeLessThan(150_000);
+    // What is thrown and what is picked up: a few at a time.
+    expect(shapes.pickups).toHaveLength(KINDS.length);
+    shapes.pickups.forEach((_, i) => expect(triangles(`pickup${i}`), `item ${i}`).toBeLessThanOrEqual(3000));
+    for (const id of Object.keys(shapes.things)) expect(triangles(`thing-${id}`), id).toBeLessThanOrEqual(2500);
   });
 
   it('[E8] every solid one is made of the toon material, and what glows or is see-through is not', () => {
     const material = (name: string) => scene.getMeshByName(name)!.material!.name;
     for (const name of ['scrap', 'poo', 'splat', 'plunger', 'thing-toilet', 'thing-pan', 'pickup0']) expect(material(name), name).toBe('toon');
-    for (const name of ['ball', 'crown', 'jet']) expect(material(name), name).toBe('toonRound');
+    for (const name of ['ball', 'drop', 'crown', 'jet']) expect(material(name), name).toBe('toonRound');
     expect(material('shell')).toBe('bubble');
     for (const name of ['star', 'glint', 'bolt', 'swirl']) expect(material(name), name).toBe('light');
     for (const name of ['lightWall', 'hoop', 'dashes', 'wisp', 'ice']) expect(material(name), name).toBe('haze');

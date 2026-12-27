@@ -3,14 +3,14 @@ import type { Arena } from '../../src/game/arena';
 import { neutralInput } from '../../src/game/car';
 import { has } from '../../src/game/effects';
 import type { SimEvent } from '../../src/game/events';
-import { DEFENSE, buildTuning, type MineSkill, type WardSkill } from '../../src/game/tuning';
+import { ATTACK, DEFENSE, FAN, GIANT, KINDS, MOVE, TRAP, buildTuning, type GunSkill, type MineSkill, type SprintSkill, type WardSkill } from '../../src/game/tuning';
 import { createWorld, stepWorld } from '../../src/game/world';
 import { BattleView } from '../../src/render/battleView';
 import type { CarView } from '../../src/render/carView';
 import { facing } from '../../src/render/ground';
-import { PLAYER_COLORS, rgb } from '../../src/render/palette';
+import { GOLD, KIND_COLORS, PLAYER_COLORS, rgb } from '../../src/render/palette';
 import { Particles } from '../../src/render/particles';
-import { Stage, aimAt, flat, openField, random, tuning, type Buttons } from './helpers';
+import { Stage, aimAt, aimTo, flat, lay, openField, random, ticksUntil, tuning, type Buttons } from './helpers';
 import { paper, topOf, type Drawn } from './paper';
 
 // [E1] and so on are criteria in design/systems/effects.md, section 9. What the effects look like is checked in the
@@ -18,7 +18,7 @@ import { paper, topOf, type Drawn } from './paper';
 
 const model = (id: string) => tuning.cars.findIndex((c) => c.id === id);
 const [TOILET, LAVABO] = ['toilet', 'lavabo'].map(model);
-const [, mine, ward] = tuning.cars[TOILET].kit as unknown as [unknown, MineSkill, WardSkill];
+const [, mine, ward, sprint] = tuning.cars[TOILET].kit as unknown as [unknown, MineSkill, WardSkill, SprintSkill];
 
 /** Cars on a stage, and everything that would be drawn of their fight for the player in car `me`. */
 class Show {
@@ -27,13 +27,21 @@ class Show {
   private readonly battle: BattleView;
   private readonly sheet = paper();
   readonly views: CarView[];
+  /** Every time the guns or the body of car 0 were thrown back, as [recoil, press]. */
+  readonly kicks: [recoil: number, press: number][] = [];
 
   constructor(cars: [model: number, x: number, z: number, yaw?: number][], arena: Arena = flat, private readonly me = 0) {
     this.stage = new Stage(cars, arena);
     this.particles = new Particles(arena);
     this.battle = new BattleView(arena, this.sheet.shapes, this.particles);
     this.views = this.stage.world.cars.map((c, i) => ({
-      color: PLAYER_COLORS[i], roof: 2.2, kick: () => undefined, hit: () => undefined, land: () => undefined, muzzle: () => ({ x: c.x, y: c.y + 2.7, z: c.z }),
+      color: PLAYER_COLORS[i], roof: 2.2, hit: () => undefined, land: () => undefined,
+      kick: (recoil: number, press = 0) => i === 0 && this.kicks.push([recoil, press]),
+      // Two barrels, 0.6 m to the left and to the right.
+      muzzle: ({ aimYaw }: { aimYaw: number }, barrel: number) => {
+        const side = barrel ? 0.6 : -0.6;
+        return { x: c.x + side * Math.cos(aimYaw), y: c.y + 2.7, z: c.z - side * Math.sin(aimYaw) };
+      },
     })) as unknown as CarView[];
   }
 
@@ -61,6 +69,19 @@ class Show {
     const buttons: Buttons[] = [];
     buttons[i] = { [button]: true };
     return [...this.run(1, ...buttons), ...this.run(1)];
+  }
+
+  /** Give car `i` an item, as if it had just driven over it. */
+  give(i: number, kind: number): void {
+    Object.assign(this.car(i).slots[tuning.items[kind].slot], { boost: 600, kind });
+  }
+
+  /** Car `i` throws its mine at a place on the ground. Runs until it has landed. */
+  throwMine(i: number, x: number, z: number): SimEvent[] {
+    aimTo(this.stage, i, x, 0, z);
+    const events = this.tap(i, 'trap');
+    ticksUntil(() => !this.world.mines.some((m) => m.flying), () => events.push(...this.run(1)));
+    return events;
   }
 
   /** Everything on the screen right now. */
@@ -126,7 +147,7 @@ describe('the shots of Bồn Cầu', () => {
     // A Lavabo with a borrowed golden shield: its own shots would be streaks of light.
     const show = new Show([[TOILET, 0, 0], [LAVABO, 0, 30]]);
     aimAt(show.stage, 0, 1);
-    show.car(1).slots[DEFENSE].boost = 600;
+    show.give(1, DEFENSE);
     show.tap(1, 'defense');
     expect(has(show.car(1), 'mirror')).toBe(true);
     show.run(1, { attack: true });
@@ -192,19 +213,6 @@ describe('what a hit leaves behind', () => {
     expect(show.run(1).some((e) => e.type === 'respawn')).toBe(true);
     expect(show.car(1).alive).toBe(true);
     expect(show.all('splat').filter((d) => d.y > 0.3)).toEqual([]);
-  });
-
-  it('[E2] nothing of it shows on an enemy that hides, while the player still sees it on their own car', () => {
-    for (const me of [0, 1]) {
-      const show = new Show([[TOILET, 0, 0], [TOILET, 0, 12]], flat, me);
-      aimAt(show.stage, 0, 1);
-      show.run(1, { attack: true });
-      show.run(12);
-      expect(stuck(show, 1)).toHaveLength(2);
-      show.tap(1, 'move');
-      expect(has(show.car(1), 'stealth')).toBe(true);
-      expect(stuck(show, 1)).toHaveLength(me === 1 ? 2 : 0);
-    }
   });
 
   it('[E3] a blot lying flat where a shot met the ground, and one on a wall that faces back along the shot', () => {
@@ -287,7 +295,7 @@ describe('bits and blots', () => {
       return drawn[0];
     };
     for (let i = 0; i < 12; i++) particles.tick();
-    expect(picture()).toMatchObject({ shape: 'ball' });
+    expect(picture()).toMatchObject({ shape: 'drop' });
     for (let i = 0; i < 30; i++) particles.tick();
     const blot = picture();
     expect(blot).toMatchObject({ shape: 'splat', color: rgb('#b9632c') });
@@ -312,10 +320,85 @@ describe('bits and blots', () => {
 });
 
 describe('Phao Thông Cống', () => {
-  it('[E5] dashes close in on it until it is armed, then lie exactly where it goes off', () => {
-    const show = new Show([[TOILET, 0, 0]]);
+  it('[E5] flies cup first and grows up on the way, with a ring where it will land, for everybody to see', () => {
+    // Thrown from 60 m away by somebody else: what lies there could not be seen from here, what flies there can.
+    const show = new Show([[TOILET, 0, 0], [TOILET, 0, 60]], flat, 1);
+    aimTo(show.stage, 0, 0, 0, 24);
+    const thrown = show.tap(0, 'trap');
+    expect(thrown.filter((e) => e.type === 'mineThrown')).toHaveLength(1);
+    const [small] = show.all('plunger');
+    expect(small.color).toEqual(rgb(PLAYER_COLORS[0]));
+    expect(small.width).toBeLessThan(0.7);
+    const rings = show.all('dashes');
+    expect(rings).toHaveLength(1);
+    expect(rings[0].width).toBeCloseTo(mine.reach, 9);
+
+    show.run(12);
+    let turned = 0;
+    ticksUntil(() => !show.world.mines[0].flying, () => {
+      const [m] = show.world.mines;
+      const [cup] = show.all('plunger');
+      expect(cup).toMatchObject({ width: 1, height: 1, length: 1, x: m.x, y: m.y, z: m.z });
+      // The handle, which is its top, trails behind it. It sways a little around that.
+      const speed = Math.hypot(m.vx, m.vy, m.vz);
+      const along = topOf(cup).map((v, k) => (v * [m.vx, m.vy, m.vz][k]) / speed).reduce((a, b) => a + b);
+      expect(along).toBeLessThan(-0.88);
+      turned += Math.abs(along + 1);
+      expect(show.all('dashes')).toHaveLength(1);
+      show.run(1);
+    });
+    expect(turned).toBeGreaterThan(0.1); // or its thrower would only see the end of the handle
+    // It came down in the middle of the ring that everybody could see from the start.
+    expect(near(rings[0], show.world.mines[0], 0.05)).toBe(true);
+  });
+
+  it('[E5] rings in the colour of its owner stay behind it, never on the car it came from', () => {
+    for (const kind of [-1, TRAP]) {
+      const show = new Show([[TOILET, 0, 0]]);
+      if (kind >= 0) show.give(0, kind);
+      show.car(0).aimPitch = 0.1;
+      show.tap(0, 'trap');
+      const seen: Drawn[] = [];
+      for (let i = 0; i < 24; i++) {
+        show.run(1);
+        const [m] = show.world.mines;
+        for (const ring of show.all('hoop').filter((d) => d.y > 1 && d.color === rgb(PLAYER_COLORS[0]))) {
+          seen.push(ring);
+          expect(ring.z).toBeLessThan(m.z);
+          expect(ring.z).toBeGreaterThan(2); // clear of the car
+          expect(topOf(ring)[2]).toBeGreaterThan(0.85);
+        }
+      }
+      expect(seen.length).toBeGreaterThan(5);
+    }
+  });
+
+  it('[E5] a mirror sends it somewhere else, and the ring goes there too', () => {
+    const show = new Show([[TOILET, 0, 0], [LAVABO, 0, 16]]);
+    show.give(1, DEFENSE);
+    show.tap(1, 'defense');
+    aimAt(show.stage, 0, 1);
     show.tap(0, 'trap');
+    const before = show.all('dashes')[0];
+    let turned = false;
+    for (let i = 0; i < 60 && !turned; i++) turned = show.run(1).some((e) => e.type === 'mirrored');
+    expect(turned).toBe(true);
+    const after = show.all('dashes')[0];
+    expect(after.z).toBeLessThan(before.z - 3);
+    expect(after.color).toEqual(rgb(PLAYER_COLORS[1])); // it belongs to whoever sent it back
+    show.car(0).x = 30; // or it would run into it
+    ticksUntil(() => !show.world.mines[0].flying, () => show.run(1));
+    expect(near(after, show.world.mines[0], 0.05)).toBe(true);
+  });
+
+  it('[E5] lands with its cup pressed flat; dashes close in on it until it is armed, then lie exactly where it goes off', () => {
+    const show = new Show([[TOILET, 0, 0]]);
+    show.throwMine(0, 0, 15);
     const [m] = show.world.mines;
+    expect(m.arm).toBe(tuning.rules.mineArmTime);
+    const [flat] = show.all('plunger');
+    expect(flat.height).toBeLessThan(0.65);
+    expect(flat.width).toBeGreaterThan(1.1);
     const ring = () => show.all('dashes').filter((d) => near(d, m, 0.1));
     const first = ring()[0].width;
     expect(first).toBeGreaterThan(mine.reach + 0.5);
@@ -324,7 +407,7 @@ describe('Phao Thông Cống', () => {
     expect(ring()[0].color).toEqual(rgb(PLAYER_COLORS[0]));
     expect(show.all('glint')).toEqual([]);
 
-    show.run(tuning.rules.mineArmTime - 21);
+    show.run(tuning.rules.mineArmTime - 20);
     expect(show.world.mines[0].arm).toBe(0);
     expect(ring()).toHaveLength(1);
     expect(ring()[0].width).toBeCloseTo(mine.reach, 9);
@@ -336,19 +419,35 @@ describe('Phao Thông Cống', () => {
     expect(show.all('glint')).toHaveLength(1); // the one that keeps blinking on its handle
   });
 
-  it('[E5] far away, the mine of somebody else is neither drawn nor announced', () => {
-    const show = new Show([[TOILET, 0, 0], [TOILET, 0, 40]], flat, 1);
-    show.tap(0, 'trap');
-    show.run(tuning.rules.mineArmTime + 2);
-    const drawn = show.draw();
-    for (const shape of ['plunger', 'dashes', 'hoop', 'glint', 'crown']) expect(drawn.filter((d) => d.shape === shape && d.z < 20), shape).toEqual([]);
+  it('[E5] far away, the mine of somebody else is gone half a second after it lands, and does not say that it is armed', () => {
+    const show = new Show([[TOILET, 0, 0], [TOILET, 0, 50]], flat, 1);
+    show.throwMine(0, 0, 20);
+    const at = () => show.draw().filter((d) => ['plunger', 'dashes'].includes(d.shape));
+    expect(at()).toHaveLength(2); // everybody saw it come down
+    show.run(15);
+    expect(at().find((d) => d.shape === 'plunger')!.width).toBeLessThan(0.6);
+    show.run(15);
+    expect(at()).toEqual([]);
+    for (let i = 0; i < tuning.rules.mineArmTime; i++) {
+      show.run(1);
+      const drawn = show.draw();
+      for (const shape of ['plunger', 'dashes', 'hoop', 'glint', 'wall']) expect(drawn.filter((d) => d.shape === shape && d.z < 30), shape).toEqual([]);
+    }
+    expect(show.world.mines[0].arm).toBe(0);
+    // It is still there for whoever comes near.
+    show.car(1).z = 40;
+    expect(show.all('plunger')).toHaveLength(1);
+    // Whoever threw it always knows where it is.
+    const own = new Show([[TOILET, 0, 0]]);
+    own.throwMine(0, 0, 20);
+    own.car(0).z = -40;
+    own.run(60);
+    expect(own.all('plunger')).toMatchObject([{ width: 1, z: own.world.mines[0].z }]);
   });
 
   it('[E5] the plunger that held a car flies off when it lets go, in the colour of its owner', () => {
     const show = new Show([[TOILET, 0, 0], [LAVABO, 30, 0]]);
-    show.tap(0, 'trap');
-    show.run(tuning.rules.mineArmTime);
-    const [m] = show.world.mines;
+    const m = lay(show.stage, { x: 0, z: -8 });
     Object.assign(show.car(1), { x: m.x + 1, z: m.z });
     const burst = show.run(1);
     expect(burst.find((e) => e.type === 'mineBurst')).toMatchObject({ caught: 1 });
@@ -409,49 +508,230 @@ describe('Đậy Nắp', () => {
 
   it('[E6] with an item it is golden, and four mirrors go round it', () => {
     const show = new Show([[TOILET, 0, 0]]);
-    show.car(0).slots[DEFENSE].boost = 600;
+    show.give(0, DEFENSE);
     show.run(1, { defense: true });
     show.run(20);
-    const gold = rgb('#ffc933');
+    const gold = rgb(GOLD);
     expect(show.all('shell')[0].color).toEqual(gold);
     const mirrors = show.all('scrap').filter((d) => d.color === gold);
     expect(mirrors).toHaveLength(4);
     const far = mirrors.map((d) => Math.hypot(d.x, d.z));
     expect(Math.max(...far) - Math.min(...far)).toBeLessThan(1e-9);
   });
+
+  it('[E6] does not get in the way of the guns: shots leave through it, and the bubble does not light up for them', () => {
+    const show = new Show([[TOILET, 0, 0], [LAVABO, 0, 40]]);
+    show.run(1, { defense: true });
+    show.run(30);
+    show.run(1, { attack: true });
+    show.run(6);
+    expect(show.all('shell')).toHaveLength(1);
+    expect(show.all('shell')[0].alpha).toBe(0);
+    expect(show.all('poo')).toHaveLength(2);
+    expect(show.kicks).toContainEqual([1, 0]);
+  });
 });
 
 describe('Xả Nước', () => {
-  it('[E7] is a whirlpool where a car goes down and a column of water where it comes up, for everybody to see', () => {
-    const show = new Show([[TOILET, 0, 0], [TOILET, 0, 30]]);
-    show.tap(1, 'move');
-    expect(has(show.car(1), 'stealth')).toBe(true);
-    const swirl = show.all('swirl');
-    expect(swirl).toHaveLength(1);
-    expect(near(swirl[0], { x: 0, z: 30 }, 0.5)).toBe(true);
-    expect(show.all('crown')).toHaveLength(1);
-    show.run(50, undefined, { throttle: 1 });
-    // Nothing is left of where it went down, and nothing shows where it is now.
-    expect(show.draw().filter((d) => near(d, show.car(1), 6))).toEqual([]);
+  /** What is drawn on and behind a car, seen from the car: x to its right, z to its nose. */
+  const around = (show: Show, i: number) => {
+    const { x, y, z, yaw } = show.car(i);
+    return show.draw().filter((d) => near(d, { x, z }, 20)).map((d) => ({
+      ...d, y: d.y - y, x: (d.x - x) * Math.cos(yaw) - (d.z - z) * Math.sin(yaw), z: (d.x - x) * Math.sin(yaw) + (d.z - z) * Math.cos(yaw),
+    }));
+  };
 
-    show.tap(1, 'move');
-    const up = show.car(1);
-    const jet = show.all('jet');
-    expect(jet).toHaveLength(1);
-    expect(near(jet[0], up, 2)).toBe(true);
-    expect(jet[0].height).toBeGreaterThan(1);
-    expect(show.all('wall').some((d) => near(d, up, 2) && d.height === 8)).toBe(true); // and a column of light on top of it
+  it('[E7] starts with a whirlpool, a crown of water and a jet out of each side of the tail, for everybody to see', () => {
+    for (const me of [0, 1]) {
+      const show = new Show([[TOILET, 0, 0], [TOILET, 0, 30]], flat, me);
+      show.tap(0, 'move');
+      expect(show.all('swirl')).toHaveLength(1);
+      expect(near(show.all('swirl')[0], { x: 0, z: 0 }, 0.5)).toBe(true);
+      expect(show.all('crown')).toHaveLength(1);
+      expect(show.all('crown')[0].z).toBeLessThan(-1); // at the tail: the player looks over the roof at the road
+      show.run(20, { throttle: 1 });
+      const jets = around(show, 0).filter((d) => d.shape === 'jet');
+      expect(jets).toHaveLength(2);
+      const { size } = tuning.cars[TOILET];
+      for (const jet of jets) {
+        expect(jet.z).toBeLessThan(0.4 - size.length / 2);
+        expect(jet.y).toBeLessThan(1);
+        expect(topOf({ yaw: jet.yaw - show.car(0).yaw, pitch: jet.pitch })[2]).toBeLessThan(-0.95); // straight back
+        expect(jet.height).toBeGreaterThan(1.8);
+      }
+      expect(jets[0].x).toBeCloseTo(-jets[1].x, 9);
+    }
   });
 
-  it('[E7] the player\'s own car comes up without the column, which would stand between it and the camera', () => {
+  it('[E7] hides nothing: name, blots, shield and mines of that car are there as ever, and its guns go on', () => {
+    const show = new Show([[TOILET, 0, 0], [TOILET, 0, 12]]);
+    aimAt(show.stage, 0, 1);
+    show.run(1, { attack: true });
+    show.run(12);
+    expect(stuck(show, 1)).toHaveLength(2);
+    show.tap(1, 'move');
+    show.tap(1, 'defense');
+    aimTo(show.stage, 1, -20, 0, 30);
+    show.tap(1, 'trap');
+    show.run(2, undefined, { attack: true });
+    show.run(4);
+    expect(has(show.car(1), 'speed')).toBe(true);
+    expect(stuck(show, 1)).toHaveLength(2);
+    expect(show.all('shell')).toHaveLength(1);
+    expect(show.all('plunger')).toHaveLength(1);
+    expect(show.all('poo')).toHaveLength(2);
+    expect(show.all('jet')).toHaveLength(2);
+  });
+
+  it('[E7] while it runs, the water stays low and behind the car, out of the way of the crosshair', () => {
     const show = new Show([[TOILET, 0, 0]]);
-    show.tap(0, 'move');
-    show.run(40, { throttle: 1 });
-    show.tap(0, 'move');
-    expect(has(show.car(0), 'stealth')).toBe(false);
+    show.run(1, { throttle: 1, move: true });
+    show.run(50, { throttle: 1 });
+    const seen = new Set<string>();
+    for (let i = 0; i < 60; i++) {
+      show.run(1, { throttle: 1 });
+      for (const d of around(show, 0)) {
+        seen.add(d.shape);
+        expect(d.z, d.shape).toBeLessThan(0.5);
+        expect(d.y, d.shape).toBeLessThan(2.2);
+      }
+    }
+    expect([...seen].sort()).toEqual(['ball', 'drop', 'hoop', 'jet', 'splat']);
+  });
+
+  it('[E7] ends with a puff of foam after exactly as long as it runs, and leaves nothing behind for good', () => {
+    const show = new Show([[TOILET, 0, 0]]);
+    show.run(1, { move: true });
+    show.run(sprint.duration / 2);
+    const [full] = show.all('jet');
+    show.run(sprint.duration / 2 - 2);
+    const last = show.all('jet');
+    expect(last).toHaveLength(2);
+    expect(last[0].height).toBeLessThan(0.35 * full.height); // it is running dry
+    const end = show.run(3);
+    expect(end).toContainEqual({ type: 'skill', car: 0, slot: MOVE, on: false });
     expect(show.all('jet')).toEqual([]);
-    expect(show.all('wall').filter((d) => d.height === 8)).toEqual([]);
-    expect(show.all('crown')).toHaveLength(1);
-    expect(show.all('swirl')).toHaveLength(1);
+    expect(show.all('swirl')).toEqual([]);
+    expect(show.all('ball').length).toBeGreaterThan(8);
+    show.run(240);
+    expect(show.draw()).toEqual([]);
+  });
+
+  it('[E7] with an item the jets are thicker and a green ring runs out from under the car', () => {
+    const [plain, strong] = [false, true].map((item) => {
+      const show = new Show([[TOILET, 0, 0]]);
+      if (item) show.give(0, MOVE);
+      show.tap(0, 'move');
+      const rings = show.all('hoop').filter((d) => d.color === rgb(KIND_COLORS[MOVE])).length;
+      show.run(24);
+      return { rings, thick: show.all('jet').reduce((sum, d) => sum + d.width, 0) };
+    });
+    expect([plain.rings, strong.rings]).toEqual([0, 1]);
+    expect(strong.thick / plain.thick).toBeCloseTo(1.35, 2);
+  });
+});
+
+describe('the two kinds of Nộ', () => {
+  const fan = tuning.cars[TOILET].boosted[FAN] as GunSkill;
+  const TIP = 2.2; // the roof of the stand-in cars
+  /** The shots that lie ready over the roof. */
+  const hand = (show: Show) => show.all('poo').filter((d) => d.width < 0.6 && Math.abs(d.y - TIP - 0.62) < 0.12);
+
+  it('[E17] Nộ Khổng Lồ puts one giant thing on the roof, Nộ Chùm one shot for each that will leave', () => {
+    const show = new Show([[TOILET, 0, 0]]);
+    show.give(0, GIANT);
+    show.run(1);
+    expect(show.all('thing')).toHaveLength(1);
+    expect(hand(show)).toEqual([]);
+    show.give(0, FAN);
+    show.run(1);
+    expect(show.all('thing')).toEqual([]);
+    const ready = hand(show);
+    expect(ready).toHaveLength(fan.shots);
+    // Side by side in front of the turret, as they will leave: they turn with it.
+    const sides = ready.map((d) => Math.atan2(d.x, d.z));
+    sides.slice(1).forEach((a, i) => expect(a - sides[i]).toBeCloseTo(sides[1] - sides[0], 9));
+    expect(sides[0]).toBeCloseTo(-sides[5], 9);
+    show.car(0).aimYaw = 1;
+    show.run(1);
+    hand(show).forEach((d, i) => expect(Math.atan2(d.x, d.z)).toBeCloseTo(sides[i] + 1, 9));
+  });
+
+  it('[E17] each has a ring in its own colour under the car, and both are for everybody to see', () => {
+    for (const kind of KINDS.keys()) {
+      const show = new Show([[TOILET, 0, 0], [TOILET, 0, 20]], flat, 1);
+      show.give(0, kind);
+      show.run(1);
+      const rings = show.all('wall').filter((d) => near(d, show.car(0), 0.1));
+      expect(rings).toHaveLength(1);
+      expect(rings[0].color).toEqual(rgb(KIND_COLORS[kind]));
+    }
+    expect(new Set(KIND_COLORS).size).toBe(KINDS.length);
+  });
+
+  it('[E17] a volley is one bang at both barrels, six shots in the air, and an empty roof that fills up again one by one', () => {
+    const show = new Show([[TOILET, 0, 0]]);
+    show.give(0, FAN);
+    show.run(1, { attack: true });
+    expect(show.kicks).toEqual([[1.7, 3]]); // one kick, not six
+    const bangs = show.all('star').filter((d) => d.color === rgb(KIND_COLORS[FAN]) && d.width > 0.6);
+    expect(bangs.map((d) => Math.sign(d.x)).sort()).toEqual([-1, 1]);
+    const waves = show.all('hoop').filter((d) => d.color === rgb(KIND_COLORS[FAN]));
+    expect(waves).toHaveLength(1);
+    expect(topOf(waves[0])[2]).toBeCloseTo(1, 5);
+    expect(hand(show)).toEqual([]);
+
+    show.run(5);
+    const flying = show.all('poo').filter((d) => d.z > 5);
+    expect(flying).toHaveLength(6);
+    // Every other one left through the other barrel: half of them on each side.
+    expect(flying.filter((d) => d.x < 0)).toHaveLength(3);
+    expect(flying.filter((d) => d.x > 0)).toHaveLength(3);
+
+    const counts: number[] = [];
+    ticksUntil(() => show.car(0).slots[ATTACK].wait === 0, () => {
+      show.run(1);
+      counts.push(hand(show).length);
+    });
+    expect(counts.every((n, i) => i === 0 || (n >= counts[i - 1] && n <= counts[i - 1] + 1))).toBe(true);
+    expect(counts.at(-1)).toBe(fan.shots);
+    expect(new Set(counts).size).toBeGreaterThan(5);
+  });
+
+  it('[E17] a gun with a single barrel has a single bang, and all six shots leave through it', () => {
+    const show = new Show([[TOILET, 0, 0]]);
+    show.views[0].muzzle = (c) => ({ x: c.x, y: c.y + 2.7, z: c.z + 0.6 });
+    show.give(0, FAN);
+    show.run(1, { attack: true });
+    const bangs = show.all('star').filter((d) => d.color === rgb(KIND_COLORS[FAN]) && d.width > 0.6);
+    expect(bangs).toHaveLength(1);
+    expect(near(bangs[0], { x: 0, z: 0.6 }, 0.01)).toBe(true);
+    show.run(1);
+    const drawn = show.all('poo').filter((d) => d.z > 1.5);
+    expect(drawn).toHaveLength(fan.shots);
+    // Follow each of them back to where the barrel ends: that is in the middle, not to the left or right as the rules have it.
+    show.world.projectiles.forEach((p, i) => expect(Math.abs(drawn[i].x - (p.dx / p.dz) * (drawn[i].z - 0.6))).toBeLessThan(0.1));
+  });
+
+  it('[E17] a shot of the cone starts at the barrel on its own side and is soon on the line the simulation knows', () => {
+    const show = new Show([[TOILET, 0, 0]]);
+    show.give(0, FAN);
+    show.run(1, { attack: true });
+    show.run(1);
+    /** How far to the side of its real place each shot is drawn. */
+    const off = () => {
+      const drawn = show.all('poo').filter((d) => d.z > 1.5); // in the order in which they were fired, as in the world
+      expect(drawn).toHaveLength(fan.shots);
+      return show.world.projectiles.map((p, i) => drawn[i].x - p.x);
+    };
+    const first = off();
+    show.world.projectiles.forEach((p, i) => {
+      // The two that fly straight ahead share the barrels as well.
+      const side = Math.abs(p.dx) < 0.01 ? [-1, 1][i] : Math.sign(p.dx);
+      expect(Math.sign(first[i])).toBe(side);
+      expect(Math.abs(first[i])).toBeGreaterThan(0.2);
+    });
+    show.run(6);
+    for (const d of off()) expect(Math.abs(d)).toBeLessThan(0.05);
   });
 });

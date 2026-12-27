@@ -3,16 +3,15 @@ import sfx from '../../tools/sfx.json' with { type: 'json' };
 import { BattleSounds, type Cue } from '../../src/audio/battleSounds';
 import { SoundPlayer, loudness, side } from '../../src/audio/soundPlayer';
 import { RANGE, SOUNDS, SOUND_FILES, voiceOf, type Sound, type SoundId } from '../../src/audio/sounds';
-import { has } from '../../src/game/effects';
-import { ATTACK, DEFENSE, type MineSkill, type WardSkill } from '../../src/game/tuning';
-import { Stage, aimAt, tuning, type Buttons } from './helpers';
+import { DEFENSE, FAN, GIANT, MOVE, TRAP, type MineSkill, type SprintSkill, type WardSkill } from '../../src/game/tuning';
+import { Stage, aimAt, aimTo, lay, ticksUntil, tuning, type Buttons } from './helpers';
 
 // [A1] and so on are criteria in design/systems/effects.md, section 9. Nobody can listen in a test: what is checked
 // here is which sound is asked for, when, where and for whom.
 
 const model = (id: string) => tuning.cars.findIndex((c) => c.id === id);
 const [TOILET, LAVABO] = ['toilet', 'lavabo'].map(model);
-const [, mine, ward] = tuning.cars[TOILET].kit as unknown as [unknown, MineSkill, WardSkill];
+const [, mine, ward, sprint] = tuning.cars[TOILET].kit as unknown as [unknown, MineSkill, WardSkill, SprintSkill];
 const sounds: Record<string, Sound> = SOUNDS;
 
 /** Cars on a stage, and what the player in car `me` would hear of them. */
@@ -38,6 +37,19 @@ class Radio {
     const buttons: Buttons[] = [];
     buttons[i] = { [button]: true };
     return [...this.run(1, ...buttons), ...this.run(1)];
+  }
+
+  /** Give car `i` an item, as if it had just driven over it. */
+  give(i: number, kind: number): void {
+    Object.assign(this.car(i).slots[tuning.items[kind].slot], { boost: 600, kind });
+  }
+
+  /** Car `i` throws its mine at a place on the ground. Runs until it has landed. */
+  throwMine(i: number, x: number, z: number): Cue[] {
+    aimTo(this.stage, i, x, 0, z);
+    const cues = this.tap(i, 'trap');
+    ticksUntil(() => !this.stage.world.mines.some((m) => m.flying), () => cues.push(...this.run(1)));
+    return cues;
   }
 
   hums() {
@@ -99,11 +111,14 @@ describe('what a fight sounds like', () => {
     expect(names([...radio.tap(0, 'attack'), ...radio.run(40)])).toEqual(['shot', 'shot']);
   });
 
-  it('[A2] a mine: set, armed 0.7 s later, catching a car, and letting it go again', () => {
+  it('[A2] a mine: thrown, landing, armed 0.7 s later, catching a car, and letting it go again', () => {
     const radio = new Radio([[TOILET, 0, 0], [LAVABO, 30, 0]]);
-    expect(names(radio.tap(0, 'trap'))).toEqual(['mineSet']);
-    expect(names(radio.run(tuning.rules.mineArmTime - 3))).toEqual([]);
-    expect(names(radio.run(2))).toEqual(['mineArmed']);
+    const thrown = radio.throwMine(0, 0, 18);
+    expect(names(thrown)).toEqual(['toss', 'mineSet']);
+    expect(thrown[0]).toMatchObject({ x: 0, z: 0, own: true, rate: 1 });
+    expect(thrown[1].z).toBeCloseTo(18, 0);
+    expect(names(radio.run(tuning.rules.mineArmTime - 1))).toEqual([]);
+    expect(names(radio.run(1))).toEqual(['mineArmed']);
     expect(names(radio.run(30))).toEqual([]);
     const [m] = radio.stage.world.mines;
     Object.assign(radio.car(1), { x: m.x + 1, z: m.z });
@@ -114,13 +129,26 @@ describe('what a fight sounds like', () => {
     expect(names(radio.run(1))).toEqual(['mineRelease']);
   });
 
+  it('[A2] a mine that flies right into a car catches it there and then, without landing first', () => {
+    const radio = new Radio([[TOILET, 0, 0], [LAVABO, 0, 16]]);
+    aimAt(radio.stage, 0, 1);
+    const cues = [...radio.tap(0, 'trap'), ...radio.run(60)];
+    expect(names(cues)).toEqual(['toss', 'mineCatch']);
+    expect(cues[1].z).toBeGreaterThan(12);
+  });
+
+  it('[A2] a giant mine leaves and catches with a deeper sound', () => {
+    const radio = new Radio([[TOILET, 0, 0], [LAVABO, 0, 16]]);
+    radio.give(0, TRAP);
+    aimAt(radio.stage, 0, 1);
+    const cues = [...radio.tap(0, 'trap'), ...radio.run(60)];
+    expect(cues.map((c) => [c.sound, c.rate])).toEqual([['toss', 0.75], ['mineCatch', 0.85]]);
+  });
+
   it('[A2] a mine that is shot before it is armed only breaks', () => {
     const radio = new Radio([[TOILET, 0, 0], [TOILET, 0, -20]]);
-    radio.tap(0, 'trap');
-    const [m] = radio.stage.world.mines;
-    const shooter = radio.car(1);
-    shooter.aimYaw = Math.atan2(m.x - shooter.x, m.z - shooter.z);
-    shooter.aimPitch = Math.atan2(m.y + 0.6 - 3.25, Math.hypot(m.x - shooter.x, m.z - shooter.z));
+    const m = lay(radio.stage, { x: 0, z: -3, arm: 40 });
+    aimTo(radio.stage, 1, m.x, m.y + 0.6, m.z);
     const cues = names([...radio.run(1, undefined, { attack: true }), ...radio.run(12)]);
     expect(cues).toContain('mineBreak');
     expect(cues).not.toContain('mineCatch');
@@ -141,26 +169,53 @@ describe('what a fight sounds like', () => {
   it('[A2] a golden shield pings when it sends a shot back', () => {
     const radio = new Radio([[TOILET, 0, 0], [TOILET, 0, 20]]);
     aimAt(radio.stage, 0, 1);
-    radio.car(1).slots[DEFENSE].boost = 600;
+    radio.give(1, DEFENSE);
     radio.run(1, undefined, { defense: true });
     const cues = names([...radio.run(1, { attack: true }), ...radio.run(18)]);
     expect(cues.filter((c) => c === 'mirror')).toHaveLength(2);
     expect(cues).not.toContain('deflect');
   });
 
-  it('[A2] Xả Nước: a flush going down and a geyser coming up', () => {
-    const radio = new Radio([[TOILET, 0, 0]]);
-    expect(names(radio.tap(0, 'move'))).toEqual(['flush']);
-    expect(names(radio.run(60, { throttle: 1 }))).toEqual([]);
-    const up = radio.tap(0, 'move');
-    expect(names(up)).toEqual(['geyser']);
-    expect(up[0]).toMatchObject({ x: radio.car(0).x, own: true });
+  it('[A2] Xả Nước: a flush, then the water for as long as it runs, and nothing when it ends', () => {
+    for (const [item, start] of [[false, 'flush'], [true, 'geyser']] as const) {
+      const radio = new Radio([[TOILET, 0, 0], [TOILET, 0, 30]], 1);
+      if (item) radio.give(0, MOVE);
+      expect(radio.hums().map((h) => h.key).sort()).toEqual(['engine0', 'engine1']);
+      expect(names(radio.run(1, { move: true }))).toEqual([start]);
+      const water = () => radio.hums().find((h) => h.key === 'water0');
+      const on = ticksUntil(() => !water(), () => {
+        expect(water()).toMatchObject({ sound: 'water', x: 0, z: 0, own: false });
+        expect(names(radio.run(1))).toEqual([]);
+      });
+      expect(on).toBe(sprint.duration);
+    }
   });
 
-  it('[A2] Nộ: a heavy launch, and the giant toilet going to pieces where it lands', () => {
+  it('[A2] guns under the lid and on the water sound as they always do', () => {
+    const radio = new Radio([[TOILET, 0, 0]]);
+    radio.car(0).aimPitch = 0.2;
+    expect(names(radio.run(1, { defense: true, move: true, attack: true })).sort()).toEqual(['flush', 'lidShut', 'shot']);
+    expect(names(radio.run(8, { attack: true }))).toEqual(['shot']);
+  });
+
+  it('[A2] Nộ Chùm: one bang for all six, louder and deeper than a shot, and a splat for each that lands', () => {
+    const radio = new Radio([[TOILET, 0, 0], [LAVABO, 0, 6]]);
+    aimAt(radio.stage, 0, 1);
+    radio.give(0, FAN);
+    const cues = [...radio.run(1, { attack: true }), ...radio.run(20)];
+    expect(names(cues)).toEqual(['shot', ...Array(6).fill('splat')]);
+    expect(cues[0]).toMatchObject({ x: 0, z: 0, own: true, volume: 1.7, rate: 0.7 });
+    // Two cars that fire on the same tick are two bangs.
+    const both = new Radio([[TOILET, 0, 0], [TOILET, 0, 60]]);
+    both.give(0, FAN);
+    both.give(1, FAN);
+    expect(names(both.run(1, { attack: true }, { attack: true }))).toEqual(['shot', 'shot']);
+  });
+
+  it('[A2] Nộ Khổng Lồ: a heavy launch, and the giant toilet going to pieces where it lands', () => {
     const radio = new Radio([[TOILET, 0, 0], [LAVABO, 0, 20]]);
     aimAt(radio.stage, 0, 1);
-    radio.car(0).slots[ATTACK].boost = 600;
+    radio.give(0, GIANT);
     const cues = [...radio.run(1, { attack: true }), ...radio.run(40)];
     expect(names(cues)).toEqual(['hurl', 'smash']);
     expect(cues[1].z).toBeGreaterThan(15);
@@ -179,52 +234,30 @@ describe('what a fight sounds like', () => {
     // And its giant thing is thrown with the same thump as any, but breaks without a sound of its own.
     const radio = new Radio([[LAVABO, 0, 0], [TOILET, 0, 20]]);
     aimAt(radio.stage, 0, 1);
-    radio.car(0).slots[ATTACK].boost = 600;
+    radio.give(0, GIANT);
     expect(names([...radio.run(1, { attack: true }), ...radio.run(40)])).toEqual(['hurl']);
   });
 });
 
-describe('what a hidden car gives away', () => {
-  it('[A3] where it went down and where it comes up, and nothing in between', () => {
-    const radio = new Radio([[TOILET, 0, 0], [TOILET, 0, 30]]);
-    // It shuts its lid and hides at once, with a mine of the player right in its way.
-    radio.tap(0, 'trap');
-    radio.run(tuning.rules.mineArmTime);
-    const [m] = radio.stage.world.mines;
-    Object.assign(radio.car(1), { x: m.x + 14, z: m.z });
-    expect(names(radio.run(1, undefined, { defense: true }))).toEqual(['lidShut']);
-    expect(names(radio.run(1, undefined, { move: true }))).toEqual(['flush']);
-    expect(has(radio.car(1), 'stealth')).toBe(true);
-    // Its lid opens while it hides: not a sound. Its engine is gone too.
-    expect(names(radio.run(ward.duration + 2))).toEqual([]);
-    expect(radio.hums().map((h) => h.key)).toEqual(['engine0']);
-
-    // It runs into the mine: that is heard, and from then on it is no longer hidden.
-    Object.assign(radio.car(1), { x: m.x + 1, z: m.z });
-    expect(names(radio.run(1))).toEqual(['mineCatch', 'geyser']);
-    expect(has(radio.car(1), 'stealth')).toBe(false);
-    expect(radio.hums().map((h) => h.key)).toEqual(['engine0', 'engine1']);
-  });
-
-  it('[A3] the one who hides hears all of their own car', () => {
-    const radio = new Radio([[TOILET, 0, 0], [TOILET, 0, 30]], 1);
-    expect(names(radio.run(1, undefined, { defense: true }))).toEqual(['lidShut']);
-    expect(names(radio.run(1, undefined, { move: true }))).toEqual(['flush']);
-    expect(names(radio.run(ward.duration + 2))).toEqual(['lidOpen']);
-    const hums = radio.hums();
-    expect(hums.map((h) => h.key).sort()).toEqual(['drain', 'engine0', 'engine1']);
-    // Their own engine sounds as from under water, the other one as always.
-    expect(hums.map((h) => [h.key, h.muffled]).sort()).toEqual([['drain', false], ['engine0', false], ['engine1', true]]);
-  });
-
-  it('[A3] the mine of somebody else is heard only from where it can be seen', () => {
-    for (const [far, heard] of [[tuning.rules.mineSight + 4, []], [tuning.rules.mineSight - 4, ['mineSet', 'mineArmed']]] as const) {
-      const radio = new Radio([[TOILET, 0, 0], [TOILET, 0, far]], 1);
-      expect(names([...radio.tap(0, 'trap'), ...radio.run(tuning.rules.mineArmTime + 2)])).toEqual(heard);
+describe('what a mine gives away', () => {
+  it('[A3] that of somebody else is heard leaving, but lands and arms itself in silence unless it can be seen', () => {
+    const { mineSight } = tuning.rules;
+    for (const [far, heard] of [[mineSight + 3, ['toss']], [mineSight - 3, ['toss', 'mineSet', 'mineArmed']]] as const) {
+      const radio = new Radio([[TOILET, 0, 0], [TOILET, 0, 44]], 1);
+      expect(names([...radio.throwMine(0, 0, 44 - far), ...radio.run(tuning.rules.mineArmTime + 2)])).toEqual(heard);
     }
-    // Its owner always hears it.
-    const owner = new Radio([[TOILET, 0, 0], [TOILET, 0, 60]]);
-    expect(names([...owner.tap(0, 'trap'), ...owner.run(tuning.rules.mineArmTime + 2)])).toEqual(['mineSet', 'mineArmed']);
+    // Its owner always hears it, however far they have driven since.
+    const owner = new Radio([[TOILET, 0, 0]]);
+    owner.throwMine(0, 0, 20);
+    owner.car(0).z = -60;
+    expect(names(owner.run(tuning.rules.mineArmTime + 2))).toEqual(['mineArmed']);
+  });
+
+  it('[A3] but when it catches a car or breaks, everybody hears it', () => {
+    const radio = new Radio([[TOILET, 0, 0], [LAVABO, 30, 0], [TOILET, 0, 70]], 2);
+    const m = lay(radio.stage, { x: 0, z: 10 });
+    Object.assign(radio.car(1), { x: m.x + 1, z: m.z });
+    expect(names(radio.run(1))).toEqual(['mineCatch']);
   });
 });
 
@@ -268,7 +301,7 @@ describe('what hums on', () => {
     const radio = new Radio(cars);
     expect(radio.hums().map((h) => h.key)).toEqual(['engine0', 'engine2', 'engine4', 'engine5', 'engine3']);
     const still = radio.hums()[0];
-    expect(still).toMatchObject({ own: true, muffled: false, sound: 'engine' });
+    expect(still).toMatchObject({ own: true, sound: 'engine' });
     radio.run(240, { throttle: 1 });
     const fast = radio.hums()[0];
     expect(radio.car(0).z).toBeGreaterThan(50);
@@ -296,7 +329,7 @@ describe('the player of sounds', () => {
     player.setPaused(true);
     const ear = { x: 0, y: 0, z: 0, yaw: 0 };
     player.play([{ sound: 'shot', x: 0, y: 0, z: 0, volume: 1, rate: 1, own: true }, { sound: 'splat', x: 5, y: 0, z: 5, volume: 1, rate: 1, own: false }], ear);
-    player.hum([{ key: 'engine0', sound: 'engine', x: 0, y: 0, z: 0, volume: 1, rate: 1, own: true, muffled: false }], ear);
+    player.hum([{ key: 'engine0', sound: 'engine', x: 0, y: 0, z: 0, volume: 1, rate: 1, own: true }], ear);
     expect(player.heard).toEqual(['shot', 'splat']);
     expect(player.ready).toBe(0);
     for (let i = 0; i < 100; i++) player.play([{ sound: 'shot', x: 0, y: 0, z: 0, volume: 1, rate: 1, own: true }], ear);

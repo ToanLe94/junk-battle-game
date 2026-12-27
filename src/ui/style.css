@@ -84,8 +84,9 @@ body {
   transition: opacity 0.25s;
 }
 
-.hiding .edge.water {
-  opacity: 0.65;
+/* Running on water: it streams past on both sides. */
+.rushing .edge.water {
+  opacity: 0.45;
 }
 
 /* The middle of the screen */
@@ -106,6 +107,7 @@ body {
   top: -90px;
   width: 180px;
   height: 180px;
+  overflow: visible;
   fill: none;
 }
 
@@ -176,6 +178,19 @@ body {
 .crosshair .marker.knockout {
   stroke: var(--bad);
   stroke-width: 5;
+}
+
+/* How far a volley spreads where the player aims */
+.crosshair .cone {
+  stroke: #ff8a1f;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  opacity: 0;
+  filter: drop-shadow(0 0 1px #000);
+}
+
+.crosshair.spreading .cone {
+  opacity: 1;
 }
 
 .crosshair .arrow {

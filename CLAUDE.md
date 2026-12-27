@@ -88,5 +88,5 @@ Notes:
   music, voices). One car's set is about 20 seconds of sound, at 40 credits a second.
 - Claude cannot listen. Measure what can be measured (length, level, where the silence is), say so, and leave
   the judging to the user.
-- What each sound is for, the mix, and the rule that no sound gives a hidden car away:
+- What each sound is for, the mix, and the rule that a mine nobody can see is not heard either:
   `design/systems/effects.md`.

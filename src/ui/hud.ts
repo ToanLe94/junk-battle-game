@@ -1,12 +1,14 @@
+import { muzzleHeight } from '../game/aim';
 import { groundSpeed, type CarState } from '../game/car';
 import type { Harm } from '../game/damage';
-import { has } from '../game/effects';
 import type { SimEvent } from '../game/events';
 import type { Item } from '../game/items';
-import { skillIn } from '../game/skills';
-import { ATTACK, type HurlSkill, type Tuning } from '../game/tuning';
+import { CONE_HEIGHT } from '../game/projectiles';
+import { skillIn, sprintOf } from '../game/skills';
+import { ATTACK, GIANT, type HurlSkill, type Skill, type Tuning } from '../game/tuning';
+import type { AimPoint } from '../render/cameraRig';
 import type { Pose } from '../render/carView';
-import { SLOT_COLORS } from '../render/palette';
+import { KIND_COLORS } from '../render/palette';
 import { LOOKS } from '../render/smashes';
 import { Crosshair } from './crosshair';
 import { el, setText } from './dom';
@@ -48,8 +50,8 @@ export interface HudFrame {
   stuck: boolean;
   /** Direction of the view, radians. */
   viewYaw: number;
-  /** The car under the crosshair, or -1. */
-  aimedAt: number;
+  /** What is under the crosshair. */
+  aimedAt: AimPoint;
   /** Is a point of the arena in plain sight? */
   sees(x: number, y: number, z: number): boolean;
   /** Where it is on the page, or null when it is behind the camera. */
@@ -136,11 +138,11 @@ export class Hud {
           const { id, name, boosted } = tuning.cars[e.thing];
           this.thing = name.toLowerCase();
           const distance = Math.hypot(e.x - mine.x, e.z - mine.z);
-          if (e.car >= 0 && distance < LOUD) this.words.show((boosted[ATTACK] as HurlSkill).word, LOOKS[id].color, spot(e.x, e.y + 3.4, e.z), distance);
+          if (e.car >= 0 && distance < LOUD) this.words.show((boosted[GIANT] as HurlSkill).word, LOOKS[id].color, spot(e.x, e.y + 3.4, e.z), distance);
           break;
         }
         case 'taken':
-          if (e.car === this.me) this.showItem(e.slot, mine, tuning);
+          if (e.car === this.me) this.showItem(e.kind, mine, tuning);
           break;
         case 'healed':
           if (e.car === this.me) this.words.show(`+${Math.round(e.amount)} máu`, '#6ff08a', spot(mine.x, mine.y + 3.2, mine.z));
@@ -172,10 +174,10 @@ export class Hud {
   }
 
   /** An item is worth a big word in the middle, and a sentence next to the key it is about. */
-  private showItem(slot: number, mine: CarState, tuning: Tuning): void {
-    const { name, text } = tuning.cars[mine.model].boosted[slot];
-    const color = SLOT_COLORS[slot];
-    this.shout(`${tuning.items[slot]}!`, color);
+  private showItem(kind: number, mine: CarState, tuning: Tuning): void {
+    const { name, text } = tuning.cars[mine.model].boosted[kind];
+    const color = KIND_COLORS[kind];
+    this.shout(`${tuning.items[kind].name}!`, color);
     this.tip.style.setProperty('--slot', color);
     this.tip.replaceChildren(el('b', {}, name), `. ${text}`);
     this.tip.animate([{ opacity: 1 }, { opacity: 1, offset: 0.92 }, { opacity: 0 }], { duration: TIP_TIME * 1000 });
@@ -210,14 +212,15 @@ export class Hud {
     const car = cars[this.me];
     const spec = tuning.cars[car.model];
     this.plates.update(cars, poses, this.me, tuning, dt, sees, spot);
-    this.tags.update(items, poses[this.me], viewYaw, sees, spot);
+    this.tags.update(items, poses[this.me], viewYaw, tuning, sees, spot);
     this.skills.update(car, tuning);
 
     const gun = skillIn(car, ATTACK, tuning);
-    const target = aimedAt >= 0 ? cars[aimedAt] : null;
+    const target = aimedAt.car >= 0 ? cars[aimedAt.car] : null;
     const range = gun && 'range' in gun ? gun.range : 0;
     const on = !target || !gun ? 'nothing' : Math.hypot(target.x - car.x, target.z - car.z) < range ? 'enemy' : 'too far';
-    this.crosshair.update(gun ? 1 - car.slots[ATTACK].wait / gun.cooldown : 1, on);
+    const from = { ...poses[this.me], y: poses[this.me].y + muzzleHeight(spec) };
+    this.crosshair.update(gun ? 1 - car.slots[ATTACK].wait / gun.cooldown : 1, on, coneOf(gun, from, aimedAt, spot), dt);
 
     // Bars move every frame, words only when they change.
     const share = `scaleX(${(car.hp / spec.hp).toFixed(3)})`;
@@ -225,9 +228,12 @@ export class Hud {
     this.element.classList.toggle('low', car.hp < LOW * spec.hp);
     this.element.classList.toggle('out', !car.alive);
     setText(this.hp, `${Math.ceil(car.hp)} / ${spec.hp}`);
-    const hidden = car.alive && has(car, 'stealth');
-    this.element.classList.toggle('hiding', hidden);
-    this.showMessage(car, hidden);
+    this.element.classList.toggle('rushing', car.alive && !!sprintOf(car, tuning));
+    this.message.hidden = car.alive;
+    if (!car.alive) {
+      setText(this.headline, 'Bạn bị hạ');
+      setText(this.detail, `${this.killer}Trở lại sau ${Math.ceil(car.respawnTime / 60)} giây`);
+    }
 
     const charge = Math.min(1, car.charge / tuning.ticks.driftCharge);
     const boosting = car.boostTime > 0;
@@ -247,21 +253,25 @@ export class Hud {
     );
   }
 
-  private showMessage(car: CarState, hidden: boolean): void {
-    this.message.hidden = car.alive && !hidden;
-    if (!car.alive) {
-      setText(this.headline, 'Bạn bị hạ');
-      setText(this.detail, `${this.killer}Trở lại sau ${Math.ceil(car.respawnTime / 60)} giây`);
-    } else if (hidden) {
-      const left = car.effects.find((e) => e.kind === 'stealth')!.time / 60;
-      setText(this.headline, `Đang tàng hình ${left.toFixed(1)}s`);
-      setText(this.detail, 'Bấm Shift để hiện hình');
-    }
-  }
-
   setFrames(text: string): void {
     if (this.frames) setText(this.frames, text);
   }
+}
+
+/** Half the width and height of a cone of shots on the page, where it reaches what the player aims at or the end of its range. */
+function coneOf(gun: Skill | null, from: { x: number; y: number; z: number }, to: AimPoint, spot: HudFrame['spot']): { wide: number; high: number } | null {
+  if (gun?.template !== 'gun' || !gun.spread) return null;
+  const [dx, dy, dz] = [to.x - from.x, to.y - from.y, to.z - from.z];
+  const flat = Math.hypot(dx, dz) || 1;
+  const far = Math.hypot(flat, dy);
+  const share = Math.min(1, gun.range / far);
+  const reach = far * share * Math.sin(gun.spread);
+  const [x, y, z] = [from.x + dx * share, from.y + dy * share, from.z + dz * share];
+  const middle = spot(x, y, z);
+  const edge = spot(x + (dz / flat) * reach, y, z - (dx / flat) * reach);
+  if (!middle || !edge) return null;
+  const wide = Math.max(1, Math.hypot(edge.x - middle.x, edge.y - middle.y));
+  return { wide, high: wide * CONE_HEIGHT };
 }
 
 function unstickText(car: CarState, stuck: boolean): string {

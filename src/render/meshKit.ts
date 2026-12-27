@@ -65,7 +65,10 @@ export class MeshKit {
   ball([width, height, depth]: Vec3, at: Vec3, color: string, segments = 6, roll = 0): this {
     const o = 2 * this.outline;
     return this.add(
-      (grow) => CreateSphereVertexData({ diameterX: width + grow * o, diameterY: height + grow * o, diameterZ: depth + grow * o, segments }),
+      (grow) => CreateSphereVertexData({
+        diameterX: width + grow * o, diameterY: height + grow * o, diameterZ: depth + grow * o, segments,
+        dedupTopBottomIndices: true, // or every sixth triangle would be a line at a pole, with nothing to see in it
+      }),
       Matrix.RotationZ(roll).multiply(Matrix.Translation(...at)),
       color,
     );

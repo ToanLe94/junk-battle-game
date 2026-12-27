@@ -29,10 +29,11 @@ export interface SlotState {
   press: number;
   /** Was the button down on the last tick? */
   down: boolean;
-  /** Ticks for which an item makes this skill stronger. */
+  /** Ticks for which an item makes this skill stronger, and which one: a place in KINDS. */
   boost: number;
-  /** Did what is running now begin that way? Then it also ends that way. */
-  strong: boolean;
+  kind: number;
+  /** The item that what is running now began with, or -1. It also ends that way. */
+  strong: number;
 }
 
 /** Plain data only: it must survive JSON. Every `...Time`, `...Wait` and `charge` counts whole ticks. */
@@ -72,8 +73,6 @@ export interface CarState {
   effects: Effect[];
   /** One per skill, in the order of SLOTS. */
   slots: SlotState[];
-  /** Ticks before any skill works again, right after coming out of hiding. */
-  lockTime: number;
 
   /** The last car that hurt this one, or -1, and the ticks left in which that counts for a knockout. */
   hitBy: number;
@@ -90,7 +89,7 @@ export interface CarState {
   teleports: number;
 }
 
-const freshSlot = (down = false): SlotState => ({ wait: 0, active: 0, press: 0, down, boost: 0, strong: false });
+const freshSlot = (down = false): SlotState => ({ wait: 0, active: 0, press: 0, down, boost: 0, kind: -1, strong: -1 });
 
 export function createCar(id: number, model: number, tuning: Tuning, x = 0, z = 0, yaw = 0): CarState {
   return {
@@ -98,7 +97,7 @@ export function createCar(id: number, model: number, tuning: Tuning, x = 0, z = 
     x, y: 0, z, vx: 0, vy: 0, vz: 0, yaw, aimYaw: yaw, aimPitch: 0,
     steer: 0, grip: tuning.cars[model].classGrip, grounded: true, airTime: 0,
     drifting: false, charge: 0, boostTime: 0, boostWait: 0,
-    slipTime: 0, dashTime: 0, dashYaw: 0, effects: [], slots: SLOTS.map(() => freshSlot()), lockTime: 0,
+    slipTime: 0, dashTime: 0, dashYaw: 0, effects: [], slots: SLOTS.map(() => freshSlot()),
     hitBy: -1, hitTime: 0, knockouts: 0, deaths: 0, respawnTime: 0,
     unstickTime: 0, unstickWait: 0, teleports: 0,
   };
@@ -144,17 +143,16 @@ export function repair(c: CarState, tuning: Tuning): void {
   c.hp = tuning.cars[c.model].hp;
   c.effects = [];
   c.slots = c.slots.map((s) => freshSlot(s.down)); // a button held all along is not a new press
-  c.lockTime = 0;
   c.hitBy = -1;
   c.hitTime = 0;
 }
 
 /** Test track only: a new car of another kind in the same place, at the same speed. Items stay, to compare what they do for each car. */
 export function setModel(c: CarState, model: number, tuning: Tuning): void {
-  const boosts = c.slots.map((s) => s.boost);
+  const items = c.slots.map(({ boost, kind }) => ({ boost, kind }));
   c.model = model;
   repair(c, tuning);
-  c.slots.forEach((s, i) => { s.boost = boosts[i]; });
+  c.slots.forEach((s, i) => Object.assign(s, items[i]));
 }
 
 export function stepCar(c: CarState, input: CarInput, arena: Arena, tuning: Tuning, events: SimEvent[]): void {

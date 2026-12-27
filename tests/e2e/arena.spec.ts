@@ -1,15 +1,8 @@
 import type { Page } from '@playwright/test';
-import { DEG, colours, expect, openStepped, pixels, test, type Point } from './helpers';
+import { DEG, colours, expect, noLateShaders, openStepped, pixels, test, watchShaders, type Point } from './helpers';
 
 // The Moon as the game draws it. [R6] to [R9]: design/systems/arenas.md, section 7. Whether the model agrees with the
 // rules is checked in tests/unit/arenaModel.test.ts.
-
-declare global {
-  interface Window {
-    /** Shader programs the page has asked the graphics card for. */
-    linked: number;
-  }
-}
 
 /** With its model the Moon has far more triangles than this, and with the simple shapes far less. */
 const MODEL = 80_000;
@@ -56,18 +49,11 @@ test('[R6] without its model the Moon is drawn in simple shapes, and the cars ke
 });
 
 test('[R7] ten cars in a fight on the Moon stay in the budget of the picture, and no shader is built on the way', async ({ page }) => {
-  await page.addInitScript(() => {
-    const { linkProgram } = WebGL2RenderingContext.prototype;
-    window.linked = 0;
-    WebGL2RenderingContext.prototype.linkProgram = function (program) {
-      window.linked++;
-      linkProgram.call(this, program);
-    };
-  });
+  await watchShaders(page);
   await openStepped(page, 'arena=moon&bots=9&mode=fight&items=1');
-  const { atStart, ...most } = await page.evaluate(() => {
+  const most = await page.evaluate(() => {
     const game = window.game!;
-    const most = { atStart: window.linked, linked: 0, drawCalls: 0, triangles: 0 };
+    const most = { drawCalls: 0, triangles: 0 };
     const look = () => {
       most.drawCalls = Math.max(most.drawCalls, game.view.drawCalls);
       most.triangles = Math.max(most.triangles, game.view.triangles);
@@ -81,13 +67,12 @@ test('[R7] ten cars in a fight on the Moon stay in the budget of the picture, an
       game.step(4);
       look();
     }
-    most.linked = window.linked;
     return most;
   });
   expect(most.drawCalls).toBeLessThanOrEqual(150);
   expect(most.triangles).toBeGreaterThan(MODEL);
   expect(most.triangles).toBeLessThanOrEqual(300_000);
-  expect(most.linked).toBe(atStart);
+  await noLateShaders(page);
 });
 
 test('[R8] what stands between the camera and the car fades until the car can be seen through it', async ({ page }) => {

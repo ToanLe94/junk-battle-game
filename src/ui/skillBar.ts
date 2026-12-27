@@ -1,7 +1,7 @@
 import type { CarState, SlotState } from '../game/car';
-import { allowed, skillIn } from '../game/skills';
+import { allowed, runningIn, skillIn } from '../game/skills';
 import { ATTACK, SLOTS, type Skill, type Tuning } from '../game/tuning';
-import { SLOT_COLORS } from '../render/palette';
+import { KIND_COLORS } from '../render/palette';
 import { el, setText } from './dom';
 import { keyCap, skillIcon, svg } from './icons';
 
@@ -11,17 +11,18 @@ interface Tile {
   /** Covers the part of the wait that is still to come. */
   cover: HTMLElement;
   seconds: HTMLElement;
-  /** How much longer an item makes this skill stronger. */
+  /** How much longer an item makes this skill stronger, and the item whose colour it has: a place in KINDS. */
   boost: HTMLElement;
+  kind: number;
   /** What the icon shows: the markup of its picture. */
   picture: string | null;
-  /** The longest wait since the skill was last ready, because some skills take longer the more they are used. */
+  /** The longest wait since the skill was last ready: with an item the same skill waits for a shorter time. */
   full: number;
   down: boolean;
 }
 
 /** How long a skill stays on, in ticks, for those that do. */
-const lasting = (skill: Skill): number => (skill.template === 'ward' ? skill.duration : skill.template === 'stealth' ? skill.maxTime : 0);
+const lasting = (skill: Skill): number => ('duration' in skill ? skill.duration : 0);
 
 /** The four skills in the bottom right corner: which key, how long until ready, is it running, and does an item make it stronger. */
 export class SkillBar {
@@ -43,7 +44,7 @@ export class SkillBar {
     this.tiles.forEach((tile, i) => {
       const slot = car.slots[i];
       // What an item began goes on after the item is over, even when it was only borrowed.
-      const skill = slot.active > 0 && slot.strong ? tuning.cars[car.model].boosted[i] : skillIn(car, i, tuning);
+      const skill = runningIn(car, i, tuning) ?? skillIn(car, i, tuning);
       tile.element.hidden = !skill;
       if (!skill) return;
       shown++;
@@ -63,7 +64,10 @@ function updateTile(tile: Tile, car: CarState, slot: SlotState, skill: Skill, i:
     tile.icon = icon;
   }
   element.classList.toggle('boosted', slot.boost > 0);
-  if (slot.boost > 0) tile.boost.style.transform = `scaleX(${(slot.boost / tuning.boostTime).toFixed(3)})`;
+  if (slot.boost > 0) {
+    tile.boost.style.transform = `scaleX(${(slot.boost / tuning.boostTime).toFixed(3)})`;
+    if (tile.kind !== slot.kind) element.style.setProperty('--slot', KIND_COLORS[(tile.kind = slot.kind)]);
+  }
 
   if (tile.full > 0 && slot.wait === 0 && i !== ATTACK) {
     element.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.16)', offset: 0.3 }, { transform: 'scale(1)' }], { duration: 320, easing: 'ease-out' });
@@ -75,7 +79,6 @@ function updateTile(tile: Tile, car: CarState, slot: SlotState, skill: Skill, i:
   tile.cover.style.transform = `scaleY(${Math.max(0, left).toFixed(3)})`;
   element.classList.toggle('running', running);
   element.classList.toggle('waiting', !running && slot.wait > 0);
-  // Reappearing is the one thing a hidden car can do, so that tile stays lit.
   element.classList.toggle('blocked', !car.alive || (!running && !allowed(car, i)));
   const seconds = running ? (lasting(skill) - slot.active) / 60 : slot.wait / 60;
   setText(tile.seconds, i === ATTACK || seconds <= 0 ? '' : seconds < 1 ? seconds.toFixed(1) : String(Math.ceil(seconds)));
@@ -93,10 +96,10 @@ function buildTile(i: number): Tile {
   const boost = el('i', {});
   const icon = svg('0 0 48 48', '');
   const element = el(
-    'div', { className: 'skill', hidden: true, style: `--slot: ${SLOT_COLORS[i]}` },
+    'div', { className: 'skill', hidden: true },
     el('div', { className: 'left' }, boost),
     el('div', { className: 'face' }, icon, cover, seconds),
     keyCap(SLOTS[i]),
   );
-  return { element, icon, cover, seconds, boost, picture: null, full: 0, down: false };
+  return { element, icon, cover, seconds, boost, kind: -1, picture: null, full: 0, down: false };
 }

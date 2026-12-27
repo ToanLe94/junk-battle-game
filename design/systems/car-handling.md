@@ -109,7 +109,7 @@ Không mất máu. Xe trượt dọc tường và mũi xe tự xoay cho song son
 | Hai xe hạng trung đâm trực diện | 36 | 11.8 | 11.8 |
 
 Với skill:
-- **Skill tăng tốc** (Đốt Hậu, Lướt Bọt…): tính đủ tốc độ thật.
+- **Skill tăng tốc** (Xả Nước, Đốt Hậu, Lướt Bọt…): tính đủ tốc độ thật. Bồn Cầu đang Xả Nước húc xe hạng trung đang đỗ gây 17 ST.
 - **Skill lướt** (Phản Lực Nước, Xả Áp): chỉ tính tới tốc độ tối đa của xe. Lavabo lướt vào xe hạng trung đang đỗ
   gây 7.5 ST thay vì 20.
 - **Skill húc** (Húc Băng 18 ST, Chế Độ Vắt 10 ST): số của skill **thay cho** công thức, không cộng thêm.
@@ -117,7 +117,7 @@ Với skill:
 
 ### 3.7 Gỡ kẹt (`R`)
 
-- Dùng được khi chạy dưới 3 m/s, không bị khống chế và không tàng hình.
+- Dùng được khi chạy dưới 3 m/s và không bị khống chế.
 - Bấm `R`, giữ nguyên dưới 3 m/s trong 0.6 giây thì xe được đặt sang chỗ trống gần nhất. Bị hất, bị trói hoặc
   chạy đi trong lúc chờ thì hủy, không tốn hồi chiêu.
 - Hồi chiêu 5 giây. Không bất tử, không hồi máu.
@@ -172,7 +172,7 @@ trong ngoặc là kết quả mô phỏng. Khi nào hiệu ứng dính được,
 
 | Hàm | Tác động | Skill dùng |
 | --- | --- | --- |
-| `give('speed', giây, nhân, lái)` | Nhân tốc độ tối đa, gia tốc ×4 (đạt 95% sau 0.3–0.45 s). Nhiều cái cùng lúc, kể cả tăng tốc sau drift, thì lấy cái mạnh nhất và hệ số lái của nó | Đốt Hậu ×1.7 (77 m), Lướt Bọt ×1.5 (73 m), Chế Độ Vắt ×1.4 (54 m), Húc Băng ×1.9 với lái ×0.35 (40 m), Lơ Lửng ×1.25 (75 m), Xả Nước ×1.8 |
+| `give('speed', giây, nhân, lái)` | Nhân tốc độ tối đa, gia tốc ×4 (đạt 95% sau 0.3–0.45 s). Nhiều cái cùng lúc, kể cả tăng tốc sau drift, thì lấy cái mạnh nhất và hệ số lái của nó | Đốt Hậu ×1.7 (77 m), Lướt Bọt ×1.5 (73 m), Chế Độ Vắt ×1.4 (54 m), Húc Băng ×1.9 với lái ×0.35 (40 m), Lơ Lửng ×1.25 (75 m), Xả Nước ×1.8 (95 m) |
 | `slow(phần trăm, giây)` | Chỉ cái mạnh nhất có tác dụng. Tốc độ tối đa không bao giờ xuống dưới 40% bình thường | Pháo Băng, Bãi Bọt, Giáp Bọt, Giáp Băng |
 | `control('root', giây)` | Không ga, lái, drift. Hãm rất mạnh (dừng trong 0.13–0.18 s, trượt thêm 0.8–1.5 m) | Phao Thông Cống |
 | `control('freeze', giây)` | Như `root`, thêm không dùng được skill (`skills.md` 3.3) | Tủ Lạnh Khổng Lồ, Mìn Băng |
@@ -184,7 +184,6 @@ trong ngoặc là kết quả mô phỏng. Khi nào hiệu ứng dính được,
 | `dash(mét)` | Chạy thẳng 40 m/s theo mũi xe. Chạm tường hay xe thì dừng lướt. Hết lướt thì về tốc độ tối đa | Phản Lực Nước 10 m (0.25 s), Xả Áp 8–20 m |
 | `blink(mét)` | Dịch chuyển ngay theo hướng đang chạy, xuyên xe và vật `thin`. Gặp vật cản khác thì dừng ở chỗ trống cuối cùng trước nó | Nhảy Sóng 12 m |
 | `drag(vận tốc)` | Kéo trôi vị trí, không đổi vận tốc xe | Lốc Xoáy: thử với 6 m/s, xe đứng yên bị hút vào tâm sau 1.2 s, đạp ga thoát ra từ tâm sau 1.3–1.9 s |
-| `give('stealth', giây)` | Xuyên qua xe khác, không xuyên tường. Hiện hình đè lên xe khác thì hai xe bị đẩy tách ra, không có sát thương (cho cặp đó vào luôn `ramPairCooldown`) | Xả Nước |
 | `swapCars(xe kia)` | Hai người đổi xe cho nhau. Vị trí, hướng và vận tốc giữ theo người chơi. Xóa drift và tăng tốc | Hoán Đổi |
 
 Riêng cách lái của **Lơ Lửng** (đi ngang được) chưa mô phỏng. Thiết kế nó trong `skills.md`, trước đợt xe 3.
@@ -353,7 +352,7 @@ vẫn còn thấp hơn mặt cầu khoảng 0.6 m.
 
 ```ts
 // mi, mj là mass; ri, rj là radius
-// bỏ qua nếu một xe đã bị loại, đang tàng hình, hoặc abs(yi - yj) >= bodyHeight
+// bỏ qua nếu một xe đã bị loại, hoặc abs(yi - yj) >= bodyHeight
 n = hướng từ i sang j; pen = ri + rj - khoảng cách; nếu pen <= 0 thì thôi
 // đẩy tách theo tỉ lệ khối lượng, tổng tối đa 2 * maxPushOutPerStep
 V = dot(vi - vj, n); nếu V <= 0 thì thôi
@@ -547,7 +546,7 @@ skill, và bot có ba kiểu: đứng yên, chạy vòng, đánh trả (`skills.
 | Hết drift đúng lúc bị đâm | Không có tăng tốc, mất phần đang tích |
 | Chạy vào hông hoặc đầu cao của dốc | Như đụng tường |
 | Rơi trúng nóc xe khác | Hai xe bị đẩy tách theo chiều ngang. Chỉ tốc độ ngang tính vào sát thương |
-| Hai xe trùng tâm (sau Hoán Đổi, hiện hình) | Đẩy tách theo hướng mũi xe có id nhỏ hơn |
+| Hai xe trùng tâm (sau Hoán Đổi) | Đẩy tách theo hướng mũi xe có id nhỏ hơn |
 | Nhiều xe kẹp nhau, hoặc kẹp giữa xe và tường | Xử lý từng cặp theo thứ tự cố định, có thể lún tạm rồi được đẩy ra dần ở các nhịp sau |
 | Đổi sang xe to hơn khi sát tường | Lún tối đa 0.3 m, được đẩy ra trong 2 nhịp |
 | Lao vào vật cản khi đang lướt hoặc bị hất, 40 m/s trở lên | Có thể lún tới khoảng 1 m rồi được đẩy ra trong dưới 0.1 giây. Chấp nhận, che bằng hiệu ứng va chạm |
@@ -598,8 +597,6 @@ sau 30 giây đã lệch 6 m. Hai trình duyệt khác nhau cũng có thể lệ
 
 **Mất gói và rớt mạng.** Snapshot tới trễ thì client chạy tiếp từ input cuối. Server thiếu input thì dùng lại input cuối
 tối đa 0.25 giây, sau đó coi như nhả phím. Rớt hẳn: xe bị giữ đứng yên 10 giây rồi bị loại, theo brief.
-
-**Tàng hình.** Khi một xe tàng hình, server không gửi vị trí của nó cho người khác. Chi tiết ở tài liệu mạng.
 
 ## 10. Phụ thuộc (Dependencies)
 
