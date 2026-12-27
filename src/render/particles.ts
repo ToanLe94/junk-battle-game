@@ -1,5 +1,7 @@
+import type { Arena } from '../game/arena';
 import { DT } from '../game/math';
 import { leave, out, pop } from './ease';
+import { along, below } from './ground';
 import { rgb, type Rgb } from './palette';
 import type { Shapes } from './shapes';
 
@@ -48,14 +50,12 @@ export interface ParticleOptions {
   /** Seconds. */
   life: number;
   color: string;
-  /** Scrap bounces off this height, and drops that leave a blot land on it. */
-  floor?: number;
-  /** Radians: which way a flat thing faces (see `facing` in fx.ts), or how a twinkle is turned. */
+  /** Radians: which way a flat thing faces (see `facing` in ground.ts), or how a twinkle is turned. */
   yaw?: number;
   pitch?: number;
   /** Radians per second. */
   spin?: number;
-  /** Drops only: the size of the blot it leaves on the floor, in metres. */
+  /** Drops only: the size of the blot it leaves on the ground, in metres. */
   stain?: number;
   /** Whirlpools only. */
   closing?: boolean;
@@ -73,8 +73,9 @@ interface Particle extends Required<Omit<ParticleOptions, 'color'>> {
 const LIMIT = 700;
 /** Blots stay for seconds. This many may lie around; then the oldest goes. */
 const BLOTS = 56;
-/** Seconds a blot left by a drop stays. */
+/** Seconds a blot left by a drop stays, and how many metres above the ground it lies. */
 const STAIN_LIFE = 2.2;
+const STAIN_LIFT = 0.04;
 /** Share of the speed lost per second (as an exponent), and m/s² downwards. */
 const MOTION: Record<ParticleKind, { drag: number; gravity: number }> = {
   smoke: { drag: 3, gravity: 0 },
@@ -100,15 +101,18 @@ export class Particles {
   private list: Particle[] = [];
   private turn = 0;
 
+  /** Scrap bounces off the ground of the arena, and drops that leave a blot land on it. */
+  constructor(private readonly arena: Arena) {}
+
   add(kind: ParticleKind, options: ParticleOptions): void {
     const {
-      x, y, z, vx = 0, vy = 0, vz = 0, size, height = 1, life, color, floor = -Infinity, yaw, pitch, spin, stain = 0, closing = false,
+      x, y, z, vx = 0, vy = 0, vz = 0, size, height = 1, life, color, yaw, pitch, spin, stain = 0, closing = false,
     } = options;
     if (this.list.length >= LIMIT) this.list.shift();
     if (kind === 'splat') this.makeRoom();
     this.turn += 2.4; // the golden angle, near enough: no two neighbours look alike
     this.list.push({
-      kind, x, y, z, vx, vy, vz, size, height, life, floor, stain, closing, color: rgb(color), age: 0, turn: this.turn % 6.28,
+      kind, x, y, z, vx, vy, vz, size, height, life, stain, closing, color: rgb(color), age: 0, turn: this.turn % 6.28,
       yaw: yaw ?? this.turn % 6.28, pitch: pitch ?? (tumbles(kind) || kind === 'star' ? this.turn % 1.7 : 0), spin: spin ?? 4 + (this.turn % 9),
     });
   }
@@ -134,17 +138,21 @@ export class Particles {
       p.y += p.vy * DT;
       p.z += p.vz * DT;
       if (p.kind === 'drop') {
-        if (p.stain === 0 || p.vy >= 0 || p.y > p.floor + 0.03) return true;
+        if (p.stain === 0 || p.vy >= 0) return true;
+        const ground = below(this.arena, p);
+        if (p.y > ground.y + STAIN_LIFT) return true;
         // It lands, and what is left of it lies there for a while.
-        Object.assign(p, { kind: 'splat', y: p.floor + 0.03, vx: 0, vy: 0, vz: 0, size: p.stain, age: 0, life: STAIN_LIFE, yaw: p.turn, pitch: 0 });
+        Object.assign(p, { kind: 'splat', y: ground.y + STAIN_LIFT, vx: 0, vy: 0, vz: 0, size: p.stain, age: 0, life: STAIN_LIFE, ...along(ground) });
         landed++;
         return true;
       }
       if (!tumbles(p.kind)) return true;
       p.yaw += p.spin * DT;
       p.pitch += p.spin * 0.8 * DT;
-      if (p.y < p.floor + p.size * 0.4 && p.vy < 0) {
-        p.y = p.floor + p.size * 0.4;
+      if (p.vy >= 0) return true;
+      const floor = below(this.arena, p).y + p.size * 0.4;
+      if (p.y < floor) {
+        p.y = floor;
         p.vy *= -0.4;
         p.vx *= 0.6;
         p.vz *= 0.6;
@@ -203,7 +211,7 @@ export class Particles {
         }
         case 'ring': {
           const r = p.size * (1 - (1 - t) ** 3);
-          shapes.wall.add(x, y, z, r, p.height * (1 - t), r, p.color, 1 - t * t);
+          shapes.wall.add(x, y, z, r, p.height * (1 - t), r, p.color, 1 - t * t, p.yaw, p.pitch);
           break;
         }
         case 'column': {
@@ -225,7 +233,7 @@ export class Particles {
         case 'crown': {
           const r = p.size * (0.5 + 0.5 * out(t * 1.6));
           const h = p.height * (t < 0.3 ? out(t / 0.3) : 1 - ((t - 0.3) / 0.7) ** 2);
-          shapes.crown.add(x, y, z, r, Math.max(0.01, h), r, p.color, 1, p.yaw);
+          shapes.crown.add(x, y, z, r, Math.max(0.01, h), r, p.color, 1, p.yaw, p.pitch, p.turn);
           break;
         }
         case 'jet': {
@@ -237,7 +245,7 @@ export class Particles {
         case 'swirl': {
           const s = p.size * (p.closing ? 1 - t * t : out(t * 4) * leave(t, 0.35));
           // Winding up, it turns faster the smaller it gets.
-          shapes.swirl.add(x, y, z, s, 1, s, WHITE, 1, p.yaw + p.spin * (p.closing ? age * (1 + 2 * t) : age));
+          shapes.swirl.add(x, y, z, s, 1, s, WHITE, 1, p.yaw, p.pitch, p.turn + p.spin * (p.closing ? age * (1 + 2 * t) : age));
           break;
         }
       }

@@ -1,4 +1,5 @@
-import type { Fx, Point } from './fx';
+import type { Fx } from './fx';
+import type { Point } from './ground';
 import { CAR, FOAM, ICE, SMOKE, SOOT, WATER } from './palette';
 
 // What the giant thing of each car leaves behind while it flies, and what happens when it breaks. Every one has its own

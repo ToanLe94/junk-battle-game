@@ -4,8 +4,10 @@
 //   window.GAME_CLOCK   a clock a check may inject before the game starts
 //   ?manual=1           the render loop does not advance the simulation; only step() does. Starts without the menu
 //   ?seed=<n>           the gameplay seed
+//   ?arena=<id>         an arena from data/arenas.json: `moon` unless it says `testTrack`
 //   ?car=<id>&bots=<n>&mode=<still|roam|fight>
 //                       the car to drive, how many bots and what they do, instead of the saved choice
+//   ?glow=0             no light around lamps and neon tubes
 //   ?debug=1            the tuning panel and the frame counter, also on in `npm run dev`
 
 import type { World } from './game/world';

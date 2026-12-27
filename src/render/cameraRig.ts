@@ -1,5 +1,5 @@
 import cameraJson from '../../data/camera.json';
-import { castRay, rayToCylinder, terrainAt, toLocal, type Arena, type Solid } from '../game/arena';
+import { castRay, isSolidAt, rayToCylinder, solidsNear, terrainAt, toLocal, topAt, type Arena, type Solid } from '../game/arena';
 import type { CarState } from '../game/car';
 import { has } from '../game/effects';
 import { DEG, clamp, wrapAngle } from '../game/math';
@@ -104,7 +104,7 @@ export function updateRig(
   rig.pivotY += (target.y + cam.pivotHeight - rig.pivotY) * ease(dt, cam.verticalSmoothTime);
 
   const [dx, dy, dz] = viewDirection(rig);
-  const room = Math.max(cam.minDistance, roomBehind(arena, rig, -dx, -dy, -dz, cam.distance));
+  const room = roomBehind(arena, rig, -dx, -dy, -dz, cam.distance);
   rig.distance = room < rig.distance ? room : rig.distance + (room - rig.distance) * ease(dt, EASE_OUT_TIME);
   rig.x = rig.pivotX - dx * rig.distance;
   rig.z = rig.pivotZ - dz * rig.distance;
@@ -123,31 +123,35 @@ function insideGrown(s: Solid, x: number, y: number, z: number, grow: number): b
   if (s.kind === 'pillar') return Math.hypot(x - s.x, z - s.z) < s.radius + grow;
   const [lx, lz] = toLocal(s, x, z);
   if (Math.abs(lx) > s.width / 2 + grow || Math.abs(lz) > s.length / 2 + grow) return false;
-  return s.kind !== 'ramp' || y < ((lz + s.length / 2) * s.height) / s.length + grow;
+  return s.kind !== 'ramp' || y < topAt(s, lz) + grow;
 }
 
-/** How far the camera can back off before the outer wall or a big obstacle. */
+/**
+ * How far the camera can back off before the outer wall or a big obstacle. With its back to one, the car is out of sight
+ * below. But inside of something there would be nothing to see at all.
+ */
 function roomBehind(arena: Arena, rig: CameraRig, dx: number, dy: number, dz: number, max: number): number {
-  const stride = 0.25;
-  for (let d = stride; d < max + stride; d += stride) {
-    const at = Math.min(d, max);
-    const x = rig.pivotX + dx * at;
-    const y = rig.pivotY + dy * at;
-    const z = rig.pivotZ + dz * at;
-    const blocked =
-      Math.hypot(x, z) > arena.radius - WALL_GAP ||
-      arena.solids.some((s) => s.blocksCamera && insideGrown(s, x, y, z, WALL_GAP));
-    if (blocked) return at - stride;
-  }
-  return max;
+  const { pivotX, pivotY, pivotZ } = rig;
+  const free = (d: number): boolean => {
+    const x = pivotX + dx * d;
+    const y = pivotY + dy * d;
+    const z = pivotZ + dz * d;
+    // Something that leans over the car can be this close to the pivot already. Then the camera may be as close.
+    const gap = (s: Solid) => (insideGrown(s, pivotX, pivotY, pivotZ, WALL_GAP) ? 0 : WALL_GAP);
+    return Math.hypot(x, z) <= arena.radius - WALL_GAP && !solidsNear(arena, x, z).some((s) => s.blocksCamera && insideGrown(s, x, y, z, gap(s)));
+  };
+  let room = 0;
+  while (room < max && free(Math.min(room + 0.25, max))) room = Math.min(room + 0.25, max);
+  for (let more = 0.125; more > 0.01 && room < max; more /= 2) if (free(room + more)) room += more;
+  return room;
 }
 
 /** Wheels, body and roof: under a bridge the deck hides the roof while the wheels are still in sight. */
 const CAR_LEVELS = [0.6, 2, 3.4];
 
-/** Things that hide any part of the car and should fade out. Big obstacles push the camera instead. */
-export function hidesCar(s: Solid, rig: CameraRig, target: { x: number; y: number; z: number }): boolean {
-  if (s.blocksCamera) return false;
+/** Everything that hides any part of the car and should fade out. One sees through a lattice, unless the camera is right in it. */
+export function hidesCar(arena: Arena, rig: CameraRig, target: { x: number; y: number; z: number }): Set<Solid> {
+  const found = new Set<Solid>();
   const dx = target.x - rig.x;
   const dz = target.z - rig.z;
   const steps = Math.ceil(Math.hypot(dx, dz) / 0.4);
@@ -155,10 +159,15 @@ export function hidesCar(s: Solid, rig: CameraRig, target: { x: number; y: numbe
     const dy = target.y + level - rig.y;
     for (let i = 0; i < steps; i++) {
       const t = i / steps;
-      if (insideGrown(s, rig.x + dx * t, rig.y + dy * t, rig.z + dz * t, 0.2)) return true;
+      const x = rig.x + dx * t;
+      const y = rig.y + dy * t;
+      const z = rig.z + dz * t;
+      for (const s of solidsNear(arena, x, z)) {
+        if (!(s.open && i > 0) && !found.has(s) && insideGrown(s, x, y, z, 0.2)) found.add(s);
+      }
     }
   }
-  return false;
+  return found;
 }
 
 /** With nothing under the crosshair, aim at a point this far away. */
@@ -175,7 +184,13 @@ export interface AimPoint {
 /** The first thing under the crosshair beyond the player's own car. A car in hiding must not give itself away here. */
 export function aimPoint(rig: CameraRig, self: number, cars: CarState[], arena: Arena, tuning: Tuning): AimPoint {
   const [dx, dy, dz] = viewDirection(rig);
-  let best = Math.min(AIM_RANGE, castRay(arena, rig.pivotX, rig.pivotY, rig.pivotZ, dx, dy, dz, AIM_RANGE));
+  // The point above the car may be inside something that the car drives under, like a pipe: look on from behind it.
+  let from = 0;
+  while (from < 5 && isSolidAt(arena, rig.pivotX + dx * from, rig.pivotY + dy * from, rig.pivotZ + dz * from)) from += 0.25;
+  let best = Math.min(
+    AIM_RANGE,
+    from + castRay(arena, rig.pivotX + dx * from, rig.pivotY + dy * from, rig.pivotZ + dz * from, dx, dy, dz, AIM_RANGE - from),
+  );
   let car = -1;
   for (const c of cars) {
     if (c.id === self || !c.alive || has(c, 'stealth')) continue;

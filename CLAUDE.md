@@ -69,6 +69,15 @@ Notes:
 - Move `assets/concepts/` and `assets/models/` if the web project's folder layout changes later
   (for example to `public/assets/`). Update this file when that happens.
 
+## Arena pipeline
+- `data/arenas.json` is the single source: the rules (`src/game/arena.ts`) and the Blender scripts (`tools/arena/`) both read it.
+  After changing an arena there, or a script, build it again and run the unit tests, which compare the model with the rules.
+- Build with Blender 4.5 LTS, headless: `blender --background --factory-startup --python tools/arena/build.py -- moon --views none`.
+  It writes `assets/arenas/moon.glb`, a format of our own that only `src/render/arenaFile.ts` reads.
+- The look (three steps of light, ink lines, colours) is written twice with the same numbers, in `tools/arena/kit.py` and in
+  `src/render/arenaToon.ts`. The user approved the pictures from Blender, so keep the two alike.
+- Layout rules, budget, criteria and the steps for a new arena: `design/systems/arenas.md`.
+
 ## Sound pipeline
 - Sounds are made with ElevenLabs from the list in `tools/sfx.json`. `npm run sfx` makes those that have no file
   yet in `assets/audio/sfx/`, `npm run sfx -- <name>` makes one again, `npm run sfx -- --list` sends nothing.

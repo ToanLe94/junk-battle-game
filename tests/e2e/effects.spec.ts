@@ -197,6 +197,18 @@ test('[A7] sound starts with the click that starts the game, and stands still wh
   await expect.poll(state).toBe('running');
 });
 
+test('[A7] sound stands still in the menu even if the player goes back there before a single picture was drawn', async ({ page }) => {
+  await openMenu(page);
+  const state = await page.evaluate(async () => {
+    document.querySelector<HTMLButtonElement>('button.play')!.click();
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }));
+    await new Promise((done) => setTimeout(done, 500)); // the browser takes a moment to start sound, and to stop it
+    return window.game!.sounds.state;
+  });
+  await expect(page.getByRole('button', { name: 'Bấm để chơi tiếp' })).toBeVisible();
+  expect(state).toBe('suspended');
+});
+
 test('[A8] how loud the game is can be set in the menu, and is still set after a reload', async ({ page }) => {
   await openMenu(page);
   const volume = page.getByLabel('Âm lượng');

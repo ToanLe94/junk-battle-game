@@ -7,17 +7,20 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { Scene } from '@babylonjs/core/scene';
 import { terrainAt, type Arena, type Solid } from '../game/arena';
+import { fade, type ArenaLook, type CarBox } from './arenaLook';
 import type { Materials } from './materials';
 import { MeshKit } from './meshKit';
 import { TRACK, mix } from './palette';
 
-// Draws the collision shapes themselves, so what you see is exactly what you hit.
+// Draws the collision shapes themselves, so what you see is exactly what you hit. For arenas without a model of their own.
 
 const WALL_HEIGHT = 7;
+/** Whatever stands on the ground goes down to here, or a slope would leave it hanging in the air on one side. */
+const UNDERGROUND = -3;
 /** Metres covered by one copy of the ground texture. */
 const TILE = 10;
 
-export class ArenaView {
+export class ArenaView implements ArenaLook {
   private readonly solids: { solid: Solid; mesh: Mesh }[];
 
   constructor(arena: Arena, scene: Scene, private readonly materials: Materials) {
@@ -27,31 +30,39 @@ export class ArenaView {
     this.solids = arena.solids.map((solid, i) => {
       const mesh = buildSolid(solid, `${solid.kind}${i}`, scene);
       mesh.material = materials.paint;
-      mesh.position.set(solid.x, 0, solid.z);
+      mesh.position.set(solid.x, solid.foot, solid.z);
       mesh.rotation.y = solid.yaw;
       mesh.freezeWorldMatrix();
       return { solid, mesh };
     });
   }
 
-  /** Fade out whatever hides the player's car. */
-  fade(hides: (s: Solid) => boolean, dt: number): void {
-    const speed = 1 - Math.exp(-dt / 0.08);
+  update(hiding: ReadonlySet<Solid>, _cars: CarBox[], dt: number): void {
     for (const { solid, mesh } of this.solids) {
-      const goal = hides(solid) ? 0.22 : 1;
-      const now = mesh.visibility + (goal - mesh.visibility) * speed;
-      mesh.visibility = Math.abs(now - goal) < 0.01 ? goal : now;
+      mesh.visibility = fade(mesh.visibility, hiding.has(solid), dt);
       mesh.material = mesh.visibility < 1 ? this.materials.fadedPaint : this.materials.paint;
     }
   }
+
+  /** Nothing in here shines. */
+  setGlow(): void {}
+
+  rehearse(on: boolean): void {
+    const [first] = this.solids;
+    if (first) first.mesh.material = on ? this.materials.fadedPaint : this.materials.paint;
+  }
 }
 
+/** With its foot at 0, which is the flat ground for everything but a ramp that begins higher up. */
 function buildSolid(s: Solid, name: string, scene: Scene): Mesh {
   const kit = new MeshKit(0.06);
-  const { width, length, height } = s;
+  const { width, length } = s;
+  const height = s.height - s.foot;
+  const base = Math.max(s.base, UNDERGROUND) - s.foot;
+  const middle = (height + base) / 2;
   switch (s.kind) {
     case 'ramp': {
-      kit.wedge(width, length, height, TRACK.ramp);
+      kit.wedge(width, length, height, TRACK.ramp).box([width, -base, length], [0, base / 2, 0], TRACK.ramp);
       // Stripes across the way up show how steep it is and which way it goes.
       const count = Math.floor(length / 2);
       for (let i = 0; i < count; i++) {
@@ -61,16 +72,16 @@ function buildSolid(s: Solid, name: string, scene: Scene): Mesh {
       break;
     }
     case 'deck':
-      kit.box([width, height - s.base, length], [0, (height + s.base) / 2, 0], TRACK.deck);
+      kit.box([width, height - base, length], [0, middle, 0], TRACK.deck);
       for (const side of [-1, 1]) kit.box([0.15, 0.06, length], [side * (width / 2 - 0.3), height + 0.02, 0], TRACK.rampStripe);
       break;
     case 'pillar':
-      kit.cylinder({ bottom: 2 * s.radius, height, sides: 28 }, [0, height / 2, 0], TRACK.pillar);
+      kit.cylinder({ bottom: 2 * s.radius, height: height - base, sides: 28 }, [0, middle, 0], TRACK.pillar);
       kit.cylinder({ bottom: 2 * s.radius + 0.1, height: 0.5, sides: 28 }, [0, height - 0.6, 0], mix(TRACK.pillar, '#ffffff', 0.35));
       break;
     case 'box': {
       const color = s.thin ? TRACK.fence : TRACK.crate;
-      kit.box([width, height, length], [0, height / 2, 0], color);
+      kit.box([width, height - base, length], [0, middle, 0], color);
       kit.box([width + 0.06, 0.25, length + 0.06], [0, height - 0.3, 0], mix(color, '#ffffff', 0.35));
       break;
     }
@@ -101,7 +112,7 @@ function buildGround(arena: Arena, scene: Scene, materials: Materials): void {
       positions.push(x, y, z);
       normals.push(-gx / steep, 1 / steep, -gz / steep);
       uvs.push(x / TILE, z / TILE);
-      const tint = Color3.Lerp(flat, low, -y / deepest);
+      const tint = Color3.Lerp(flat, low, Math.max(0, -y / deepest));
       colors.push(tint.r, tint.g, tint.b, 1);
       if (ix === 0 || iz === 0) continue;
       const [cx, cz] = [ix - half, iz - half];
@@ -153,7 +164,7 @@ function buildWall(arena: Arena, scene: Scene, materials: Materials): void {
   const wall = CreateCylinder('wall', {
     diameter: 2 * arena.radius, height: WALL_HEIGHT, tessellation: 120, cap: Mesh.NO_CAP, sideOrientation: Mesh.BACKSIDE,
   }, scene);
-  wall.position.y = WALL_HEIGHT / 2;
+  wall.position.y = terrainAt(arena, arena.radius, 0).y + WALL_HEIGHT / 2;
 
   const size = 256;
   const texture = new DynamicTexture('wallTexture', size, scene, true);

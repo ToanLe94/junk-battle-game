@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import type { ArenaData } from '../../src/game/arena';
 import type { BotMode } from '../../src/game/bots';
 import { neutralInput, type CarInput } from '../../src/game/car';
 import type { SimEvent } from '../../src/game/events';
 import { createWorld, stepWorld, type World } from '../../src/game/world';
-import { track, tuning } from './helpers';
+import { ALL_CARS, openField, timeUntil, track, tuning } from './helpers';
 
 // [S9]: design/systems/skills.md, section 9.
 
@@ -87,5 +88,37 @@ describe('bots', () => {
     const hidden = match('fight', TOILET, 9, 1, () => ({ move: true }));
     expect(hidden.world.bots[1]!.enemy).toBe(-1);
     expect(hidden.events.some((e) => e.type === 'shot')).toBe(false);
+  });
+
+  /** One alone in an open field, on its way to a place straight ahead. */
+  function trip(model: number, far: number, solids: ArenaData['solids']) {
+    const arena = openField(solids);
+    const world = createWorld(arena, tuning, 1, [model], 0, 'roam', false);
+    const [c] = world.cars;
+    c.yaw = 0;
+    Object.assign(world.bots[0]!, { targetX: 0, targetZ: far, patience: 1e6 });
+    let crashes = 0;
+    let highest = 0;
+    const seconds = timeUntil(() => c.z > far - 10, () => {
+      crashes += stepWorld(world, [], arena, tuning).filter((e) => e.type === 'wall').length;
+      highest = Math.max(highest, c.y);
+    }, 15);
+    return { seconds, crashes, highest };
+  }
+
+  it('brake for a wall and drive around it', () => {
+    for (const model of ALL_CARS) {
+      const { seconds, crashes } = trip(model, 90, [{ kind: 'box', x: 0, z: 40, width: 20, length: 2, height: 5 }]);
+      expect(seconds, `car ${model}`).toBeLessThan(10);
+      expect(crashes, `car ${model}`).toBe(0);
+    }
+  });
+
+  it('take a bridge for a road like any other', () => {
+    for (const model of ALL_CARS) {
+      const { seconds, highest } = trip(model, 70, [{ kind: 'bridge', x: 0, z: 30, width: 7.5, length: 12, height: 4.6, thick: 0.6, rampAngle: 24.5 }]);
+      expect(seconds, `car ${model}`).toBeLessThan(7);
+      expect(highest, `car ${model}`).toBeGreaterThan(4.5);
+    }
   });
 });

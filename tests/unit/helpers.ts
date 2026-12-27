@@ -7,6 +7,7 @@ import { createWorld, stepWorld, type World } from '../../src/game/world';
 
 export const tuning = buildTuning();
 export const track = buildArena('testTrack');
+export const moon = buildArena('moon');
 
 /** Endless flat ground, plus whatever obstacles the test needs. */
 export function openField(solids: ArenaData['solids'] = [], gravity = 20): Arena {

@@ -36,16 +36,19 @@ function aimAt(id: number): void {
   }
 }
 
+/** Where the tests drive unless they ask for another arena: it is quick to draw, and every place they use is on it. */
+const onTrack = (query: string) => (query.includes('arena=') ? query : `arena=testTrack&${query}`);
+
 /** Time stands still until the test calls `step`, and there is no menu. No bots and no falling items unless asked for. */
 export async function openStepped(page: Page, query = 'bots=0', seed = 1): Promise<void> {
-  await page.goto(`/?manual=1&seed=${seed}&${query.includes('items=') ? '' : 'items=0&'}${query}`);
+  await page.goto(`/?manual=1&seed=${seed}&${query.includes('items=') ? '' : 'items=0&'}${onTrack(query)}`);
   await ready(page);
   await page.evaluate(`window.aimAt = ${aimAt}`);
 }
 
 /** The game as a player gets it, starting in the menu. */
 export async function openMenu(page: Page, query = 'bots=0'): Promise<void> {
-  await page.goto(`/?seed=1&${query}`);
+  await page.goto(`/?seed=1&${onTrack(query)}`);
   await ready(page);
 }
 

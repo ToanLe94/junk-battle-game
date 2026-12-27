@@ -15,7 +15,7 @@ const CONTROLS: [keys: string[], what: string][] = [
   [['Space'], 'Drift: giữ khi đang cua, nhả khi khói đổi màu để tăng tốc'],
   [['Chuột'], 'Nhìn và ngắm'],
   [['R'], 'Gỡ kẹt: dừng xe rồi bấm'],
-  [['1', '…', '0'], 'Đổi xe ngay lúc chạy (chỉ có ở sân thử)'],
+  [['1', '…', '0'], 'Đổi xe ngay lúc chạy (chỉ có ở bản thử)'],
   [['Esc'], 'Tạm dừng và mở bảng này'],
 ];
 
@@ -36,8 +36,8 @@ export class Menu {
 
   /** `items` are the names of the items, one for each place in SLOTS, and `seconds` is how long they last. */
   constructor(
-    private readonly cars: CarSpec[], private readonly items: string[], seconds: number, settings: Settings, actions: MenuActions,
-    private readonly tuningPanel: HTMLElement | null,
+    arena: string, private readonly cars: CarSpec[], private readonly items: string[], seconds: number, settings: Settings,
+    actions: MenuActions, private readonly tuningPanel: HTMLElement | null,
   ) {
     this.playButton = el('button', { className: 'play', onclick: actions.play }, 'Bấm để chơi');
 
@@ -55,7 +55,7 @@ export class Menu {
     const intro = el(
       'section', { className: 'panel intro' },
       el('h1', {}, 'Junk Battle'),
-      el('p', { className: 'lead' }, 'Sân thử bắn, skill và vật phẩm'),
+      el('p', { className: 'lead' }, `Bản thử bắn, skill và vật phẩm. Sân đấu: ${arena}`),
       this.playButton,
       this.skills,
       el('h2', {}, 'Điều khiển'),
@@ -88,6 +88,7 @@ export class Menu {
         actions.change({ volume: v });
       }),
       toggle('Đảo trục dọc của chuột', settings.invertY, (invertY) => actions.change({ invertY })),
+      toggle('Đèn neon tỏa sáng (tắt đi nếu máy chạy chậm)', settings.glow, (glow) => actions.change({ glow })),
       toggle('Giảm chuyển động (góc nhìn đứng yên, không rung)', prefersReducedMotion(settings), (reducedMotion) => actions.change({ reducedMotion })),
       el('button', { className: 'plain', onclick: actions.restart }, 'Về vạch xuất phát'),
     );
@@ -97,7 +98,7 @@ export class Menu {
       el('p', {}, `Rơi xuống chỗ có cột sáng. Lái xe chạm vào là nhặt, một skill mạnh lên trong ${seconds} giây.`),
       this.boosts,
       toggle('Cho vật phẩm rơi', settings.items, (on) => actions.change({ items: on })),
-      el('p', {}, ...['T', 'Y', 'U', 'I'].map((k) => el('kbd', {}, k)), 'Gọi ngay từng loại, theo thứ tự trên (chỉ có ở sân thử)'),
+      el('p', {}, ...['T', 'Y', 'U', 'I'].map((k) => el('kbd', {}, k)), 'Gọi ngay từng loại, theo thứ tự trên (chỉ có ở bản thử)'),
     );
     if (tuningPanel) {
       tuningPanel.hidden = true;

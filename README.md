@@ -12,9 +12,12 @@ npm run build      # type-check and build into dist/
 npm run preview    # serve dist/ on http://localhost:4173
 ```
 
-Milestone 2 is a test track for driving and fighting: ten cars, health, ramming, and up to nine bots that stand still, drive
-around or hit back. Only Bồn Cầu (the toilet) has its four skills so far; the other cars drive and ram. There are no rounds
-and no network play yet.
+You drive and fight on the Moon, among household machines bigger than houses: ten cars, health, ramming, and up to nine bots
+that stand still, drive around or hit back. Only Bồn Cầu (the toilet) has its four skills so far; the other cars drive and
+ram. There are no rounds and no network play yet.
+
+The plain test track of the first milestones is at `?arena=testTrack`. If the game is slow, switch off the glow around the
+neon lights in the menu.
 
 Bồn Cầu is drawn from its 3D model. The other nine cars are boxes of their real size until their models are made. The light
 on the ground under a car is the colour of its player.
@@ -62,6 +65,20 @@ The rig says which pieces make which part (wheels, turret, guns, lid, driver), a
 to move them. `design/systems/car-models.md` has the whole pipeline, the costs and the steps for a new car. The unit tests
 fail when a model is out of date with its source or its rig.
 
+## Arenas
+
+`data/arenas.json` says where the ground rises, what stands where and what cars bump into. The rules read it, and so do the
+Blender scripts that build what there is to see. After any change to an arena, build it again (Blender 4.5, about 15 s):
+
+```bash
+blender --background --factory-startup --python tools/arena/build.py -- moon --views none
+```
+
+That writes `assets/arenas/moon.glb` for the game and `moon.blend` to look at in Blender. Without `--views none` it also draws
+pictures from four sides. An arena without a file is drawn as the simple shapes that cars bump into, so a new one can be driven
+before it is modelled. The unit tests fail when the model is out of date or does not match those shapes.
+`design/systems/arenas.md` has the rules for a layout, the budget and the steps for a new arena.
+
 ## Sounds
 
 The sound files in `assets/audio/sfx/` are made with ElevenLabs from the list in `tools/sfx.json`:
@@ -83,8 +100,9 @@ tests fail when a sound has no file, or a file no sound.
 | `design/` | The game brief, system docs and reviews (Vietnamese) |
 | `data/` | Every tuning number, as `{ value, min, max, step, label }` |
 | `assets/models/` | Car models the game loads (`.glb`), and in `source/` the files they are baked from |
+| `assets/arenas/` | Arena models the game loads (`.glb`), and the same in Blender's own format |
 | `assets/audio/sfx/` | The sounds the game plays (`.mp3`) |
-| `tools/` | `bake-car.mjs` and one rig for each car model; `gen-sfx.mjs` and the list of sounds it makes |
+| `tools/` | `bake-car.mjs` and one rig for each car model; `arena/`, which builds arenas in Blender; `gen-sfx.mjs` and the list of sounds it makes |
 | `src/game/` | The simulation: plain TypeScript, no Babylon, same seed and input give the same result |
 | `src/render/`, `src/ui/`, `src/audio/` | Drawing, camera, HUD, menu and sound. They read the simulation and never change it |
 | `tests/` | Vitest (`unit/`) and Playwright (`e2e/`, which drives the game through `window.game`, see `src/hook.ts`) |

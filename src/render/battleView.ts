@@ -8,12 +8,14 @@ import { ATTACK, DEFENSE, type Tuning } from '../game/tuning';
 import type { World } from '../game/world';
 import type { CarView, Pose } from './carView';
 import { pop } from './ease';
-import { Fx, facing, type Point, type Way } from './fx';
+import { Fx } from './fx';
+import { facing, lie, type Point, type Way } from './ground';
 import { CAR, DUST, FOAM, ICE, SHIELD, SLOT_COLORS, SMOKE, SOOT, SPARK, WATER, rgb, type Rgb } from './palette';
 import type { Particles } from './particles';
 import type { Shapes } from './shapes';
 import { shotLook } from './shotLooks';
 import { LOOKS } from './smashes';
+import type { Swarm } from './swarm';
 import { THING_RADIUS } from './things';
 
 // Shots, giant things, mines, items, shields, and what happens when they meet a car. All of it is read from the simulation.
@@ -70,7 +72,7 @@ export class BattleView {
   private struck: Extract<SimEvent, { type: 'hit' }> | null = null;
   private time = 0;
 
-  constructor(arena: Arena, private readonly shapes: Shapes, particles: Particles) {
+  constructor(private readonly arena: Arena, private readonly shapes: Shapes, particles: Particles) {
     this.fx = new Fx(arena, particles);
   }
 
@@ -112,6 +114,12 @@ export class BattleView {
 
   // --- every frame ---
 
+  /** A ring that lies on the ground or stands on it, however that slopes. `r` is from its middle to its rim. */
+  private ring(shape: Swarm, at: Point, r: number, height: number, color: Rgb, alpha: number, turn = 0): void {
+    const { y, yaw, pitch } = lie(this.arena, at, r);
+    shape.add(at.x, y, at.z, r, height, r, color, alpha, yaw, pitch, turn);
+  }
+
   private drawShot(p: Projectile, car: string, color: string, lag: number): void {
     const start = this.starts.get(p.id);
     const flown = p.flown - p.speed * lag;
@@ -144,19 +152,20 @@ export class BattleView {
       const color = rgb(views[m.owner].color);
       const { mineArmTime, mineLife } = tuning.rules;
       const size = m.size * pop((mineLife - m.life) / 9);
+      const mark = { x: m.x, y: m.y + 0.06, z: m.z };
       if (m.arm > 0) {
         // It rocks until it holds, and dashes close in on it to show how long that takes.
         const wait = m.arm / mineArmTime;
         const r = 0.6 * m.size + wait * m.reach;
         plunger.add(m.x, m.y, m.z, size, size, size, color, 0, m.id * 2.4, 0.24 * wait * Math.sin(this.time * 19));
-        dashes.add(m.x, m.y + 0.06, m.z, r, r, r, color, 0.9, -this.time * 3);
+        this.ring(dashes, mark, r, 1, color, 0.9, -this.time * 3);
         continue;
       }
       const beat = 0.5 + 0.5 * Math.sin(this.time * 7);
       const twinkle = (0.55 + 0.3 * beat) * m.size;
       plunger.add(m.x, m.y, m.z, size, size * (1 + 0.05 * beat), size, color, 0, m.id * 2.4);
-      dashes.add(m.x, m.y + 0.06, m.z, m.reach, m.reach, m.reach, color, 0.65 + 0.3 * beat, this.time * 0.9);
-      wall.add(m.x, m.y, m.z, m.reach, 0.24 * m.size, m.reach, color, 0.3 + 0.25 * beat);
+      this.ring(dashes, mark, m.reach, 1, color, 0.65 + 0.3 * beat, this.time * 0.9);
+      this.ring(wall, m, m.reach, 0.24 * m.size, color, 0.3 + 0.25 * beat);
       wall.add(m.x, m.y, m.z, 0.14 * m.size, 9, 0.14 * m.size, color, 0.4 * clamp((distance - 6) / 6, 0, 1)); // seen from afar, not in the way up close
       glint.add(m.x, m.y + 1.5 * m.size, m.z, twinkle, twinkle, twinkle, color, 1, this.time * 2);
     }
@@ -165,20 +174,22 @@ export class BattleView {
   private drawItems(world: World, eye: Pose, tuning: Tuning, lag: number): void {
     const { warning, life, reach } = tuning.drops;
     const now = this.time - lag;
-    for (const { slot, x, y, z, fall, life: left } of world.items) {
+    const { wall } = this.shapes;
+    for (const item of world.items) {
+      const { slot, x, y, z, fall, life: left } = item;
       const color = rgb(SLOT_COLORS[slot]);
       const far = clamp((Math.hypot(x - eye.x, z - eye.z) - 5) / 10, 0, 1);
       const beat = 0.5 + 0.5 * Math.sin(now * 5);
-      this.shapes.wall.add(x, y, z, reach, 0.3, reach, color, 0.5 + 0.3 * beat);
+      this.ring(wall, item, reach, 0.3, color, 0.5 + 0.3 * beat);
       const high = fall > 0 ? fall + lag / DT : 0;
       if (high > 0) {
         // On its way: a column up to the sky, and a ring that closes until it lands.
         const r = reach + (high / warning) * 6;
-        this.shapes.wall.add(x, y, z, r, 0.4, r, color, 0.6);
-        this.shapes.wall.add(x, y, z, 0.8, 45, 0.8, color, 0.3 + 0.35 * far);
+        this.ring(wall, item, r, 0.4, color, 0.6);
+        wall.add(x, y, z, 0.8, 45, 0.8, color, 0.3 + 0.35 * far);
         if (high > IN_SIGHT) continue;
       } else {
-        this.shapes.wall.add(x, y, z, 0.6, 13, 0.6, color, 0.5 * far);
+        wall.add(x, y, z, 0.6, 13, 0.6, color, 0.5 * far);
         if (left < 240 && left % 16 < 6) continue; // about to go
       }
       const age = life - left;
@@ -190,6 +201,7 @@ export class BattleView {
   private drawEffects(c: CarState, pose: Pose, views: CarView[], tuning: Tuning): void {
     const { size, radius } = tuning.cars[c.model];
     const { shapes, time } = this;
+    const mark = { x: pose.x, y: pose.y + 0.07, z: pose.z };
     const ward = c.effects.find((e) => e.kind === 'invulnerable');
     if (ward) {
       const golden = has(c, 'mirror');
@@ -201,8 +213,8 @@ export class BattleView {
       const breath = ((golden ? 1.32 : 1.18) + 0.025 * Math.sin(time * 9) + 0.06 * lit) * up;
       const wide = Math.hypot(size.width, size.length) * breath;
       shapes.shell.add(pose.x, pose.y + size.height * 0.48, pose.z, wide, size.height * breath * 1.06, wide, color, going ? 0.55 : 0.45 * lit, pose.yaw);
-      shapes.hoop.add(pose.x, pose.y + 0.07, pose.z, wide / 2, 1, wide / 2, color, 0.95);
-      shapes.wall.add(pose.x, pose.y, pose.z, wide / 2, golden ? 0.9 : 0.5, wide / 2, color, 0.5);
+      this.ring(shapes.hoop, mark, wide / 2, 1, color, 0.95);
+      this.ring(shapes.wall, pose, wide / 2, golden ? 0.9 : 0.5, color, 0.5);
       if (golden) {
         // Mirrors going round: this one sends shots back.
         for (let i = 0; i < 4; i++) {
@@ -219,8 +231,8 @@ export class BattleView {
       const s = 1.35;
       const r = radius + 0.45;
       shapes.plunger.add(pose.x, pose.y + size.height * 0.92, pose.z, s * (1 - 0.07 * pump), s * (1 + 0.16 * pump), s * (1 - 0.07 * pump), color, 0, pose.yaw + 0.8, 0.12 * Math.sin(time * 26));
-      shapes.dashes.add(pose.x, pose.y + 0.07, pose.z, r, r, r, color, 0.95, time * 2.4);
-      shapes.wall.add(pose.x, pose.y, pose.z, r, 0.35, r, color, 0.5);
+      this.ring(shapes.dashes, mark, r, 1, color, 0.95, time * 2.4);
+      this.ring(shapes.wall, pose, r, 0.35, color, 0.5);
     }
     /** A place on a circle around the car. `turn` 1 is once around. */
     const around = (turn: number, r: number): [x: number, z: number] => [pose.x + r * Math.sin(2 * Math.PI * turn), pose.z + r * Math.cos(2 * Math.PI * turn)];
@@ -259,8 +271,8 @@ export class BattleView {
     if (has(c, 'stealth')) {
       // Only the player gets here, for their own car: the water it swims in.
       const r = radius + 0.3 + 0.15 * Math.sin(time * 5);
-      shapes.dashes.add(pose.x, pose.y + 0.07, pose.z, r, r, r, rgb(WATER[1]), 0.9, -time * 2.6);
-      shapes.wall.add(pose.x, pose.y, pose.z, r, 0.4, r, rgb(CAR.water), 0.6);
+      this.ring(shapes.dashes, mark, r, 1, rgb(WATER[1]), 0.9, -time * 2.6);
+      this.ring(shapes.wall, pose, r, 0.4, rgb(CAR.water), 0.6);
     }
   }
 
@@ -272,7 +284,7 @@ export class BattleView {
       if (boost === 0) return;
       const r = spec.radius + 0.5 + 0.34 * rings++;
       const fading = boost < 120 && (this.time * 5) % 1 < 0.45; // nearly over
-      this.shapes.wall.add(pose.x, pose.y, pose.z, r, 0.6, r, rgb(SLOT_COLORS[slot]), fading ? 0.2 : 0.85);
+      this.ring(this.shapes.wall, pose, r, 0.6, rgb(SLOT_COLORS[slot]), fading ? 0.2 : 0.85);
     });
     if (c.slots[ATTACK].boost === 0 || has(c, 'stealth')) return;
     const ready = 1 - clamp(c.slots[ATTACK].wait / spec.boosted[ATTACK].cooldown, 0, 1);
@@ -388,7 +400,7 @@ export class BattleView {
         const top = { x: c.x, y: c.y + tuning.cars[c.model].size.height * 0.92, z: c.z };
         const color = views[this.holder[c.id]]?.color ?? GRIP;
         this.fx.add('plunger', {
-          ...top, vx: c.vx + this.fx.random(-3, 3), vy: 10, vz: c.vz + this.fx.random(-3, 3), size: 1.35, life: 1.2, color, floor: this.fx.floor(top),
+          ...top, vx: c.vx + this.fx.random(-3, 3), vy: 10, vz: c.vz + this.fx.random(-3, 3), size: 1.35, life: 1.2, color,
         });
         this.fx.hoop(top, 1.5, '#ffffff', 0.22);
         this.fx.glints(top, 4, ['#ffffff', color], { reach: 1.2, size: 0.8, life: 0.3 });

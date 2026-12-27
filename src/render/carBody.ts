@@ -5,6 +5,7 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import { DEG, clamp } from '../game/math';
 import type { CarSpec } from '../game/tuning';
+import type { CarShadows } from './carShadows';
 import type { Materials } from './materials';
 import { MeshKit } from './meshKit';
 import { CAR, mix } from './palette';
@@ -43,13 +44,11 @@ export interface CarBody {
   dispose(): void;
 }
 
-/** Meshes all cars share. Only instances of them show. */
+/** What all cars share. */
 export interface CarParts {
-  /** The wheel of a box car, 1 m across. */
+  /** The wheel of a box car, 1 m across. Only instances of it show. */
   wheel: Mesh;
-  shadow: Mesh;
-  /** Light on the ground under a car, in the colour of its player. */
-  glow: Mesh;
+  shadows: CarShadows;
 }
 
 export function buildWheel(scene: Scene, materials: Materials): Mesh {

@@ -37,12 +37,15 @@ const IMPACT_SPEED = 20;
 const STUCK_TICKS = 60;
 /** The player's car. */
 const ME = 0;
-/** Test track only: these keys bring an item at once, one for each place in SLOTS. */
+/** While the game is being made: these keys bring an item at once, one for each place in SLOTS. */
 const ITEM_KEYS = ['KeyT', 'KeyY', 'KeyU', 'KeyI'];
+
+/** Where the match is. Checks and tuning can ask for another arena in the address bar. */
+const arenaId = Object.keys(arenaData).find((id) => id === params.get('arena')) ?? 'moon';
 
 // --- numbers: a private copy of data/*.json that the tuning panel may change ---
 const data = structuredClone({
-  handling: handlingJson, cars: carsJson, skills: skillsJson, items: itemsJson, camera: cameraJson, arena: arenaData.testTrack,
+  handling: handlingJson, cars: carsJson, skills: skillsJson, items: itemsJson, camera: cameraJson, arena: arenaData[arenaId],
 });
 /** One number of every car, named after the car. */
 const perCar = (key: 'topSpeed' | 'hp') => Object.fromEntries(data.cars.cars.map((c) => [c.id, Object.assign(c[key], { label: c.name })]));
@@ -60,12 +63,12 @@ const knobGroups: KnobGroup[] = [
   ...Object.entries(data.cars.classes).map(([id, c]) => ({ label: `Xe hạng ${c.label.toLowerCase()}`, path: `cars.classes.${id}`, knobs: c.knobs })),
   { label: 'Tốc độ tối đa từng xe (m/s)', path: 'cars.topSpeed', knobs: perCar('topSpeed') },
   { label: data.camera.camera.label, path: 'camera', knobs: data.camera.camera.knobs },
-  { label: 'Sân thử', path: 'arenas.testTrack', knobs: { gravity: data.arena.gravity } },
+  { label: `Sân đấu: ${data.arena.name}`, path: `arenas.${arenaId}`, knobs: { gravity: data.arena.gravity } },
 ];
 const tuningPanel = debug && !manual ? new TuningPanel(knobGroups, applyTuning) : null;
 let tuning = buildTuning(data.handling, data.cars, data.skills, data.items);
 let cam = buildCameraTuning(data.camera);
-const arena = buildArena('testTrack', data.arena);
+const arena = buildArena(arenaId, data.arena);
 
 function applyTuning(): void {
   tuning = buildTuning(data.handling, data.cars, data.skills, data.items);
@@ -80,6 +83,7 @@ if (params.has('bots')) settings.bots = Math.min(9, Math.max(0, Math.round(Numbe
 const mode = params.get('mode');
 if (isBotMode(mode)) settings.botMode = mode;
 if (params.has('items')) settings.items = params.get('items') !== '0';
+if (params.has('glow')) settings.glow = params.get('glow') !== '0';
 if (!tuning.cars.some((c) => c.id === settings.car)) settings.car = DEFAULTS.car;
 let reducedMotion = prefersReducedMotion(settings);
 
@@ -119,10 +123,14 @@ sounds.setVolume(settings.volume);
 // Not waited for: the game can start without its sounds, and a file that never arrives must not keep it from starting.
 void sounds.load();
 let battleSounds = new BattleSounds();
-const menu = new Menu(tuning.cars, tuning.items, tuning.boostTime * DT, settings, { play: () => void controls.capture(), restart, change }, tuningPanel?.element ?? null);
+const menu = new Menu(
+  arena.name, tuning.cars, tuning.items, tuning.boostTime * DT, settings,
+  { play: () => void controls.capture(), restart, change }, tuningPanel?.element ?? null,
+);
 const controls = new Controls(canvas, {
   change: (active) => {
     menu.show(!active);
+    sounds.setPaused(!active); // at once: the player may be back before the next picture is drawn
     if (active) wake();
   },
   key: (code) => {
@@ -150,7 +158,8 @@ try {
     el('p', {}, 'Trình duyệt này không bật được WebGL 2. Hãy bật tăng tốc phần cứng trong cài đặt, hoặc thử Chrome hay Edge bản mới.'))));
   throw e;
 }
-await view.loadModels();
+await view.load();
+view.setGlow(settings.glow);
 showCars();
 window.addEventListener('resize', () => view.resize());
 
@@ -166,6 +175,7 @@ function change(next: Partial<Settings>): void {
   Object.assign(settings, next);
   reducedMotion = prefersReducedMotion(settings);
   sounds.setVolume(settings.volume);
+  view.setGlow(settings.glow);
   if (next.car) {
     setModel(world.cars[ME], modelOf(next.car), tuning);
     menu.markCar(next.car);
@@ -185,7 +195,7 @@ function restart(): void {
 
 // --- one tick, one frame ---
 
-/** On the test track everything waits while the menu is open, so nobody gets shot while reading it. Checks step by hand anyway. */
+/** Without other players everything waits while the menu is open, so nobody gets shot while reading it. Checks step by hand anyway. */
 const running = (): boolean => manual || controls.active;
 
 function tick(): void {
@@ -248,7 +258,6 @@ function draw(alpha: number, dt: number): void {
   const poses = world.cars.map((c, i) => interpolate(before[i], c, alpha));
   view.draw({ before, world, poses, lag: (1 - alpha) * DT, dt: running() ? dt : 0, me: ME, rig, aim, roll: impact.roll(dt), tuning });
   hud.update({ items: world.items, cars: world.cars, poses, tuning, dt, stuck: stuck >= STUCK_TICKS, viewYaw: rig.yaw, aimedAt: aimedAt.car, sees, spot });
-  sounds.setPaused(!running());
   sounds.hum(battleSounds.hums(world, tuning, ME), ear());
 }
 

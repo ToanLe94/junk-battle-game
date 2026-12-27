@@ -52,6 +52,7 @@ mạnh lên trong 10 giây.
 - Đợt đầu báo ở giây thứ 6, sau đó mỗi 12 giây một đợt. Mỗi đợt có **1 món cho mỗi 4 xe còn sống**, làm tròn lên: 2 xe thì 1
   món, 10 xe thì 3 món.
 - Rơi xuống một bệ đáp còn trống, chọn ngẫu nhiên. Sân thử có 8 bệ: 4 bệ cách tâm 16 m và 4 bệ cách tâm 36 m.
+  Mặt Trăng cũng có 8 bệ: 4 bệ cách tâm 21–30 m, 4 bệ cách tâm 37–44 m.
 - Báo trước 3 giây: cột sáng tới trời và một vòng tròn khép dần dưới đất. Rồi món đồ rơi xuống.
 - Nằm chờ 20 giây, nhấp nháy 4 giây cuối rồi mất.
 - Bốn loại được trộn trong một túi: cứ 4 món thì đủ 4 loại, thứ tự ngẫu nhiên.
@@ -128,7 +129,9 @@ vì 14. Hiện hình là dùng skill được ngay, không bị khóa 0.4 giây.
   rõ hiệu ứng: khối băng, sao xoay quanh đầu, tia điện, bọt ở bánh.
 - **Bảng hạ gục** ghi luôn món đồ: "Bạn hạ BOT 1 · tủ lạnh".
 
-### 3.10 Chỉ có ở sân thử
+### 3.10 Chỉ có khi chơi thử
+
+Chưa có round (mốc 4), nên trên sân nào cũng có:
 
 - Phím `T` `Y` `U` `I`: gọi ngay từng loại, rơi xuống chỗ xe mình.
 - Đổi xe (phím `1`–`0`) thì giữ vật phẩm đang có, để so mười món đồ cho nhanh.
@@ -280,7 +283,8 @@ Chưa code. Cách mốc 3 và 4 sẽ làm:
 
 - **I1. Rơi.** Báo ở giây 6, chạm đất ở giây 9, rồi mỗi 12 giây. 2, 5, 10 xe thì mỗi đợt 1, 2, 3 món, mỗi món một bệ. Cứ 4 món
   đủ 4 loại; seed khác nhau thì thứ tự khác nhau.
-- **I2. Nằm chờ.** Mất sau 20 giây. Tắt rơi đồ thì không có món nào. Mọi bệ của sân thử còn trống ít nhất 3 m xung quanh.
+- **I2. Nằm chờ.** Mất sau 20 giây. Tắt rơi đồ thì không có món nào. Mọi bệ của cả hai sân còn trống ít nhất 3 m
+  xung quanh.
 - **I3. Nhặt.** Khi mép xe cách 1.5 m (±2 cm), không sớm hơn lúc chạm đất. Xe gần nhất được. Xe đang ẩn, đã bị loại hay ở trên cầu
   thì không.
 - **I4. Hiệu lực.** Hồi chiêu về 0, mạnh lên đúng 600 nhịp. Nhặt lại thì đếm lại từ đầu. Bị hạ thì mất, đổi xe cho nhau thì đi

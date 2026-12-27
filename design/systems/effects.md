@@ -17,7 +17,7 @@ Quy ước: mét, giây. "Nhịp" là một bước mô phỏng, 1/60 giây.
 | Tốc độ đạn | Giữ 120 m/s như cũ | Đổi tốc độ là đổi cách ngắm và sức của bot. Muốn viên poo bay chậm cho dễ nhìn thì chỉnh "Tốc độ đạn" trong bảng chỉnh số |
 | Màu người chơi trên đạn | Viên poo màu nâu cho mọi người; **vòng màu người chơi** nằm lại phía sau đường bay | Poo phải nâu mới ra poo. Đuôi lửa thì che mất viên đạn, vì người chơi luôn nhìn đạn của mình từ phía sau |
 | Shader toon | Chỉ cho hiệu ứng (đạn, mìn, nước, khói, mảnh vỡ, vật phẩm, món đồ khổng lồ). Thân xe chưa đổi | Bạn yêu cầu shader toon cho hiệu ứng. Toon ramp cho thân xe là việc của mốc 5 (`car-models.md` mục 10) |
-| Hậu kỳ (bloom, méo hình) | Không dùng | Nét hoạt hình cần hình khối rõ, không cần quầng sáng. Thêm một lượt vẽ toàn màn hình thì tốn GPU của máy yếu và làm lệch các test đo màu |
+| Hậu kỳ (bloom, méo hình) | Không dùng cho hiệu ứng | Nét hoạt hình cần hình khối rõ, không cần quầng sáng. Thêm một lượt vẽ toàn màn hình thì tốn GPU của máy yếu và làm lệch các test đo màu. Từ 2026-12-27 map có bloom riêng, chỉ quanh đèn và ống neon, tắt được: `arenas.md` mục 3.6 |
 | Tên skill "Súng Ray Đôi" | Giữ nguyên, chỉ đổi biểu tượng trên HUD thành hình poo | Bạn chưa yêu cầu đổi tên |
 | Cột nước lúc trồi lên | Xe người khác có cột nước; **xe của chính mình không có** | Xe mình chạy tiếp ngay, cột nước sẽ đứng chắn giữa xe và camera |
 | Âm thanh nào thuộc "xe Bồn Cầu" | Máy nổ, 4 skill, đòn nộ, lúc bị hạ. **Chưa làm** âm chung của mọi xe: va chạm, drift, tiếp đất, nhặt vật phẩm, giao diện, nhạc | Bạn yêu cầu bộ âm cho xe Bồn Cầu. Âm chung thuộc mốc 5 |
@@ -35,6 +35,7 @@ skill…). Hai lớp đọc danh sách đó cùng với trạng thái trận đ�
 | Hạt | `src/render/particles.ts`, `fx.ts` | Các mẩu sống ngắn: giọt, khói, vòng, vết, tia nước |
 | Hình khối | `src/render/effectShapes.ts`, `shapes.ts` | Mesh của từng loại, mỗi loại một draw call |
 | Shader | `src/render/toon.ts` | Chất hoạt hình (mục 3.1) |
+| Mặt đất | `src/render/ground.ts`, `carShadows.ts` | Đặt bóng, vòng và vết bẩn nằm theo dốc, hố và mặt cầu (mục 3.9) |
 | Tiếng | `src/audio/battleSounds.ts` | Quyết định âm nào, ở đâu, cho ai |
 | Phát | `src/audio/soundPlayer.ts`, `sounds.ts` | Web Audio: to nhỏ theo khoảng cách, trái phải theo camera |
 
@@ -44,7 +45,8 @@ Cả hai lớp giữ cùng một luật với `skills.md` mục 3.6: **không g�
 
 - Bắn là ném poo vào mặt nhau: buồn cười ngay từ viên đầu tiên, và ai trúng thì thấy rõ mình bị bẩn.
 - Mỗi skill có một hình dáng riêng, nhìn bóng là biết: viên poo xoay, cái phao hút, bong bóng xà phòng, xoáy nước.
-- Mọi thứ trông như tranh hoạt hình: mảng màu phẳng, viền đậm, điểm bóng trắng. Không có khói mờ hay quầng sáng nhòe.
+- Mọi thứ trông như tranh hoạt hình: mảng màu phẳng, viền đậm, điểm bóng trắng. Không có khói mờ hay quầng sáng nhòe; quầng
+  sáng chỉ có quanh đèn neon của map.
 - Nhắm mắt vẫn biết chuyện gì vừa xảy ra, và ở phía nào.
 
 ## 3. Luật (Rules)
@@ -192,6 +194,17 @@ lên (`skills.md` mục 3.6).
 Xe đang bị phao giữ thì không thể đang ẩn (bị bắt là lộ, và đang bị trói thì không Xả Nước được), nên tiếng và hình lúc phao nhả
 không cần luật riêng.
 
+### 3.9 Nằm theo mặt đất
+
+Map có hố, vành đất, dốc và cầu, nên không gì được nằm ngang giữa trời hay chìm một nửa xuống đất.
+
+- **Bóng dưới xe** và vầng sáng màu người chơi bám theo mặt đất từng điểm một: lượn xuống hố, lên dốc cùng xe. Hết mặt cầu thì hết
+  bóng. Bóng không leo lên hộp hay hông dốc bên cạnh xe.
+- **Vòng, sóng, vương miện, xoáy nước** là hình phẳng: nghiêng theo độ dốc khớp nhất với tám điểm quanh vành, rồi nhấc lên cho
+  miệng hố không nuốt mất vành. Nổ cao hơn mặt đất 1.2 m thì nằm ngang.
+- **Giọt và mảnh vỡ** rơi xuống thứ nằm ngay dưới nó: từ trên cầu thì đọng trên cầu, từ dưới gầm thì xuống đất. Vết bẩn nằm dọc
+  theo dốc.
+
 ## 4. Con số (Formulas)
 
 ### 4.1 Hình khối
@@ -334,6 +347,11 @@ Hiệu ứng và âm thanh **không gửi qua mạng**: mỗi máy tự dựng l
   không có hai thứ đó. Trong lúc ẩn, quanh xe địch không có gì.
 - **E8. Hình khối.** Mọi mesh đủ đỉnh, pháp tuyến dài 1, đúng kích cỡ ghi trong code, quay mặt ra ngoài. Viền được đánh dấu cho
   shader toon. Mặt viên poo ở phía trước. Số tam giác trong mức ở mục 4.1. Hình đặc dùng shader toon.
+- **E14. Vòng trên dốc.** Ở mọi chỗ trống của cả hai sân, vành của vòng 1–2 m không chìm quá 10 cm, vòng 3.5 m không quá 20 cm. Đất
+  phẳng, trên cầu và dưới cầu thì nằm ngang. Càng cao càng bớt nghiêng, từ 1.2 m thì nằm ngang hẳn.
+- **E15. Vết và mảnh vỡ.** Vết bẩn nằm dọc theo dốc. Rơi từ trên cầu thì nằm trên cầu, rơi từ dưới gầm thì nằm dưới đất.
+- **E16. Bóng xe.** Cách mặt đất đúng 6 cm ở mọi góc, tại 1 500 chỗ trên mỗi sân. Lên dốc cùng xe, dừng ở mép cầu, không leo lên hộp
+  hay hông dốc.
 - **A1. File âm.** Mỗi âm có đủ file, không file nào thừa, và khớp với `tools/sfx.json`.
 - **A2. Đúng âm, đúng lúc, đúng chỗ.** Từng dòng của các bảng ở mục 3.2–3.6.
 - **A3. Tàng hình.** Đúng bảng ở mục 3.8. Mìn của người khác chỉ nghe được trong tầm nhìn thấy.
@@ -350,7 +368,8 @@ Hiệu ứng và âm thanh **không gửi qua mạng**: mỗi máy tự dựng l
   dựng sau khi trận bắt đầu, và mọi âm của trận đều được gọi.
 - **E11. Ngân sách.** 10 xe đánh nhau có vật phẩm: không quá 150 draw call, 300 nghìn tam giác, 700 hạt.
 - **A6. File âm.** Trình duyệt đọc được cả 18 file, không thiếu file nào.
-- **A7. Bật và dừng.** Chưa bấm thì chưa có âm. Bấm chơi thì chạy. Mở menu thì dừng, bấm chơi tiếp thì chạy lại.
+- **A7. Bật và dừng.** Chưa bấm thì chưa có âm. Bấm chơi thì chạy. Mở menu thì dừng ngay, kể cả khi chưa kịp vẽ
+  khung hình nào. Bấm chơi tiếp thì chạy lại.
 - **A8. Âm lượng.** Kéo thanh trong menu thì đổi ngay, tải lại trang vẫn giữ.
 
 ### Trên máy thật và với người thật
@@ -365,6 +384,7 @@ Hiệu ứng và âm thanh **không gửi qua mạng**: mỗi máy tự dựng l
 | --- | --- |
 | E1–E8, A1–A6 | Đạt trong Vitest (58 test mới về hiệu ứng, hình khối và âm thanh; cả bộ 243 test) |
 | E9–E11, A6–A8 | Đạt trong Playwright (7 test mới; cả bộ 40 test) |
+| E14–E16 | Đạt trong Vitest (9 test mới, làm cùng arena Mặt Trăng) |
 | Test có bắt được lỗi không | Cố tình làm hỏng 122 chỗ, từng chỗ một, trong bản sao của dự án: 96 ở tầng luật, hình khối và âm thanh, 26 ở tầng hình và tiếng trong trình duyệt. Lần đầu test bỏ sót 5 chỗ. Xe bị hạ vẫn giữ vết bẩn: code dọn vết ở hai nơi, một nơi thừa; đã bỏ nơi thừa và thêm kiểm "xe trở lại thì sạch". Viên poo màu trắng, và không có vết bẩn trên xe: test hình khi đó đo trúng vòng màu cam và giọt đang bay; đã siết lại. Game không chờ tải xong âm thanh: hóa ra là cách làm tốt hơn (một file âm bị treo không chặn được game), nên đã đổi game theo hướng đó. Vết bẩn sống 60 giây thay vì 1.5: trên hình không khác, vì vết đã trôi xuống gầm xe; tuổi thọ của vết được kiểm ở tầng luật (E2). Chạy lại: 120 chỗ bị bắt, 1 chỗ đã thành cách làm đúng, 1 chỗ không nhìn thấy được |
 | E12 | Máy dev (RTX 4060 Ti, 1080p), 20 giây mỗi lượt: 99.92–100% khung hình dưới 17 ms, kể cả khi vật phẩm rơi liên tục và khi giả lập CPU chậm 4 lần (CPU trung vị 5.3 ms). Không shader nào biên dịch muộn trong 1 500 nhịp đổi qua cả 10 xe. **Chưa kiểm** trên card tích hợp |
 | A9 | Đo ở đầu ra trong một trận thật: bảng ở mục 4.4. Mở menu thì đồng hồ âm thanh dừng |

@@ -81,6 +81,7 @@ thêm ở tốc độ tối đa và kích thước.
 - Luôn đáp bằng bánh, không mất máu dù rơi từ đâu. Đáp trúng nóc thùng hàng hay trụ thì đứng và chạy tiếp được trên đó.
 - Lỡ trôi khỏi mép thì vẫn lái được thêm 0.1 giây. Bị hất hoặc bật nhảy thì không có khoảng này.
 - Dốc kéo xe xuống bằng nửa trọng lực. Mọi xe leo được dốc 30° từ đứng yên.
+- Dốc dẫn tới đâu thì xe lên được tới đó, không vấp ở mép mặt cầu. Đâm phải vật cản trên dốc thì xe dừng, không nảy lên.
 
 ### 3.5 Đụng tường
 
@@ -145,8 +146,9 @@ dựng thẳng đứng cũng không được chạm đường ngắm: `car-model
 - **Góc nhìn dọc** 62° khi chạy dưới 60% tốc độ tối đa, tăng đều tới 70° ở 150%.
 - **Rung.** Điểm xoay bám cứng theo xe ở chiều ngang và mượt 0.12 giây ở chiều đứng, để gờ và bậc không làm rung
   tâm ngắm.
-- **Vật che.** Mọi vật nằm giữa camera và xe thì mờ đi. Riêng vật lớn có đánh dấu `blocksCamera` (sân thử: hai trụ to)
-  và tường ngoài thì đẩy camera lại gần xe, tối thiểu 3 m. Camera luôn cao hơn mặt đất ít nhất 0.6 m (cần ở mép hố).
+- **Vật che.** Mọi vật nằm giữa camera và xe thì mờ đi. Vật lớn có đánh dấu `blocksCamera` (sân thử: hai trụ to) và
+  tường ngoài còn đẩy camera lại gần xe, sát tới đâu cũng được: camera không bao giờ lọt vào trong vật, vì trong đó
+  người chơi không thấy gì. Camera luôn cao hơn mặt đất ít nhất 0.6 m (cần ở mép hố).
 - **Điểm ngắm** là điểm đầu tiên mà tia từ camera qua tâm màn hình chạm vào, bỏ qua xe mình và mọi thứ gần camera
   hơn xe mình. Không chạm gì thì lấy điểm cách xe 60 m. Tháp pháo quay về điểm này.
 - **Giảm chuyển động** (theo cài đặt hệ điều hành, có công tắc trong game): góc nhìn đứng yên ở 62°, tắt rung, vạch
@@ -194,12 +196,18 @@ Arena khai báo va chạm bằng các khối sau trong `data/arenas.json`. Mô h
 | Khối | Thông số | Ghi chú |
 | --- | --- | --- |
 | Tường ngoài | bán kính | Đặc, cao vô hạn. Khác với vòm thu hẹp: vòm đi xuyên qua được, chỉ gây sát thương |
-| Lòng chảo | tâm, bán kính `R`, sâu `D` | Độ cao `−D/2 · (1 + cos(π·d/R))`, với `d` là khoảng cách tới tâm. Độ dốc lớn nhất `π·D/(2R)` |
+| Lòng chảo | tâm, bán kính `R`, sâu `D`, gờ `lip` | Độ cao `−D/2 · (1 + cos(π·d/R))`, với `d` là khoảng cách tới tâm. Độ dốc lớn nhất `π·D/(2R)`. `lip` là gờ đất quanh miệng, rộng 2 m mỗi bên |
+| Vành đất | tâm, bán kính, cao, chân trong, chân ngoài | Một vòng đất nhô lên, thoải cả hai bên. Công thức ở `arenas.md` mục 4.1 |
+| Bờ | từ, tới, cao | Đất dâng dần về phía tường ngoài |
 | Dốc | tâm, hướng, rộng, dài, cao | Thoải từ 0 lên `cao`. Hai bên hông và đầu cao là tường |
 | Mặt cầu | tâm, hướng, rộng, dài, cao, dày | Chạy được cả trên lẫn dưới. Gầm cầu cao ít nhất 4 m |
-| Hộp, trụ | tâm, hướng, kích thước, cao | Vật cản, đứng được trên nóc. Có thể đánh dấu `thin` (Nhảy Sóng xuyên được) và `blocksCamera` |
+| Hộp, trụ | tâm, hướng, kích thước, cao, đáy `base` | Vật cản, đứng được trên nóc. Có `base` thì phần dưới để trống, xe thấp chui qua được. Có thể đánh dấu `thin` (Nhảy Sóng xuyên được) và `blocksCamera` |
 
-`bridge` trong JSON là cách viết gọn: một mặt cầu và hai dốc nối hai đầu, góc dốc là `rampAngle`.
+`bridge` trong JSON là cách viết gọn: một mặt cầu và hai dốc nối hai đầu, góc dốc là `rampAngle`. `closed` thì đặc tới đất. `rails`
+là lan can cao bấy nhiêu mét: chặn xe, không chặn đạn và mắt. `legs` là số cặp chân cầu.
+
+`shapes` đặt tên cho một loại đồ gồm vài khối, `things` liệt kê món nào đứng ở đâu. Độ cao trong `shapes` tính từ mặt đất chỗ món đồ
+đứng, nên đặt dưới hố hay trên vành đều đúng. Cách dựng hình cho chúng: `arenas.md`.
 
 Mặt để chạy lên dốc tối đa 25°. Mỗi arena có trọng lực riêng; mặc định 20 m/s².
 
@@ -288,6 +296,7 @@ if (grounded || airTime < coyoteTime) {
 
 // 8. Dốc và trần tốc độ
 if (grounded && rootTime == 0) v.xz -= gravity * slopePull * gradient * dt      // gradient của mặt đất dưới xe
+if (grounded) v.y = dot(gradient, v.xz)   // leo nhanh bằng tốc độ lúc này: giữ tốc độ từ trước cú đâm thì xe nảy lên
 if (length(v.xz) > hardSpeedLimit) // rút ngắn về hardSpeedLimit
 
 // 9. Di chuyển, rồi xét mặt đất bằng một điểm dưới tâm xe
@@ -329,8 +338,16 @@ if (vn < 0) {
 }
 ```
 
-Bỏ qua vật thấp hơn `pos.y + stepUpHeight` (đã đứng trên nó) hoặc cao hơn đầu xe (đi dưới gầm). Với dốc, lấy độ cao tại
-điểm của dốc gần tâm xe nhất.
+Bỏ qua vật có đáy cao hơn đầu xe (đi dưới gầm), và vật mà xe bước lên được:
+
+```ts
+// p là điểm của vật gần tâm xe nhất, top là độ cao của vật tại đó
+climb = pos.y - ground.y <= stepUpHeight ? max(0, dot(ground.gradient, p - pos.xz)) : 0
+if (top <= pos.y + stepUpHeight + climb) // không phải tường
+```
+
+`climb` là độ cao mà con dốc sẽ đưa xe lên khi tới `p`. Thiếu nó thì xe đang lên dốc vấp vào mép mặt cầu: lúc mũi xe chạm mép, tâm xe
+vẫn còn thấp hơn mặt cầu khoảng 0.6 m.
 
 ### 4.4 Hai xe chạm nhau
 
@@ -473,7 +490,6 @@ xuyên tường.
 | `recenterTime` | Hằng số thời gian khi trôi về, s | 0.35 | 0.1–1 | 0.05 |
 | `recenterMinSpeed` | Chạy nhanh hơn mức này mới tự về, m/s | 5 | 0–10 | 1 |
 | `verticalSmoothTime` | Làm mượt chiều đứng, s | 0.12 | 0–0.5 | 0.02 |
-| `minDistance` | Gần điểm xoay nhất khi bị tường đẩy vào, m | 3 | 2–6 | 0.5 |
 | `groundClearance` | Cao hơn mặt đất ít nhất, m | 0.6 | 0.3–2 | 0.1 |
 | `mouseSensitivity` | Radian mỗi pixel; người chơi chỉnh được | 0.0022 | 0.0005–0.006 | 0.0001 |
 
@@ -502,8 +518,8 @@ Các số khác:
 
 ## 7. Sân thử mốc 1 và 2
 
-Chưa phải arena Mặt Trăng. Chỉ cần khối màu trơn, đủ để thử mọi luật ở trên. Đây cũng là sân đã dùng để mô phỏng.
-Tọa độ là (x, z); góc là hướng của khối, tính theo `yaw`.
+Từ 2026-12-27, sân mặc định là **Mặt Trăng** (`arenas.md`). Sân thử vẫn còn ở `?arena=testTrack`: khối màu trơn, đủ để thử mọi luật ở
+trên, và là sân đã dùng để mô phỏng. Tọa độ là (x, z); góc là hướng của khối, tính theo `yaw`.
 
 | Khối | Vị trí và kích thước | Để thử |
 | --- | --- | --- |
@@ -592,7 +608,7 @@ tối đa 0.25 giây, sau đó coi như nhả phím. Rớt hẳn: xe bị giữ 
 - Thư viện: Babylon.js 9.40. Không cần thư viện vật lý.
 - Asset: không cần ở mốc 1.
 
-Dựa vào tài liệu này: `skills.md` (đã có), mạng (mốc 3), arena Mặt Trăng (mốc 5).
+Dựa vào tài liệu này: `skills.md`, `items.md`, `arenas.md` (đã có), mạng (mốc 3).
 
 ## 11. Tiêu chí nghiệm thu (Acceptance criteria)
 
@@ -613,13 +629,15 @@ Dựa vào tài liệu này: `skills.md` (đã có), mạng (mốc 3), arena M�
    tối đa.
 10. (Mốc 2) Hiệu ứng: trói dừng xe trong 0.2 giây; hai cái chậm 45% và 20% cho kết quả như một cái 45%; chậm 80% còn
     40% tốc độ; `launch(1.2)` giữ xe trên không 1.2 giây (±0.05) ở trọng lực 9 và 20.
-11. Gỡ kẹt: từ 5000 vị trí ngẫu nhiên trên sân thử với 9 xe khác, chỗ mới không bao giờ chạm vật cản hay xe khác, và luôn
-    nằm trong vòm. Với vòm 60 m, lúc nào cũng tìm được chỗ.
+11. Gỡ kẹt: từ 5000 vị trí ngẫu nhiên trên mỗi sân (sân thử và Mặt Trăng) với 9 xe khác, chỗ mới không bao giờ chạm vật cản hay
+    xe khác, và luôn nằm trong vòm. Với vòm 60 m, lúc nào cũng tìm được chỗ.
 12. Cùng seed, cùng input, 10 xe, 60 giây: hai lần chạy cho trạng thái giống hệt nhau.
-13. Mười xe chạy ngẫu nhiên, từ mốc 2 kèm hiệu ứng ngẫu nhiên, 5 seed, mỗi seed 3 phút: không NaN, không ra khỏi sân,
+13. Trên cả hai sân, mười xe chạy ngẫu nhiên, từ mốc 2 kèm hiệu ứng ngẫu nhiên, 5 seed, mỗi seed 3 phút: không NaN, không ra khỏi sân,
     không chìm quá 0.4 m dưới mặt đất quá 2 nhịp liền, không lún vào vật cản quá 0.3 m lâu hơn 0.5 giây, không kẹt quá
     5 giây.
-14. Mười xe mỗi nhịp hết trung bình dưới 0.1 ms.
+14. Mười xe mỗi nhịp hết trung bình dưới 0.1 ms, trên cả hai sân.
+
+Lên dốc, qua cầu, đâm trên dốc: tiêu chí R2 của `arenas.md`.
 
 ### Playwright (qua `window.game`)
 
@@ -639,11 +657,11 @@ Dựa vào tài liệu này: `skills.md` (đã có), mạng (mốc 3), arena M�
     khi mỗi người bấm `R` không quá 1 lần trong 2 phút đó, và trung bình chấm từ 4/5 cho cả hai câu "xe nghe lời tay lái"
     và "muốn lái tiếp". Đây là bản đo được của câu "Lái 2 phút không bực" trong brief v0.1.
 
-### Kết quả tới mốc 2 (2026-12-26)
+### Kết quả tới mốc 2 (2026-12-26, thêm Mặt Trăng 2026-12-27)
 
 | Tiêu chí | Kết quả |
 | --- | --- |
-| 1–14 | Đạt trong Vitest. 13 chạy kèm skill và hiệu ứng ngẫu nhiên. 14: khoảng 0.04 ms mỗi nhịp trên máy dev khi 10 xe đánh nhau |
+| 1–14 | Đạt trong Vitest. 11, 13 và 14 chạy trên cả hai sân. 13 chạy kèm skill và hiệu ứng ngẫu nhiên. 14: 0.02–0.04 ms mỗi nhịp trên máy dev khi 10 xe đánh nhau |
 | 15–20 | Đạt trong Playwright. Mức 70° của 17 kiểm bằng toán trong Vitest |
 | 21 | **Chưa kiểm.** Máy dev không có card tích hợp. Số đo trên máy dev ở `skills.md` mục 9, tiêu chí S13 |
 | 22 | **Chưa kiểm.** Bạn đã lái và thấy ổn. Còn thiếu ba người chưa lái bao giờ |

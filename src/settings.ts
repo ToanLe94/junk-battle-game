@@ -16,10 +16,12 @@ export interface Settings {
   reducedMotion: boolean | null;
   /** How loud the game is, from 0 (silent) to 1. */
   volume: number;
+  /** Do lamps and neon tubes light up the air around them? Costs the graphics card some work. */
+  glow: boolean;
 }
 
 export const DEFAULTS: Settings = {
-  car: 'toilet', bots: 1, botMode: 'fight', items: true, sensitivity: 1, invertY: false, reducedMotion: null, volume: 0.7,
+  car: 'toilet', bots: 1, botMode: 'fight', items: true, sensitivity: 1, invertY: false, reducedMotion: null, volume: 0.7, glow: true,
 };
 
 const BOT_MODES: readonly unknown[] = ['still', 'roam', 'fight'] satisfies BotMode[];
@@ -60,6 +62,7 @@ export function loadSettings(): Settings {
     invertY: saved.invertY === true,
     reducedMotion: typeof saved.reducedMotion === 'boolean' ? saved.reducedMotion : null,
     volume: number(saved.volume, 0, 1, DEFAULTS.volume),
+    glow: saved.glow !== false,
   };
 }
 

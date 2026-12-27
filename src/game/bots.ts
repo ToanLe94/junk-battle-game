@@ -20,6 +20,8 @@ export interface BotState {
   targetZ: number;
   /** The way to go right now: at the target, or past whatever stands in front of it. A yaw. */
   way: number;
+  /** Free metres in front of it, the way it is moving. */
+  room: number;
   /** Ticks left to drive towards the current target. */
   patience: number;
   /** Ticks left backing away from an obstacle. */
@@ -39,7 +41,7 @@ export interface BotState {
 }
 
 export const createBot = (): BotState => ({
-  targetX: 0, targetZ: 0, way: 0, patience: 0, reverse: 0, slow: 0, enemy: -1, seen: 0, error: 0, hide: 0, item: -1, news: 0,
+  targetX: 0, targetZ: 0, way: 0, room: 0, patience: 0, reverse: 0, slow: 0, enemy: -1, seen: 0, error: 0, hide: 0, item: -1, news: 0,
 });
 
 const ARRIVED = 6;
@@ -50,6 +52,11 @@ const LOOK = 12;
 /** It looks this many metres ahead for a free way, straight on first and then further and further to the sides. */
 const AHEAD = 14;
 const DETOURS = [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.5, -1.5];
+/** It looks along the ground in steps this long. With longer ones it would take a ramp for a wall. */
+const STRIDE = 0.5;
+/** It brakes down to this speed (m/s) for something it would reach within so many seconds. */
+const SLOW = 8;
+const CAREFUL = 0.7;
 
 // How good it is at fighting. Lower the error or the reaction time for a harder one.
 const SIGHT = 80;
@@ -118,7 +125,7 @@ function wayTo(bot: BotState, c: CarState, arena: Arena, tuning: Tuning): number
   const ahead = Math.min(AHEAD, Math.hypot(bot.targetX - c.x, bot.targetZ - c.z));
   const side = wrapAngle(c.yaw - straight) < 0 ? -1 : 1;
   const free = DETOURS.find((turn) =>
-    march(arena, c, straight + side * turn, ahead, tuning.cars[c.model].radius, stepUpHeight, bodyHeight, 1).distance > ahead - 1);
+    march(arena, c, straight + side * turn, ahead, tuning.cars[c.model].radius, stepUpHeight, bodyHeight, STRIDE).distance > ahead - 1);
   return straight + side * (free ?? 0);
 }
 
@@ -135,10 +142,14 @@ function drive(bot: BotState, c: CarState, enemy: CarState | null, input: CarInp
     bot.way = wayTo(bot, c, arena, tuning);
   }
   bot.patience--;
-  if ((world.tick + c.id) % LOOK === 0) bot.way = wayTo(bot, c, arena, tuning);
+  const speed = groundSpeed(c);
+  if ((world.tick + c.id) % LOOK === 0) {
+    bot.way = wayTo(bot, c, arena, tuning);
+    const { stepUpHeight, bodyHeight } = tuning.handling;
+    bot.room = march(arena, c, Math.atan2(c.vx, c.vz), AHEAD, tuning.cars[c.model].radius, stepUpHeight, bodyHeight, STRIDE).distance;
+  }
 
   const off = wrapAngle(bot.way - c.yaw);
-  const speed = groundSpeed(c);
   if (!enemy) {
     input.aimYaw = bot.way;
     input.aimPitch = 0;
@@ -146,6 +157,8 @@ function drive(bot: BotState, c: CarState, enemy: CarState | null, input: CarInp
   input.throttle = Math.abs(off) > 2 ? 0.6 : 1;
   // Slow down for an item it would otherwise drive circles around.
   if (bot.item >= 0 && Math.abs(off) > 0.4 && speed > 7 && Math.hypot(bot.targetX - c.x, bot.targetZ - c.z) < 14) input.throttle = 0;
+  // Something is in front of it, and it will not get around that at this speed.
+  if (Math.abs(off) > 0.2 && speed > SLOW && bot.room < Math.min(AHEAD, speed * CAREFUL)) input.throttle = -1;
   input.steer = clamp(off * 2, -1, 1);
   input.drift = Math.abs(off) > 0.9 && speed > 9;
 

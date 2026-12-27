@@ -7,7 +7,7 @@ import { DEFENSE, buildTuning, type MineSkill, type WardSkill } from '../../src/
 import { createWorld, stepWorld } from '../../src/game/world';
 import { BattleView } from '../../src/render/battleView';
 import type { CarView } from '../../src/render/carView';
-import { facing } from '../../src/render/fx';
+import { facing } from '../../src/render/ground';
 import { PLAYER_COLORS, rgb } from '../../src/render/palette';
 import { Particles } from '../../src/render/particles';
 import { Stage, aimAt, flat, openField, random, tuning, type Buttons } from './helpers';
@@ -23,13 +23,14 @@ const [, mine, ward] = tuning.cars[TOILET].kit as unknown as [unknown, MineSkill
 /** Cars on a stage, and everything that would be drawn of their fight for the player in car `me`. */
 class Show {
   readonly stage: Stage;
-  readonly particles = new Particles();
+  readonly particles: Particles;
   private readonly battle: BattleView;
   private readonly sheet = paper();
   readonly views: CarView[];
 
   constructor(cars: [model: number, x: number, z: number, yaw?: number][], arena: Arena = flat, private readonly me = 0) {
     this.stage = new Stage(cars, arena);
+    this.particles = new Particles(arena);
     this.battle = new BattleView(arena, this.sheet.shapes, this.particles);
     this.views = this.stage.world.cars.map((c, i) => ({
       color: PLAYER_COLORS[i], roof: 2.2, kick: () => undefined, hit: () => undefined, land: () => undefined, muzzle: () => ({ x: c.x, y: c.y + 2.7, z: c.z }),
@@ -110,7 +111,7 @@ describe('the shots of Bồn Cầu', () => {
     const world = createWorld(flat, lent, 1, [LAVABO, TOILET], 2);
     Object.assign(world.cars[1], { x: 0, z: 44 });
     const { drawn, shapes } = paper();
-    const battle = new BattleView(flat, shapes, new Particles());
+    const battle = new BattleView(flat, shapes, new Particles(flat));
     const views = world.cars.map((c, i) => ({ color: PLAYER_COLORS[i], roof: 2, kick: () => undefined, hit: () => undefined, muzzle: () => ({ x: c.x, y: 2.7, z: c.z }) })) as unknown as CarView[];
     for (let i = 0; i < 5; i++) {
       battle.tick(world, stepWorld(world, [{ ...neutralInput(), attack: i === 0 }, neutralInput()], flat, lent), views, lent, 0);
@@ -256,7 +257,7 @@ describe('what a hit leaves behind', () => {
 
 describe('bits and blots', () => {
   it('[E4] are never more than 700 at once, of which 56 blots, however much is thrown about', () => {
-    const particles = new Particles();
+    const particles = new Particles(flat);
     const { drawn, shapes } = paper();
     for (let i = 0; i < 300; i++) particles.add('splat', { x: i, y: 0, z: 0, size: 1, life: 5, color: '#ffffff' });
     particles.draw(shapes, 0);
@@ -265,7 +266,7 @@ describe('bits and blots', () => {
     const r = random(4);
     for (let tick = 0; tick < 240; tick++) {
       for (let i = 0; i < 40; i++) {
-        particles.add('drop', { x: r() * 50, y: r() * 2, z: r() * 50, vx: r() * 8 - 4, vy: r() * 6, vz: r() * 8 - 4, size: 0.4, life: 1.5, color: '#ffffff', floor: 0, stain: 0.4 });
+        particles.add('drop', { x: r() * 50, y: r() * 2, z: r() * 50, vx: r() * 8 - 4, vy: r() * 6, vz: r() * 8 - 4, size: 0.4, life: 1.5, color: '#ffffff', stain: 0.4 });
       }
       particles.tick();
       expect(particles.active).toBeLessThanOrEqual(700);
@@ -276,10 +277,10 @@ describe('bits and blots', () => {
     }
   });
 
-  it('[E4] a drop that leaves a blot does so where it lands, on the floor, and then lies still', () => {
-    const particles = new Particles();
+  it('[E4] a drop that leaves a blot does so where it lands, on whatever is there, and then lies still', () => {
+    const particles = new Particles(openField([{ kind: 'box', x: 4, z: 0, width: 7, length: 4, height: 0.5 }]));
     const { drawn, shapes } = paper();
-    particles.add('drop', { x: 0, y: 2, z: 0, vx: 3, size: 0.4, life: 3, color: '#b9632c', floor: 0.5, stain: 0.4 });
+    particles.add('drop', { x: 0, y: 2, z: 0, vx: 3, size: 0.4, life: 3, color: '#b9632c', stain: 0.4 });
     const picture = () => {
       drawn.length = 0;
       particles.draw(shapes, 0);
@@ -290,7 +291,7 @@ describe('bits and blots', () => {
     for (let i = 0; i < 30; i++) particles.tick();
     const blot = picture();
     expect(blot).toMatchObject({ shape: 'splat', color: rgb('#b9632c') });
-    expect(blot.y).toBeCloseTo(0.53, 2);
+    expect(blot.y).toBeCloseTo(0.54, 2);
     expect(blot.x).toBeGreaterThan(0.8);
     expect(topOf(blot)[1]).toBe(1);
     for (let i = 0; i < 30; i++) particles.tick();

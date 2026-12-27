@@ -1,0 +1,30 @@
+import type { Solid } from '../game/arena';
+import type { Pose } from './carView';
+
+/** Where a car is, and how much room it takes. */
+export interface CarBox extends Pose {
+  width: number;
+  height: number;
+  length: number;
+}
+
+/** What there is to see of an arena, whichever way it is drawn. */
+export interface ArenaLook {
+  /** Call before every picture, with whatever hides the player's car and all the cars there are to see. */
+  update(hiding: ReadonlySet<Solid>, cars: CarBox[], dt: number): void;
+  /** Let lamps and neon tubes light up the air around them, if there are any. */
+  setGlow(on: boolean): void;
+  /** Draw what is only there now and then as well, so its shaders are ready before the game starts. */
+  rehearse(on: boolean): void;
+}
+
+/** What hides the player's car fades to this, in about this many seconds. */
+const FADED = 0.22;
+const FADE_TIME = 0.08;
+
+/** How solid something is, 0 to 1, a moment later. */
+export function fade(now: number, hides: boolean, dt: number): number {
+  const goal = hides ? FADED : 1;
+  const next = now + (goal - now) * (1 - Math.exp(-dt / FADE_TIME));
+  return Math.abs(next - goal) < 0.01 ? goal : next;
+}

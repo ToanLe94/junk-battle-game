@@ -6,3 +6,7 @@ playwright-report/
 *.log
 .env
 .env.*
+
+# Blender working files: the game reads the .glb that tools/arena/build.py writes
+*.blend
+*.blend1

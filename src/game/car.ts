@@ -1,4 +1,4 @@
-import { groundAt, touch, type Arena } from './arena';
+import { covers, footing, groundAt, solidsNear, solidsOn, touch, type Arena } from './arena';
 import { has, strongest, stuck, type Effect } from './effects';
 import type { SimEvent } from './events';
 import { DT, approach, clamp, lerp, wrapAngle } from './math';
@@ -208,10 +208,14 @@ export function stepCar(c: CarState, input: CarInput, arena: Arena, tuning: Tuni
   }
 
   // 8. Slopes pull the car down, then the hard limit on speed
-  if (c.grounded && !rooted) {
+  if (c.grounded) {
     const slope = groundAt(arena, c.x, c.z, c.y, h.stepUpHeight);
-    c.vx -= arena.gravity * h.slopePull * slope.gx * DT;
-    c.vz -= arena.gravity * h.slopePull * slope.gz * DT;
+    if (!rooted) {
+      c.vx -= arena.gravity * h.slopePull * slope.gx * DT;
+      c.vz -= arena.gravity * h.slopePull * slope.gz * DT;
+    }
+    // Climb as fast as it drives now. With the speed from before a crash it would hop up the wall it ran into.
+    c.vy = slope.gx * c.vx + slope.gz * c.vz;
   }
   const speed = groundSpeed(c);
   if (speed > h.hardSpeedLimit) {
@@ -363,11 +367,8 @@ function moveAndLand(c: CarState, arena: Arena, h: Handling, ticks: HandlingTick
 }
 
 function stopUnderDecks(c: CarState, before: number, arena: Arena, h: Handling): void {
-  for (const s of arena.solids) {
-    if (s.kind !== 'deck' || before + h.bodyHeight > s.base + 1e-6 || c.y + h.bodyHeight <= s.base) continue;
-    const dx = c.x - s.x;
-    const dz = c.z - s.z;
-    if (Math.abs(dx * s.cos - dz * s.sin) > s.width / 2 || Math.abs(dx * s.sin + dz * s.cos) > s.length / 2) continue;
+  for (const s of solidsOn(arena, c.x, c.z)) {
+    if (s.kind !== 'deck' || before + h.bodyHeight > s.base + 1e-6 || c.y + h.bodyHeight <= s.base || !covers(s, c.x, c.z)) continue;
     c.y = s.base - h.bodyHeight;
     c.vy = 0;
   }
@@ -378,8 +379,9 @@ export function hitStatics(c: CarState, spec: CarSpec, arena: Arena, h: Handling
   const fromCentre = Math.hypot(c.x, c.z);
   const outside = fromCentre - (arena.radius - spec.radius);
   if (outside > 0) hitWall(c, -c.x / fromCentre, -c.z / fromCentre, outside, h, events);
-  for (const s of arena.solids) {
-    const hit = touch(s, c.x, c.z, c.y, spec.radius, h.stepUpHeight, h.bodyHeight);
+  const feet = footing(arena, c.x, c.z, c.y, h.stepUpHeight);
+  for (const s of solidsNear(arena, c.x, c.z)) {
+    const hit = touch(s, c.x, c.z, feet, spec.radius, h.stepUpHeight, h.bodyHeight);
     if (hit) hitWall(c, hit.nx, hit.nz, hit.depth, h, events);
   }
 }

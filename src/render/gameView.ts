@@ -3,24 +3,24 @@ import { Engine } from '@babylonjs/core/Engines/engine';
 import { SceneInstrumentation } from '@babylonjs/core/Instrumentation/sceneInstrumentation';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
-import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
-import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
-import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { Scene } from '@babylonjs/core/scene';
 import type { Arena } from '../game/arena';
 import type { CarState } from '../game/car';
+import { has } from '../game/effects';
 import type { SimEvent } from '../game/events';
 import type { Tuning } from '../game/tuning';
 import type { World } from '../game/world';
+import type { ArenaLook, CarBox } from './arenaLook';
+import { loadArenaModel } from './arenaModel';
 import { ArenaView } from './arenaView';
 import { BattleView } from './battleView';
 import { hidesCar, type CameraRig } from './cameraRig';
 import { buildWheel, type CarParts } from './carBody';
 import { loadCarModels, type CarModel } from './carModel';
+import { CarShadows } from './carShadows';
 import { CarView, type Pose } from './carView';
 import { createMaterials, type Materials } from './materials';
 import { MeshKit } from './meshKit';
@@ -53,14 +53,15 @@ export class GameView {
   readonly camera: FreeCamera;
   private readonly scene: Scene;
   private readonly materials: Materials;
-  private readonly arenaView: ArenaView;
+  /** Nothing until `load`. */
+  private look: ArenaLook | null = null;
   private readonly parts: CarParts;
   private readonly shapes: Shapes;
   private readonly instrumentation: SceneInstrumentation;
-  /** The cars that have a model of their own, by car id. Empty until `loadModels`. */
+  /** The cars that have a model of their own, by car id. Empty until `load`. */
   private models = new Map<string, CarModel>();
   private cars: CarView[] = [];
-  private particles = new Particles();
+  private particles: Particles;
   private battle: BattleView;
   /** Size of the canvas on the page in CSS pixels. Asking the page for it makes the browser lay everything out again. */
   private width = 0;
@@ -91,17 +92,9 @@ export class GameView {
     sun.diffuse = Color3.FromHexString('#ffe9c9');
 
     this.materials = createMaterials(this.scene);
-    this.arenaView = new ArenaView(arena, this.scene, this.materials);
-    this.parts = {
-      wheel: buildWheel(this.scene, this.materials),
-      // Dark in the middle, for the shadow. A ring around it, for the light of the player's colour.
-      shadow: this.buildBlob('shadow', this.materials.shadow, [[0.12, 0.62], [0.7, 0.42], [1, 0]], 0),
-      glow: this.buildBlob('glow', this.materials.glow, [[0.35, 0], [0.62, 1], [0.8, 0.4], [1, 0]], -1),
-    };
-    this.parts.glow.hasVertexAlpha = true; // the colour of a copy can fade
-    this.parts.glow.registerInstancedBuffer('color', 4);
-    this.parts.glow.instancedBuffers.color = new Color4(1, 1, 1, 0);
+    this.parts = { wheel: buildWheel(this.scene, this.materials), shadows: new CarShadows(this.scene, arena) };
     this.shapes = createShapes(this.scene, this.materials);
+    this.particles = new Particles(arena);
     this.battle = new BattleView(arena, this.shapes, this.particles);
     this.instrumentation = new SceneInstrumentation(this.scene);
     this.resize();
@@ -117,14 +110,22 @@ export class GameView {
     this.engine.resize();
   }
 
-  /** Fetch the models of the cars that have one. Cars that are on show already keep the look they have. */
-  async loadModels(): Promise<void> {
-    this.models = await loadCarModels(this.scene);
+  /** Fetch the models of the arena and of the cars. What has none, or does not arrive, is drawn as simple shapes. */
+  async load(): Promise<void> {
+    const { arena, scene, materials } = this;
+    const [models, look] = await Promise.all([loadCarModels(scene), loadArenaModel(arena, scene, materials.paint)]);
+    this.models = models;
+    this.look = look ?? new ArenaView(arena, scene, materials);
+  }
+
+  /** Let the lamps and neon tubes of the arena light up the air around them, or save the graphics card that work. */
+  setGlow(on: boolean): void {
+    this.look?.setGlow(on);
   }
 
   /** Start over with this many cars. */
   setCars(count: number): void {
-    this.particles = new Particles();
+    this.particles = new Particles(this.arena);
     this.battle = new BattleView(this.arena, this.shapes, this.particles);
     this.cars.forEach((c) => c.dispose());
     this.cars = Array.from({ length: count }, (_, i) =>
@@ -141,11 +142,13 @@ export class GameView {
     this.cars.forEach((view, i) => {
       view.update(before[i], world.cars[i], poses[i], dt, this.arena, tuning, i === me ? { aim } : undefined);
     });
+    this.parts.shadows.show();
     this.battle.draw(world, poses, this.cars, tuning, me, lag);
     this.particles.draw(this.shapes, lag);
     this.clock += dt;
     this.shapes.show(this.clock);
-    this.arenaView.fade((s) => hidesCar(s, rig, poses[me]), dt);
+    const cars = world.cars.flatMap((c, i): CarBox[] => (c.alive && !has(c, 'stealth') ? [{ ...poses[i], ...tuning.cars[c.model].size }] : []));
+    this.look?.update(hidesCar(this.arena, rig, poses[me]), cars, dt);
     this.camera.position.set(rig.x, rig.y, rig.z);
     this.camera.rotation.set(-rig.pitch, rig.yaw, roll);
     this.camera.fov = rig.fov;
@@ -194,12 +197,17 @@ export class GameView {
     const drawAll = () => {
       this.shapes.preload();
       this.shapes.show();
+      this.parts.shadows.add({ car: { x: 0, z: 0, yaw: 0 }, ground: { y: -60, gx: 0, gz: 0 }, width: 0.01, length: 0.01, color: [1, 1, 1], light: 1 });
+      this.parts.shadows.show();
       this.scene.render();
     };
     this.canvas.style.visibility = 'hidden';
+    this.look?.update(new Set(), [{ x: 0, y: -60, z: 0, yaw: 0, width: 0.01, height: 0.01, length: 0.01 }], 0);
+    this.look?.rehearse(true);
     drawAll();
     await this.scene.whenReadyAsync();
     drawAll(); // the graphics driver does the rest of its work when the shaders are used
+    this.look?.rehearse(false);
     this.canvas.style.visibility = '';
     probes.forEach((p) => p.setEnabled(false)); // not disposed: Babylon throws a shader away as soon as nothing uses it
   }
@@ -211,28 +219,5 @@ export class GameView {
       triangles: this.scene.getActiveIndices() / 3,
       particles: this.particles.active,
     };
-  }
-
-  /**
-   * A soft round blob on the ground, 1 x 1 m, scaled to each car. `stops` say how solid it is from the middle (0) to the
-   * edge (1). Blobs with a lower `order` lie under the others, and all of them under every other see-through thing.
-   */
-  private buildBlob(name: string, material: StandardMaterial, stops: [at: number, alpha: number][], order: number): Mesh {
-    const size = 128;
-    const texture = new DynamicTexture(`${name}Texture`, size, this.scene, true);
-    texture.hasAlpha = true;
-    const g = texture.getContext() as CanvasRenderingContext2D;
-    g.clearRect(0, 0, size, size);
-    const shade = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-    for (const [at, alpha] of stops) shade.addColorStop(at, `rgba(255,255,255,${alpha})`);
-    g.fillStyle = shade;
-    g.fillRect(0, 0, size, size);
-    texture.update();
-    material.opacityTexture = texture;
-    const mesh = CreateGround(name, { width: 1, height: 1 }, this.scene);
-    mesh.material = material;
-    mesh.alphaIndex = order;
-    mesh.isVisible = false; // only the instances show
-    return mesh;
   }
 }

@@ -316,6 +316,7 @@ Bốn arena từ ảnh mẫu `Mockup-References/Arena_3dEnvironment/`, mỗi are
 
 1. **Mặt Trăng** (`Environment_Moon_1`) — **làm trước**. Hố thiên thạch làm lòng chảo. Nền xám trung tính làm xe màu nào cũng nổi.
    **Trọng lực:** giai đoạn đầu dùng trọng lực bình thường của game (20 m/s²) để test lái và vật lý. Khi đã có arena thứ 2, mới bật trọng lực thấp cho Mặt Trăng (bay qua dốc lâu hơn). Trọng lực là thông số của từng arena trong `data/arenas.json`.
+   **Đã vào game (2026-12-27)**, dựng bằng Blender theo ảnh mẫu: `design/systems/arenas.md`.
 2. **Sao Hỏa** (`Environment_Mars_2`). Lốc bụi di chuyển, cuốn và hất xe. Vòm đá làm chỗ nấp.
 3. **Hành tinh Lò Nung** (`Environment_3`). Miệng dung nham phun theo chu kỳ, gây sát thương và hất tung. Cầu chéo hai tầng.
 4. **Vệ tinh Băng** (`Environment_4`). Mảng băng trơn làm xe trượt. Tinh thể là vật cản phá được.
@@ -326,6 +327,9 @@ Quy tắc dựng arena:
 - Đồ gia dụng khổng lồ làm mốc định hướng. Rào neon và vòm lục giác làm ranh giới.
 - 8 bệ đáp pod thường (4 bệ cách tâm 16 m, 4 bệ cách tâm 36 m, xen kẽ) và 1 bệ vàng ở tâm.
 - Va chạm dùng khối đơn giản (hộp, trụ, dốc, mặt cầu, lòng chảo), không dùng lưới của mô hình hiển thị.
+
+Mặt Trăng theo ảnh mẫu nên lệch vài quy tắc trên: không đối xứng xoay; bệ thường cách tâm 21–30 m và 37–44 m; giữa sân là tủ lạnh nên
+bệ vàng cần chỗ khác. Giờ nghỉ của từng bệ khi vòm co lại thì tính lại ở mốc 4.
 
 ## Hình ảnh (Look)
 
@@ -414,7 +418,8 @@ kill cam. Xe biến dạng khi va chạm. Khán giả tương tác. Arena 2–4 
 (`design/systems/items.md`), chờ bạn chơi thử. Làm sớm một phần của mốc 5: Bồn Cầu đã có mô hình 3D từ Tripo, có
 tháp pháo, nắp và bánh xe cử động (`design/systems/car-models.md`); chín xe còn lại vẫn là khối hộp, chờ bạn
 đồng ý về credit. Bồn Cầu cũng đã có trọn bộ hiệu ứng và âm thanh: đạn là viên poo hoạt hình, shader toon cho mọi hiệu ứng,
-18 âm gen bằng ElevenLabs (`design/systems/effects.md`), chờ bạn xem và nghe. Mốc 1 và 2 còn thiếu ba người chơi thử.
+18 âm gen bằng ElevenLabs (`design/systems/effects.md`), chờ bạn xem và nghe. Arena Mặt Trăng đã vào game và là sân mặc định, có
+viền nét, bóng đổ và đèn neon tỏa sáng (`design/systems/arenas.md`), chờ bạn lái thử. Mốc 1 và 2 còn thiếu ba người chơi thử.
 
 ## Rủi ro chính
 

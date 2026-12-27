@@ -1,6 +1,3 @@
-import '@babylonjs/core/Meshes/instancedMesh'; // createInstance() needs the side effect
-import { Color4 } from '@babylonjs/core/Maths/math.color';
-import type { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import { groundAt, type Arena } from '../game/arena';
@@ -11,6 +8,7 @@ import { ATTACK, type CarSpec, type Tuning } from '../game/tuning';
 import { BlockBody, type CarBody, type CarParts } from './carBody';
 import { ModelBody, type CarModel } from './carModel';
 import type { Materials } from './materials';
+import { rgb, type Rgb } from './palette';
 
 // The body leans, dives and squashes; that is only for show and never reaches the simulation.
 
@@ -48,9 +46,7 @@ export class CarView {
   private readonly root: TransformNode;
   /** Everything that leans and squashes on top of the wheels. */
   private readonly chassis: TransformNode;
-  private readonly shadow: InstancedMesh;
-  private readonly glow: InstancedMesh;
-  private readonly glowColor: Color4;
+  private readonly light: Rgb;
   private body: CarBody | null = null;
   private model = -1;
 
@@ -78,10 +74,7 @@ export class CarView {
     this.chassis = new TransformNode(`chassis${id}`, scene);
     this.chassis.parent = this.root;
     this.chassis.ignoreNonUniformScaling = true; // squashing it must not switch to another shader
-    this.shadow = parts.shadow.createInstance(`shadow${id}`);
-    this.glow = parts.glow.createInstance(`glow${id}`);
-    this.glowColor = Color4.FromHexString(`${color}ff`);
-    this.glow.instancedBuffers.color = this.glowColor;
+    this.light = rgb(color);
   }
 
   private setModel(model: number, spec: CarSpec): void {
@@ -194,23 +187,19 @@ export class CarView {
       armed: now.slots[ATTACK].boost === 0, // a giant thing takes the place of the guns
     });
 
-    // The blob stays on the ground and shrinks as the car goes up: that is how a jump reads from above.
+    // The shadow stays on the ground and shrinks as the car goes up: that is how a jump reads from above.
     // Around it lies light in the colour of the player, which tells two cars of the same kind apart.
+    if (!shown || hidden) return;
     const drop = Math.max(0, pose.y - ground.y);
     const size = clamp(1 - drop * 0.09, 0.45, 1);
-    for (const [blob, grow, lift] of [[this.shadow, 1, 0.04], [this.glow, 1.5, 0.03]] as const) {
-      blob.setEnabled(shown && !hidden);
-      blob.position.set(pose.x, ground.y + lift, pose.z);
-      blob.rotation.set(-Math.atan(uphill), pose.yaw, Math.atan(sideways));
-      blob.scaling.set(spec.size.width * 1.25 * size * grow, 1, spec.size.length * 1.2 * size * grow);
-    }
-    this.glowColor.a = GLOW * (1 - down) * clamp(1 - drop * 0.25, 0, 1);
+    this.parts.shadows.add({
+      car: pose, ground, color: this.light, light: GLOW * clamp(1 - drop * 0.25, 0, 1),
+      width: spec.size.width * 1.25 * size, length: spec.size.length * 1.2 * size,
+    });
   }
 
   dispose(): void {
     this.body?.dispose();
-    this.shadow.dispose();
-    this.glow.dispose();
     this.root.dispose();
   }
 }

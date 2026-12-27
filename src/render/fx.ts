@@ -1,18 +1,9 @@
-import { isSolidAt, terrainAt, type Arena } from '../game/arena';
+import { isSolidAt, type Arena } from '../game/arena';
 import { nextRandom } from '../game/rng';
+import { below, facing, lie, type Point, type Way } from './ground';
 import type { ParticleKind, ParticleOptions, Particles } from './particles';
 
-export type Point = { x: number; y: number; z: number };
-/** A direction, one metre long. */
-export type Way = { x: number; y: number; z: number };
-
 export const UP: Way = { x: 0, y: 1, z: 0 };
-
-/** How a flat shape has to be turned for its top to face this way: the `yaw` and `pitch` of a particle or a copy. */
-export function facing({ x, y, z }: Way): { yaw: number; pitch: number } {
-  const flat = Math.hypot(x, z);
-  return flat < 1e-6 ? { yaw: 0, pitch: y < 0 ? Math.PI : 0 } : { yaw: Math.atan2(x, z), pitch: Math.atan2(-flat, y) };
-}
 
 /** The bits, flashes and waves that effects are put together from. */
 export class Fx {
@@ -38,17 +29,18 @@ export class Fx {
   }
 
   /** A soft wave of light over the ground, or higher up. `size` is how far it gets. */
-  ring({ x, y, z }: Point, size: number, color: string, height = 1.4, life = 0.4): void {
-    this.particles.add('ring', { x, y, z, size, height, life, color });
+  ring(at: Point, size: number, color: string, height = 1.4, life = 0.4): void {
+    this.particles.add('ring', { ...this.lie(at, size), size, height, life, color });
   }
 
-  column({ x, y, z }: Point, size: number, height: number, color: string, life = 0.45): void {
-    this.particles.add('column', { x, y, z, size, height, life, color });
+  column(at: Point, size: number, height: number, color: string, life = 0.45): void {
+    this.particles.add('column', { ...this.stand(at, size, height), size, life, color });
   }
 
-  /** A crisp ring that runs outwards: flat on the ground, or facing `way`. `size` is how far it gets. */
-  hoop({ x, y, z }: Point, size: number, color: string, life = 0.3, way: Way = UP): void {
-    this.particles.add('hoop', { x, y, z, size, life, color, ...facing(way) });
+  /** A crisp ring that runs outwards: along the ground, or facing `way`. `size` is how far it gets. */
+  hoop(at: Point, size: number, color: string, life = 0.3, way?: Way): void {
+    const { x, y, z } = at;
+    this.particles.add('hoop', { ...(way ? { x, y, z, ...facing(way) } : this.lie(at, size)), size, life, color });
   }
 
   /** A blot on the ground, or on whatever faces `way`. `size` is from its middle to its fingertips. */
@@ -57,18 +49,30 @@ export class Fx {
   }
 
   /** Fingers of water in a ring `size` wide, jumping `height` high. */
-  crown({ x, y, z }: Point, size: number, height: number, color: string, life = 0.45): void {
-    this.particles.add('crown', { x, y, z, size, height, life, color });
+  crown(at: Point, size: number, height: number, color: string, life = 0.45): void {
+    this.particles.add('crown', { ...this.lie(at, size), size, height, life, color });
   }
 
   /** A column of water `size` wide. */
-  jet({ x, y, z }: Point, size: number, height: number, life = 0.6): void {
-    this.particles.add('jet', { x, y, z, size, height, life, color: '#ffffff', spin: 5 });
+  jet(at: Point, size: number, height: number, life = 0.6): void {
+    this.particles.add('jet', { ...this.stand(at, size, height), size, life, color: '#ffffff', spin: 5 });
   }
 
   /** A whirlpool `size` wide. `closing` winds it up into its hole; otherwise it opens and then shrinks away. */
   swirl({ x, y, z }: Point, size: number, life: number, closing: boolean): void {
-    this.particles.add('swirl', { x, y: y + 0.05, z, size, life, color: '#ffffff', spin: closing ? 9 : 4, closing });
+    this.particles.add('swirl', { ...this.lie({ x, y: y + 0.05, z }, size), size, life, color: '#ffffff', spin: closing ? 9 : 4, closing });
+  }
+
+  /** Something flat, for the ground it lies on. */
+  private lie(at: Point, size: number): Point & { yaw: number; pitch: number } {
+    return { x: at.x, z: at.z, ...lie(this.arena, at, size) };
+  }
+
+  /** Something upright. Its foot reaches down as far as the ground falls away under it. */
+  private stand(at: Point, size: number, height: number): Point & { height: number } {
+    const { gx, gz } = below(this.arena, at);
+    const foot = size * Math.hypot(gx, gz);
+    return { x: at.x, y: at.y - foot, z: at.z, height: height + foot };
   }
 
   /** Twinkles that jump a little way out of a point. */
@@ -99,14 +103,13 @@ export class Fx {
     kind: ParticleKind, at: Point, count: number, colors: readonly string[],
     { speed, up = 3, size = 0.8, life = 0.5, height = 0, stain = 0 }: { speed: number; up?: number; size?: number; life?: number; height?: number; stain?: number },
   ): void {
-    const floor = this.floor(at);
     for (let i = 0; i < count; i++) {
       const a = this.random(0, 2 * Math.PI);
       const v = this.random(0.4, 1) * speed;
       this.particles.add(kind, {
         x: at.x + Math.sin(a) * 0.4, y: at.y + height, z: at.z + Math.cos(a) * 0.4,
         vx: Math.sin(a) * v, vy: this.random(0.3, 1) * up, vz: Math.cos(a) * v,
-        size: this.random(0.45, 1) * size, life: this.random(0.5, 1) * life, color: colors[i % colors.length], floor,
+        size: this.random(0.45, 1) * size, life: this.random(0.5, 1) * life, color: colors[i % colors.length],
         stain: stain * this.random(0.6, 1),
       });
     }
@@ -117,7 +120,6 @@ export class Fx {
     kind: ParticleKind, at: Point, way: Way, count: number, colors: readonly string[],
     { speed, up = 2, size = 0.5, life = 0.5, stain = 0 }: { speed: number; up?: number; size?: number; life?: number; stain?: number },
   ): void {
-    const floor = this.floor(at);
     for (let i = 0; i < count; i++) {
       const v = this.random(0.35, 1) * speed;
       const along = this.random(0.25, 1);
@@ -125,7 +127,7 @@ export class Fx {
       this.particles.add(kind, {
         x: at.x, y: at.y, z: at.z,
         vx: (way.x * along + sx * 0.75) * v, vy: (way.y * along + sy * 0.75) * v + this.random(0.2, 1) * up, vz: (way.z * along + sz * 0.75) * v,
-        size: this.random(0.5, 1) * size, life: this.random(0.6, 1) * life, color: colors[i % colors.length], floor,
+        size: this.random(0.5, 1) * size, life: this.random(0.6, 1) * life, color: colors[i % colors.length],
         stain: stain * this.random(0.6, 1),
       });
     }
@@ -133,7 +135,7 @@ export class Fx {
 
   /** The height of the ground below a point. */
   floor(at: Point): number {
-    return terrainAt(this.arena, at.x, at.z).y;
+    return below(this.arena, at).y;
   }
 
   /**

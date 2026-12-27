@@ -34,15 +34,6 @@ export function createMaterials(scene: Scene) {
 
   const sky = glowing('sky');
 
-  const shadow = glowing('shadow');
-  shadow.zOffset = -2;
-
-  // Light lying on the ground. Every copy has its own colour.
-  const glow = glowing('glow');
-  glow.emissiveColor = Color3.White();
-  glow.zOffset = -2;
-  glow.disableDepthWrite = true;
-
   // Everything an effect is made of that is solid: light in flat steps, drawn like a cartoon. Shapes that bring a
   // dark line of their own take the first, round ones without get the line from the second.
   const toon = createToonMaterial(scene, 'toon');
@@ -73,5 +64,5 @@ export function createMaterials(scene: Scene) {
   ghost.emissiveColor = new Color3(0.1, 0.28, 0.36);
   ghost.needDepthPrePass = true;
 
-  return { paint, fadedPaint, ground, wall, sky, shadow, glow, toon, toonRound, light, white, haze, bubble, ghost };
+  return { paint, fadedPaint, ground, wall, sky, toon, toonRound, light, white, haze, bubble, ghost };
 }

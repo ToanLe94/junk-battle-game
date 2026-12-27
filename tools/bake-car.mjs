@@ -6,6 +6,7 @@
 //
 // A Smart Mesh model from Tripo is dozens of loose pieces: every wheel, pipe and plate is a mesh of its own. The rig says
 // which of them move together, by naming boxes in the coordinates of the source file. Everything else is the body.
+// What Tripo got wrong is put right on the way, as `fix` in the rig says. The source itself is never edited.
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -57,13 +58,20 @@ async function readSource(bytes) {
   const [p] = mesh.primitives;
   const picture = gltf.images[gltf.textures[gltf.materials[p.material].pbrMetallicRoughness.baseColorTexture.index].source];
   return {
-    positions: numbers(p.attributes.POSITION), normals: numbers(p.attributes.NORMAL), uvs: numbers(p.attributes.TEXCOORD_0),
-    indices: numbers(p.indices), image: { type: picture.mimeType, bytes: view(picture.bufferView).bytes }, about: gltf.asset.extras,
+    positions: [...numbers(p.attributes.POSITION)], normals: [...numbers(p.attributes.NORMAL)], uvs: [...numbers(p.attributes.TEXCOORD_0)],
+    indices: [...numbers(p.indices)], image: { type: picture.mimeType, bytes: view(picture.bufferView).bytes }, about: gltf.asset.extras,
   };
 }
 
+/** Some triangles as a piece: where it is and how big. A repair may have moved it `by` this much, or given it one colour. */
+function pieceOf({ positions: P, indices: I }, triangles, { by = [0, 0, 0], paint } = {}) {
+  const corners = triangles.flatMap((t) => [I[3 * t], I[3 * t + 1], I[3 * t + 2]]).map((i) => [0, 1, 2].map((k) => P[3 * i + k] + by[k]));
+  return { triangles, by, paint, ...bounds(corners) };
+}
+
 /** The loose pieces: triangles that hang together. Sorted from the ground up, so the list reads like the car. */
-function findPieces({ positions: P, indices: I }) {
+function findPieces(source) {
+  const { positions: P, indices: I } = source;
   const corners = new Map();
   const corner = Array.from({ length: P.length / 3 }, (_, i) => {
     const key = [0, 1, 2].map((k) => Math.round(P[3 * i + k] * 1e4)).join();
@@ -83,11 +91,11 @@ function findPieces({ positions: P, indices: I }) {
   const pieces = new Map();
   for (let t = 0; t < I.length; t += 3) {
     const key = find(corner[I[t]]);
-    if (!pieces.has(key)) pieces.set(key, { triangles: [] });
-    pieces.get(key).triangles.push(t / 3);
+    if (!pieces.has(key)) pieces.set(key, []);
+    pieces.get(key).push(t / 3);
   }
   return [...pieces.values()]
-    .map((piece) => ({ ...piece, ...bounds(piece.triangles.flatMap((t) => [I[3 * t], I[3 * t + 1], I[3 * t + 2]]).map((i) => [...P.subarray(3 * i, 3 * i + 3)])) }))
+    .map((triangles) => pieceOf(source, triangles))
     .sort((a, b) => a.centre[1] - b.centre[1] || a.centre[2] - b.centre[2]);
 }
 
@@ -97,9 +105,82 @@ function bounds(points) {
   return { min, max, centre: min.map((v, k) => (v + max[k]) / 2), size: max.map((v, k) => v - min[k]) };
 }
 
-// --- the rig: which pieces make which part ---
-
 const inside = (p, [min, max]) => p.every((v, k) => v >= min[k] && v <= max[k]);
+
+// --- repairs: what Tripo got wrong, put right before the pieces are sorted ---
+
+/**
+ * A model can come with a piece too many, one in the wrong place, two that have grown together, or black where no picture
+ * showed it. Every entry of `fix` picks pieces by a box around their centre. The entries are done in the order of the list:
+ *   "cut": box          only what is inside this second box: it comes off, and is a piece of its own from then on
+ *   "drop": true        leave it out
+ *   "move": [x, y, z]   put it this much further
+ *   "paint": [u, v]     give it the one colour that is at this spot of the picture, 0 to 1 from the top left
+ */
+function repair(source, pieces, fixes = []) {
+  const log = [];
+  for (const { why, box, cut, drop, move, paint } of fixes) {
+    let picked = pieces.filter((piece) => inside(piece.centre, box));
+    if (picked.length === 0) throw new Error(`fix "${why}": no piece has its centre in the box`);
+    if (!cut && !drop && !move && !paint) throw new Error(`fix "${why}": says neither cut, drop, move nor paint`);
+    const rest = pieces.filter((piece) => !picked.includes(piece));
+    if (cut) {
+      const halves = picked.map((piece) => ({ piece, ...split(source, piece, cut) }));
+      const made = (side) => halves.filter((h) => h[side].length).map((h) => pieceOf(source, h[side], h.piece));
+      rest.push(...made('outside'));
+      picked = made('inside');
+      if (picked.length === 0) throw new Error(`fix "${why}": there is nothing in the box to cut off`);
+    }
+    if (!drop) rest.push(...picked.map((piece) => pieceOf(source, piece.triangles, { by: piece.by.map((v, k) => v + (move?.[k] ?? 0)), paint: paint ?? piece.paint })));
+    pieces = rest;
+    const done = [cut && 'cut off', drop && 'dropped', move && 'moved', paint && 'painted'].filter(Boolean).join(' and ');
+    log.push(`${done}: ${picked.reduce((sum, p) => sum + p.triangles.length, 0)} triangles, ${why}`);
+  }
+  return { pieces, log };
+}
+
+/** The triangles of a piece inside a box and outside it. Those across the border are cut along it. */
+export function split({ positions: P, normals: N, uvs: U, indices: I }, { triangles, by }, [min, max]) {
+  const sides = { inside: [], outside: [] };
+  /** A new corner on the line between two others. */
+  const between = (a, b, part) => {
+    for (const [list, width] of [[P, 3], [N, 3], [U, 2]]) for (let k = 0; k < width; k++) list.push(list[width * a + k] * (1 - part) + list[width * b + k] * part);
+    return P.length / 3 - 1;
+  };
+  const fan = (ring) => ring.slice(2).map((corner, c) => I.push(ring[0], ring[c + 1], corner) / 3 - 1);
+  for (const t of triangles) {
+    // One side of the box after the other takes off what is beyond it.
+    let ring = [I[3 * t], I[3 * t + 1], I[3 * t + 2]];
+    const beyond = [];
+    for (const [k, edge, sign] of [0, 1, 2].flatMap((k) => [[k, min[k], 1], [k, max[k], -1]])) {
+      const depth = ring.map((i) => sign * (P[3 * i + k] + by[k] - edge));
+      if (depth.every((d) => d >= 0)) continue; // nothing is beyond this side, also when all of it lies on the border
+      const [near, far] = [[], []];
+      ring.forEach((i, c) => {
+        const next = (c + 1) % ring.length;
+        if (depth[c] >= 0) near.push(i);
+        if (depth[c] <= 0) far.push(i);
+        if (depth[c] * depth[next] < 0) {
+          const corner = between(i, ring[next], depth[c] / (depth[c] - depth[next]));
+          near.push(corner);
+          far.push(corner);
+        }
+      });
+      if (far.length > 2) beyond.push(far);
+      ring = near.length > 2 ? near : [];
+      if (ring.length === 0) break;
+    }
+    if (ring.length === 0) sides.outside.push(t);
+    else if (beyond.length === 0) sides.inside.push(t);
+    else {
+      sides.inside.push(...fan(ring));
+      sides.outside.push(...beyond.flatMap(fan));
+    }
+  }
+  return sides;
+}
+
+// --- the rig: which pieces make which part ---
 
 /** Every piece goes to the first part with a box around its centre. What nobody claims is the body. */
 function sortPieces(pieces, rig) {
@@ -129,7 +210,7 @@ function level([x, y, z], origin, degrees) {
 
 function bake(source, pieces, rig, size) {
   const turn = TURN[rig.front];
-  const all = bounds(Array.from({ length: source.positions.length / 3 }, (_, i) => turn([...source.positions.subarray(3 * i, 3 * i + 3)])));
+  const all = bounds(pieces.flatMap((piece) => [piece.min, piece.max]).map(turn));
   const scale = Math.min(size.width / all.size[0], size.height / all.size[1], size.length / all.size[2]);
   /** A point of the source, in metres from where the car stands. */
   const place = (p) => {
@@ -184,18 +265,19 @@ function bake(source, pieces, rig, size) {
 /** The triangles of a part as a mesh of its own. `place` moves a point of the source, `direct` turns a direction. */
 function cutOut(source, part, place, direct) {
   const { positions: P, normals: N, uvs: U, indices: I } = source;
-  const renumber = new Map();
   const mesh = { positions: [], normals: [], uvs: [], indices: [] };
   for (const piece of part.pieces) {
+    const renumber = new Map(); // of its own: two halves of a cut share corners, and one of them may be moved or painted
+    const first = mesh.positions.length / 3;
     for (const t of piece.triangles) {
       for (let k = 0; k < 3; k++) {
         const i = I[3 * t + k];
         if (!renumber.has(i)) {
-          renumber.set(i, renumber.size);
-          mesh.positions.push(...place([...P.subarray(3 * i, 3 * i + 3)]));
-          const normal = direct([...N.subarray(3 * i, 3 * i + 3)]);
+          renumber.set(i, first + renumber.size);
+          mesh.positions.push(...place([0, 1, 2].map((k) => P[3 * i + k] + piece.by[k])));
+          const normal = direct(N.slice(3 * i, 3 * i + 3));
           mesh.normals.push(...normal.map((v) => v / Math.hypot(...normal)));
-          mesh.uvs.push(U[2 * i], U[2 * i + 1]);
+          mesh.uvs.push(...(piece.paint ?? [U[2 * i], U[2 * i + 1]]));
         }
         mesh.indices.push(renumber.get(i));
       }
@@ -270,8 +352,9 @@ function writeGlb({ nodes, roots, meshes }, source, generator) {
  */
 export async function bakeCar(source, rig, size) {
   const model = await readSource(source);
-  const baked = bake(model, findPieces(model), rig, size);
-  return { ...baked, file: writeGlb(baked, model, `Junk Battle tools/bake-car.mjs, from ${rig.source}`) };
+  const { pieces, log } = repair(model, findPieces(model), rig.fix);
+  const baked = bake(model, pieces, rig, size);
+  return { ...baked, log, file: writeGlb(baked, model, `Junk Battle tools/bake-car.mjs, from ${rig.source}`) };
 }
 
 // --- run ---
@@ -302,6 +385,7 @@ async function run([id, flag]) {
     return;
   }
   writeFileSync(target, baked.file);
+  for (const line of baked.log) console.log(line);
   let total = 0;
   for (const part of baked.parts) {
     const triangles = part.pieces.reduce((sum, p) => sum + p.triangles.length, 0);

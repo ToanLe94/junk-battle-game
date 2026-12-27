@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { covers, overlap } from '../../src/game/arena';
+import { covers, overlap, terrainAt } from '../../src/game/arena';
 import { groundSpeed, neutralInput, setModel, type CarInput, type CarState } from '../../src/game/car';
 import { has } from '../../src/game/effects';
 import { dropItem, orderItem } from '../../src/game/items';
 import { swapCars } from '../../src/game/moves';
 import { ATTACK, DEFENSE, MOVE, TRAP, type HurlSkill, type MineSkill, type StealthSkill, type WardSkill } from '../../src/game/tuning';
 import { createWorld, stepWorld } from '../../src/game/world';
-import { ALL_CARS, Stage, aimAt, count, flat, openField, spec, track, tuning } from './helpers';
+import { ALL_CARS, Stage, aimAt, count, flat, moon, openField, spec, track, tuning } from './helpers';
 
 // [I1] and so on are the acceptance criteria in design/systems/items.md, section 9.
 
@@ -75,12 +75,12 @@ describe('items falling', () => {
     expect(off.nextItem).toBe(1);
   });
 
-  it('[I2] every pad of the test track is free ground with room for the biggest car', () => {
+  it.each([track, moon])('[I2] every pad on $name is free ground with room for the biggest car', (arena) => {
     const { stepUpHeight, bodyHeight } = tuning.handling;
-    expect(track.pads).toHaveLength(8);
-    for (const { x, z } of track.pads) {
-      expect(overlap(track, x, z, 0, 3, stepUpHeight, bodyHeight)).toBeLessThan(0);
-      expect(track.solids.some((s) => covers(s, x, z))).toBe(false); // nothing overhead that it would fall through
+    expect(arena.pads).toHaveLength(8);
+    for (const { x, z } of arena.pads) {
+      expect(overlap(arena, x, z, terrainAt(arena, x, z).y, 3, stepUpHeight, bodyHeight)).toBeLessThan(0);
+      expect(arena.solids.some((s) => covers(s, x, z))).toBe(false); // nothing overhead that it would fall through
     }
   });
 });

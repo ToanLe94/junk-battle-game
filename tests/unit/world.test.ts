@@ -1,19 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { groundAt, overlap } from '../../src/game/arena';
+import { groundAt, overlap, terrainAt, type Arena } from '../../src/game/arena';
 import { createCar, groundSpeed, neutralInput, sanitizeInput, type CarInput } from '../../src/game/car';
 import { control, give, has, slow } from '../../src/game/effects';
 import type { SimEvent } from '../../src/game/events';
 import { blink, dash, drag, impulse, jump, launch, swapCars } from '../../src/game/moves';
 import { findFreeSpot } from '../../src/game/unstick';
 import { createWorld, stepWorld, type World } from '../../src/game/world';
-import { ALL_CARS, random, track, tuning } from './helpers';
+import { ALL_CARS, moon, random, track, tuning } from './helpers';
 
 // The numbers in brackets are the acceptance criteria in design/systems/car-handling.md, section 11.
 
 const { stepUpHeight, bodyHeight } = tuning.handling;
+const ARENAS = { testTrack: track, moon };
 /** One gunner, then one car that can only ram, and so on. */
 const BRAWL = [0, 1, 0, 2, 0, 3, 0, 4, 0, 5];
-const insideSolid = (x: number, z: number, y: number, radius: number) => overlap(track, x, z, y, radius, stepUpHeight, bodyHeight);
+const insideSolid = (arena: Arena, x: number, z: number, y: number, radius: number) => overlap(arena, x, z, y, radius, stepUpHeight, bodyHeight);
 
 /** A person who keeps changing their mind and presses everything, the same way every run. */
 function restlessDriver(seed: number): () => CarInput {
@@ -31,7 +32,7 @@ function restlessDriver(seed: number): () => CarInput {
 }
 
 /** Everything the skills of later milestones will do to cars, at random. */
-function mischief(world: World, r: () => number): void {
+function mischief(world: World, arena: Arena, r: () => number): void {
   if (r() > 0.05) return;
   const pick = () => world.cars[Math.floor(r() * world.cars.length)];
   const c = pick();
@@ -45,10 +46,10 @@ function mischief(world: World, r: () => number): void {
     () => slow(c, r(), time),
     () => give(c, 'speed', time, 1 + r(), r()),
     () => impulse(c, 25 * Math.sin(a), r() < 0.5 ? 0 : 8, 25 * Math.cos(a), 20, tuning),
-    () => launch(c, 0.4 + r(), track, tuning),
-    () => jump(c, 6, 18, track, tuning),
+    () => launch(c, 0.4 + r(), arena, tuning),
+    () => jump(c, 6, 18, arena, tuning),
     () => dash(c, 8 + 12 * r(), tuning),
-    () => blink(c, 12, world.cars, track, tuning),
+    () => blink(c, 12, world.cars, arena, tuning),
     () => drag(c, 6 * Math.sin(a), 6 * Math.cos(a)),
     () => swapCars(c, pick(), tuning),
   ];
@@ -56,7 +57,7 @@ function mischief(world: World, r: () => number): void {
 }
 
 describe('unstick (R)', () => {
-  it('[11] from 5000 random places the new spot is always free and inside the dome', () => {
+  it.each([track, moon])('[11] from 5000 random places on $name the new spot is always free and inside the dome', (arena) => {
     const r = random(7);
     const anywhere = (limit: number) => {
       const a = r() * 2 * Math.PI;
@@ -70,20 +71,20 @@ describe('unstick (R)', () => {
       const model = tried % 10;
       const { x, z } = anywhere(Math.min(dome + 4, 59));
       const car = createCar(0, model, tuning, x, z, r() * 6);
-      car.y = groundAt(track, x, z, 0, stepUpHeight).y;
+      car.y = groundAt(arena, x, z, terrainAt(arena, x, z).y, stepUpHeight).y;
       const { radius } = tuning.cars[model];
-      if (insideSolid(x, z, car.y, radius) > 0.05) continue; // collisions never leave a car this deep
+      if (insideSolid(arena, x, z, car.y, radius) > 0.05) continue; // collisions never leave a car this deep
       const others = Array.from({ length: 9 }, (_, i) => {
         const p = anywhere(dome);
         return createCar(i + 1, i, tuning, p.x, p.z);
       });
       tried++;
-      const spot = findFreeSpot(car, [car, ...others], track, dome, tuning);
+      const spot = findFreeSpot(car, [car, ...others], arena, dome, tuning);
       if (!spot) {
         if (dome === 60) missing++;
         continue;
       }
-      expect(insideSolid(spot.x, spot.z, spot.y, radius)).toBeLessThan(0);
+      expect(insideSolid(arena, spot.x, spot.z, spot.y, radius)).toBeLessThan(0);
       expect(Math.hypot(spot.x, spot.z) + radius).toBeLessThan(Math.max(dome, 3 + radius + 1e-9));
       for (const o of others) {
         expect(Math.hypot(o.x - spot.x, o.z - spot.z)).toBeGreaterThan(radius + tuning.cars[o.model].radius);
@@ -172,9 +173,11 @@ describe('the world', () => {
   });
 
   it.each([
-    [1, 'roam'], [2, 'roam'], [3, 'fight'], [4, 'fight'], [5, 'fight'],
-  ] as const)('[13] ten cars drive for 3 minutes without breaking a rule (seed %i, bots that %s)', (seed, mode) => {
-    const world = createWorld(track, tuning, seed, mode === 'fight' ? BRAWL : ALL_CARS, 1, mode);
+    ['testTrack', 1, 'roam'], ['testTrack', 2, 'roam'], ['testTrack', 3, 'fight'], ['testTrack', 4, 'fight'], ['testTrack', 5, 'fight'],
+    ['moon', 6, 'roam'], ['moon', 7, 'roam'], ['moon', 8, 'fight'], ['moon', 9, 'fight'], ['moon', 10, 'fight'],
+  ] as const)('[13] ten cars drive on the %s for 3 minutes without breaking a rule (seed %i, bots that %s)', (id, seed, mode) => {
+    const arena = ARENAS[id];
+    const world = createWorld(arena, tuning, seed, mode === 'fight' ? BRAWL : ALL_CARS, 1, mode);
     const driver = restlessDriver(seed);
     const r = random(seed + 100);
     const below = world.cars.map(() => 0);
@@ -182,15 +185,15 @@ describe('the world', () => {
     const stuck = world.cars.map(() => 0);
     const worst = { outside: -Infinity, below: 0, inside: 0, stuck: 0 };
     for (let i = 0; i < 60 * 180; i++) {
-      mischief(world, r);
-      stepWorld(world, [driver()], track, tuning);
+      mischief(world, arena, r);
+      stepWorld(world, [driver()], arena, tuning);
       world.cars.forEach((c, j) => {
         const { radius } = tuning.cars[c.model];
         if (![c.x, c.y, c.z, c.vx, c.vy, c.vz, c.yaw, c.hp, c.aimYaw].every(Number.isFinite)) throw new Error(`car ${j} is NaN at tick ${i}`);
         if (c.hp < 0 || c.hp > 135) throw new Error(`car ${j} has ${c.hp} health`);
-        worst.outside = Math.max(worst.outside, Math.hypot(c.x, c.z) + radius - track.radius);
-        below[j] = c.y < groundAt(track, c.x, c.z, c.y + 0.5, stepUpHeight).y - 0.4 ? below[j] + 1 : 0;
-        inside[j] = insideSolid(c.x, c.z, c.y, radius) > 0.3 ? inside[j] + 1 : 0;
+        worst.outside = Math.max(worst.outside, Math.hypot(c.x, c.z) + radius - arena.radius);
+        below[j] = c.y < groundAt(arena, c.x, c.z, c.y + 0.5, stepUpHeight).y - 0.4 ? below[j] + 1 : 0;
+        inside[j] = insideSolid(arena, c.x, c.z, c.y, radius) > 0.3 ? inside[j] + 1 : 0;
         // The first car has a driver who may hold the brake, so only bots count as stuck.
         stuck[j] = world.bots[j] && c.alive && groundSpeed(c) < 1 && !has(c, 'root') ? stuck[j] + 1 : 0;
         worst.below = Math.max(worst.below, below[j]);
@@ -204,13 +207,16 @@ describe('the world', () => {
     expect(worst.stuck).toBeLessThanOrEqual(300);
   });
 
-  it.each(['roam', 'fight'] as const)('[14] ten cars cost less than 0.1 ms per tick on average (bots that %s)', (mode) => {
-    const world = createWorld(track, tuning, 1, mode === 'fight' ? ALL_CARS.map(() => 0) : ALL_CARS, 0, mode);
-    for (let i = 0; i < 1200; i++) stepWorld(world, [], track, tuning); // warm up
+  it.each([
+    ['testTrack', 'roam'], ['testTrack', 'fight'], ['moon', 'roam'], ['moon', 'fight'],
+  ] as const)('[14] ten cars on the %s cost less than 0.1 ms per tick on average (bots that %s)', (id, mode) => {
+    const arena = ARENAS[id];
+    const world = createWorld(arena, tuning, 1, mode === 'fight' ? ALL_CARS.map(() => 0) : ALL_CARS, 0, mode);
+    for (let i = 0; i < 1200; i++) stepWorld(world, [], arena, tuning); // warm up
     const start = performance.now();
-    for (let i = 0; i < 6000; i++) stepWorld(world, [], track, tuning);
+    for (let i = 0; i < 6000; i++) stepWorld(world, [], arena, tuning);
     const perTick = (performance.now() - start) / 6000;
-    console.log(`ten cars, ${mode}: ${perTick.toFixed(4)} ms per tick`);
+    console.log(`ten cars on the ${id}, ${mode}: ${perTick.toFixed(4)} ms per tick`);
     expect(perTick).toBeLessThan(0.1);
   });
 

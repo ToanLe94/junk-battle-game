@@ -53,18 +53,19 @@ interface Node {
   extras?: Record<string, number>;
 }
 interface Gltf {
+  asset?: { extras?: Record<string, unknown> };
   extensionsRequired?: string[];
   scene?: number;
   scenes: { nodes: number[] }[];
   nodes: Node[];
-  meshes: { primitives: { attributes: Record<string, number>; indices: number; mode?: number }[] }[];
-  accessors: { bufferView: number; byteOffset?: number; componentType: number; count: number; type: string }[];
+  meshes: { name?: string; primitives: { attributes: Record<string, number>; indices: number; mode?: number }[]; extras?: Record<string, number> }[];
+  accessors: { bufferView: number; byteOffset?: number; componentType: number; count: number; type: string; normalized?: boolean }[];
   bufferViews: { byteOffset?: number; byteLength: number; byteStride?: number }[];
-  images?: { bufferView: number; mimeType: string }[];
+  images?: { name?: string; bufferView: number; mimeType: string }[];
 }
 
-/** The two chunks of a GLB file. */
-function chunks(file: Uint8Array): { gltf: Gltf; bin: DataView } {
+/** The two chunks of a GLB file: a list of what it holds, and the numbers. */
+export function readChunks(file: Uint8Array): { gltf: Gltf; bin: DataView } {
   const data = new DataView(file.buffer, file.byteOffset, file.byteLength);
   if (file.byteLength < 20 || data.getUint32(0, true) !== GLTF || data.getUint32(4, true) !== 2) throw new Error('not a GLB file, version 2');
   let gltf: Gltf | null = null;
@@ -82,7 +83,7 @@ function chunks(file: Uint8Array): { gltf: Gltf; bin: DataView } {
 }
 
 export function readGlb(file: Uint8Array): Glb {
-  const { gltf, bin } = chunks(file);
+  const { gltf, bin } = readChunks(file);
   if (gltf.extensionsRequired?.length) throw new Error(`bake the model first: it needs ${gltf.extensionsRequired.join(', ')}`);
   const [picture] = gltf.images ?? [];
   if (!picture || gltf.images!.length !== 1) throw new Error('a model has exactly one picture');

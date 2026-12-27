@@ -4,7 +4,7 @@ import { DEG } from '../../src/game/math';
 import {
   aimPoint, buildCameraTuning, createRig, hidesCar, updateRig, viewDirection, type CameraRig, type RigTarget,
 } from '../../src/render/cameraRig';
-import { ALL_CARS, flat, newCar, track, tuning } from './helpers';
+import { ALL_CARS, flat, newCar, openField, track, tuning } from './helpers';
 
 const cam = buildCameraTuning();
 const still = { yaw: 0, pitch: 0 };
@@ -89,12 +89,15 @@ describe('camera', () => {
     expect(Math.abs(rig.yaw)).toBeLessThan(0.02);
   });
 
-  it('the outer wall pushes it in, but never closer than 3 m', () => {
-    const near = settled(-10, target({ z: -55 }), track);
-    expect(Math.hypot(near.x, near.z)).toBeLessThan(track.radius);
-    expect(near.distance).toBeLessThan(cam.distance);
-    const touching = settled(-10, target({ z: -58.7 }), track);
-    expect(touching.distance).toBeCloseTo(cam.minDistance, 5);
+  it('the outer wall pushes it in, right up to the car', () => {
+    for (let z = -50; z >= -58.8; z -= 0.4) {
+      for (const pitch of [-35, -10, 15]) {
+        const rig = settled(pitch, target({ z }), track);
+        expect(Math.hypot(rig.x, rig.z)).toBeLessThanOrEqual(track.radius - 0.5);
+        expect(rig.distance).toBeLessThanOrEqual(cam.distance);
+      }
+    }
+    expect(settled(-10, target({ z: -58.7 }), track).distance).toBeCloseTo(0.8, 1);
   });
 
   it('stays above the ground at the rim of a bowl, looking up', () => {
@@ -108,12 +111,57 @@ describe('camera', () => {
     }
   });
 
-  it('a bridge between the camera and the car is reported, a pillar is not', () => {
+  it('a bridge between it and the car is reported', () => {
     const under = target({ x: -28, z: 0, yaw: Math.PI / 2 });
-    const rig = settled(-10, under, track);
-    const hiding = track.solids.filter((s) => hidesCar(s, rig, under));
-    expect(hiding.map((s) => s.kind)).toContain('deck');
-    expect(hiding.some((s) => s.blocksCamera)).toBe(false);
+    expect([...hidesCar(track, settled(-10, under, track), under)].map((s) => s.kind)).toContain('deck');
+  });
+
+  it('something big behind the car pushes it in instead of fading', () => {
+    const wall = openField([{ kind: 'box', x: 0, z: 0, width: 20, length: 8, height: 9, blocksCamera: true }]);
+    for (let z = 5.2; z < 15; z += 0.1) {
+      const car = target({ z });
+      const rig = settled(-20, car, wall);
+      expect(rig.z).toBeGreaterThan(4.49);
+      expect(rig.distance).toBeCloseTo(Math.min(cam.distance, (z - 4.5) / Math.cos(20 * DEG)), 1);
+      expect(hidesCar(wall, rig, car).size).toBe(0);
+    }
+  });
+
+  it('something big that it looks over fades when the car is behind it', () => {
+    const wall = openField([{ kind: 'box', x: 0, z: 0, width: 20, length: 8, height: 5.3, blocksCamera: true }]);
+    const car = target({ z: 8 });
+    const rig = settled(-10, car, wall);
+    expect(rig.distance).toBe(cam.distance);
+    expect(hidesCar(wall, rig, car).size).toBe(1);
+  });
+
+  it('does not look for room behind something big, however thin that is', () => {
+    const door = openField([{ kind: 'box', x: 0, z: 0, width: 6, length: 0.6, height: 9, blocksCamera: true }]);
+    expect(settled(-10, target({ z: 1.8 }), door).distance).toBeCloseTo(1 / Math.cos(10 * DEG), 1);
+  });
+
+  it('gets no closer to the car because of something that leans over it', () => {
+    const eaves = openField([{ kind: 'box', x: 5, z: 0, width: 9.4, length: 60, height: 9, base: 4, blocksCamera: true }]); // 0.3 m to the right of the car
+    expect(settled(-10, target(), eaves).distance).toBe(cam.distance);
+    expect(settled(-10, target({ yaw: -90 * DEG }), eaves).x).toBeLessThan(0.3);
+  });
+
+  const bridge = openField([{ kind: 'bridge', x: 0, z: 0, width: 7.5, length: 12, height: 4.6, thick: 0.6, rampAngle: 24.5, rails: 1.4 }]);
+
+  it('the rails of a bridge neither hide a car nor stand in the way of the crosshair', () => {
+    const across = target({ x: -2.1, y: 4.6, yaw: 90 * DEG }); // one rail is right behind it, and the other one in front of it
+    expect(hidesCar(bridge, settled(0, across, bridge), across).size).toBe(0);
+    const rig = settled(-35, across, bridge);
+    const ground = aimPoint(rig, 0, [{ ...newCar(0), ...across }], bridge, tuning);
+    expect(ground.y).toBeCloseTo(0, 1);
+    expect(ground.x).toBeCloseTo(-2.1 + (4.6 + cam.pivotHeight) / Math.tan(35 * DEG), 0);
+  });
+
+  it('a rail that it is right in the middle of is reported', () => {
+    const car = target({ x: 13.6, yaw: 90 * DEG });
+    const rig = settled(0, car, bridge);
+    expect(rig.x).toBeCloseTo(3.6, 1);
+    expect([...hidesCar(bridge, rig, car)].map((s) => s.open)).toEqual([true]);
   });
 });
 
@@ -133,5 +181,12 @@ describe('aiming', () => {
 
     const sky = aimPoint(settled(15), 0, [me], flat, tuning);
     expect(Math.hypot(sky.x, sky.y - cam.pivotHeight, sky.z)).toBeCloseTo(60, 5);
+  });
+
+  it('looks past the pipe the car is under', () => {
+    const pipe = openField([{ kind: 'deck', x: 0, z: 0, width: 6, length: 2.4, height: cam.pivotHeight + 1, thick: 2.4 }]);
+    const ground = aimPoint(settled(-10, target(), pipe), 0, [newCar(0)], pipe, tuning);
+    expect(ground.y).toBeCloseTo(0, 1);
+    expect(ground.z).toBeCloseTo(cam.pivotHeight / Math.tan(10 * DEG), 0);
   });
 });

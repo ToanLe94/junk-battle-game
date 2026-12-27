@@ -1,6 +1,5 @@
 import '@babylonjs/core/Meshes/instancedMesh'; // createInstance() needs the side effect
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
@@ -12,6 +11,7 @@ import { FRONT_WHEEL_ANGLE, type BodyFrame, type CarBody } from './carBody';
 import { readGlb, type Glb, type GlbPart } from './glb';
 import type { Materials } from './materials';
 import { withOutline } from './outline';
+import { loadPicture } from './picture';
 import { muzzlesOf, onTurret, placeOf, roleOf, type Vec3 } from './rig';
 
 // Cars that look like their design: the models in assets/models, made by Tripo from the concept pictures and cut into
@@ -58,15 +58,7 @@ export async function buildCarModel(id: string, glb: Glb, scene: Scene): Promise
   const material = new StandardMaterial(`car-${id}`, scene);
   material.specularColor = Color3.Black();
   material.emissiveColor = new Color3(OWN_LIGHT, OWN_LIGHT, OWN_LIGHT);
-  const address = URL.createObjectURL(new Blob([glb.image.bytes as BlobPart], { type: glb.image.type }));
-  try {
-    material.diffuseTexture = await new Promise<Texture>((done, failed) => {
-      // glTF counts the rows of a picture from the top.
-      const texture: Texture = new Texture(address, scene, false, false, Texture.TRILINEAR_SAMPLINGMODE, () => done(texture), () => failed(new Error('its picture cannot be read')));
-    });
-  } finally {
-    URL.revokeObjectURL(address);
-  }
+  material.diffuseTexture = await loadPicture(glb.image, scene);
 
   const meshes = glb.meshes.map((shape, i) => {
     const mesh = new Mesh(`${id}-${i}`, scene);

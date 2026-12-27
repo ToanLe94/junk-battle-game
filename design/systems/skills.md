@@ -165,7 +165,10 @@ Một xe chạy 18 m/s dính Phao thì trượt thêm 1.3 m rồi đứng yên. 
 
 ### 3.9 Bot trên sân thử
 
-Bot dùng cùng kiểu input như người và chỉ biết những gì nằm trong tầm mắt. Menu có ba kiểu:
+"Sân thử" trong tài liệu này là lúc chơi thử, chưa có round, trên arena nào cũng vậy.
+
+Bot dùng cùng kiểu input như người và chỉ biết những gì nằm trong tầm mắt. Nó tìm lối thoáng trong 14 m trước mặt, lách sang bên
+khi bị chắn, và phanh khi sắp đụng mà chưa quay kịp. Cầu và dốc là đường đi như mọi đường khác. Menu có ba kiểu:
 
 - **Đứng yên:** làm bia.
 - **Chạy vòng:** chạy quanh sân, không đánh.

@@ -19,7 +19,7 @@ const LAVABO = 1;
 function aroundTheHiddenCar(me: number): string[] {
   const world = createWorld(track, tuning, 3, [LAVABO, TOILET], 2, 'still', false);
   const { drawn, shapes } = paper();
-  const particles = new Particles();
+  const particles = new Particles(track);
   const battle = new BattleView(track, shapes, particles);
   const views = world.cars.map((c) => ({
     color: '#123456', roof: 2, kick: () => undefined, hit: () => undefined, land: () => undefined, muzzle: () => ({ x: c.x, y: c.y, z: c.z }),

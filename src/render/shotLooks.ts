@@ -1,4 +1,5 @@
-import { facing, type Fx, type Point, type Way } from './fx';
+import type { Fx } from './fx';
+import { facing, type Point, type Way } from './ground';
 import { CAR, DUST, POO, SHIELD, SPARK, type Rgb } from './palette';
 import type { Shapes } from './shapes';
 
@@ -116,11 +117,10 @@ const poo: ShotLook = {
   spent(fx, at, way) {
     // It falls apart in the air and rains down a little further on.
     fx.add('smoke', { ...at, size: 0.7, life: 0.22, color: POO.bits[0] });
-    const floor = fx.floor(at);
     for (let i = 0; i < 3; i++) {
       fx.add('drop', {
         ...at, vx: way.x * 9 + fx.random(-2, 2), vy: fx.random(0, 3), vz: way.z * 9 + fx.random(-2, 2),
-        size: fx.random(0.25, 0.4), life: 1.2, color: POO.bits[i], floor, stain: 0.4,
+        size: fx.random(0.25, 0.4), life: 1.2, color: POO.bits[i], stain: 0.4,
       });
     }
   },

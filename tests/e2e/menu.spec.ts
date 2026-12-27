@@ -54,6 +54,10 @@ test('choices in the menu apply at once and are still there after a reload', asy
   expect(await dropTime()).toBeGreaterThan(0);
   await page.getByLabel('Cho vật phẩm rơi').uncheck();
   await expect.poll(dropTime).toBe(0);
+  const draws = () => page.evaluate(() => window.game!.view.drawCalls);
+  const glowing = await draws();
+  await page.getByLabel('Đèn neon tỏa sáng').uncheck();
+  await expect.poll(draws).toBeLessThan(glowing);
   await page.getByLabel('Giảm chuyển động').check();
   await expect.poll(cars).toEqual([4, 5, 6, 7]);
 
@@ -62,6 +66,7 @@ test('choices in the menu apply at once and are still there after a reload', asy
   expect(await cars()).toEqual([4, 5, 6, 7]);
   await expect(page.getByRole('button', { name: /Tủ Lạnh/ })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByLabel('Giảm chuyển động')).toBeChecked();
+  await expect(page.getByLabel('Đèn neon tỏa sáng')).not.toBeChecked();
   await expect(page.getByLabel('Chạy vòng')).toBeChecked();
   await expect(page.getByLabel('Cho vật phẩm rơi')).not.toBeChecked();
   expect(await dropTime()).toBe(0);

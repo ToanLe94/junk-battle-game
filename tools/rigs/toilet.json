@@ -1,16 +1,23 @@
 {
-  "source": "Tripo Studio, Smart Mesh Nexus-v1.0-20260214, model 01a2b389-9fcc-7b8c-a3c0-981121c4e934",
+  "source": "Tripo Studio, Smart Mesh Nexus-v1.0-20260214, model 01a2b5a7-bc14-70f8-a75a-ef7610f6628d",
   "front": "+x",
+  "fix": [
+    { "why": "the lid has grown onto the bowl, and is black where no picture shows it", "box": [[0.02, 0.35, -0.01], [0.03, 0.37, 0.01]], "cut": [[-0.13, 0.3915, -0.13], [-0.069, 0.67, 0.13]], "paint": [0.7847, 0.2739] },
+    { "why": "the tank is black where the open lid hides it", "box": [[-0.23, 0.53, -0.01], [-0.22, 0.55, 0.01]], "cut": [[-0.14, 0.385, -0.1375], [-0.105, 0.672, 0.1375]], "paint": [0.7847, 0.2739] },
+    { "why": "a second hopper, on the right gun", "box": [[-0.25, 0.85, 0.155], [-0.2, 0.96, 0.17]], "drop": true },
+    { "why": "the mark that hopper left on the gun", "box": [[-0.07, 0.83, 0.2], [-0.05, 0.85, 0.21]], "cut": [[-0.243, 0.8, 0.128], [-0.198, 0.84, 0.172]], "paint": [0.7847, 0.2739] },
+    { "why": "the flush handle floats next to the driver's head, off the tank", "box": [[0.05, 0.6, 0.15], [0.06, 0.62, 0.17]], "move": [-0.175, 0, 0] }
+  ],
   "parts": [
-    { "name": "wheel.fl", "box": [[0.0, 0.0, -0.31], [0.26, 0.22, -0.2]] },
-    { "name": "wheel.fr", "box": [[0.0, 0.0, 0.2], [0.26, 0.22, 0.31]], "like": "wheel.fl" },
-    { "name": "wheel.rl", "box": [[-0.36, 0.0, -0.31], [-0.1, 0.23, -0.2]], "like": "wheel.fl" },
-    { "name": "wheel.rr", "box": [[-0.36, 0.0, 0.2], [-0.1, 0.23, 0.31]], "like": "wheel.fl" },
-    { "name": "gun", "parent": "turret", "box": [[-0.42, 0.77, -0.26], [0.25, 1.01, 0.26]], "origin": [-0.21, 0.81, 0], "level": 13 },
-    { "name": "muzzle.0", "parent": "gun", "origin": [0.2, 0.92, -0.165] },
-    { "name": "muzzle.1", "parent": "gun", "origin": [0.2, 0.92, 0.165] },
-    { "name": "turret", "box": [[-0.42, 0.66, -0.26], [0.25, 0.77, 0.26]], "origin": [-0.273, 0.69, 0] },
-    { "name": "lid", "box": [[-0.17, 0.5, -0.05], [-0.11, 0.6, 0.05]], "origin": [-0.14, 0.405, 0], "extras": { "swing": 94 } },
-    { "name": "driver", "box": [[-0.1, 0.4, -0.1], [0.2, 0.66, 0.1]] }
+    { "name": "wheel.rl", "box": [[-0.26, 0.05, -0.31], [-0.16, 0.16, -0.25]] },
+    { "name": "wheel.rr", "box": [[-0.26, 0.05, 0.25], [-0.16, 0.16, 0.31]], "like": "wheel.rl" },
+    { "name": "wheel.fl", "box": [[0.1, 0.05, -0.31], [0.2, 0.15, -0.25]], "like": "wheel.rl" },
+    { "name": "wheel.fr", "box": [[0.1, 0.05, 0.25], [0.2, 0.15, 0.31]], "like": "wheel.rl" },
+    { "name": "turret", "boxes": [[[-0.26, 0.74, -0.1], [-0.2, 0.99, 0.1]], [[-0.26, 0.74, -0.16], [-0.2, 0.757, 0.16]]], "origin": [-0.2245, 0.701, 0] },
+    { "name": "gun", "parent": "turret", "box": [[-0.32, 0.757, -0.26], [-0.04, 0.9, 0.26]], "origin": [-0.2245, 0.769, 0], "level": 12 },
+    { "name": "muzzle.0", "parent": "gun", "origin": [0.179, 0.866, -0.251] },
+    { "name": "muzzle.1", "parent": "gun", "origin": [0.178, 0.868, 0.256] },
+    { "name": "lid", "box": [[-0.11, 0.5, -0.02], [-0.08, 0.54, 0.02]], "origin": [-0.059, 0.386, 0], "extras": { "swing": 87 } },
+    { "name": "driver", "box": [[-0.05, 0.38, -0.1], [0.2, 0.6, 0.1]] }
   ]
 }
