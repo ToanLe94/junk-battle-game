@@ -1,0 +1,37 @@
+{
+  "source": "Tripo Studio, Smart Mesh Nexus-v1.0-20260214, model 01a2b9fc-a5db-7095-926c-89fdbdbdac65",
+  "front": "+x",
+  "fix": [
+    { "why": "two knives, and the good one is askew on the right of the nose: the right half of the body, turned until it looks straight ahead", "box": [[-0.02, 0.403, -0.005], [-0.01, 0.413, 0.005]], "cut": [[-0.6, 0, -0.0075], [0.6, 1.1, 0.4]], "snap": 0.004, "copy": { "turn": [0, 16, 0] }, "move": [0, 0, 2] },
+    { "why": "its blade and guard go to the middle of the nose", "box": [[-0.5, 0.3, 1.5], [0.5, 0.5, 2.5]], "cut": [[0.1663, 0.24, 1.95], [0.6, 0.5, 2.18]], "move": [0.0369, -0.022, -2.0791] },
+    { "why": "the clean half of its glowing collar, longer and rounder, turned until its brightest quarter lies between two axes", "box": [[-0.5, 0.3, 1.5], [0.5, 0.5, 2.5]], "cut": [[0.1303, 0.24, 2.0737], [0.159, 0.45, 2.18]], "snap": 0.004, "copy": { "size": [2, 1, 1.15], "turn": [45, 0, 0] }, "move": [0.0279, 0, 1] },
+    { "why": "that quarter goes around the guard", "box": [[0.16, 0.35, 3], [0.19, 0.38, 3.2]], "cut": [[0, 0, 3.0815], [1, 0.3815, 4]], "snap": 0.006, "move": [0, -0.056, -3.089] },
+    { "why": "its image makes that a half", "box": [[0.16, 0.27, 0.03], [0.18, 0.285, 0.05]], "copy": { "mirror": { "y": 0.3255 } } },
+    { "why": "the rest of that half, and the right half of the body with everything grown onto it", "box": [[-0.3, 0.28, 0.15], [0.5, 0.42, 4]], "drop": true },
+    { "why": "the image of the left half of the body, and of the half collar", "box": [[-0.12, 0.27, -0.17], [0.18, 0.415, 0.05]], "copy": { "mirror": { "z": -0.0075 } } },
+    { "why": "a pale smudge on the front bumper, where the picture has the knife", "box": [[-0.12, 0.405, -0.17], [-0.1, 0.415, 0.16]], "cut": [[0.2, 0.118, -0.047], [0.3, 0.168, 0.032]], "paint": [0.2773, 0.752] },
+    { "why": "the other knife, which hangs down", "box": [[0.18, 0.17, -0.02], [0.34, 0.304, 0.01]], "drop": true },
+    { "why": "a box without a top or a back", "box": [[-0.36, 0.76, -0.2], [-0.35, 0.77, -0.18]], "drop": true },
+    { "why": "the bottle from the other side takes its place, as in the design", "box": [[-0.32, 0.76, 0.2], [-0.31, 0.77, 0.22]], "copy": { "mirror": { "z": 0 } }, "move": [-0.055, 0, 0.004] },
+    { "why": "one red bottle too many", "box": [[-0.36, 0.78, 0.11], [-0.35, 0.79, 0.12]], "drop": true },
+    { "why": "that other bottle stands in the rim of the tray", "box": [[-0.32, 0.76, 0.2], [-0.31, 0.77, 0.22]], "move": [-0.03, 0, -0.019] },
+    { "why": "the picture of the cleaver ran over the left edge of the board behind it: wood again", "box": [[-0.24, 0.85, -0.04], [-0.22, 0.86, -0.02]], "cut": [[-0.42, 0.7, -0.26], [-0.235, 0.862, -0.204]], "snap": 0.006, "paint": [0.6953, 0.3906] },
+    { "why": "a quarter of the tyre that is drawn for all four is sharp, the rest is a blur: turned until that quarter lies between two axes, and down to the ground", "box": [[0.06, 0.145, 0.255], [0.075, 0.158, 0.2585]], "copy": { "turn": [0, 0, -45] }, "move": [0, -0.0078, -0.003] },
+    { "why": "it is cut out", "box": [[0.06, 0.137, 0.252], [0.075, 0.15, 0.2555]], "cut": [[0.0674, -0.1, 0.1], [0.3, 0.1436, 0.4]], "snap": 0.0095 },
+    { "why": "what was pressed flat into the cut, a black line would show there", "box": [[0.12, 0.06, 0.25], [0.15, 0.085, 0.265]], "cut": [[-0.2, -0.1, 0.1], [0.0674, 0.4, 0.4]], "drop": true },
+    { "why": "its image next to it", "box": [[0.12, 0.06, 0.25], [0.15, 0.085, 0.265]], "copy": { "mirror": { "x": 0.0674 } } },
+    { "why": "what is left of the turned tyre, and the tyre it was copied from", "box": [[0.06, 0.137, 0.252], [0.075, 0.158, 0.2585]], "drop": true },
+    { "why": "the image of the lower half makes the upper one", "box": [[-0.01, 0.06, 0.25], [0.15, 0.085, 0.265]], "copy": { "mirror": { "y": 0.1436 } } }
+  ],
+  "parts": [
+    { "name": "wheel.rl", "box": [[-0.326, 0.146, -0.248], [-0.314, 0.158, -0.236]], "like": "wheel.fr" },
+    { "name": "wheel.rr", "box": [[-0.324, 0.145, 0.232], [-0.312, 0.157, 0.244]], "like": "wheel.fr" },
+    { "name": "wheel.fl", "box": [[0.063, 0.138, -0.266], [0.075, 0.15, -0.254]], "like": "wheel.fr" },
+    { "name": "wheel.fr", "box": [[-0.01, 0.06, 0.25], [0.15, 0.225, 0.265]] },
+    { "name": "blade", "box": [[0.34, 0.31, -0.02], [0.36, 0.33, 0.01]], "origin": [0.222, 0.3255, -0.0075] },
+    { "name": "muzzle.0", "origin": [0.04, 0.545, 0.2475] },
+    { "name": "muzzle.1", "origin": [0.04, 0.545, -0.2625] },
+    { "name": "vent.l", "origin": [-0.478, 0.3, -0.21] },
+    { "name": "vent.r", "origin": [-0.478, 0.3, 0.195] }
+  ]
+}

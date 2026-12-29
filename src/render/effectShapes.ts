@@ -1,82 +1,10 @@
-import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
+import type { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { MeshKit } from './meshKit';
-import { POO, WATER, rgb, type Rgb } from './palette';
+import { POO, WATER } from './palette';
+import { DARK, HOT, SHINE, Sculpt, TURN, fromMiddle, up, type Vec3 } from './sculpt';
 
 // The shapes effects are drawn with, apart from the plain ones in shapes.ts. All are about 1 m big and stand at 0; the
 // copies give them their size, place and colour. White parts take the colour of a copy as it is.
-
-type Vec3 = [x: number, y: number, z: number];
-/** Which way is outside at a point. */
-type Outside = (x: number, y: number, z: number) => Vec3;
-
-const WHITE: Rgb = [1, 1, 1];
-/** So bright that any colour multiplied with it turns almost white. */
-const HOT: Rgb = [4, 4, 4];
-/** The line around a white shape: the colour of a copy, a lot darker. */
-const DARK: Rgb = [0.3, 0.26, 0.42];
-/** Where something wet and flat shines: the colour of a copy, a lot lighter. */
-const SHINE: Rgb = [1.7, 1.7, 1.7];
-const TURN = 2 * Math.PI;
-
-const up: Outside = () => [0, 1, 0];
-const fromMiddle: Outside = (x, y, z) => [x, y, z];
-
-/** Triangles that share their corners, so light runs smoothly over them. Every corner has a colour of its own. */
-class Sculpt {
-  private readonly positions: number[] = [];
-  private readonly colors: number[] = [];
-  private readonly indices: number[] = [];
-  private readonly sides: Outside[] = [];
-  /** Triangles added from now on show to this side. */
-  outside: Outside = up;
-
-  /** A corner. `lit` 0 marks the dark line around a shape, which the toon material leaves flat. Returns its number. */
-  point(x: number, y: number, z: number, color: Rgb | string = WHITE, lit = 1): number {
-    const [r, g, b] = typeof color === 'string' ? rgb(color) : color;
-    this.positions.push(x, y, z);
-    this.colors.push(r, g, b, lit);
-    return this.positions.length / 3 - 1;
-  }
-
-  tri(a: number, b: number, c: number): void {
-    this.indices.push(a, b, c);
-    this.sides.push(this.outside);
-  }
-
-  /** Four corners, named the way round. */
-  quad(a: number, b: number, c: number, d: number): void {
-    this.tri(a, b, c);
-    this.tri(a, c, d);
-  }
-
-  /** `normal` says which way a corner faces, for shapes whose corners are not shared; otherwise that follows from the triangles around it. */
-  data({ normal }: { normal?: Outside } = {}): VertexData {
-    const p = this.positions;
-    const indices = [...this.indices];
-    for (let i = 0; i < indices.length; i += 3) {
-      const [a, b, c] = [indices[i] * 3, indices[i + 1] * 3, indices[i + 2] * 3];
-      const u = [p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]];
-      const v = [p[c] - p[a], p[c + 1] - p[a + 1], p[c + 2] - p[a + 2]];
-      const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-      const o = this.sides[i / 3]((p[a] + p[b] + p[c]) / 3, (p[a + 1] + p[b + 1] + p[c + 1]) / 3, (p[a + 2] + p[b + 2] + p[c + 2]) / 3);
-      // Babylon shows the side from which the corners run clockwise.
-      if (n[0] * o[0] + n[1] * o[1] + n[2] * o[2] > 0) [indices[i + 1], indices[i + 2]] = [indices[i + 2], indices[i + 1]];
-    }
-    const data = new VertexData();
-    data.positions = [...p];
-    data.colors = [...this.colors];
-    data.indices = indices;
-    data.normals = [];
-    if (normal) {
-      for (let i = 0; i < p.length; i += 3) {
-        const [x, y, z] = normal(p[i], p[i + 1], p[i + 2]);
-        const long = Math.hypot(x, y, z) || 1;
-        data.normals.push(x / long, y / long, z / long);
-      }
-    } else VertexData.ComputeNormals(data.positions, data.indices, data.normals);
-    return data;
-  }
-}
 
 /**
  * The cartoon heap the guns of Bồn Cầu fire: four soft rings, a curled tip, and a happy face on its front (+z).
@@ -152,48 +80,6 @@ export function splatData(): VertexData {
   }
   for (const [turn, far, size] of [[0.29, 1.3, 0.11], [0.02, 1.22, 0.08], [0.6, 1.2, 0.1], [0.88, 1.27, 0.07], [0.45, 0.98, 0.07]]) {
     blob(Math.sin(turn * TURN) * far, Math.cos(turn * TURN) * far, () => size, 8, 0.045, 0.06);
-  }
-  return s.data();
-}
-
-/**
- * A ring of fingers that water throws up where something lands in it. They stand on a circle 1 m from the middle and
- * lean out; the tallest is 1 m high.
- */
-export function crownData(): VertexData {
-  const s = new Sculpt();
-  const fingers = 9;
-  const sides = 7;
-  const rings = 7;
-  for (let f = 0; f < fingers; f++) {
-    const angle = (f / fingers) * TURN;
-    const height = f % 2 ? 0.66 : 1;
-    const [sin, cos] = [Math.sin(angle), Math.cos(angle)];
-    /** The middle of the finger at a share of its height: it bends outwards as it rises. */
-    const middle = (t: number): Vec3 => [sin * (1 + 0.36 * t * t), height * t, cos * (1 + 0.36 * t * t)];
-    s.outside = (x, y, z) => {
-      const [mx, my, mz] = middle(Math.min(1, Math.max(0, y / height)));
-      return [x - mx, y - my + (y > height * 0.9 ? 0.05 : y < 0.05 ? -0.05 : 0), z - mz];
-    };
-    const foot = s.point(sin, -0.05, cos);
-    const tip = s.point(...middle(1));
-    const loops = Array.from({ length: rings }, (_, r) => {
-      const t = (r + 0.6) / (rings + 0.1);
-      const [mx, my, mz] = middle(t);
-      // Thick where it leaves the water, thinner higher up, and a round drop at the very top: water, not ice.
-      const wide = 0.3 * Math.sqrt(Math.sin(Math.PI * Math.min(1, t) ** 0.7)) * (1 - 0.62 * t) + 0.15 * Math.exp(-(((t - 0.86) / 0.13) ** 2));
-      return Array.from({ length: sides }, (_, k) => {
-        const a = (k / sides) * TURN;
-        // Around the finger: one way along the circle it stands on, the other way out from it.
-        return s.point(mx + wide * (Math.cos(a) * cos + Math.sin(a) * sin), my, mz + wide * (-Math.cos(a) * sin + Math.sin(a) * cos));
-      });
-    });
-    for (let k = 0; k < sides; k++) {
-      const next = (k + 1) % sides;
-      s.tri(foot, loops[0][k], loops[0][next]);
-      for (let r = 0; r + 1 < rings; r++) s.quad(loops[r][k], loops[r][next], loops[r + 1][next], loops[r + 1][k]);
-      s.tri(tip, loops[rings - 1][k], loops[rings - 1][next]);
-    }
   }
   return s.data();
 }

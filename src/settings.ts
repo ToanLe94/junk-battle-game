@@ -1,9 +1,13 @@
 import type { BotMode } from './game/bots';
+import { ARENAS, isArena, tidyName } from './net/lobby';
 
 /** What a player chose, kept in this browser. */
 export interface Settings {
-  /** Car id from data/cars.json. */
+  /** What the others see over the car. */
+  name: string;
+  /** Car id from data/cars.json, and arena id from data/arenas.json. */
   car: string;
+  arena: string;
   /** Bots on the test track, 0 to 9, and what they do. */
   bots: number;
   botMode: BotMode;
@@ -21,7 +25,7 @@ export interface Settings {
 }
 
 export const DEFAULTS: Settings = {
-  car: 'toilet', bots: 1, botMode: 'fight', items: true, sensitivity: 1, invertY: false, reducedMotion: null, volume: 0.7, glow: true,
+  name: '', car: 'toilet', arena: ARENAS[0], bots: 1, botMode: 'fight', items: true, sensitivity: 1, invertY: false, reducedMotion: null, volume: 0.7, glow: true,
 };
 
 const BOT_MODES: readonly unknown[] = ['still', 'roam', 'fight'] satisfies BotMode[];
@@ -54,7 +58,9 @@ export function loadSettings(): Settings {
   // Settings without a mode are from when bots only drove around. Nobody who kept nine of those asked for nine gunners.
   const { bots, botMode } = isBotMode(saved.botMode) ? { bots: saved.bots, botMode: saved.botMode } : DEFAULTS;
   return {
+    name: tidyName(saved.name),
     car: typeof saved.car === 'string' ? saved.car : DEFAULTS.car,
+    arena: isArena(saved.arena) ? saved.arena : DEFAULTS.arena,
     bots: Math.round(number(bots, 0, 9, DEFAULTS.bots)),
     botMode,
     items: saved.items !== false,

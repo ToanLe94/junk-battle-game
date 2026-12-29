@@ -1,0 +1,41 @@
+{
+  "source": "Tripo Studio, Smart Mesh Nexus-v1.0-20260214, model 01a2b85b-3c54-79d2-a9cc-04a4a179cf40",
+  "front": "+x",
+  "fix": [
+    { "why": "the front of the tyre that is drawn for all four is a blur: no picture shows it", "box": [[-0.292, 0.136, -0.326], [-0.284, 0.144, -0.318]], "cut": [[-0.288, -0.01, -0.43], [-0.1, 0.3, -0.21]], "snap": 0.004, "drop": true },
+    { "why": "the image of its back takes that place", "box": [[-0.4, 0.12, -0.34], [-0.3, 0.16, -0.3]], "copy": { "mirror": { "x": -0.288 } } },
+    { "why": "the left cannon has grown a second barrel in place of its nozzle: it goes", "box": [[-0.45, 0.42, -0.47], [0.31, 0.7, -0.33]], "drop": true },
+    { "why": "so do its brackets", "box": [[-0.29, 0.42, -0.33], [-0.27, 0.56, -0.26]], "drop": true },
+    { "why": "a plate that the right cannon would turn into", "box": [[-0.273, 0.547, 0.271], [-0.265, 0.555, 0.279]], "drop": true },
+    { "why": "the right cannon stands clear of the shell behind the driver when it turns", "box": [[-0.45, 0.48, 0.32], [-0.05, 0.68, 0.47]], "move": [0, 0, 0.039] },
+    { "why": "turned to the side, its hose went into that shell: a shorter one lies closer to the cannon", "box": [[-0.358, 0.661, 0.374], [-0.35, 0.669, 0.382]], "copy": { "size": [0.72, 1, 1] }, "move": [0.04, 0, 0] },
+    { "why": "the long one it was copied from", "box": [[-0.358, 0.661, 0.374], [-0.35, 0.669, 0.382]], "drop": true },
+    { "why": "the socket it ends in comes along", "box": [[-0.427, 0.608, 0.361], [-0.419, 0.616, 0.369]], "move": [0.042, 0, 0] },
+    { "why": "the bolt on the right of that shell sinks in, out of the way of the hose", "box": [[-0.31, 0.7, 0.25], [-0.295, 0.715, 0.275]], "move": [0, 0, -0.018] },
+    { "why": "so does the one on the left", "box": [[-0.31, 0.7, -0.275], [-0.295, 0.715, -0.25]], "move": [0, 0, 0.018] },
+    { "why": "its foot reaches out to it", "box": [[-0.277, 0.423, 0.255], [-0.269, 0.431, 0.263]], "copy": { "size": [1, 0.5, 3.4] }, "move": [-0.04, -0.018, 0.05] },
+    { "why": "a round plate for it to turn on: the socket of the gun on the nose has that shape", "box": [[0.262, 0.344, -0.001], [0.27, 0.352, 0.007]], "copy": { "size": [1.16, 0.24, 1.16] }, "move": [-0.5906, 0.065, 0.378] },
+    { "why": "its image makes the left one", "box": [[-0.45, 0.4, 0.3], [-0.05, 0.68, 0.5]], "copy": { "mirror": { "z": 0 } } },
+    { "why": "with the same foot", "box": [[-0.277, 0.423, 0.255], [-0.269, 0.431, 0.263]], "copy": { "mirror": { "z": 0 } } },
+    { "why": "one gun on the nose too many: the picture from the front and the one from the side each made one", "box": [[0.17, 0.5, -0.01], [0.33, 0.52, 0.01]], "drop": true },
+    { "why": "the other one belongs in the middle, a little higher, clear of the bracket below it", "box": [[0.2, 0.52, 0.05], [0.36, 0.68, 0.1]], "move": [0, 0.018, -0.08] },
+    { "why": "the fork that held the first one now lies under its barrel", "box": [[0.28, 0.46, -0.09], [0.31, 0.5, 0.02]], "move": [0, -0.024, 0] }
+  ],
+  "parts": [
+    { "name": "wheel.rl", "box": [[-0.4, 0.12, -0.34], [-0.17, 0.16, -0.3]] },
+    { "name": "wheel.rr", "box": [[-0.294, 0.133, 0.31], [-0.282, 0.145, 0.322]], "like": "wheel.rl" },
+    { "name": "wheel.fl", "box": [[0.18, 0.138, -0.329], [0.192, 0.15, -0.317]], "like": "wheel.rl" },
+    { "name": "wheel.fr", "box": [[0.18, 0.137, 0.311], [0.192, 0.149, 0.323]], "like": "wheel.rl" },
+    { "name": "turret.r", "box": [[-0.32, 0.48, 0.38], [-0.28, 0.56, 0.48]], "origin": [-0.3246, 0.59, 0.385], "turn": 14.4, "extras": { "reach": [-20, 200] } },
+    { "name": "gun.r", "parent": "turret.r", "box": [[-0.45, 0.48, 0.36], [-0.05, 0.68, 0.51]], "origin": [-0.3246, 0.59, 0.385], "level": -10.1, "extras": { "floor": [[-20, -3], [-10, -10], [0, -30], [10, -40]] } },
+    { "name": "muzzle.0", "parent": "gun.r", "origin": [-0.045, 0.5385, 0.4567] },
+    { "name": "turret.l", "box": [[-0.32, 0.48, -0.48], [-0.28, 0.56, -0.38]], "origin": [-0.3246, 0.59, -0.385], "turn": -14.4, "extras": { "reach": [-200, 20] } },
+    { "name": "gun.l", "parent": "turret.l", "box": [[-0.45, 0.48, -0.51], [-0.05, 0.68, -0.36]], "origin": [-0.3246, 0.59, -0.385], "level": -10.1, "extras": { "floor": [[-10, -40], [0, -30], [10, -10], [20, -3]] } },
+    { "name": "muzzle.1", "parent": "gun.l", "origin": [-0.045, 0.5385, -0.4567] },
+    { "name": "turret.nose", "box": [[0.22, 0.575, -0.03], [0.24, 0.6, 0]], "origin": [0.229, 0.548, 0], "extras": { "reach": [-70, 70] } },
+    { "name": "gun.nose", "parent": "turret.nose", "box": [[0.19, 0.54, -0.02], [0.36, 0.7, 0.02]], "origin": [0.229, 0.608, 0], "extras": { "floor": [[-70, -9], [-20, -18], [15, -18], [32, 2], [70, 2]] } },
+    { "name": "muzzle.trap", "parent": "gun.nose", "origin": [0.499, 0.61, 0] },
+    { "name": "vent.l", "origin": [-0.49, 0.361, -0.148] },
+    { "name": "vent.r", "origin": [-0.49, 0.361, 0.168] }
+  ]
+}

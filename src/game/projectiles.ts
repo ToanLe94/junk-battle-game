@@ -1,13 +1,16 @@
 import { aimOf, muzzleHeight } from './aim';
 import { castRay, rayToCylinder, type Arena } from './arena';
-import type { CarState } from './car';
+import { blast } from './blast';
+import { nextThing, type CarState } from './car';
 import { hurt } from './damage';
-import { has } from './effects';
+import { has, strongest } from './effects';
 import type { SimEvent } from './events';
 import { DT } from './math';
-import { MINE_HEIGHT, MINE_RADIUS, burstMine } from './mines';
-import { smash } from './smash';
-import type { GunSkill, HurlSkill, Tuning } from './tuning';
+import { MINE_HEIGHT, MINE_RADIUS, burstMine, type Mine } from './mines';
+import { nudge } from './moves';
+import { openTrap } from './pools';
+import { rimAhead, stopping, strain } from './shield';
+import { GIANT, STRAIGHT, type GunSkill, type HurlSkill, type ShieldSkill, type Tuning } from './tuning';
 import type { World } from './world';
 
 /** A shot, or a giant thing, flying in a straight line. */
@@ -26,13 +29,22 @@ export interface Projectile {
   flown: number;
   left: number;
   damage: number;
+  /** The speed a hit gives a car of mass 1. */
+  push: number;
   /** Metres from the middle to the edge. */
   thickness: number;
-  /** For a giant thing: the car model it belongs to. -1 for an ordinary shot. */
+  /** For a giant thing: the car model it belongs to. -1 for an ordinary shot, SEED or STRONG_SEED for the one that carries a trap. */
   thing: number;
   /** The car model that fired it. A mirror sends it back as what it is. Only what it looks and sounds like depends on this. */
   model: number;
 }
+
+/** What a car fires to lay its trap: the trap opens where this ends. The other one carries the trap that an item has made stronger. */
+export const SEED = -2;
+export const STRONG_SEED = -3;
+export const isSeed = (p: Pick<Projectile, 'thing'>): boolean => p.thing === SEED || p.thing === STRONG_SEED;
+/** Metres from its middle to its edge. */
+const SEED_SIZE = 0.4;
 
 /** Half the distance between two barrels. */
 export const BARREL_SIDE = 0.25;
@@ -41,111 +53,197 @@ export const BARREL_SIDE = 0.25;
 export const CONE_HEIGHT = 1 / 3;
 
 const MIDDLE = { right: 0, up: 0 };
+/** Every volley is turned by this share of a whole turn against the one before. That way no two of them are alike, however many there are. */
+const TURN = 0.618;
 
-/** Where the shots of a cone go, seen from behind the gun: 1 is the edge of it. The first one goes where the driver aims, the others lie around it. */
-function inCone(shot: number, shots: number): { right: number; up: number } {
-  if (shot === 0) return MIDDLE;
-  const a = (2 * Math.PI * (shot - 1)) / (shots - 1);
-  return { right: Math.sin(a), up: Math.cos(a) * CONE_HEIGHT };
+/** Where the shots of a gun go, seen from behind it: 1 is the edge. The first one goes where the driver aims, the others lie around it. */
+function inCone(shot: number, { shots, flat, volleys = 1 }: GunSkill): { right: number; up: number } {
+  const [nth, volley] = [shot % shots, Math.floor(shot / shots)];
+  const turn = (volley * TURN) % 1;
+  // A fan: each has a strip of its own, and is somewhere else in it every time.
+  if (flat) return { right: ((nth + (volleys > 1 ? turn : 0.5)) / shots) * 2 - 1, up: 0 };
+  if (nth === 0) return MIDDLE;
+  const start = shots % 2 ? 0.25 : 0; // an even number lies around it: then two of them are level with the first
+  const a = 2 * Math.PI * ((nth - 1) / (shots - 1) + start + turn);
+  const wide = volley % 2 ? 0.6 : 1;
+  return { right: Math.sin(a) * wide, up: Math.cos(a) * wide * CONE_HEIGHT };
 }
 
+/** What it takes to send something off, apart from where it goes. */
+type Load = Pick<Projectile, 'speed' | 'damage' | 'thickness'> & Partial<Pick<Projectile, 'push' | 'thing'>> & { range: number };
+
 /**
- * `shot` counts from 0 within one salvo. It starts on the axis of the car, not at the end of the barrel, so a car with
- * its nose to a wall cannot shoot through it.
+ * Something leaves a car the way it aims, or this much to the right and up. It starts on the axis of the car, not at the end
+ * of the barrel, so a car with its nose to a wall cannot shoot through it. Returns its id.
  */
-export function shoot(world: World, c: CarState, skill: GunSkill | HurlSkill, shot: number, tuning: Tuning, events: SimEvent[]): void {
-  const giant = skill.template === 'hurl';
-  const shots = giant ? 1 : skill.shots;
-  const spread = giant ? 0 : skill.spread ?? 0;
-  const { right, up } = spread > 0 ? inCone(shot, shots) : MIDDLE;
-  // The barrels take turns. In a cone the left half comes out of the left one, so no two shots cross.
-  const turn = spread > 0 ? Math.sign(Math.round(right * 100)) : shot % 2 ? 1 : -1;
-  const side = shots > 1 ? BARREL_SIDE * turn : 0;
-  const { x: dx, y: dy, z: dz } = aimOf(c.aimYaw + right * spread, c.aimPitch + up * spread);
-  const id = world.nextId++;
+function sendOff(world: World, c: CarState, { range, ...load }: Load, tuning: Tuning, side = 0, right = 0, up = 0): number {
+  const { x: dx, y: dy, z: dz } = aimOf(c.aimYaw + right, c.aimPitch + up);
+  const id = nextThing(c);
   world.projectiles.push({
-    id,
-    owner: c.id,
+    id, owner: c.id, model: c.model,
     x: c.x + side * Math.cos(c.aimYaw),
     y: c.y + muzzleHeight(tuning.cars[c.model]),
     z: c.z - side * Math.sin(c.aimYaw),
-    dx, dy, dz,
-    speed: skill.speed,
-    flown: 0,
-    left: skill.range,
-    damage: skill.damage,
-    thickness: giant ? skill.size : skill.thickness,
-    thing: giant ? c.model : -1,
-    model: c.model,
+    dx, dy, dz, flown: 0, left: range,
+    push: 0, thing: -1, ...load,
   });
+  return id;
+}
+
+/** The household thing of a car, far too big. */
+export function hurl(world: World, c: CarState, { speed, range, damage, size: thickness }: HurlSkill, tuning: Tuning, events: SimEvent[]): void {
+  const shot = sendOff(world, c, { speed, range, damage, thickness, thing: c.model }, tuning);
+  events.push({ type: 'shot', car: c.id, barrel: 0, shot, together: 1 });
+}
+
+/** The shot that carries a trap. Returns its id. The number after it is kept for the trap, see `openTrap`. */
+export function sow(world: World, c: CarState, strong: boolean, tuning: Tuning): number {
+  const { seedSpeed: speed, seedRange: range, seedDamage: damage } = tuning.rules;
+  const id = sendOff(world, c, { speed, range, damage, thickness: SEED_SIZE, thing: strong ? STRONG_SEED : SEED }, tuning);
+  nextThing(c);
+  return id;
+}
+
+/** `shot` counts from 0 within one salvo, and goes on counting from volley to volley. */
+export function shoot(world: World, c: CarState, skill: GunSkill, shot: number, tuning: Tuning, events: SimEvent[]): void {
+  const { speed, range, damage, thickness, push = 0, shots, spread = 0 } = skill;
+  const { right, up } = spread > 0 ? inCone(shot, skill) : MIDDLE;
+  // The barrels take turns. In a cone the left half comes out of the left one, so no two shots cross.
+  const turn = spread > 0 ? Math.sign(Math.round(right * 100)) : shot % 2 ? 1 : -1;
+  const id = sendOff(world, c, { speed, range, damage, thickness, push }, tuning, shots > 1 ? BARREL_SIDE * turn : 0, right * spread, up * spread);
   events.push({ type: 'shot', car: c.id, barrel: spread > 0 && turn !== 0 ? Number(turn > 0) : shot, shot: id, together: spread > 0 ? shots : 1 });
 }
 
-/** A mirror sends a shot back to where its shooter is now. From here on it is the shot of the car with the mirror. */
+/** The first thing on a straight line. Without a car or a mine it is something solid of the arena itself. */
+interface Met {
+  distance: number;
+  car?: CarState;
+  mine?: Mine;
+}
+
+/** What a shot runs into within so many metres. Its own car does not count. Giant things are as thick upwards as they are sideways. */
+function firstOn(world: World, p: Projectile, reach: number, arena: Arena, tuning: Tuning): Met | null {
+  const { x, y, z, dx, dy, dz, thickness } = p;
+  const over = p.thing >= 0 ? thickness : 0;
+  let met: Met = { distance: castRay(arena, x, y, z, dx, dy, dz, reach) };
+  const to = (o: { x: number; y: number; z: number }, radius: number, height: number) =>
+    rayToCylinder(x, y, z, dx, dy, dz, o.x, o.y - over, o.z, radius + thickness, height + 2 * over);
+  const nearer = (distance: number) => distance <= reach && distance < met.distance;
+
+  for (const car of world.cars) {
+    if (car.id === p.owner || !car.alive) continue;
+    const { radius, size } = tuning.cars[car.model];
+    const distance = to(car, radius, size.height);
+    if (nearer(distance)) met = { distance, car };
+  }
+  for (const mine of world.mines) {
+    if (mine.flying) continue;
+    const distance = to(mine, MINE_RADIUS * mine.size, MINE_HEIGHT * mine.size);
+    if (nearer(distance)) met = { distance, mine };
+  }
+  return met.distance <= reach ? met : null;
+}
+
+/**
+ * A mirror sends a shot back to where its shooter is now, or straight back the way it came. From here on it is the shot of the
+ * car with the mirror.
+ */
 function sendBack(p: Projectile, c: CarState, cars: CarState[], tuning: Tuning): void {
   const from = cars[p.owner];
   const dx = from.x - p.x;
   const dy = from.y + tuning.cars[from.model].size.height / 2 - p.y;
   const dz = from.z - p.z;
   const d = Math.hypot(dx, dy, dz);
-  const there = from.alive && d > 1;
+  const there = strongest(c, 'mirror')?.amount !== STRAIGHT && from.alive && d > 1;
   Object.assign(p, there ? { dx: dx / d, dy: dy / d, dz: dz / d } : { dx: -p.dx, dy: -p.dy, dz: -p.dz });
   p.owner = c.id;
   p.left = p.flown + 10; // all the way back, and a little further
   p.flown = 0;
 }
 
-/** Move every shot by one tick and see what it runs into first: something solid, a car or a mine. */
+/** A shot that is turned away flies up a little, over whoever is next to the car, and starts this far from the car. */
+const GLANCE = { up: 0.2, gap: 0.1 };
+
+/**
+ * Off to one side of a car, whichever the shot is on. It stays the shot of whoever fired it, so it must not start inside the car,
+ * nor where the car will be by the time it flies on.
+ */
+function turnAside(p: Projectile, c: CarState, angle: number, tuning: Tuning): void {
+  const out = Math.atan2(p.x - c.x, p.z - c.z);
+  const after = Math.max(0, c.vx * Math.sin(out) + c.vz * Math.cos(out)) * DT;
+  const far = Math.max(Math.hypot(p.x - c.x, p.z - c.z), tuning.cars[c.model].radius + p.thickness + GLANCE.gap) + after;
+  const side = p.dx * Math.cos(out) - p.dz * Math.sin(out) >= 0 ? 1 : -1; // the way it was going anyhow
+  const { x: dx, y: dy, z: dz } = aimOf(out + side * angle, GLANCE.up);
+  Object.assign(p, { x: c.x + Math.sin(out) * far, z: c.z + Math.cos(out) * far, dx, dy, dz });
+}
+
+/** A shield has stopped a shot. What becomes of that? Returns whether it flies on. */
+function fend(world: World, p: Projectile, c: CarState, shield: ShieldSkill, arena: Arena, tuning: Tuning, events: SimEvent[]): boolean {
+  const { x, y, z, dx, dy, dz, model } = p;
+  const what = { car: c.id, by: p.owner, shot: p.id, x, y, z };
+  if (shield.aside) {
+    events.push({ type: 'glanced', ...what });
+    turnAside(p, c, shield.aside, tuning);
+  } else events.push({ type: 'stopped', ...what, model, dx, dy, dz });
+  strain(world, c, shield, p.damage, arena, tuning, events);
+  return !!shield.aside;
+}
+
+/** Move every shot by one tick and see what it runs into first: a shield, something solid, a car or a mine. */
 export function stepProjectiles(world: World, arena: Arena, tuning: Tuning, events: SimEvent[]): void {
   if (world.projectiles.length === 0) return;
   world.projectiles = world.projectiles.filter((p) => {
+    const giant = p.thing >= 0;
     const reach = Math.min(p.speed * DT, p.left);
-    let best = castRay(arena, p.x, p.y, p.z, p.dx, p.dy, p.dz, reach);
-    /** Giant things are as thick upwards as they are sideways. */
-    const over = p.thing >= 0 ? p.thickness : 0;
-    const to = (x: number, y: number, z: number, radius: number, height: number) =>
-      rayToCylinder(p.x, p.y, p.z, p.dx, p.dy, p.dz, x, y - over, z, radius + p.thickness, height + 2 * over);
+    const met = firstOn(world, p, reach, arena, tuning);
+    const rim = rimAhead(world.cars, p.owner, p.x, p.y, p.z, p.dx, p.dy, p.dz, met?.distance ?? reach, tuning);
+    const { car = null, mine = null } = (!rim && met) || {};
 
-    let car: CarState | null = null;
-    for (const c of world.cars) {
-      if (c.id === p.owner || !c.alive) continue; // never its own car
-      const { radius, size } = tuning.cars[c.model];
-      const d = to(c.x, c.y, c.z, radius, size.height);
-      if (d > reach || d >= best) continue;
-      best = d;
-      car = c;
-    }
-    let mine = null;
-    for (const m of world.mines) {
-      if (m.flying) continue;
-      const d = to(m.x, m.y, m.z, MINE_RADIUS * m.size, MINE_HEIGHT * m.size);
-      if (d > reach || d >= best) continue;
-      best = d;
-      mine = m;
-    }
-
-    const hit = best <= reach;
-    const step = hit ? best : reach;
+    const step = rim?.distance ?? met?.distance ?? reach;
     p.x += p.dx * step;
     p.y += p.dy * step;
     p.z += p.dz * step;
     p.flown += step;
     p.left -= step;
-    if (!hit && p.left > 1e-6) return true;
-    if (car && has(car, 'mirror') && !mine) {
+    if (!rim && !met && p.left > 1e-6) return true;
+
+    if (car && has(car, 'mirror')) {
       events.push({ type: 'mirrored', car: car.id, by: p.owner, shot: p.id, x: p.x, y: p.y, z: p.z });
       sendBack(p, car, world.cars, tuning);
       return true;
     }
-    const end = { model: p.model, x: p.x, y: p.y, z: p.z, dx: p.dx, dy: p.dy, dz: p.dz };
+    if (rim) return fend(world, p, rim.car, rim.shield, arena, tuning, events);
+    const shield = car && stopping(car, p.dx, p.dz, tuning);
+    if (car && shield && !giant) return fend(world, p, car, shield, arena, tuning, events);
+
     if (mine) burstMine(world, mine, tuning, events);
-    if (p.thing >= 0) smash(world, p, mine ? null : car, arena, tuning, events);
-    else if (mine) return false; // the mine going off says it all
-    else if (!hit) events.push({ type: 'spent', ...end });
-    else if (car) {
+    if (giant) {
+      smash(world, p, car, !!shield, arena, tuning, events);
+      if (car && shield) strain(world, car, shield, p.damage, arena, tuning, events);
+      return false;
+    }
+    const end = { shot: p.id, model: p.model, x: p.x, y: p.y, z: p.z, dx: p.dx, dy: p.dy, dz: p.dz };
+    if (mine) {
+      // the mine going off says it all
+    } else if (!met) events.push({ type: 'spent', ...end });
+    else if (!car) events.push({ type: 'spark', ...end });
+    else {
       events.push({ type: 'hit', car: car.id, by: p.owner, ...end });
-      hurt(car, p.damage, p.owner, 'shot', p, tuning.rules, events);
-    } else events.push({ type: 'spark', ...end });
+      if (p.push) nudge(car, (p.dx * p.push) / tuning.cars[car.model].mass, (p.dz * p.push) / tuning.cars[car.model].mass);
+      hurt(car, p.damage, p.owner, 'shot', p, tuning, events);
+    }
+    // Whatever it has ended on, short of a shield: there its trap opens.
+    if (isSeed(p)) openTrap(world, { ...p, strong: p.thing === STRONG_SEED }, car, arena, tuning, events);
     return false;
   });
+}
+
+/** A giant thing breaks: on a car, on something solid, or in the air at the end of its flight. Each kind does something else (items.md, 3.4). */
+function smash(world: World, p: Projectile, car: CarState | null, shielded: boolean, arena: Arena, tuning: Tuning, events: SimEvent[]): void {
+  const { x, y, z, dx, dz, damage, owner: by, thing } = p;
+  const hit = shielded ? null : car;
+  events.push({ type: 'smash', shot: p.id, thing, by, car: hit?.id ?? -1, x, y, z });
+  if (car && shielded) events.push({ type: 'blocked', car: car.id, by, x, y, z });
+  const impact = (tuning.cars[thing].boosted[GIANT] as HurlSkill).blast;
+  blast(world, p, by, impact, 'thing', arena, tuning, events, hit && { car: hit, damage, dx, dz }, shielded ? car : null);
 }

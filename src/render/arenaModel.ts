@@ -1,14 +1,18 @@
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
+import { Constants } from '@babylonjs/core/Engines/constants';
 import type { Material } from '@babylonjs/core/Materials/material';
 import type { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
+import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
 import { Color4 } from '@babylonjs/core/Maths/math.color';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import type { Arena, Solid } from '../game/arena';
+import { Air, BOLT_ORDER, CLOUD_ORDER, Sheets, hang } from './arenaAir';
 import { readArena, type ArenaFile, type ArenaMesh } from './arenaFile';
-import { fade, type ArenaLook, type CarBox } from './arenaLook';
-import { MOST_THINGS, createArenaMaterial, type ArenaMaterialOptions } from './arenaToon';
+import { fade, type ArenaLook, type CarBox, type Eye } from './arenaLook';
+import { toneOf } from './arenaTones';
+import { createArenaMaterial, type ArenaMaterialOptions, type ArenaShader } from './arenaToon';
 import { NeonGlow } from './neonGlow';
 import { loadPicture } from './picture';
 import { SUN_VIEW, drawDepth, drawGroundLight } from './sunlight';
@@ -20,8 +24,6 @@ import { SUN_VIEW, drawDepth, drawGroundLight } from './sunlight';
 /** Every arena in assets/arenas, by its id. Vite turns each into the address of a file. */
 const FILES = import.meta.glob<string>('../../assets/arenas/*.glb', { query: '?url', import: 'default', eager: true });
 
-/** The sky between the stars. */
-const SPACE = new Color4(10 / 255, 13 / 255, 25 / 255, 1);
 /** Just this side of the end of the world, and a little nearer: the Earth hides the glow around it. */
 const SKY = '0.99999';
 const NEAR_SKY = '0.99998';
@@ -38,7 +40,7 @@ export async function loadArenaModel(arena: Arena, scene: Scene, any: Material):
   try {
     const response = await fetch(address);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return await buildArenaModel(readArena(new Uint8Array(await response.arrayBuffer())), arena.solids, root, any);
+    return await buildArenaModel(readArena(new Uint8Array(await response.arrayBuffer())), arena, root, any);
   } catch (e) {
     console.warn(`The model of arena "${arena.id}" did not load, its shapes are drawn instead: ${e instanceof Error ? e.message : e}`);
     root.dispose(); // with every mesh there is already
@@ -47,14 +49,17 @@ export async function loadArenaModel(arena: Arena, scene: Scene, any: Material):
 }
 
 /** All meshes go below `root`. `any` is some material: what is there for the light layer alone needs one, but never shows it. */
-async function buildArenaModel(file: ArenaFile, solids: Solid[], root: TransformNode, any: Material): Promise<ArenaModel> {
+async function buildArenaModel(file: ArenaFile, arena: Arena, root: TransformNode, any: Material): Promise<ArenaModel> {
   const scene = root.getScene();
+  const tone = toneOf(arena.id);
   const names = Object.keys(file.pictures);
   const textures = await Promise.all(names.map((name) => loadPicture(file.pictures[name], scene)));
   for (const texture of textures) texture.anisotropicFilteringLevel = 8;
   const pictures = Object.fromEntries(names.map((name, i) => [name, textures[i]]));
 
   const { meshes } = file;
+  /** Is it built in the clouds? Then its floors are part of the scenery, dirt lies on everything, and the clouds close over what is deep. */
+  const { abyss } = arena;
   const build = (name: string): Mesh => buildMesh(meshes[name], root);
   /** The faces with ink around them, once more. */
   const lines = (mesh: Mesh): Mesh => twin(mesh, `${mesh.name}Ink`, linedFaces(meshes[mesh.name]));
@@ -62,67 +67,99 @@ async function buildArenaModel(file: ArenaFile, solids: Solid[], root: Transform
   const relics = build('relics');
   const outside = build('outside');
   const ground = build('ground');
-  const plain = build('plain');
   const ink = [things, relics, outside].map(lines);
 
-  // Whatever has lines is solid enough to throw a shadow. The ground is never so steep that it throws one on itself.
-  const depth = (await drawDepth(scene, ink)).depthStencilTexture!;
-  const light = await drawGroundLight(scene, ground, depth);
+  // Whatever has lines is solid enough to throw a shadow. Ground is never so steep that it throws one on itself, but floors
+  // throw theirs on what lies deeper.
+  const depth = (await drawDepth(scene, abyss ? [...ink, ground] : ink, tone)).depthStencilTexture!;
+  const light = await drawGroundLight(scene, ground, depth, tone);
 
   /** How well each thing is to be seen, by its number in the file. Number 0 is everything that never fades. */
-  const seen: number[] = Array.from({ length: MOST_THINGS }, () => 1);
-  const solid = (name: string, options: ArenaMaterialOptions) =>
-    createArenaMaterial(scene, name, 'junkThing', { sunView: SUN_VIEW, depth, seen, steps: 'thing', ...options });
-  const drawing = (name: string, options: ArenaMaterialOptions = {}, ...defines: string[]) => {
-    const material = solid(name, { ...options, defines: ['INK', ...defines] });
+  const seen: number[] = Array.from({ length: 1 + mostThings(meshes.things, meshes.relics) }, () => 1);
+  const dirt = { dust: pictures.grime, defines: abyss ? ['GRIME'] : [] };
+  const foot = abyss ? ['FOOT'] : [];
+  const worn = { picture: pictures.worn, defines: ['PICTURE'] };
+  const make = (name: string, shader: ArenaShader, options?: ArenaMaterialOptions) => createArenaMaterial(scene, name, shader, tone, options);
+  const solid = (name: string, options: ArenaMaterialOptions, ...defines: string[]) =>
+    make(name, 'junkThing', { sunView: SUN_VIEW, depth, seen, steps: 'thing', ...options, defines: [...(options.defines ?? []), ...defines] });
+  const drawing = (name: string, options: ArenaMaterialOptions, ...defines: string[]) => {
+    const material = solid(name, options, 'INK', ...defines);
     material.cullBackFaces = false; // only the far side of the bigger copy shows, as a line around the thing
     return material;
   };
-  const worn: ArenaMaterialOptions = { picture: pictures.worn };
-  things.material = outside.material = solid('things', {});
-  relics.material = solid('relics', { ...worn, defines: ['PICTURE'] });
-  plain.material = solid('plain', { steps: 'plain' });
-  ground.material = createArenaMaterial(scene, 'arenaGround', 'junkGround', {
-    light, picture: pictures.ground, dust: pictures.dust, defines: pictures.dust ? ['DUST'] : [],
-  });
-  const line = drawing('ink');
-  for (const mesh of ink) mesh.material = line;
+  things.material = solid('things', dirt);
+  relics.material = solid('relics', worn);
+  outside.material = solid('outside', dirt, ...foot);
+  ground.material = make('arenaGround', 'junkGround', abyss
+    ? { light, picture: pictures.steel, dust: pictures.grime, stains: pictures.stains, defines: ['DECKS'] }
+    : { light, picture: pictures.ground, dust: pictures.dust, defines: ['DUST'] });
+  if (meshes.plain) build('plain').material = solid('plain', { steps: 'plain' });
+  ink[0].material = ink[1].material = drawing('ink', {});
+  ink[2].material = drawing('inkOutside', {}, ...foot);
 
   // While something fades, it is drawn by copies of these meshes that show nothing else: first its faces, so that
   // nothing inside it shows through, and then the lines around it.
   const faded = { seen, blend: true };
   const fadedLine = drawing('inkFading', faded, 'FADING');
   const fading = [
-    new Excerpt(things, meshes.things, meshes.things.indices, solid('thingsFading', { ...faded, defines: ['FADING'] })),
-    new Excerpt(relics, meshes.relics, meshes.relics.indices, solid('relicsFading', { ...faded, ...worn, defines: ['FADING', 'PICTURE'] })),
+    new Excerpt(things, meshes.things, meshes.things.indices, solid('thingsFading', { ...faded, ...dirt }, 'FADING')),
+    new Excerpt(relics, meshes.relics, meshes.relics.indices, solid('relicsFading', { ...faded, ...worn }, 'FADING')),
     new Excerpt(ink[0], meshes.things, linedFaces(meshes.things), fadedLine),
     new Excerpt(ink[1], meshes.relics, linedFaces(meshes.relics), fadedLine),
   ];
 
   const sheer = build('sheer');
-  const sheerMaterial = createArenaMaterial(scene, 'sheer', 'junkFlat', { blend: true });
-  sheerMaterial.backFaceCulling = false;
-  sheerMaterial.disableDepthWrite = true;
-  sheer.material = sheerMaterial;
+  const energy = make('sheer', abyss ? 'junkSheer' : 'junkFlat', { blend: true });
+  energy.backFaceCulling = false;
+  energy.disableDepthWrite = true;
+  sheer.material = energy;
   sheer.alphaIndex = FENCE_ORDER;
 
-  const earth = build('earth');
-  earth.material = createArenaMaterial(scene, 'earth', 'junkFlat', { picture: pictures.earth, defines: ['PICTURE', `SKY ${NEAR_SKY}`] });
-  const sky = build('sky');
-  const skyMaterial = createArenaMaterial(scene, 'stars', 'junkFlat', { blend: true, defines: [`SKY ${SKY}`] });
-  skyMaterial.backFaceCulling = false;
-  skyMaterial.disableDepthWrite = true;
-  sky.material = skyMaterial;
-  sky.alphaIndex = SKY_ORDER;
-  scene.clearColor = SPACE;
+  if (meshes.earth) build('earth').material = make('earth', 'junkFlat', { picture: pictures.earth, defines: ['PICTURE', `SKY ${NEAR_SKY}`] });
+  if (meshes.sky) {
+    const sky = build('sky');
+    const stars = make('stars', 'junkFlat', { blend: true, defines: [`SKY ${SKY}`] });
+    stars.backFaceCulling = false;
+    stars.disableDepthWrite = true;
+    sky.material = stars;
+    sky.alphaIndex = SKY_ORDER;
+  }
+  if (meshes.dome) {
+    const dome = build('dome');
+    dome.material = make('dome', 'junkFlat', { picture: pictures.sky, defines: ['PICTURE', `SKY ${NEAR_SKY}`] });
+    dome.material.backFaceCulling = false;
+  }
+  scene.clearColor = Color4.FromHexString(`${tone.clear}ff`);
 
-  // For the light around the lamps, only they count, and the things they are part of. All others have simple shapes there.
+  // The light around the lamps comes from a picture of its own, with everything black that is not a lamp.
+  const lamps = (of: Mesh, name: string, faces: Faces, ...defines: string[]) => {
+    const mesh = twin(of, name, faces);
+    mesh.layerMask = 0;
+    return { mesh, material: solid(name, { defines }, 'GLOW') };
+  };
+  // On the ground only lamps count, and the things they are part of. All others have simple shapes there. Between decks there
+  // are lamps below the floor as well, so everything has to be there to hide them.
   const lit = litThings(meshes.things);
-  const lamps = [twin(things, 'lamps', shiningFaces(meshes.things, lit)), twin(outside, 'farLamps', shiningFaces(meshes.outside))];
-  for (const mesh of lamps) mesh.layerMask = 0;
-  const shapes = solids.filter((s) => !s.open && !lit.has(s.thing + 1));
-  const glow = new NeonGlow(scene, lamps, solid('neon', { defines: ['GLOW'] }), [relics], shapes, any);
-  return new ArenaModel(seen, fading, glow);
+  const glow = abyss
+    ? new NeonGlow(scene, [lamps(things, 'lamps', meshes.things.indices), lamps(outside, 'farLamps', meshes.outside.indices, ...foot)], [relics, ground], [], any)
+    : new NeonGlow(scene, [lamps(things, 'lamps', shiningFaces(meshes.things, lit)), lamps(outside, 'farLamps', shiningFaces(meshes.outside))], [relics],
+      arena.solids.filter((s) => !s.open && !lit.has(s.thing + 1)), any);
+  return new ArenaModel(seen, fading, glow, abyss ? hangAir(build, meshes, pictures, make, energy) : null);
+}
+
+/** Clouds and lightning, and what makes them move. */
+function hangAir(
+  build: (name: string) => Mesh, meshes: ArenaFile['meshes'], pictures: Record<string, BaseTexture>,
+  make: (name: string, shader: ArenaShader, options?: ArenaMaterialOptions) => ShaderMaterial, energy: ShaderMaterial,
+): Air {
+  const clouds = build('clouds');
+  clouds.setIndices(meshes.clouds.indices, meshes.clouds.corners, true);
+  const cloudy = make('clouds', 'junkCloud', { picture: pictures.clouds, blend: true });
+  hang(clouds, cloudy, CLOUD_ORDER);
+  const bolts = make('bolts', 'junkBolt', { blend: true });
+  bolts.alphaMode = Constants.ALPHA_ADD;
+  hang(build('bolts'), bolts, BOLT_ORDER);
+  return new Air(new Sheets(meshes.clouds, (faces) => clouds.updateIndices(faces)), [energy, cloudy, bolts], bolts);
 }
 
 export class ArenaModel implements ArenaLook {
@@ -130,17 +167,22 @@ export class ArenaModel implements ArenaLook {
   private shown = '';
 
   /** `seen` is read by the shaders for every picture. */
-  constructor(private readonly seen: number[], private readonly fading: Excerpt[], private readonly glow: NeonGlow) {}
+  constructor(private readonly seen: number[], private readonly fading: Excerpt[], private readonly glow: NeonGlow, private readonly air: Air | null) {}
 
-  update(hiding: ReadonlySet<Solid>, cars: CarBox[], dt: number): void {
+  update(hiding: ReadonlySet<Solid>, cars: CarBox[], dt: number, eye: Eye): void {
     const hidden = new Set([...hiding].map((s) => s.thing + 1));
     for (let i = 1; i < this.seen.length; i++) this.seen[i] = fade(this.seen[i], hidden.has(i), dt);
     this.showFading();
     this.glow.update(cars, hiding);
+    this.air?.update(eye, dt);
   }
 
   setGlow(on: boolean): void {
     this.glow.on = on;
+  }
+
+  setCalm(on: boolean): void {
+    if (this.air) this.air.calm = on;
   }
 
   rehearse(on: boolean): void {
@@ -165,7 +207,7 @@ class Excerpt {
   private readonly parts: number[][];
 
   constructor(of: Mesh, data: ArenaMesh, faces: Faces, material: ShaderMaterial) {
-    this.parts = Array.from({ length: MOST_THINGS }, () => []);
+    this.parts = Array.from({ length: 1 + mostThings(data) }, () => []);
     for (let i = 0; i < faces.length; i += 3) this.parts[thingAt(data, faces[i])].push(faces[i], faces[i + 1], faces[i + 2]);
     this.mesh = twin(of, `${of.name}Fading`, faces);
     material.needDepthPrePass = true;
@@ -175,7 +217,7 @@ class Excerpt {
   }
 
   show(things: number[]): void {
-    const faces = things.flatMap((t) => this.parts[t]);
+    const faces = things.flatMap((t) => this.parts[t] ?? []);
     this.mesh.setEnabled(faces.length > 0);
     if (faces.length > 0) this.mesh.updateIndices(faces);
   }
@@ -186,6 +228,13 @@ const linedFaces = ({ indices, lined }: ArenaMesh): Faces => indices.subarray(0,
 
 /** The number of the thing a corner belongs to. */
 const thingAt = ({ columns: { color } }: ArenaMesh, corner: number): number => color!.bytes[corner * color!.stride + 3];
+
+/** The highest number of a thing in some meshes. */
+function mostThings(...all: ArenaMesh[]): number {
+  let most = 0;
+  for (const mesh of all) for (let corner = 0; corner < mesh.corners; corner++) most = Math.max(most, thingAt(mesh, corner));
+  return most;
+}
 
 /** Is it the corner of a lamp or a neon tube? They look nowhere, because they need no light. */
 function shines({ columns: { normal } }: ArenaMesh, corner: number): boolean {

@@ -1,4 +1,4 @@
-import { covers, footing, groundAt, solidsNear, solidsOn, touch, type Arena } from './arena';
+import { covers, footing, groundAt, levelAt, solidsNear, solidsOn, touch, type Arena } from './arena';
 import { has, strongest, stuck, type Effect } from './effects';
 import type { SimEvent } from './events';
 import { DT, approach, clamp, lerp, wrapAngle } from './math';
@@ -66,9 +66,6 @@ export interface CarState {
 
   /** The tyres slide: after a hard bump, a shove or on something slippery. */
   slipTime: number;
-  /** A dash goes straight along `dashYaw` until its time is up or something is in the way. */
-  dashTime: number;
-  dashYaw: number;
 
   effects: Effect[];
   /** One per skill, in the order of SLOTS. */
@@ -87,7 +84,18 @@ export interface CarState {
   unstickWait: number;
   /** Goes up every time the car is put somewhere else, so the view jumps instead of sliding. */
   teleports: number;
+  /** How many shots and mines have left it. Never goes down: their ids are made from it. */
+  made: number;
 }
+
+/** No match has more cars than this. */
+export const MAX_CARS = 100;
+
+/**
+ * An id for the next shot or mine of a car. It depends on that car alone, so a client that works out ahead of the server
+ * what its own car will do calls the same shot by the same name.
+ */
+export const nextThing = (c: CarState): number => ++c.made * MAX_CARS + c.id;
 
 const freshSlot = (down = false): SlotState => ({ wait: 0, active: 0, press: 0, down, boost: 0, kind: -1, strong: -1 });
 
@@ -97,9 +105,9 @@ export function createCar(id: number, model: number, tuning: Tuning, x = 0, z = 
     x, y: 0, z, vx: 0, vy: 0, vz: 0, yaw, aimYaw: yaw, aimPitch: 0,
     steer: 0, grip: tuning.cars[model].classGrip, grounded: true, airTime: 0,
     drifting: false, charge: 0, boostTime: 0, boostWait: 0,
-    slipTime: 0, dashTime: 0, dashYaw: 0, effects: [], slots: SLOTS.map(() => freshSlot()),
+    slipTime: 0, effects: [], slots: SLOTS.map(() => freshSlot()),
     hitBy: -1, hitTime: 0, knockouts: 0, deaths: 0, respawnTime: 0,
-    unstickTime: 0, unstickWait: 0, teleports: 0,
+    unstickTime: 0, unstickWait: 0, teleports: 0, made: 0,
   };
 }
 
@@ -111,7 +119,7 @@ export const neutralInput = (aimYaw = 0, aimPitch = 0): CarInput => ({
 const axis = (v: number): number => (Number.isNaN(Number(v)) ? 0 : clamp(Number(v), -1, 1));
 const angle = (v: number): number => Math.atan2(Math.sin(v), Math.cos(v)) || 0;
 
-/** Inputs come over the network later, so never trust them. */
+/** Inputs come over the network, so never trust them. */
 export const sanitizeInput = (i: CarInput): CarInput => ({
   throttle: axis(i.throttle),
   steer: axis(i.steer),
@@ -134,7 +142,6 @@ export function calm(c: CarState, tuning: Tuning): void {
   c.charge = 0;
   c.boostTime = 0;
   c.boostWait = 0;
-  c.dashTime = 0;
 }
 
 /** As good as new: full health, every skill ready, nothing stuck to it. */
@@ -165,40 +172,34 @@ export function stepCar(c: CarState, input: CarInput, arena: Arena, tuning: Tuni
   // 1. Input
   let { throttle, steer: steerIn, drift } = input;
   const rooted = stuck(c);
-  if (has(c, 'invert')) {
-    throttle = -throttle;
-    steerIn = -steerIn;
-  }
   if (rooted) {
     throttle = 0;
     steerIn = 0;
     drift = false;
   }
-  if (c.dashTime > 0) {
-    throttle = 1;
+  const turned = strongest(c, 'spin');
+  if (turned) { // somebody else is at the wheel
     steerIn = 0;
     drift = false;
-    c.steer = 0;
-    c.yaw = c.dashYaw;
-    c.vx = h.dashSpeed * Math.sin(c.yaw);
-    c.vz = h.dashSpeed * Math.cos(c.yaw);
+    c.yaw += turned.amount * DT;
   }
   const returning = Math.abs(steerIn) < Math.abs(c.steer) || Math.sign(steerIn) !== Math.sign(c.steer);
   c.steer = approach(c.steer, steerIn, DT / (returning ? h.steerOutTime : h.steerInTime));
 
   // 2. Top speed right now. Of a skill and a drift boost only the stronger one counts.
   const buff = strongest(c, 'speed');
-  const boost = c.boostTime > 0 ? h.boostMultiplier : 1;
-  const faster = Math.max(buff?.amount ?? 1, boost);
+  const faster = Math.max(buff?.amount ?? 1, c.boostTime > 0 ? h.boostMultiplier : 1);
   const slower = 1 - (strongest(c, 'slow')?.amount ?? 0);
   const mods: Modifiers = {
     vmax: rooted ? 0 : spec.topSpeed * Math.max(faster * slower, h.minSpeedMultiplier),
     accel: buff ? h.skillAccel : 1,
-    steer: buff && buff.amount >= boost ? buff.steer : 1,
     rooted,
   };
+  const height = rooted ? 0 : strongest(c, 'fly')?.amount ?? 0;
 
-  if (c.grounded || c.airTime < ticks.coyote) {
+  if (height > 0) {
+    float(c, spec, throttle, mods, h);
+  } else if (c.grounded || c.airTime < ticks.coyote) {
     driveOnGround(c, spec, throttle, drift, mods, h, ticks, events);
   } else {
     const turn = lerp(spec.turnLow, spec.turnHigh, clamp(groundSpeed(c) / spec.topSpeed, 0, 1));
@@ -222,7 +223,7 @@ export function stepCar(c: CarState, input: CarInput, arena: Arena, tuning: Tuni
   }
 
   // 9 and 10
-  moveAndLand(c, arena, h, ticks, events);
+  moveAndLand(c, height, arena, h, ticks, events);
   hitStatics(c, spec, arena, h, events);
 
   if (c.boostTime > 0) c.boostTime--;
@@ -230,17 +231,40 @@ export function stepCar(c: CarState, input: CarInput, arena: Arena, tuning: Tuni
   if (c.slipTime > 0) c.slipTime--;
 }
 
-/** What the effects on a car do to its engine and steering this tick. */
+/** What the effects on a car do to its engine this tick. */
 interface Modifiers {
   vmax: number;
   accel: number;
-  steer: number;
   rooted: boolean;
+}
+
+/** How fast the nose of a car that flies turns to where its driver aims, radians a second. */
+const FLY_TURN = 5;
+
+/**
+ * Takes the place of steps 3 to 7 for a car that flies. It has no wheels to follow: it goes wherever the driver pushes it,
+ * sideways too, and its nose turns to where they aim.
+ */
+function float(c: CarState, spec: CarSpec, throttle: number, { vmax, accel }: Modifiers, h: Handling): void {
+  const slipping = c.slipTime > 0;
+  const off = wrapAngle(c.aimYaw - c.yaw);
+  const turn = FLY_TURN * (slipping ? h.slipSteer : 1) * DT;
+  if (!has(c, 'spin')) c.yaw += clamp(off, -turn, turn);
+  const [fx, fz] = [Math.sin(c.yaw), Math.cos(c.yaw)];
+  const k = vmax / Math.max(1, Math.hypot(throttle, c.steer));
+  const [dx, dz] = [(fx * throttle + fz * c.steer) * k - c.vx, (fz * throttle - fx * c.steer) * k - c.vz];
+  const change = Math.hypot(dx, dz);
+  const step = spec.accel * accel * (slipping ? h.slipThrottle : 1) * DT;
+  const share = change > step ? step / change : 1;
+  c.vx += dx * share;
+  c.vz += dz * share;
+  c.drifting = false;
+  c.charge = 0;
 }
 
 /** Steps 3 to 7: everything that needs the wheels on the ground. */
 function driveOnGround(
-  c: CarState, spec: CarSpec, throttle: number, drift: boolean, { vmax, accel: skillAccel, steer: skillSteer, rooted }: Modifiers,
+  c: CarState, spec: CarSpec, throttle: number, drift: boolean, { vmax, accel: skillAccel, rooted }: Modifiers,
   h: Handling, ticks: HandlingTicks, events: SimEvent[],
 ): void {
   // 3. Split the velocity
@@ -273,7 +297,7 @@ function driveOnGround(
   let rate = lerp(spec.turnLow, spec.turnHigh, clamp(speed / spec.topSpeed, 0, 1)) * Math.min(1, speed / h.pivotSpeed);
   if (c.drifting) rate *= h.driftYawMultiplier;
   if (slipping) rate *= h.slipSteer;
-  c.yaw += c.steer * rate * skillSteer * (u < -h.reverseThreshold ? -1 : 1) * DT;
+  c.yaw += c.steer * rate * (u < -h.reverseThreshold ? -1 : 1) * DT;
   fx = Math.sin(c.yaw);
   fz = Math.cos(c.yaw);
   u = c.vx * fx + c.vz * fz;
@@ -327,10 +351,32 @@ function driveOnGround(
   c.vz = fz * u - fx * w;
 }
 
-/** Step 9: move, then look at the ground under one point, the centre of the car. */
-function moveAndLand(c: CarState, arena: Arena, h: Handling, ticks: HandlingTicks, events: SimEvent[]): void {
+/** A car that flies goes up or down by so many metres a second for each metre it is off, within these limits, and gets there so fast. */
+const RISE = { gain: 2.5, down: -8, up: 11, accel: 45 };
+/** It stays this far above whatever solid it flies over, metres. */
+const OVER = 1;
+
+/** Step 9 for a car that flies this high above the land. */
+function rise(c: CarState, height: number, arena: Arena, h: Handling): void {
+  const ground = groundAt(arena, c.x, c.z, c.y, h.stepUpHeight);
+  const off = Math.max(levelAt(arena, c.x, c.z) + height, ground.y + OVER) - c.y;
+  c.vy = approach(c.vy, clamp(off * RISE.gain, RISE.down, RISE.up), RISE.accel * DT);
+  const before = c.y;
+  c.y += c.vy * DT;
+  if (c.vy > 0) stopUnderDecks(c, before, arena, h);
+  if (c.y < ground.y) { // a slope that rises faster than it does: it slides up along that
+    c.y = ground.y;
+    c.vy = Math.max(0, ground.gx * c.vx + ground.gz * c.vz);
+  }
+  c.grounded = false;
+  c.airTime++;
+}
+
+/** Step 9: move, then look at the ground under one point, the centre of the car. `height`: it flies this high, or 0. */
+function moveAndLand(c: CarState, height: number, arena: Arena, h: Handling, ticks: HandlingTicks, events: SimEvent[]): void {
   c.x += c.vx * DT;
   c.z += c.vz * DT;
+  if (height > 0) return rise(c, height, arena, h);
   const ground = groundAt(arena, c.x, c.z, c.y, h.stepUpHeight);
   const falling = Math.max(-h.terminalFallSpeed, c.vy - arena.gravity * DT);
   const following = ground.gx * c.vx + ground.gz * c.vz;
@@ -364,9 +410,10 @@ function moveAndLand(c: CarState, arena: Arena, h: Handling, ticks: HandlingTick
   }
 }
 
+/** Nor under bridges that slope. The ramps of a bridge that stands on the ground go down to it, so nobody is below those. */
 function stopUnderDecks(c: CarState, before: number, arena: Arena, h: Handling): void {
   for (const s of solidsOn(arena, c.x, c.z)) {
-    if (s.kind !== 'deck' || before + h.bodyHeight > s.base + 1e-6 || c.y + h.bodyHeight <= s.base || !covers(s, c.x, c.z)) continue;
+    if ((s.kind !== 'deck' && s.kind !== 'ramp') || before + h.bodyHeight > s.base + 1e-6 || c.y + h.bodyHeight <= s.base || !covers(s, c.x, c.z)) continue;
     c.y = s.base - h.bodyHeight;
     c.vy = 0;
   }
@@ -387,7 +434,7 @@ export function hitStatics(c: CarState, spec: CarSpec, arena: Arena, h: Handling
 /** Below this the bump is not worth showing. */
 const WALL_EVENT_SPEED = 3;
 
-function hitWall(c: CarState, nx: number, nz: number, depth: number, h: Handling, events: SimEvent[]): void {
+export function hitWall(c: CarState, nx: number, nz: number, depth: number, h: Handling, events: SimEvent[]): void {
   const push = Math.min(depth, h.maxPushOutPerStep);
   c.x += nx * push;
   c.z += nz * push;

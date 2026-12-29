@@ -1,0 +1,41 @@
+import { expect, test } from '@playwright/test';
+
+type Car = { x: number; z: number; speed: number };
+type State = { tick: number; cars: Car[] };
+
+async function boot(page: import('@playwright/test').Page, errors: string[]) {
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  await page.goto('/?manual=1&seed=1');
+  await page.waitForFunction(() => typeof window.game?.step === 'function');
+}
+
+test('@boot opens with no errors and the car drives', async ({ page }) => {
+  const errors: string[] = [];
+  await boot(page, errors);
+
+  await page.evaluate(() => window.game!.hold('KeyW', true));
+  await page.evaluate(() => window.game!.step(90));
+  const s = (await page.evaluate(() => window.game!.state)) as State;
+
+  expect(errors).toEqual([]);
+  expect(s.tick).toBe(90);
+  expect(s.cars[0].speed).toBeGreaterThan(0);
+  expect(s.cars[0].z).toBeGreaterThan(0);
+  await page.screenshot({ path: 'test-results/boot.png' });
+});
+
+test('same seed + same inputs = same state', async ({ page }) => {
+  const run = async () => {
+    await boot(page, []);
+    return page.evaluate(() => {
+      const g = window.game!;
+      g.hold('KeyW', true);
+      g.step(60, false);
+      g.hold('KeyD', true);
+      g.step(60, false);
+      return g.state;
+    });
+  };
+  expect(await run()).toEqual(await run());
+});

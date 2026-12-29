@@ -1,0 +1,97 @@
+Tủ Lạnh: what its skills look like, written by lookTable.test.ts. Most copies at once × size of the biggest (m), colour on average.
+
+Pháo Thực Phẩm Đông Lạnh
+  begins: drop 6×0.4 #bef, fish 1×0.8 #fff, glint 3×0.0 #def, hoop 1×0.3 #f53, star 1×0.5 #cef
+  and then: ball 2×0.7 #cef, drop 7×0.6 #aef, fish 1×1.3 #fff, glint 3×0.5 #def, hoop 2×0.9 #f53, star 1×0.9 #cef
+  on its way: ball 5×0.9 #bef, drop 7×0.6 #9df, fish 1×1.3 #fff, flake 2×0.5 #fff, glint 3×0.5 #def, hoop 3×1.1 #f53, star 1×0.1 #cef
+  on a car: ball 3×1.0 #def, cube 9×0.4 #fff, drop 16×0.6 #aef, fish 1×1.3 #fff, flake 2×0.5 #fff, glint 3×0.7 #def, hoop 2×1.6 #fdd, splat 1×0.6 #cef, star 1×1.0 #fff
+  after that: cube 9×0.4 #fff, drop 8×0.6 #bef, flake 2×0.5 #fff, glint 3×0.4 #cef, hoop 1×1.6 #fff, splat 1×0.5 #cef
+  on a wall: ball 6×1.0 #bef, cube 7×0.4 #fff, drop 9×0.6 #aef, fish 1×1.3 #fff, flake 1×0.5 #fff, glint 5×0.6 #cef, hoop 2×1.1 #f53, splat 1×0.9 #cef, star 1×0.9 #dff
+  into the air: ball 5×0.9 #bef, cube 5×0.3 #fff, drop 14×0.6 #bef, fish 1×1.3 #fff, flake 8×0.5 #fff, glint 3×0.7 #cef, hoop 3×1.1 #f53, star 1×0.9 #def
+  on a shield: ball 5×0.9 #bef, cube 5×0.4 #fff, drop 14×0.6 #cef, fish 1×1.3 #fff, flake 2×0.5 #fff, glint 9×0.8 #edb, hoop 4×1.9 #dca, scrap 2×0.2 #ccd, skillet 1×3.0 #fff, star 2×0.9 #cec
+  on a strong shield like its own: ball 8×1.0 #bef, cube 12×1.0 #fff, drop 20×0.6 #cef, fish 1×1.3 #fff, flake 13×0.7 #eff, glint 8×0.7 #cef, hoop 4×3.5 #bcc, ice 1×5.4 #8df, spike 18×1.8 #fff, star 2×0.9 #cef, wall 1×3.5 #8df
+
+Kem Khổng Lồ
+  on the roof: auraSpark 1×3.1 #f33, thing 1×0.4 #fff
+  is hurled: auraSpark 1×3.1 #f33, drop 10×0.5 #eef, star 1×1.3 #f35, thing 2×0.7 #fff
+  on its way: ball 5×0.8 #eef, drop 10×0.6 #def, flake 2×0.7 #fff, star 1×1.7 #f35, thing 1×1.2 #fff
+  has broken: ball 25×1.1 #bef, cube 28×0.8 #fff, drop 18×0.6 #dde, flake 16×0.8 #eff, hoop 2×3.8 #bef, spike 21×2.0 #fff, star 2×3.2 #eff
+  and then: ball 28×1.8 #cee, cube 28×0.8 #fff, drop 19×0.6 #cde, flake 16×0.8 #eff, hoop 2×6.9 #bef, spike 21×2.1 #fff, star 2×2.9 #dff
+  after that: ball 8×1.5 #bef, cube 28×0.8 #fff, drop 16×0.6 #cef, flake 16×0.8 #eff, hoop 1×5.5 #8df, spike 21×2.0 #fff
+
+Bão Tuyết
+  begins: auraSpark 1×3.1 #f82, ball 4×0.8 #bef, cube 10×0.6 #fff, drop 9×0.6 #bef, flake 4×0.5 #bef, gale 4×2.1 #bef, hoop 1×1.1 #8df, ice 1×3.9 #8df, scrap 4×1.5 #bcd, spike 17×1.5 #fff, star 1×1.4 #fff
+  goes on: auraSpark 1×3.1 #f82, ball 14×1.4 #bef, cube 17×0.6 #fff, drop 9×0.6 #bef, flake 48×0.8 #def, gale 12×18.5 #cef, hoop 1×2.4 #8df, ice 1×3.9 #8df, scrap 4×1.5 #bcd, spike 25×1.5 #fff, star 1×1.2 #fff
+  ends: ball 9×1.3 #bef, cube 15×0.6 #fff, drop 5×0.6 #bef, flake 47×0.8 #def, gale 8×18.8 #cef, ice 1×3.9 #8df, scrap 4×1.5 #bcd, spike 25×1.5 #fff
+  after that: ball 6×1.3 #9df, cube 12×0.6 #fff, drop 6×0.6 #bef, flake 36×0.7 #def, gale 6×19.0 #cef, ice 1×3.9 #8df, scrap 4×1.3 #bcd, spike 25×1.5 #fff
+
+Bẫy Mặt Băng
+  begins: ball 1×0.4 #fff, drop 8×0.4 #adf, hoop 1×0.3 #f53, spike 3×0.8 #fff, star 2×0.5 #8df, suds 1×0.6 #8df
+  and then: ball 6×0.9 #cef, drop 10×0.6 #9df, flake 2×0.4 #fff, hoop 1×0.9 #f53, spike 3×0.8 #fff, star 2×0.8 #8df, suds 1×1.0 #8df
+  spreads: ball 17×1.4 #bef, cube 5×0.3 #fff, dashes 1×4.3 #f53, drop 22×0.6 #cef, flake 15×0.7 #cef, glint 1×0.9 #fff, hoop 3×4.6 #bdd, spike 26×1.4 #fff, splat 1×0.9 #cef, star 2×1.4 #bef, suds 1×0.9 #8df
+  lies there: ball 12×1.0 #bef, cube 5×0.3 #fff, dashes 1×4.3 #f53, drop 12×0.6 #cef, flake 16×0.6 #cef, glint 1×0.9 #fff, hoop 1×4.0 #8df, spike 26×1.3 #fff, splat 1×0.8 #cef
+  has somebody in it: ball 3×1.1 #cef, cube 14×0.4 #fff, dashes 1×4.3 #f53, drop 16×0.6 #bef, flake 15×0.6 #bef, glint 1×0.9 #fff, spike 12×1.2 #fff, splat 1×0.8 #cef
+  its last second: ball 3×1.0 #cef, dashes 1×4.3 #f53, drop 2×0.6 #cef, flake 10×0.6 #bef, glint 1×0.9 #fff, spike 12×1.2 #fff
+  is over: ball 2×0.9 #cef, dashes 1×4.3 #f53, drop 1×0.5 #cef, flake 10×0.6 #bef, glint 1×0.8 #fff, spike 12×0.1 #fff
+  after that: ball 2×0.8 #cef, drop 2×0.6 #cef, flake 9×0.6 #bef, glint 1×0.5 #fff
+  on a shield: ball 6×0.8 #bef, cube 4×0.3 #fff, drop 13×0.6 #cef, flake 4×0.5 #fff, glint 6×0.6 #fd9, hoop 3×1.9 #cdd, scrap 2×0.1 #ccd, skillet 1×3.0 #fff, spike 3×0.8 #fff, star 2×0.8 #add, suds 1×0.9 #8df
+
+Bẫy Mặt Băng (Nộ)
+  begins: auraSpark 1×3.1 #b5f, ball 1×0.4 #fff, drop 8×0.4 #adf, hoop 1×0.3 #f53, spike 3×0.8 #fff, star 2×0.5 #8df, suds 1×0.6 #8df
+  and then: ball 6×0.9 #cef, drop 10×0.6 #9df, flake 2×0.4 #fff, hoop 1×0.9 #f53, spike 3×0.8 #fff, star 2×0.8 #8df, suds 1×1.0 #8df
+  spreads: ball 17×1.4 #bef, cube 5×0.3 #fff, dashes 1×6.3 #f53, drop 22×0.6 #cef, flake 16×0.7 #cef, glint 1×0.9 #fff, hoop 3×6.9 #bdd, spike 32×1.4 #fff, splat 1×0.9 #cef, star 2×1.4 #bef, suds 1×0.9 #8df
+  lies there: ball 13×1.0 #bef, cube 5×0.3 #fff, dashes 1×6.3 #f53, drop 12×0.6 #cef, flake 19×0.6 #cef, glint 1×0.9 #fff, hoop 1×6.0 #8df, spike 32×1.3 #fff, splat 1×0.8 #cef
+  has somebody in it: ball 3×1.1 #cef, cube 14×0.4 #fff, dashes 1×6.3 #f53, drop 16×0.6 #bef, flake 19×0.6 #cef, glint 1×0.9 #fff, spike 18×1.2 #fff, splat 1×0.8 #cef
+  its last second: ball 3×1.3 #cef, dashes 1×6.3 #f53, drop 2×0.6 #cef, flake 16×0.6 #cef, glint 1×0.9 #fff, spike 18×1.2 #fff
+  is over: ball 2×1.2 #cef, dashes 1×6.3 #f53, drop 1×0.5 #cef, flake 15×0.6 #cef, glint 1×0.8 #fff, spike 18×0.1 #fff
+  after that: ball 2×1.0 #cef, drop 1×0.6 #cef, flake 14×0.6 #bef, glint 1×0.5 #fff
+  on a shield: auraSpark 1×3.1 #b5f, ball 6×0.8 #bef, cube 4×0.3 #fff, drop 13×0.6 #cef, flake 4×0.5 #fff, glint 6×0.6 #fd9, hoop 3×1.9 #cdd, scrap 2×0.1 #ccd, skillet 1×3.0 #fff, spike 3×0.8 #fff, star 2×0.8 #add, suds 1×0.9 #8df
+
+Khiên Tủ Lạnh
+  begins: cube 7×0.7 #fff, drop 9×0.4 #bef, glint 7×0.0 #cef, hoop 3×2.0 #adf, star 1×0.5 #fff, wall 1×2.0 #8df
+  and then: ball 3×0.7 #adf, cube 9×1.7 #fff, drop 9×0.6 #cef, glint 7×0.8 #cef, hoop 3×2.2 #adf, spike 1×0.4 #fff, star 1×0.9 #fff, wall 1×2.0 #8df
+  goes on: ball 5×1.1 #bef, cube 11×1.8 #fff, drop 9×0.6 #bef, glint 7×0.8 #cef, hoop 3×3.6 #9df, spike 6×1.2 #fff, star 1×0.1 #fff, wall 1×2.0 #8df
+  is hit: ball 1×0.9 #8df, chicken 1×1.3 #fff, cube 18×1.7 #fff, drop 8×0.6 #cef, glint 5×0.7 #cef, hoop 4×2.0 #adf, spike 6×1.1 #fff, star 2×0.8 #cff, wall 1×2.0 #8df
+  until it ends: ball 3×0.7 #bef, cube 18×0.6 #fff, drop 11×0.6 #bef, star 1×1.2 #fff
+  is over: ball 5×1.1 #bef, cube 18×0.6 #fff, drop 6×0.6 #bef, star 1×0.5 #fff
+  after that: ball 4×1.0 #bef, cube 18×0.6 #fff, drop 8×0.6 #bef
+
+Khiên Tủ Lạnh (Nộ)
+  begins: auraWind 1×3.1 #fd2, drop 14×0.6 #bef, flake 8×0.0 #fff, hoop 3×1.1 #adf, ice 1×1.6 #8df, spike 18×0.6 #fff, star 1×0.5 #fff, wall 1×1.1 #8df
+  and then: ball 9×0.9 #bef, drop 9×0.6 #cef, flake 8×0.7 #fff, hoop 3×3.0 #adf, ice 1×4.7 #8df, spike 18×1.6 #fff, star 1×0.9 #fff, wall 1×3.0 #8df
+  goes on: ball 14×1.4 #cef, drop 9×0.6 #cef, flake 11×0.8 #fff, hoop 3×4.4 #9df, ice 1×5.8 #8df, spike 18×2.0 #fff, star 1×0.1 #fff, wall 1×3.7 #8df
+  is hit: ball 6×0.8 #def, chicken 1×1.3 #fff, cube 12×1.0 #fff, drop 10×0.6 #cef, flake 11×0.7 #eff, glint 5×0.8 #cef, hoop 3×3.5 #aef, ice 1×5.4 #8df, spike 8×1.8 #fff, star 2×0.8 #cff, wall 1×3.5 #8df
+  until it ends: ball 10×0.8 #cef, cube 26×0.8 #fff, drop 17×0.6 #bef, flake 14×0.7 #bef, hoop 2×3.2 #bef, spike 14×1.2 #fff, star 2×2.7 #fff, wall 1×1.4 #fff
+  is over: ball 19×1.5 #bef, cube 26×0.8 #fff, drop 10×0.6 #cef, flake 14×0.8 #bef, hoop 2×6.3 #bef, spike 14×1.5 #fff, star 2×2.8 #fff, wall 1×4.8 #fff
+  after that: ball 19×1.5 #bef, cube 26×0.8 #fff, drop 12×0.6 #bef, flake 13×0.7 #bef, hoop 2×6.7 #adf, spike 14×1.4 #fff, wall 1×6.0 #fff
+
+Tăng Tốc Băng Giá
+  begins: cube 6×0.3 #fff, drop 9×0.4 #bef, flake 1×0.0 #fff, flame 2×0.8 #3cf, hoop 2×1.1 #9df, star 2×0.6 #3cf
+  and then: ball 5×0.8 #aef, cube 6×0.3 #fff, drop 10×0.6 #cef, flake 1×0.5 #fff, flame 2×2.2 #3cf, hoop 2×2.5 #9df, star 2×1.1 #3cf
+  goes on: ball 13×1.1 #cef, cube 6×0.3 #fff, drop 14×0.6 #bef, flake 7×0.5 #fff, flame 2×2.8 #3cf, hoop 2×4.5 #8df, star 2×0.8 #3cf
+  meets somebody: ball 9×0.9 #cee, drop 23×0.6 #eed, flake 7×0.5 #fff, flame 2×2.6 #3cf, star 1×1.8 #fd7
+  is over: ball 8×1.2 #adf, cube 2×0.3 #fff, drop 8×0.6 #bef, flake 6×0.4 #fff
+  after that: ball 5×1.1 #bef, cube 2×0.3 #fff, drop 4×0.6 #aef, flake 4×0.4 #fff
+
+Tăng Tốc Băng Giá (Nộ)
+  begins: auraWind 1×3.1 #3d7, cube 14×0.4 #fff, drop 9×0.4 #bef, flake 1×0.0 #fff, flame 2×1.0 #3cf, hoop 3×1.6 #7dd, ice 1×1.5 #8df, spike 14×0.6 #fff, star 2×0.6 #3cf
+  and then: ball 5×0.8 #aef, cube 16×0.4 #fff, drop 10×0.6 #bef, flake 1×0.5 #fff, flame 2×2.9 #3cf, hoop 3×3.0 #7dd, ice 1×3.8 #8df, spike 14×1.5 #fff, star 2×1.1 #3cf
+  goes on: ball 12×1.1 #bef, cube 26×0.4 #fff, drop 12×0.6 #bef, flake 7×0.5 #fff, flame 2×3.6 #3cf, hoop 3×6.3 #6dc, ice 1×4.0 #8df, spike 18×1.7 #fff, star 2×0.8 #3cf
+  meets somebody: ball 9×0.8 #dee, cube 16×0.3 #fff, drop 26×0.6 #eed, flake 7×0.5 #fff, flame 2×3.4 #3cf, ice 1×3.8 #8df, spike 20×1.6 #fff, star 1×2.0 #fd7
+  is over: ball 7×0.9 #bef, cube 31×0.5 #fff, drop 10×0.6 #bef, flake 5×0.5 #fff, spike 40×0.7 #fff
+  after that: ball 4×0.8 #bef, cube 27×0.5 #fff, drop 9×0.6 #bef, flake 4×0.5 #fff, spike 40×0.7 #fff
+
+What it does to others
+  slow: ball 1×0.7 #8df, cube 4×0.6 #fff, drop 2×0.6 #8df, spike 8×0.8 #fff
+  slow is over: ball 1×0.6 #aef, drop 3×0.6 #9df
+  root: dashes 1×1.8 #f53, plunger 1×1.6 #f53, wall 1×1.8 #f53
+  root is over: glint 4×0.7 #fa9, hoop 1×1.5 #fff, plunger 1×1.4 #f53
+  freeze: ice 1×3.9 #8df, spike 9×1.5 #fff
+  freeze is over: nothing
+  spin: butter 3×0.6 #fff, crescent 2×1.8 #fd6, cube 6×0.4 #fff, drop 8×0.3 #aef, star 3×0.6 #fd7
+  spin is over: cube 6×0.4 #fff, drop 6×0.2 #adf
+  burn: ball 2×0.9 #456, drop 1×0.6 #456, flame 11×1.4 #f83
+  burn is over: ball 2×0.9 #456, drop 2×0.6 #456, flame 5×1.0 #f94
+  launch: nothing
+  launch is over: nothing
+  slides on out of its trap: cube 12×0.4 #fff, drop 14×0.3 #bef

@@ -1,0 +1,70 @@
+Lò Vi Sóng: what its skills sound like, written by soundTable.test.ts. How often a sound begins, its volume/rate; ~ hums on; (away): not at the own car.
+Its engine: microwaveEngine
+
+Pháo Vi Sóng
+  begins: zap 1/1
+  on a car: zapHit (away) 1/1
+  on a wall: zapWall (away) 1/1
+  into the air: nothing
+  on a strong shield like its own: absorb (away) 1/1, ~field (away) 1/1–1.03
+
+Bắp Rang Phát Nổ
+  is hurled: hurl 1/1
+  breaks: microwaveSmash (away) 1/1
+
+Siêu Pháo Vi Sóng
+  the pressure rises: ~charging 0.5–1.08/0.75–1.48
+  begins: burner 1/1, fireBlast 1/1, zapHit (away) 1/1, ~heatBeam 1/1
+  goes on: zapHit (away) 1/1, ~heatBeam 1/1
+  until it is over: zapHit (away) 1/1, ~heatBeam 1/1
+  after that: nothing
+
+Bẫy Mặt Nhiệt
+  begins: toss 1/1
+  its shot ends: heatUp (away) 1/1, ~heat (away) 1/1
+  has somebody in it: ~fire (away) 1/1, ~heat (away) 1/1
+  lets go: ~fire (away) 1/1, ~heat (away) 1/1
+  its last second: ~heat (away) 1/1
+  is over: ~heat (away) 1/1
+
+Bẫy Mặt Nhiệt (Nộ)
+  begins: toss 1/1
+  its shot ends: heatUp (away) 1.15/0.85, ~heat (away) 1–1.12/1–1.06
+  has somebody in it: ~fire (away) 1/1, ~heat (away) 1.12–1.21/1.06–1.19
+  lets go: ~fire (away) 1/1, ~heat (away) 1.21–1.29/1.19–1.37
+  its last second: ~fire (away) 1/1, ~heat (away) 1.29–1.4/1.37–1.68
+  is over: fireBlast 1/1, ~heat (away) 1.4/1.69–1.7
+
+Khiên Cửa Lò Vi Sóng
+  begins: doorUp 1/1
+  goes on: nothing
+  is hit: panHit 1/1
+  until it is over: doorDown 1/1
+  after that: nothing
+
+Khiên Cửa Lò Vi Sóng (Nộ)
+  begins: guardUp 1/1, ~field 1/1
+  goes on: ~field 1/1
+  is hit: absorb 1/1, ~field 1/1–1.04
+  until it is over: pulse 1/1, ~field 1/1.04
+  after that: nothing
+
+Tăng Tốc Quá Nhiệt
+  begins: burner 1/1, ~roar 1/1
+  goes on: ~roar 1/1
+  meets somebody: ~roar 1/1
+  until it is over: ~roar 1/1
+  after that: nothing
+
+Tăng Tốc Quá Nhiệt (Nộ)
+  begins: burner 1.15/0.85, ~fire (away) 0.8/0.9, ~roar 1.15/0.85
+  goes on: ~fire (away) 0.8/0.9, ~roar 1.15/0.85
+  meets somebody: ~fire (away) 0.8/0.9, ~roar 1.15/0.85
+  until it is over: ~fire (away) 0.8/0.9, ~roar 1.15/0.85
+  after that: ~fire (away) 0.8/0.9
+
+What it does to others, and its end
+  root for half a second: mineRelease 1/1
+  freeze for half a second: freeze 1/1, thaw 1/1
+  spin for half a second: nothing
+  is out: microwaveWreck 1/1

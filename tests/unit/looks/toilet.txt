@@ -1,0 +1,93 @@
+Bồn Cầu: what its skills look like, written by lookTable.test.ts. Most copies at once × size of the biggest (m), colour on average.
+
+Súng Ray
+  begins: drop 3×0.1 #a63, glint 2×0.0 #fd9, hoop 1×0.2 #fed, poo 1×0.8 #fff, star 1×0.4 #f53
+  and then: drop 5×0.3 #a63, glint 2×0.4 #fd9, hoop 3×0.7 #f97, poo 1×0.9 #fff, star 1×0.6 #f53
+  on its way: drop 21×0.4 #b63, glint 9×0.6 #fd7, hoop 6×0.9 #fa8, poo 2×0.9 #fff, splat 1×0.6 #b63, star 2×0.9 #fa8, wisp 2×0.8 #ab4
+  on a car: drop 30×0.6 #b63, glint 10×0.7 #fc6, hoop 6×1.2 #fdb, poo 1×0.9 #fff, splat 2×0.6 #b63, star 1×0.9 #fed, wisp 4×0.9 #ab4
+  after that: drop 20×0.6 #b63, glint 3×0.4 #fc5, splat 16×0.5 #a63, wisp 4×0.9 #ab4
+  on a wall: drop 21×0.5 #a63, glint 4×0.4 #fd8, hoop 3×0.8 #fdb, poo 1×0.9 #fff, splat 2×0.8 #b63, star 2×0.6 #f98, wisp 2×0.7 #ab4
+  into the air: ball 1×0.7 #d84, drop 25×0.6 #b63, glint 7×0.5 #fc4, hoop 9×0.8 #f64, poo 2×0.9 #fff, star 1×0.6 #f53
+  on a shield: drop 24×0.5 #b63, glint 22×0.6 #fda, hoop 8×1.9 #ddb, poo 2×0.9 #fff, scrap 4×0.2 #ccd, skillet 1×3.0 #fff, splat 2×0.3 #842, star 3×0.8 #dc9
+  on a strong shield like its own: drop 36×0.6 #a63, glint 19×0.8 #fd7, hoop 9×2.3 #eb7, poo 2×0.9 #fff, scrap 4×0.8 #fc3, shell 1×5.1 #fc3, splat 2×0.7 #b63, star 3×1.2 #fb6, wall 1×2.3 #fc3, wisp 4×0.9 #ab4
+
+Bồn Cầu Khổng Lồ
+  on the roof: auraSpark 1×3.3 #f33, thing 1×0.4 #fff
+  is hurled: auraSpark 1×3.3 #f33, drop 12×0.5 #cef, star 1×1.3 #f35, thing 2×0.7 #fff
+  on its way: ball 4×1.0 #eef, drop 16×0.6 #adf, star 1×1.7 #f35, thing 1×1.2 #fff
+  has broken: drop 73×0.8 #aef, glint 6×1.2 #cef, hoop 2×3.4 #adf, scrap 20×1.0 #cde, splash 1×3.2 #8ef, star 1×3.0 #fff, swirl 1×1.3 #fff, tornado 1×10.0 #4ce
+  and then: drop 70×1.1 #9df, glint 6×1.1 #cef, hoop 2×6.5 #9df, scrap 20×1.0 #cde, splash 1×3.2 #8ef, star 1×2.2 #fff, swirl 1×3.6 #fff, tornado 1×10.0 #4ce
+  after that: drop 52×1.0 #aef, hoop 1×5.0 #4ce, scrap 20×1.0 #cde, splash 1×3.2 #8ef, splat 14×0.5 #aef, swirl 1×3.6 #fff, tornado 1×10.0 #4ce
+
+Nộ Chùm
+  begins: auraSpark 1×3.3 #f82, drop 12×0.3 #ca9, glint 9×0.0 #fc8, hoop 3×0.6 #fc9, poo 6×0.8 #fff, star 4×0.6 #f73
+  and then: ball 1×0.7 #eef, drop 23×0.6 #c86, glint 9×0.8 #fc8, hoop 15×1.4 #f75, poo 6×0.9 #fff, star 4×1.1 #f73
+  on its way: ball 3×0.8 #eef, drop 65×0.6 #b74, glint 22×0.8 #fc6, hoop 27×2.1 #f75, poo 6×0.9 #fff, splash 2×0.8 #b63, splat 4×0.8 #b63, star 4×0.9 #fda, wisp 6×0.8 #ab4
+  on a car: drop 76×0.6 #b63, glint 21×0.7 #fc5, hoop 11×2.2 #f86, poo 2×0.9 #fff, splash 4×0.8 #b63, splat 10×0.9 #b63, star 2×0.5 #fed, wisp 8×0.8 #ab4
+  after that: drop 50×0.5 #a63, glint 2×0.2 #fc2, splash 4×0.8 #b63, splat 33×0.8 #b63, wisp 8×0.8 #ab4
+
+Phao Thông Cống
+  begins: dashes 1×1.5 #f53, drop 10×0.2 #bef, hoop 1×0.2 #fff, plunger 1×0.4 #f53, star 1×0.5 #f53
+  and then: dashes 1×1.5 #f53, drop 10×0.6 #bef, hoop 1×0.8 #fff, plunger 1×0.7 #f53, star 1×0.8 #f53
+  spreads: dashes 1×2.1 #f53, drop 16×0.6 #aef, hoop 1×1.3 #fff, plunger 1×1.2 #f53, splash 1×0.7 #8ef
+  lies there: dashes 1×1.5 #f53, drop 4×0.2 #9ef, glint 5×0.8 #f98, hoop 1×1.1 #f53, plunger 1×1.0 #f53, splash 1×0.7 #8ef, wall 2×9.0 #f53
+  has somebody in it: dashes 1×1.9 #f53, drop 16×0.5 #aef, glint 9×0.9 #fba, hoop 3×5.0 #f87, plunger 1×1.6 #f53, scrap 4×0.2 #7be, splash 1×2.2 #8ef, splat 7×0.4 #aef, star 2×1.9 #fb9, wall 1×1.9 #f53
+  lets go: dashes 1×1.9 #f53, glint 4×0.8 #fa9, hoop 1×1.5 #fff, plunger 1×1.6 #f53, splat 7×0.3 #bef, wall 1×1.9 #f53
+  on a shield: ball 1×0.6 #dff, dashes 1×1.5 #f53, drop 14×0.7 #bef, glint 6×0.6 #fd8, hoop 6×1.9 #dcb, plunger 1×1.0 #f53, scrap 7×0.3 #e97, skillet 1×3.0 #fff, star 2×0.8 #fb6
+
+Trap Khổng Lồ
+  begins: auraSpark 1×3.3 #b5f, dashes 1×3.9 #f53, drop 10×0.5 #bef, hoop 1×0.5 #fff, plunger 1×0.8 #f53, star 1×0.9 #f53
+  and then: ball 3×1.2 #eff, dashes 1×3.9 #f53, drop 9×0.8 #aef, hoop 1×1.6 #fff, plunger 1×1.3 #f53, star 1×1.6 #f53
+  spreads: ball 3×1.1 #eff, dashes 1×5.1 #f53, drop 22×1.0 #aef, hoop 1×2.6 #fff, plunger 1×2.5 #f53, splash 1×1.4 #8ef
+  lies there: dashes 1×3.9 #f53, drop 8×0.3 #bef, glint 5×1.6 #f98, hoop 1×2.8 #f53, plunger 1×2.1 #f53, splash 1×1.4 #8ef, wall 2×9.0 #f53
+  has somebody in it: dashes 1×1.9 #f53, drop 32×0.6 #aef, glint 9×1.0 #fba, hoop 3×8.4 #f87, plunger 1×1.6 #f53, scrap 4×0.2 #8be, splash 1×4.4 #8ef, splat 14×0.4 #bef, star 2×3.9 #fb9, wall 1×1.9 #f53
+  lets go: dashes 1×1.9 #f53, plunger 1×1.6 #f53, splat 14×0.4 #bef, wall 1×1.9 #f53
+  on a shield: auraSpark 1×3.3 #b5f, ball 3×1.3 #def, dashes 1×3.9 #f53, drop 15×1.4 #bef, glint 6×0.6 #fd9, hoop 6×1.9 #dcb, plunger 1×2.0 #f53, scrap 7×0.3 #d97, skillet 1×3.0 #fff, star 2×1.6 #fb6
+
+Đậy Nắp
+  begins: glint 6×0.0 #cff, hoop 2×1.0 #cff, shell 1×1.4 #aef, star 1×0.4 #fff, wall 1×0.7 #aef
+  and then: glint 6×0.9 #cff, hoop 2×1.9 #cff, shell 1×4.0 #aef, star 1×0.8 #fff, wall 1×1.9 #aef
+  goes on: glint 6×0.8 #dff, hoop 2×3.1 #bef, shell 1×4.8 #aef, wall 1×2.2 #aef
+  is hit: ball 2×1.0 #8df, chicken 1×1.3 #fff, cube 5×0.4 #fff, drop 5×0.6 #cef, glint 7×0.9 #cef, hoop 4×2.1 #9ef, shell 1×4.6 #aef, star 2×1.2 #aef, wall 1×2.1 #aef
+  until it ends: drop 12×0.3 #bef, glint 4×0.6 #fff, hoop 1×1.5 #aef
+  is over: drop 12×0.5 #bef, glint 4×0.6 #fff, hoop 1×2.8 #aef
+  after that: drop 12×0.5 #bef, glint 4×0.2 #fff, hoop 1×2.9 #aef
+
+Khiên Vàng
+  begins: auraWind 1×3.3 #fd2, glint 6×0.0 #fd9, hoop 2×1.0 #fd9, scrap 4×0.8 #fc3, shell 1×1.6 #fc3, star 1×0.4 #fff, wall 1×0.9 #fc3
+  and then: glint 6×0.9 #fd9, hoop 2×2.1 #fd9, scrap 4×0.8 #fc3, shell 1×4.5 #fc3, star 1×0.8 #fff, wall 1×2.1 #fc3
+  goes on: glint 6×0.8 #fe9, hoop 2×3.1 #fd6, scrap 4×0.8 #fc3, shell 1×5.3 #fc3, wall 1×2.4 #fc3
+  is hit: ball 4×0.9 #cef, chicken 1×1.3 #fff, cube 9×0.4 #fff, drop 10×0.6 #cef, flake 1×0.5 #fff, glint 8×0.9 #eda, hoop 5×2.4 #db6, scrap 4×0.8 #fc3, shell 1×5.2 #fc3, splat 1×0.7 #cef, star 2×1.2 #fd8, wall 1×2.4 #fc3
+  until it ends: drop 12×0.3 #ddb, glint 4×0.6 #fff, hoop 1×1.5 #fc3
+  is over: drop 12×0.5 #ddb, glint 4×0.6 #fff, hoop 1×2.8 #fc3
+  after that: drop 12×0.3 #dec, glint 4×0.2 #fff, hoop 1×2.9 #fc3
+
+Xả Nước
+  begins: drop 25×0.4 #bef, hoop 2×1.0 #cef, jet 2×0.9 #fff, splash 1×1.5 #8ef, star 2×0.6 #8ef, swirl 1×3.0 #fff
+  and then: ball 2×0.8 #def, drop 27×0.6 #aef, hoop 2×2.2 #cef, jet 2×2.5 #fff, splash 1×1.5 #8ef, star 2×1.1 #8ef, swirl 1×3.0 #fff
+  goes on: ball 6×1.0 #eef, drop 33×0.7 #bef, hoop 4×3.9 #9ef, jet 2×3.1 #fff, splash 1×1.5 #8ef, splat 18×0.4 #8df, star 2×0.8 #8ef, swirl 1×3.0 #fff
+  meets somebody: ball 12×0.8 #eec, drop 39×0.6 #bee, hoop 4×1.9 #8ef, jet 2×2.9 #fff, splat 20×0.4 #9df, star 1×2.1 #fd7
+  is over: ball 5×0.8 #eff, drop 26×0.6 #aef, hoop 4×1.9 #8ef, splat 17×0.4 #def
+  after that: ball 4×0.7 #def, drop 18×0.6 #aef, hoop 3×1.9 #8ef, splat 18×0.4 #cef
+
+Siêu Tốc
+  begins: auraWind 1×3.3 #3d7, drop 31×0.4 #aef, hoop 3×1.4 #9ed, jet 2×1.2 #fff, splash 1×2.0 #8ef, star 2×0.6 #8ef, swirl 1×3.0 #fff
+  and then: ball 3×0.8 #eff, drop 33×0.6 #aef, hoop 3×2.6 #9ed, jet 2×3.4 #fff, splash 1×2.0 #8ef, star 2×1.1 #8ef, swirl 1×3.0 #fff
+  goes on: ball 8×1.0 #eff, drop 37×0.7 #bef, hoop 5×5.5 #8ee, jet 2×4.2 #fff, splash 1×2.0 #8ef, splat 24×0.4 #8df, star 2×0.8 #8ef, swirl 1×3.0 #fff
+  meets somebody: ball 8×0.8 #fed, drop 38×0.6 #bee, hoop 4×1.9 #8ef, jet 2×4.0 #fff, splat 26×0.4 #8df, star 1×2.3 #fd7
+  is over: ball 4×0.7 #eff, drop 23×0.6 #9df, hoop 4×1.9 #8ef, splat 16×0.4 #9df
+  after that: ball 3×0.7 #def, drop 16×0.6 #9df, hoop 3×1.9 #8ef, splat 18×0.4 #9df
+
+What it does to others
+  slow: drop 12×0.5 #9df
+  slow is over: nothing
+  root: dashes 1×1.8 #f53, plunger 1×1.6 #f53, wall 1×1.8 #f53
+  root is over: glint 4×0.7 #fa9, hoop 1×1.5 #fff, plunger 1×1.4 #f53
+  freeze: ice 1×3.9 #8df, spike 9×1.5 #fff
+  freeze is over: nothing
+  spin: butter 3×0.6 #fff, crescent 2×1.8 #fd6, drop 14×0.7 #9df, star 3×0.6 #fd7
+  spin is over: drop 10×0.5 #9df
+  burn: ball 2×0.9 #456, drop 1×0.6 #456, flame 11×1.4 #f83
+  burn is over: ball 2×0.9 #456, drop 2×0.6 #456, flame 5×1.0 #f94
+  launch: nothing
+  launch is over: nothing

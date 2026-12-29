@@ -4,7 +4,7 @@ import { DEG } from '../../src/game/math';
 import {
   aimPoint, buildCameraTuning, createRig, hidesCar, updateRig, viewDirection, type CameraRig, type RigTarget,
 } from '../../src/render/cameraRig';
-import { ALL_CARS, flat, newCar, openField, track, tuning } from './helpers';
+import { ALL_CARS, flat, newCar, openField, rafts, track, tuning } from './helpers';
 
 const cam = buildCameraTuning();
 const still = { yaw: 0, pitch: 0 };
@@ -87,6 +87,24 @@ describe('camera', () => {
     rig.yaw = 1;
     for (let i = 0; i < 300; i++) updateRig(rig, back, still, flat, cam, 1 / 60, false);
     expect(Math.abs(rig.yaw)).toBeLessThan(0.02);
+  });
+
+  it('[R13] swings up over a car that has fallen off, to look down after it, and is back behind it as soon as it is on a floor again', () => {
+    /** The pitch after so many seconds with a car at this height, while the mouse looks up. */
+    const fall = (rig: CameraRig, y: number, seconds: number, arena = rafts, reduced = false) => {
+      for (let i = 0; i < seconds * 60; i++) updateRig(rig, target({ x: 14, y }), { yaw: 0, pitch: 0.002 }, arena, cam, 1 / 60, reduced);
+      return rig.pitch / DEG;
+    };
+    const lowest = cam.pitchMin / DEG;
+    const rig = settled(-10, target({ x: 14 }), rafts);
+    expect(fall(rig, -0.9, 0.2)).toBeGreaterThan(-10); // it may still be saved, and the player still looks around
+    expect(fall(rig, -6, 0.6)).toBeLessThan(-65);
+    expect(rig.y).toBeGreaterThan(0);
+    expect(fall(rig, 0, 0.5)).toBeGreaterThanOrEqual(lowest);
+    expect(fall(rig, 0, 0.5)).toBeLessThan(15);
+
+    expect(fall(settled(-10), -6, 0.6, flat)).toBeGreaterThan(-10); // a deep crater is no abyss
+    expect(fall(settled(-10, target({ x: 14 }), rafts), -6, 0.6, rafts, true)).toBeGreaterThan(-10); // nor with less motion
   });
 
   it('the outer wall pushes it in, right up to the car', () => {

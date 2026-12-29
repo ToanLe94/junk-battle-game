@@ -1,4 +1,4 @@
-import { groundAt, march, overlap, type Arena } from './arena';
+import { firmAt, groundAt, march, overlap, type Arena } from './arena';
 import { groundSpeed, type CarInput, type CarState } from './car';
 import { controlled } from './effects';
 import type { SimEvent } from './events';
@@ -13,6 +13,8 @@ const FAN = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8].map((k) => (
 const WALL_GAP = 0.4;
 const CAR_GAP = 0.5;
 const DOME_GAP = 1;
+/** Next to an abyss it needs so much floor around it. */
+const EDGE_GAP = 1.5;
 /** The nose should point at this much free road. */
 const CLEAR_ROAD = 6;
 /** Thin probe for "can I get there in a straight line". */
@@ -38,6 +40,7 @@ export function findFreeSpot(c: CarState, cars: CarState[], arena: Arena, domeRa
       if (p.y - groundAt(arena, p.x, p.z, p.y, stepUpHeight).y > 0.05) continue; // hanging over an edge
       if (Math.hypot(p.x, p.z) > Math.max(domeRadius - radius - DOME_GAP, 3)) continue;
       if (overlap(arena, p.x, p.z, p.y, radius + WALL_GAP, stepUpHeight, bodyHeight) > 0) continue;
+      if (!firmAt(arena, p.x, p.z, p.y, radius + EDGE_GAP)) continue;
       const crowded = cars.some(
         (o) => o !== c && o.alive && Math.hypot(o.x - p.x, o.z - p.z) < radius + tuning.cars[o.model].radius + CAR_GAP,
       );

@@ -1,0 +1,69 @@
+Lavabo: what its skills sound like, written by soundTable.test.ts. How often a sound begins, its volume/rate; ~ hums on; (away): not at the own car.
+Its engine: lavaboEngine
+
+Pháo Nước
+  begins: waterShot 1/1
+  on a car: waterHit (away) 1/1
+  on a wall: waterSpray (away) 1/1
+  into the air: nothing
+  on a strong shield like its own: waterStops (away) 1/1, ~waterWall (away) 1.15/0.85
+
+Lavabo Khổng Lồ
+  is hurled: hurl 1/1
+  breaks: lavaboSmash (away) 1/1
+
+Pháo Nước Hình Nón
+  begins: dash 1/1, waterHit (away) 1/1, ~cannon 1/1
+  goes on: waterHit (away) 1/1, ~cannon 1/1
+  until it is over: nothing
+  after that: nothing
+
+Bẫy Chén Đĩa Bẩn
+  begins: toss 1/1
+  its shot ends: dishes (away) 1/1
+  has somebody in it: rootLock (away) 1/1
+  lets go: dishesOff (away) 1/1
+  its last second: nothing
+  is over: nothing
+
+Bẫy Chén Đĩa Bẩn (Nộ)
+  begins: toss 1/1
+  its shot ends: dishes (away) 1.15/0.85
+  has somebody in it: rootLock (away) 1/1
+  lets go: dishesOff (away) 1/1
+  its last second: nothing
+  is over: nothing
+
+Khiên Nước
+  begins: wash 1/1, ~waterWall 1/1
+  goes on: ~waterWall 1/1
+  is hit: waterStops 1/1, ~waterWall 1/1
+  until it is over: waterFalls 1/1, ~waterWall 1/1
+  after that: nothing
+
+Khiên Nước (Nộ)
+  begins: wash 1.15/0.85, ~waterWall 1.15/0.85
+  goes on: ~waterWall 1.15/0.85
+  is hit: waterStops 1/1, ~waterWall 1.15/0.85
+  until it is over: waterFalls 1/1, ~waterWall 1.15/0.85
+  after that: nothing
+
+Động Cơ Phản Lực Nước
+  begins: dash 1/1, ~water 1/1
+  goes on: ~water 1/1
+  meets somebody: ~water 1/1
+  until it is over: ~water 1/1
+  after that: nothing
+
+Động Cơ Phản Lực Nước (Nộ)
+  begins: geyser 1/1, ~waterColumn 1/1
+  goes on: ~waterColumn 1/1
+  meets somebody: ~waterColumn 1/1
+  until it is over: waterFalls 1/1, ~waterColumn 1/1
+  after that: nothing
+
+What it does to others, and its end
+  root for half a second: dishesOff 1/1
+  freeze for half a second: freeze 1/1, thaw 1/1
+  spin for half a second: nothing
+  is out: lavaboWreck 1/1

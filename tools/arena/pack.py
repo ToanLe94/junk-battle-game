@@ -42,10 +42,11 @@ def light_around(color):
     return (0.4, 0.46, 0.62)
 
 
-def gather(objects, wanted):
-    """The corners of all triangles made of a `wanted` material, three rows a triangle: a dictionary of columns."""
+def gather(objects, wanted, inked=(kit.PAINT, kit.WORN)):
+    """The corners of all triangles made of a `wanted` material, three rows a triangle: a dictionary of columns. Those of an
+    `inked` one get a line around them. `who` is the place of an object in the list, `own` a corner in its own metres."""
     found = []
-    for obj in objects:
+    for who, obj in enumerate(objects):
         mesh = obj.data
         mesh.calc_loop_triangles()
         count = len(mesh.loop_triangles)
@@ -76,14 +77,17 @@ def gather(objects, wanted):
         bm.from_mesh(mesh)
         shell = np.array([min(2.0, v.calc_shell_factor()) for v in bm.verts], np.float32)
         bm.free()
+        own = column(mesh.vertices, 'co', 3)
         rows = dict(
-            position=(column(mesh.vertices, 'co', 3) @ world[:3, :3].T + world[:3, 3])[corners],
+            who=np.full(len(loops), who),
+            own=own[corners],
+            position=(own @ world[:3, :3].T + world[:3, 3])[corners],
             normal=way(column(mesh.corner_normals, 'vector', 3))[loops],
             outward=way(column(mesh.vertex_normals, 'vector', 3))[corners],
             shell=shell[corners],
             material=material,
             thing=np.full(len(loops), obj.get('thing', 0), np.uint8),
-            lined=np.isin(material, (kit.PAINT, kit.WORN)),
+            lined=np.isin(material, inked),
             color=np.ones((len(loops), 3), np.float32),
             uv=np.zeros((len(loops), 2), np.float32),
         )

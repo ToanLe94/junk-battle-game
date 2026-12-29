@@ -1,0 +1,67 @@
+Chảo: what its skills sound like, written by soundTable.test.ts. How often a sound begins, its volume/rate; ~ hums on; (away): not at the own car.
+Its engine: panEngine
+
+Phóng Trứng Ốp La
+  begins: eggs 1/1
+  on a car: eggHit (away) 3× 1/1
+  on a wall: eggWall (away) 3× 1/1
+  into the air: nothing
+  on a strong shield like its own: eggHit 3× 1/1, panBack (away) 3× 1/1
+
+Chảo Khổng Lồ Bốc Lửa
+  is hurled: hurl 1/1
+  breaks: fireBlast (away) 1/1, panSmash (away) 1/1
+
+Bão Trứng Ốp La
+  begins: eggs 1.5/0.75
+  on a car: eggHit (away) 7× 1/1, eggWall (away) 2× 1/1, eggs 3× 1.5/0.75
+
+Bẫy Dầu Ăn
+  begins: toss 1/1
+  its shot ends: oilSet (away) 1/1
+  has somebody in it: slip (away) 1/1
+  lets go: nothing
+  its last second: nothing
+  is over: nothing
+
+Bẫy Dầu Ăn (Nộ)
+  begins: toss 1/1
+  its shot ends: oilSet (away) 1.15/0.85
+  has somebody in it: slip (away) 1/1
+  lets go: nothing
+  its last second: nothing
+  is over: nothing
+
+Khiên Chảo
+  begins: panUp 1/1
+  goes on: nothing
+  is hit: panHit 1/1
+  until it is over: panDown 1/1
+  after that: nothing
+
+Khiên Chảo (Nộ)
+  begins: panUp 1.15/0.85
+  goes on: nothing
+  is hit: iceHit (away) 1/1, panBack 1/1
+  until it is over: panDown 1/1
+  after that: nothing
+
+Tăng Tốc Lò Xo
+  begins: burner 1/1, ~roar 1/1
+  goes on: ~roar 1/1
+  meets somebody: ~roar 1/1
+  until it is over: ~roar 1/1
+  after that: nothing
+
+Tăng Tốc Lò Xo (Nộ)
+  begins: spring 1/1
+  goes on: nothing
+  meets somebody: nothing
+  until it is over: spring 3× 1/1, stomp 4× 1/1
+  after that: nothing
+
+What it does to others, and its end
+  root for half a second: mineRelease 1/1
+  freeze for half a second: freeze 1/1, thaw 1/1
+  spin for half a second: nothing
+  is out: panWreck 1/1

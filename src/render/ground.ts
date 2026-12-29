@@ -45,7 +45,7 @@ export function beside(arena: Arena, x: number, z: number, ground: Surface, dx: 
 export function lie(arena: Arena, { x, y, z }: Point, r: number): { y: number; yaw: number; pitch: number } {
   const ground = below(arena, { x, y, z });
   const near = clamp(1.2 - (y - ground.y), 0, 1);
-  if (near === 0) return { y, yaw: 0, pitch: 0 };
+  if (near === 0 || r <= 0) return { y, yaw: 0, pitch: 0 };
   const rim = COMPASS.map(([dx, dz]) => beside(arena, x, z, ground, r * dx, r * dz) ?? ground.y + r * (ground.gx * dx + ground.gz * dz));
   // The slope that fits all of the rim best.
   let gx = 0;

@@ -27,19 +27,37 @@ export interface BodyFrame {
   aimPitch: number;
   /** 1 right after a shot, then back to 0. More after a volley. */
   recoil: number;
+  /** The same for the gun that throws traps. */
+  toss: number;
   /** 0 open, 1 closed: the lid over the driver of a car that cannot be hurt. */
   closed: number;
+  /** How far the drum in its front has gone round, and how far its knife is swung to the right. Radians. */
+  drum: number;
+  blade: number;
   /** `white` for a moment after a hit. */
   look: 'paint' | 'white';
   /** Are the guns in their place? Not while something giant waits on the roof. */
   armed: boolean;
+  /** So far from the camera that fewer triangles will do. */
+  far: boolean;
+  /** Seconds since the last frame. */
+  dt: number;
 }
 
 export interface CarBody {
   /** Height of whatever is above the middle of the car, in metres. */
   readonly roof: number;
-  /** Where a barrel ends, in metres from where the car stands with its nose along +z. The angles as in `BodyFrame`. */
-  muzzle(barrel: number, aimYaw: number, aimPitch: number): Vec3;
+  /** The ends of the exhausts, the left one first, in metres like `muzzles`. Empty when nothing marks them. */
+  readonly vents: Vec3[];
+  /** The middle of the drum in its front, or null for a car without one. */
+  readonly mouth: Vec3 | null;
+  /**
+   * The ends of all barrels that can point where the player aims, at least one, in the order they fire. Metres from
+   * where the car stands with its nose along +z; the angles as in `BodyFrame`.
+   */
+  muzzles(aimYaw: number, aimPitch: number): Vec3[];
+  /** The end of the gun that throws the trap, or null for a car whose trap leaves the ordinary guns. */
+  thrower(aimYaw: number, aimPitch: number): Vec3 | null;
   show(frame: BodyFrame): void;
   dispose(): void;
 }
@@ -66,6 +84,8 @@ const wheelRadius = (s: CarSpec): number => clamp(0.135 * s.size.height, 0.36, 0
 /** A box on four wheels. It stays inside the length, width and height of the spec, so the camera rules hold for the real models too. */
 export class BlockBody implements CarBody {
   readonly roof: number;
+  readonly vents: Vec3[] = [];
+  readonly mouth = null;
   private readonly mesh: Mesh;
   private readonly wheels: InstancedMesh[];
   private readonly radius: number;
@@ -106,8 +126,12 @@ export class BlockBody implements CarBody {
   }
 
   /** It has no guns: whatever it throws comes off the roof. */
-  muzzle(): Vec3 {
-    return [0, this.roof, 0];
+  muzzles(): Vec3[] {
+    return [[0, this.roof, 0]];
+  }
+
+  thrower(): null {
+    return null;
   }
 
   show({ steer, rolled, look }: BodyFrame): void {

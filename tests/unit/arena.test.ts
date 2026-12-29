@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import arenas from '../../data/arenas.json';
 import {
-  REACH, buildArena, castRay, covers, groundAt, isSolidAt, march, overlap, solidsNear, solidsOn, terrainAt, touch, type Arena, type Solid,
+  BOTTOM, REACH, buildArena, castRay, covers, groundAt, isSolidAt, levelAt, march, overlap, solidsNear, solidsOn, terrainAt, touch, type Arena, type Solid,
 } from '../../src/game/arena';
 import type { CarInput, CarState } from '../../src/game/car';
 import { control } from '../../src/game/effects';
 import { DEG } from '../../src/game/math';
 import { MOST_THINGS } from '../../src/render/arenaToon';
-import { ALL_CARS, drive, moon, newCar, openField, random, step, timeUntil, track, tuning } from './helpers';
+import { ALL_CARS, drive, jupiter, moon, newCar, openField, random, step, timeUntil, track, tuning } from './helpers';
 
-// What cars drive on and hit, in both arenas: design/systems/car-handling.md, sections 3.11 and 7. [R1] to [R3] are
-// criteria in design/systems/arenas.md, section 7.
+// What cars drive on and hit, in every arena: design/systems/car-handling.md, sections 3.11 and 7. [R1] to [R3] are
+// criteria in design/systems/arenas.md, section 7. Floors in the air and the bridges between them: abyss.test.ts.
 
 const { stepUpHeight, bodyHeight } = tuning.handling;
-const ARENAS = [track, moon];
+const ARENAS = [track, moon, jupiter];
 
 /** Places all over an arena, the same ones every run. */
 function* places(arena: Arena, count: number): Generator<{ x: number; z: number }> {
@@ -28,7 +28,8 @@ function* places(arena: Arena, count: number): Generator<{ x: number; z: number 
 /** A point in the axes of a solid: `along` metres ahead of its middle and `across` to its right. */
 const from = (s: Solid, along: number, across = 0) => ({ x: s.x + s.sin * along + s.cos * across, z: s.z + s.cos * along - s.sin * across });
 const ofKind = (arena: Arena, kind: Solid['kind']) => arena.solids.filter((s) => s.kind === kind);
-const lookOf = (s: Solid) => (s.thing < 0 ? '' : arenas.moon.things[s.thing].look);
+const thingsOf = (arena: Arena): { look: string }[] => (arena === track ? [] : (arena === moon ? arenas.moon : arenas.jupiter).things);
+const lookOf = (arena: Arena, s: Solid) => thingsOf(arena)[s.thing]?.look ?? '';
 
 describe('the bare ground', () => {
   const hills = buildArena('hills', {
@@ -49,7 +50,7 @@ describe('the bare ground', () => {
     const e = 1e-4;
     for (const arena of [hills, ...ARENAS]) {
       let wrong = 0;
-      let highest = 0;
+      let highest = -Infinity;
       for (const { x, z } of places(arena, 5000)) {
         const { y, gx, gz } = terrainAt(arena, x, z);
         const slope = (dx: number, dz: number) => (terrainAt(arena, x + dx, z + dz).y - terrainAt(arena, x - dx, z - dz).y) / (2 * e);
@@ -194,7 +195,7 @@ describe('slopes', () => {
   it('do not carry off a car that is held', () => {
     const c = newCar(0, 0, 20);
     c.y = 2;
-    control(c, 'root', 120);
+    control(c, 'root', 120, 0);
     drive(c, {}, 2, leadingTo(20, 'box', 4));
     expect(Math.hypot(c.x, c.z - 20)).toBeLessThan(0.01);
   });
@@ -227,14 +228,14 @@ describe('rays', () => {
   });
 });
 
-/** Can somebody who tries everything get a car away from where it stands? */
+/** Can somebody who tries everything get a car away from where it stands? Over an edge counts as well: that is no place to be stuck in. */
 function getsAway(car: CarState, arena: Arena): boolean {
   return [1, 2, 3, 4].some((seed) => {
     const r = random(seed);
     const c = structuredClone(car);
     let input: Partial<CarInput> = {};
     let ticks = 0;
-    return timeUntil(() => Math.hypot(c.x - car.x, c.z - car.z) > 3, () => {
+    return timeUntil(() => Math.hypot(c.x - car.x, c.z - car.z) > 3 || c.y < car.y - 3, () => {
       if (ticks++ % 30 === 0) input = { throttle: r() < 0.5 ? 1 : -1, steer: 2 * r() - 1 };
       step(c, input, arena);
     }) < Infinity;
@@ -248,7 +249,7 @@ function* gaps(arena: Arena, widest: number): Generator<{ x: number; z: number; 
     const { nx, nz, depth } = touch(s, p.x, p.z, { y: -1e3, gx: 0, gz: 0 }, 1e3, 0, 1e6)!;
     return { x: p.x + nx * (depth - 1e3), z: p.z + nz * (depth - 1e3) };
   };
-  const solids = arena.solids.filter((s) => s.base < bodyHeight);
+  const solids = arena.solids.filter((s) => s.base < bodyHeight && s.kind !== 'floor');
   for (const [i, a] of solids.entries()) {
     for (const b of solids.slice(i + 1)) {
       if (a.thing === b.thing && a.thing >= 0) continue;
@@ -267,6 +268,11 @@ function* gaps(arena: Arena, widest: number): Generator<{ x: number; z: number; 
 }
 
 describe.each(ARENAS)('$name', (arena) => {
+  it('[R1] has fewer things than the shaders can tell apart', () => {
+    expect(arena.things).toBe(thingsOf(arena).length);
+    expect(arena.things).toBeLessThan(MOST_THINGS);
+  });
+
   it('[R1] has slopes up to 25°', () => {
     for (const s of ofKind(arena, 'ramp')) expect(Math.atan((s.height - s.foot) / s.length) / DEG).toBeLessThanOrEqual(25);
     let steepest = 0;
@@ -282,7 +288,7 @@ describe.each(ARENAS)('$name', (arena) => {
       for (let along = -0.5; along <= 0.5; along += 0.1) {
         for (const across of [-0.5, 0, 0.5]) {
           const { x, z } = from(deck, along * deck.length, across * deck.width);
-          expect(deck.base - terrainAt(arena, x, z).y).toBeGreaterThan((lookOf(deck).startsWith('pipe') ? bodyHeight + 0.75 : 4) - 1e-9);
+          expect(deck.base - terrainAt(arena, x, z).y).toBeGreaterThan((lookOf(arena, deck).startsWith('pipe') ? bodyHeight + 0.75 : 4) - 1e-9);
         }
       }
     }
@@ -291,11 +297,11 @@ describe.each(ARENAS)('$name', (arena) => {
   it('[R1] has no place between things that a car can fall into and not drive out of', () => {
     // Anywhere with two things no more than 2 m away, and all along the narrowest part of every gap.
     const between = [...places(arena, 60_000)].filter(({ x, z }) => {
-      const close = solidsNear(arena, x, z).filter((s) => touch(s, x, z, { y: -1e3, gx: 0, gz: 0 }, 2, 0, 1e6));
+      const close = solidsNear(arena, x, z).filter((s) => s.kind !== 'floor' && touch(s, x, z, { y: -1e3, gx: 0, gz: 0 }, 2, 0, 1e6));
       return new Set(close.map((s) => (s.thing < 0 ? s : s.thing))).size > 1;
     });
-    if (arena === moon) expect(between.length).toBeGreaterThan(1000);
-    const spots = [...between.map(({ x, z }) => ({ x, z, yaw: x })), ...gaps(arena, 3)];
+    const spots = [...between.map(({ x, z }) => ({ x, z, yaw: x })), ...gaps(arena, 3)].filter(({ x, z }) => groundAt(arena, x, z, 100, 0).y > BOTTOM);
+    if (arena !== track) expect(spots.length).toBeGreaterThan(1000);
     for (const model of [1, 3]) { // the narrowest car and the widest
       const trapped = spots.filter(({ x, z, yaw }) => {
         const c = newCar(model, x, z, yaw);
@@ -306,7 +312,7 @@ describe.each(ARENAS)('$name', (arena) => {
     }
   });
 
-  it('[R1] has bridges whose ramps begin on the ground and end at the deck', () => {
+  it.skipIf(arena.abyss)('[R1] has bridges whose ramps begin on the ground and end at the deck', () => {
     const decks = arena.solids.filter((s) => s.kind === 'deck' || s.kind === 'box');
     const ramps = ofKind(arena, 'ramp').filter((s) => !s.open);
     const joined = ramps.filter((r) => {
@@ -321,12 +327,14 @@ describe.each(ARENAS)('$name', (arena) => {
 
   it('[R1] starts everybody equally far from the middle, facing it, on free ground', () => {
     expect(arena.spawns).toHaveLength(10);
-    const far = arena === track ? 48 : 46;
+    const far = new Map([[track, 48], [moon, 46], [jupiter, 42]]).get(arena)!;
     for (const s of arena.spawns) {
       const { x, z, yaw } = s;
       expect(Math.hypot(x, z)).toBeCloseTo(far, 9);
-      expect(Math.hypot(x + 10 * Math.sin(yaw), z + 10 * Math.cos(yaw))).toBeCloseTo(far - 10, 9);
-      const { y } = terrainAt(arena, x, z);
+      // On floors in the air it is turned a little, to where there is a road.
+      const inwards = -(x * Math.sin(yaw) + z * Math.cos(yaw)) / far;
+      expect(inwards).toBeGreaterThan(arena.abyss ? Math.cos(61 * DEG) : 1 - 1e-9);
+      const y = levelAt(arena, x, z);
       expect(overlap(arena, x, z, y, 1.5, stepUpHeight, bodyHeight)).toBeLessThan(0);
       for (const other of arena.spawns) if (other !== s) expect(Math.hypot(other.x - x, other.z - z)).toBeGreaterThan(20);
     }
@@ -334,11 +342,6 @@ describe.each(ARENAS)('$name', (arena) => {
 });
 
 describe('Mặt Trăng', () => {
-  it('[R1] has fewer things than the shaders can tell apart', () => {
-    expect(moon.things).toBe(arenas.moon.things.length);
-    expect(moon.things).toBeLessThan(MOST_THINGS);
-  });
-
   it('[R1] gives everybody 8 m of free road at the start', () => {
     for (const { x, z, yaw } of moon.spawns) {
       const { y } = terrainAt(moon, x, z);
@@ -376,7 +379,7 @@ describe('Mặt Trăng', () => {
           crashes += step(c, { throttle: 1 }, moon).filter((e) => e.type === 'wall').length;
           highest = Math.max(highest, c.y);
         }, 8);
-        expect(time, `car ${model} over ${lookOf(ramp)} ${ramp.thing}`).toBeLessThan(8);
+        expect(time, `car ${model} over ${lookOf(moon, ramp)} ${ramp.thing}`).toBeLessThan(8);
         expect(highest).toBeGreaterThanOrEqual(ramp.height - 1e-9);
         expect(crashes).toBe(0);
       }

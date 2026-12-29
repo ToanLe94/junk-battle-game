@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Junk Battle — bản thiết kế đề xuất v0.1</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  --jb-atk:#dc4f35;--jb-trap:#8b5cf6;--jb-def:#2f86d9;--jb-move:#17a06c;--jb-gold:#d2910f;
+  --jb-ok:#17a06c;--jb-prop:#c47f12;
+  font-family:var(--font-sans,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif);
+  color:var(--foreground,#171717);background:var(--background,#ffffff);
+  font-size:14px;line-height:1.55;
+}
+h1{font-size:26px;line-height:1.2;margin:0 0 8px;letter-spacing:-.01em}
+h2{font-size:19px;margin:36px 0 10px;padding-top:16px;border-top:1px solid var(--border,#e5e5e5)}
+h3{font-size:15px;margin:18px 0 6px}
+p{margin:6px 0}
+ul{margin:6px 0;padding-left:20px}
+ol{margin:6px 0;padding-left:28px}
+li{margin:3px 0}
+.lead{font-size:16px;margin:0 0 12px}
+.muted{color:var(--muted-foreground,#6b7280)}
+.small{font-size:12.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{font-size:12px;border:1px solid var(--border,#e5e5e5);border-radius:999px;padding:2px 10px;background:var(--secondary,#f4f4f5);color:var(--secondary-foreground,#171717);white-space:nowrap}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;white-space:nowrap;vertical-align:1px}
+.tag.ok{background:var(--jb-ok);color:#fff}
+.tag.prop{border:1px solid var(--jb-prop);color:var(--jb-prop)}
+.card{background:var(--card,#ffffff);color:var(--card-foreground,#171717);border:1px solid var(--border,#e5e5e5);border-radius:var(--radius,10px);padding:16px}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.cars{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+table{border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid var(--border,#e5e5e5);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted-foreground,#6b7280)}
+tr:last-child td{border-bottom:0}
+td.k{white-space:nowrap;font-weight:600;width:1%}
+kbd{font-family:var(--font-mono,ui-monospace,Consolas,monospace);font-size:12px;border:1px solid var(--border,#e5e5e5);border-bottom-width:2px;border-radius:5px;padding:0 6px;background:var(--muted,#f4f4f5);color:var(--foreground,#171717);white-space:nowrap}
+code{font-family:var(--font-mono,ui-monospace,Consolas,monospace);font-size:12.5px;background:var(--muted,#f4f4f5);border-radius:4px;padding:1px 5px}
+.step .n{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--primary,#171717);color:var(--primary-foreground,#ffffff);font-weight:700;font-size:13px;margin-bottom:8px}
+.step b{display:block;margin-bottom:2px}
+/* timeline */
+.tl{position:relative;margin:40px 0 6px}
+.tl-bar{display:flex;height:34px;border-radius:8px;overflow:hidden}
+.tl-bar div{display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden}
+.tl-free{background:#4f7fd9}.tl-hold{background:#8792a3}.tl-s1{background:#d89a2b}.tl-s2{background:#db7430}.tl-s3{background:#d1452a}.tl-s4{background:#9c1c1c}
+.tl-ticks{position:relative;display:flex;font-size:11px;margin-top:4px;color:var(--muted-foreground,#6b7280)}
+.tl-ticks span.end{position:absolute;right:0;top:0}
+.tl-mark{position:absolute;top:-24px;transform:translateX(-50%);font-size:11px;font-weight:700;color:var(--jb-gold);white-space:nowrap}
+.tl-mark::after{content:"";position:absolute;left:50%;top:18px;width:2px;height:40px;background:var(--jb-gold)}
+/* cars */
+.car .art{display:flex;gap:10px;align-items:flex-end;justify-content:center;background:#ffffff;border-radius:var(--radius,10px);padding:16px;border:1px solid var(--border,#e5e5e5)}
+.car .art img{height:138px;width:auto;max-width:56%;object-fit:contain}
+.car-title{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:12px}
+.car-title h3{margin:0;font-size:17px}
+.role{font-weight:600}
+.kit{margin-top:8px;font-size:13px}
+.kit td{padding:6px 5px}
+.kit td.cd{white-space:nowrap;text-align:right;color:var(--muted-foreground,#6b7280);font-variant-numeric:tabular-nums}
+.sk{display:inline-block;min-width:74px;text-align:center;font-size:11px;font-weight:700;color:#fff;border-radius:999px;padding:2px 8px}
+.sk.atk{background:var(--jb-atk)}.sk.trap{background:var(--jb-trap)}.sk.def{background:var(--jb-def)}.sk.move{background:var(--jb-move)}
+.counter{font-size:13px;margin-top:8px}
+.arena img{width:100%;height:auto;border-radius:calc(var(--radius,10px) - 2px);display:block;margin-bottom:10px}
+.flow{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}
+.flow .box{flex:1 1 260px}
+.flow .arrow{display:flex;align-items:center;font-size:22px;color:var(--muted-foreground,#6b7280)}
+.rule{border-left:3px solid var(--jb-prop);padding:2px 0 2px 12px;margin:10px 0}
+.rule.ok{border-left-color:var(--jb-ok)}
+ol.decide>li{margin:10px 0}
+details{margin:10px 0}
+summary{cursor:pointer;font-weight:600}
+blockquote{margin:8px 0;padding:8px 14px;border-left:3px solid var(--border,#e5e5e5);color:var(--muted-foreground,#6b7280);white-space:pre-wrap}
+</style>
+</head>
+<body>
+
+<h1>Junk Battle — bản thiết kế đề xuất v0.1</h1>
+<p class="lead">Độ bồn cầu, tủ lạnh, nồi cơm thành xe chiến. 10 người lao vào đấu trường ngoài hành tinh, chiếc xe cuối cùng còn lăn bánh là kẻ thắng.</p>
+<div class="chips">
+  <span class="chip">Web · Babylon.js</span><span class="chip">Tối đa 10 người/phòng</span><span class="chip">Sinh tồn theo round</span>
+  <span class="chip">Chase cam third-person</span><span class="chip">Desktop trước</span><span class="chip">Chỉ hồi chiêu, không mana</span><span class="chip">Toon / anime shader</span>
+</div>
+<p class="small muted"><span class="tag ok">Bạn chốt</span> lấy từ yêu cầu và câu trả lời của bạn. <span class="tag prop">Đề xuất</span> là phần tôi đề xuất, cần bạn duyệt. Mọi con số là số khởi điểm, sẽ chỉnh khi chơi thử. Viết tắt: HP = máu, ST = sát thương. Mục 12 gom các điểm cần bạn quyết.</p>
+
+<h2>1. Tóm tắt</h2>
+<div class="card">
+<table>
+  <tr><td class="k">Thể loại</td><td>Car combat arena, sinh tồn theo round, đấu tự do (ai cũng là đối thủ). <span class="tag ok">Bạn chốt</span></td></tr>
+  <tr><td class="k">Người chơi</td><td>2–10 người mỗi phòng <span class="tag ok">Bạn chốt</span>. Bot lấp chỗ trống, tên có chữ BOT <span class="tag prop">Đề xuất</span></td></tr>
+  <tr><td class="k">Nền tảng</td><td>Web, Babylon.js + TypeScript. Desktop trước: bàn phím + chuột, có gamepad. <span class="tag ok">Bạn chốt</span></td></tr>
+  <tr><td class="k">Camera</td><td>Chase cam third-person sau xe, góc rộng. <span class="tag ok">Bạn chốt</span></td></tr>
+  <tr><td class="k">Xe</td><td>10 xe làm từ đồ toilet, nhà bếp, đồ gia dụng. Mỗi xe 4 skill: tấn công, trap, phòng thủ, di chuyển. Mỗi skill có hồi chiêu, không có mana. <span class="tag ok">Bạn chốt</span></td></tr>
+  <tr><td class="k">Item</td><td>Rơi xuống map: vũ khí nhặt, hồi máu, vô hạn hồi chiêu 30 s, hồi sinh 1 lần, hoán đổi xe. <span class="tag ok">Bạn chốt</span></td></tr>
+  <tr><td class="k">Hình ảnh</td><td>Cartoon, anime/toon shader, arena ngoài hành tinh. <span class="tag ok">Bạn chốt</span></td></tr>
+  <tr><td class="k">Độ dài</td><td>Mỗi round tối đa khoảng 3 phút, mỗi trận 3–5 round, tức khoảng 8–15 phút. <span class="tag prop">Đề xuất</span></td></tr>
+</table>
+</div>
+
+<h3>Điều làm nên Junk Battle</h3>
+<ul>
+  <li><b>Xe là đồ gia dụng có tính cách.</b> Bồn cầu gắn súng ray, máy giặt xoay lồng, nồi cơm bật khiên: nhìn bóng xe là biết nó làm gì.</li>
+  <li><b>Mỗi xe là một "tướng" 4 skill trên bánh xe.</b> Chọn xe là chọn lối chơi.</li>
+  <li><b>Rác rơi từ quỹ đạo, vòm năng lượng thu hẹp.</b> Cả phòng bị dồn vào tranh cùng một món.</li>
+  <li><b>Những pha lật kèo.</b> Hoán Đổi cướp nguyên chiếc xe của kẻ đang dẫn đầu; Xả Nước biến mất rồi trồi lên chỗ khác.</li>
+</ul>
+<p><b>Bối cảnh</b> <span class="tag prop">Đề xuất</span> Trái Đất đổ rác gia dụng lên các hành tinh. Dân nhặt rác độ xe từ đồ bỏ đi và đấu giải sinh tồn trong các vòm năng lượng.</p>
+<p><b>Bản chơi thử đầu tiên phải trả lời:</b> lái chase cam, ngắm bắn và dùng 4 skill có vui và dễ đọc ở 60 fps không? Một round 10 xe (có bot) có kết thúc gọn trong 3 phút không?</p>
+
+<h2>2. Vòng lặp chơi</h2>
+<div class="grid g4">
+  <div class="card step"><span class="n">1</span><b>Chọn xe</b>Một trong 10 xe, mỗi xe một bộ 4 skill.</div>
+  <div class="card step"><span class="n">2</span><b>Lao vào đấu</b>Lái, ngắm bắn, thả trap sau đuôi, bật phòng thủ, né bằng skill di chuyển.</div>
+  <div class="card step"><span class="n">3</span><b>Tranh item</b>Pod rác rơi từ quỹ đạo. Vòm thu hẹp dồn mọi người lại gần nhau.</div>
+  <div class="card step"><span class="n">4</span><b>Sống sót cuối cùng</b>Thắng round, cộng điểm, vào round mới ngay.</div>
+</div>
+
+<h2>3. Luật trận</h2>
+<ul>
+  <li><b>Round sinh tồn</b> <span class="tag ok">Bạn chốt</span> Mọi xe xuất phát trên một vòng tròn, cách đều tâm arena. Hết máu là bị loại tới hết round. Xe cuối cùng còn sống thắng round.</li>
+  <li><b>Thắng trận</b> <span class="tag ok">Bạn chốt</span> Ai thắng 3 round trước thì thắng trận.</li>
+  <li><b>Chốt chặn 5 round</b> <span class="tag prop">Đề xuất</span> Sau 5 round mà chưa ai đủ 3 round thắng thì xếp hạng theo tổng điểm. Lý do: 10 người đấu tự do, nếu mỗi round một người thắng thì "ai đủ 3 trước" có thể kéo tới 21 round.</li>
+  <li><b>Điểm mỗi round</b> <span class="tag prop">Đề xuất</span> +1 cho mỗi xe bị loại trước bạn, +2 cho mỗi lần hạ gục, +4 khi thắng round. Ví dụ phòng 10 người: thắng round và hạ 1 xe được 9 + 2 + 4 = 15 điểm; về nhì và hạ 2 xe được 8 + 4 = 12 điểm.</li>
+  <li><b>Người bị loại</b> chuyển sang camera theo dõi xe còn sống, bấm chuột để đổi xe theo dõi. <span class="tag prop">Đề xuất</span></li>
+  <li><b>Giữa các round</b> nghỉ 10 giây, được đổi xe. Hai người đang cuối bảng bắt đầu round với một vũ khí thường (không bao giờ là món hiếm). <span class="tag prop">Đề xuất</span></li>
+  <li><b>Phòng</b> Chơi nhanh, hoặc tạo phòng riêng và gửi mã cho bạn bè. Người vào giữa trận xem trước, vào chơi từ round kế. Rớt mạng: xe đứng yên 10 giây rồi bị loại, round sau vào lại được. <span class="tag prop">Đề xuất</span></li>
+</ul>
+
+<h3>Dòng thời gian một round <span class="tag prop">Đề xuất</span></h3>
+<div class="card">
+  <div class="tl">
+    <span class="tl-mark" style="left:25.64%">★ Pod vàng 0:50</span>
+    <span class="tl-mark" style="left:56.41%">★ Pod vàng 1:50</span>
+    <div class="tl-bar">
+      <div class="tl-free" style="flex:30">Tự do</div>
+      <div class="tl-s1" style="flex:30">Co 1</div>
+      <div class="tl-hold" style="flex:15"></div>
+      <div class="tl-s2" style="flex:30">Co 2</div>
+      <div class="tl-hold" style="flex:15"></div>
+      <div class="tl-s3" style="flex:30">Co 3</div>
+      <div class="tl-hold" style="flex:15"></div>
+      <div class="tl-s4" style="flex:30">Khép kín</div>
+    </div>
+    <div class="tl-ticks">
+      <span style="flex:30">0:00</span><span style="flex:30">0:30</span><span style="flex:15">1:00</span><span style="flex:30">1:15</span><span style="flex:15">1:45</span><span style="flex:30">2:00</span><span style="flex:15">2:30</span><span style="flex:30">2:45</span><span class="end">3:15</span>
+    </div>
+  </div>
+  <table style="margin-top:14px">
+    <tr><th>Giai đoạn</th><th>Thời gian</th><th>Bán kính vòm</th><th>Ở ngoài vòm</th></tr>
+    <tr><td>Tự do</td><td>0:00–0:30</td><td>60 m (cả arena)</td><td>—</td></tr>
+    <tr><td>Co 1</td><td>0:30–1:00</td><td>60 → 42 m</td><td>−4 HP/giây</td></tr>
+    <tr><td>Co 2</td><td>1:15–1:45</td><td>42 → 26 m</td><td>−8 HP/giây</td></tr>
+    <tr><td>Co 3</td><td>2:00–2:30</td><td>26 → 12 m</td><td>−15 HP/giây</td></tr>
+    <tr><td>Khép kín</td><td>2:45–3:15</td><td>12 → 0 m</td><td>−25 HP/giây</td></tr>
+  </table>
+  <p class="small muted">Đếm ngược 3 giây đầu round, xe bị khóa. Pod thường rơi mỗi 12 giây từ 0:10. Khi còn 2 xe: hiện "ĐẤU TAY ĐÔI", nhạc dồn. Khi có người đã thắng 2 round: hiện "MATCH POINT".</p>
+</div>
+
+<h2>4. Camera và điều khiển</h2>
+<div class="rule ok"><b>Camera</b> <span class="tag ok">Bạn chốt</span> Chase cam third-person sau xe, góc rộng.</div>
+<div class="rule"><b>Chi tiết</b> <span class="tag prop">Đề xuất</span> Góc nhìn 75°, nở tới 85° khi tăng tốc. Camera cách xe khoảng 8 m, cao khoảng 3.5 m. Chuột xoay camera quanh xe và ngắm, tâm ngắm ở giữa màn hình. Tháp pháo quay theo tâm ngắm, thân xe vẫn lái riêng bằng WASD, nên bắn ngang và bắn ra sau được. Không đụng chuột 2 giây khi đang chạy thì camera tự trôi về sau đuôi xe.</div>
+<div class="card">
+<table>
+  <tr><th>Hành động</th><th>Bàn phím + chuột</th><th>Gamepad</th></tr>
+  <tr><td>Ga / phanh, lùi</td><td><kbd>W</kbd> / <kbd>S</kbd></td><td>RT / LT</td></tr>
+  <tr><td>Bẻ lái</td><td><kbd>A</kbd> / <kbd>D</kbd></td><td>Cần trái</td></tr>
+  <tr><td>Drift (phanh tay)</td><td><kbd>Space</kbd></td><td>A</td></tr>
+  <tr><td>Ngắm, xoay camera</td><td>Chuột</td><td>Cần phải</td></tr>
+  <tr><td><span class="sk atk">Tấn công</span></td><td>Chuột trái</td><td>RB</td></tr>
+  <tr><td>Vũ khí nhặt được</td><td>Chuột phải</td><td>LB</td></tr>
+  <tr><td><span class="sk trap">Trap</span> thả sau đuôi xe</td><td><kbd>Q</kbd></td><td>X</td></tr>
+  <tr><td><span class="sk def">Phòng thủ</span></td><td><kbd>E</kbd></td><td>B</td></tr>
+  <tr><td><span class="sk move">Di chuyển</span></td><td><kbd>Shift</kbd></td><td>Y</td></tr>
+  <tr><td>Item chủ động (Hoán Đổi)</td><td><kbd>F</kbd></td><td>D-pad lên</td></tr>
+  <tr><td>Lật xe, gỡ kẹt</td><td><kbd>R</kbd></td><td>D-pad xuống</td></tr>
+  <tr><td>Bảng điểm</td><td><kbd>Tab</kbd></td><td>View</td></tr>
+</table>
+</div>
+
+<h2>5. Mười chiếc xe</h2>
+<p>Kit dưới đây dựa trên vũ khí và chi tiết có sẵn trong 10 bộ ảnh của bạn. Cột phải là hồi chiêu. Làm theo 3 đợt: đợt 1 gồm Bồn Cầu, Chảo, Tủ Lạnh; đợt 2 gồm Lavabo, Lò Nướng Bánh, Nồi Cơm Điện; đợt 3 gồm Bồn Rửa, Máy Giặt, Lò Vi Sóng, Máy Xay. <span class="tag prop">Đề xuất</span></p>
+
+<div class="grid cars">
+
+<article class="card car">
+  <div class="art"><img src="images/jb-toilet-side.jpg" alt="Xe Bồn Cầu nhìn ngang"><img src="images/jb-toilet-front.jpg" alt="Xe Bồn Cầu nhìn trước"></div>
+  <div class="car-title"><h3>1. Bồn Cầu</h3><span class="muted small">Toilet · đợt 1</span></div>
+  <div class="role">Kẻ lừa lọc đa năng</div>
+  <div class="chips"><span class="chip">HP 100</span><span class="chip">18 m/s</span><span class="chip">Hạng trung</span></div>
+  <table class="kit">
+    <tr><td><span class="sk atk">Tấn công</span></td><td><b>Súng Ray Đôi</b>: loạt 2 viên bay nhanh, 2 × 5 ST, tầm 45 m</td><td class="cd">1.0 s</td></tr>
+    <tr><td><span class="sk trap">Trap</span></td><td><b>Phao Thông Cống</b>: hút dính xe tại chỗ 1.5 s (trói) + 8 ST</td><td class="cd">12 s</td></tr>
+    <tr><td><span class="sk def">Phòng thủ</span></td><td><b>Đậy Nắp</b>: bất tử 1.5 s, trong lúc đó không bắn được</td><td class="cd">16 s</td></tr>
+    <tr><td><span class="sk move">Di chuyển</span></td><td><b>Xả Nước</b> (tốc biến tàng hình): bấm để tàng hình và chạy nhanh ×1.8, lái bằng WASD tới chỗ muốn đến, bấm lần nữa để hiện hình. Tối đa 10 s <span class="tag ok">Bạn chốt</span></td><td class="cd">8 s + 2 s<br>mỗi giây<br>tàng hình</td></tr>
+  </table>
+  <p class="counter"><b>Khắc chế:</b> bẫy và nổ lan làm nó lộ hình. Đánh ngay lúc vừa hiện hình, khi nó chưa làm gì được trong 0.4 s.</p>
+</article>
+
+<article class="card car">
+  <div class="art"><img src="images/jb-lavabo-side.jpg" alt="Xe Lavabo nhìn ngang"><img src="images/jb-lavabo-front.jpg" alt="Xe Lavabo nhìn trước"></div>
+  <div class="car-title"><h3>2. Lavabo</h3><span class="muted small">Lavabo · đợt 2</span></div>
+  <div class="role">Du kích kháng hiệu ứng</div>
+  <div class="chips"><span class="chip">HP 85</span><span class="chip">20 m/s</span><span class="chip">Hạng nhẹ</span></div>
+  <table class="kit">
+    <tr><td><span class="sk atk">Tấn công</span></td><td><b>Vòi Rồng Đôi</b>: xả tia nước liên tục, 6 phát/giây × 1.5 ST, đẩy nhẹ, tầm 28 m</td><td class="cd">0.17 s</td></tr>
+    <tr><td><span class="sk trap">Trap</span></td><td><b>Vũng Xà Phòng</b>: vũng trơn rộng 5 m trong 8 s, xe chạy vào bị trượt, mất lái</td><td class="cd">12 s</td></tr>
+    <tr><td><span class="sk def">Phòng thủ</span></td><td><b>Rửa Trôi</b>: xóa mọi hiệu ứng xấu, miễn hiệu ứng 3 s, hồi 8 HP</td><td class="cd">14 s</td></tr>
+    <tr><td><span class="sk move">Di chuyển</span></td><td><b>Phản Lực Nước</b>: lướt 10 m, có 2 lần nạp nên lướt liên tiếp được</td><td class="cd">6 s<br>mỗi nạp</td></tr>
+  </table>
+  <p class="counter"><b>Khắc chế:</b> máu mỏng, từng phát bắn yếu, nên dồn sát thương là gục. Dụ nó dùng Rửa Trôi trước rồi mới khống chế.</p>
+</article>
+
+<article class="card car">
+  <div class="art"><img src="images/jb-pan-side.jpg" alt="Xe Chảo nhìn ngang"><img src="images/jb-pan-front.jpg" alt="Xe Chảo nhìn trước"></div>
+  <div class="car-title"><h3>3. Chảo</h3><span class="muted small">Pan · đợt 1</span></div>
+  <div class="role">Đấu sĩ áp sát</div>
+  <div class="chips"><span class="chip">HP 105</span><span class="chip">18.5 m/s</span><span class="chip">Hạng trung</span></div>
+  <table class="kit">
+    <tr><td><span class="sk atk">Tấn công</span></td><td><b>Súng Ba Nòng</b>: chùm 9 mảnh × 2 ST, mạnh trong 10 m, tầm 16 m</td><td class="cd">1.4 s</td></tr>
+    <tr><td><span class="sk trap">Trap</span></td><td><b>Dầu Sôi</b>: vũng dầu 4.5 m trong 6 s, gây bỏng 7 ST/giây và thêm 2 s sau khi ra khỏi vũng</td><td class="cd">13 s</td></tr>
+    <tr><td><span class="sk def">Phòng thủ</span></td><td><b>Khiên Tổ Ong</b>: khiên 120° trước mũi xe chặn đạn 3 s. Đâm xe lúc bật khiên +50% ST</td><td class="cd">14 s</td></tr>
+    <tr><td><span class="sk move">Di chuyển</span></td><td><b>Đốt Hậu</b>: tăng tốc ×1.7 trong 2.5 s, để lại vệt lửa</td><td class="cd">10 s</td></tr>
+  </table>
+  <p class="counter"><b>Khắc chế:</b> tầm bắn ngắn, giữ khoảng cách là nó bó tay. Khiên chỉ che phía trước: đánh sườn, hoặc đặt bẫy trên đường nó lao tới.</p>
+</article>
+
+<article class="card car">
+  <div class="art"><img src="images/jb-sink-side.jpg" alt="Xe Bồn Rửa nhìn ngang"><img src="images/jb-sink-front.jpg" alt="Xe Bồn Rửa nhìn trước"></div>
+  <div class="car-title"><h3>4. Bồn Rửa</h3><span class="muted small">Sink · đợt 3</span></div>
+  <div class="role">Búa tạ cận chiến</div>
+  <div class="chips"><span class="chip">HP 120</span><span class="chip">16.5 m/s</span><span class="chip">Hạng nặng</span></div>
+  <table class="kit">
+    <tr><td><span class="sk atk">Tấn công</span></td><td><b>Búa Tạ Đôi</b>: nện 16 ST và hất lùi, trong vòng cung 5 m trước mũi xe</td><td class="cd">1.2 s</td></tr>
+    <tr><td><span class="sk trap">Trap</span></td><td><b>Bãi Bọt</b>: bãi bọt 6 m trong 7 s, làm chậm 45% và che xe ở bên trong</td><td class="cd">12 s</td></tr>
+    <tr><td><span class="sk def">Phòng thủ</span></td><td><b>Giáp Bọt</b>: hấp thụ 30 ST trong 4 s. Kẻ đâm hoặc đánh gần bị chậm 30%</td><td class="cd">15 s</td></tr>
+    <tr><td><span class="sk move">Di chuyển</span></td><td><b>Lướt Bọt</b>: 3 s chạy nhanh +50%, miễn làm chậm và bẫy mặt đất, để lại vệt bọt gây chậm</td><td class="cd">11 s</td></tr>
+  </table>
+  <p class="counter"><b>Khắc chế:</b> chỉ đánh được ở gần. Bắn từ xa, và khống chế nó đúng lúc nó lao vào.</p>
+</article>
+
+<article class="card car">
+  <div class="art"><img src="images/jb-refrigerator-side.jpg" alt="Xe Tủ Lạnh nhìn ngang"><img src="images/jb-refrigerator-front.jpg" alt="Xe Tủ Lạnh nhìn trước"></div>
+  <div class="car-title"><h3>5. Tủ Lạnh</h3><span class="muted small">Refrigerator · đợt 1</span></div>
+  <div class="role">Xe tăng băng giá</div>
+  <div class="chips"><span class="chip">HP 135</span><span class="chip">15 m/s</span><span class="chip">Hạng nặng</span></div>
+  <table class="kit">
+    <tr><td><span class="sk atk">Tấn công</span></td><td><b>Pháo Băng</b>: viên băng 14 ST, làm chậm 20% trong 1.5 s, tầm 50 m</td><td class="cd">1.6 s</td></tr>
+    <tr><td><span class="sk trap">Trap</span></td><td><b>Mìn Băng</b>: đóng băng 1.5 s trong bán kính 3.5 m, kèm 6 ST</td><td class="cd">15 s</td></tr>
+    <tr><td><span class="sk def">Phòng thủ</span></td><td><b>Giáp Băng</b>: giảm 60% sát thương trong 3 s, không bị hất lùi. Hết giáp tỏa hơi lạnh làm chậm xe xung quanh</td><td class="cd">18 s</td></tr>
+    <tr><td><span class="sk move">Di chuyển</span></td><td><b>Húc Băng</b>: lao thẳng 1.5 s (×1.9, khó bẻ lái), miễn khống chế. Xe đầu tiên bị húc nhận 18 ST và văng xa</td><td class="cd">12 s</td></tr>
+  </table>
+  <p class="counter"><b>Khắc chế:</b> chậm và bẻ lái kém. Vòng ra sau, bào máu từ xa, tránh khỏi đường húc.</p>
+</article>
+
+<article class="card car">
+  <div class="art"><img src="images/jb-washingmachine-side.jpg" alt="Xe Máy Giặt nhìn ngang"><img src="images/jb-washingmachine-front.jpg" alt="Xe Máy Giặt nhìn trước"></div>
+  <div class="car-title"><h3>6. Máy Giặt</h3><span class="muted small">WashingMachine · đợt 3</span></div>
+  <div class="role">Kẻ quấy rối lì đòn</div>
+  <div class="chips"><span class="chip">HP 125</span><span class="chip">15.5 m/s</span><span class="chip">Hạng nặng</span></div>
+  <table class="kit">
+    <tr><td><span class="sk atk">Tấn công</span></td><td><b>Tên Lửa Bột Giặt</b>: loạt 4 quả × 5 ST, tự bám mục tiêu nhẹ, bay chậm</td><td class="cd">2.4 s</td></tr>
+    <tr><td><span class="sk trap">Trap</span></td><td><b>Bẫy Vắt</b>: xe dính bẫy bị quay vòng rồi đảo ngược điều khiển 3 s</td><td class="cd">14 s</td></tr>
+    <tr><td><span class="sk def">Phòng thủ</span></td><td><b>Lồng Hút Đạn</b>: lồng giặt hút đạn bay tới từ phía trước (90°) trong 2.5 s, rồi bắn trả 60% sát thương đã hút</td><td class="cd">16 s</td></tr>
+    <tr><td><span class="sk move">Di chuyển</span></td><td><b>Chế Độ Vắt</b>: xoay tít 2.5 s, nhanh hơn ×1.4, chạm xe nào thì hất văng và gây 10 ST</td><td class="cd">12 s</td></tr>
+  </table>
+  <p class="counter"><b>Khắc chế:</b> tên lửa bay chậm, né được bằng skill di chuyển. Lồng chỉ hút đạn phía trước, không hút được đòn đánh gần hay cú đâm.</p>
+</article>
+
+<article class="card car">
+  <div class="art"><img src="images/jb-microwave-side.jpg" alt="Xe Lò Vi Sóng nhìn ngang"><img src="images/jb-microwave-front.jpg" alt="Xe Lò Vi Sóng nhìn trước"></div>
+  <div class="car-title"><h3>7. Lò Vi Sóng</h3><span class="muted small">Microwave · đợt 3</span></div>
+  <div class="role">Xạ thủ tầm xa</div>
+  <div class="chips"><span class="chip">HP 80</span><span class="chip">18 m/s</span><span class="chip">Hạng nhẹ</span></div>
+  <table class="kit">
+    <tr><td><span class="sk atk">Tấn công</span></td><td><b>Tia Vi Sóng</b>: tia liên tục, giữ càng lâu trên một xe càng đau (6 → 14 ST/giây), tầm 55 m. Bắn tối đa 3 s</td><td class="cd">1.5 s<br>quá nhiệt</td></tr>
+    <tr><td><span class="sk trap">Trap</span></td><td><b>Mìn Nhiễu Sóng</b>: câm lặng 3.5 s, không dùng được skill và vũ khí nhặt</td><td class="cd">14 s</td></tr>
+    <tr><td><span class="sk def">Phòng thủ</span></td><td><b>Trường Nhiệt</b>: vùng 6 m quanh xe đốt cháy đạn bay vào trong 2.5 s. Không chặn đòn đánh gần và cú đâm</td><td class="cd">16 s</td></tr>
+    <tr><td><span class="sk move">Di chuyển</span></td><td><b>Nhảy Sóng</b>: lướt tức thời 12 m theo hướng đang lái, xuyên qua xe và rào mỏng</td><td class="cd">9 s</td></tr>
+  </table>
+  <p class="counter"><b>Khắc chế:</b> máu mỏng nhất game: áp sát và đâm. Nấp sau vật cản để cắt tia.</p>
+</article>
+
+<article class="card car">
+  <div class="art"><img src="images/jb-toaster-side.jpg" alt="Xe Lò Nướng Bánh nhìn ngang"><img src="images/jb-toaster-front.jpg" alt="Xe Lò Nướng Bánh nhìn trước"></div>
+  <div class="car-title"><h3>8. Lò Nướng Bánh</h3><span class="muted small">Toaster · đợt 2</span></div>
+  <div class="role">Pháo thủ bắn vòng cung</div>
+  <div class="chips"><span class="chip">HP 95</span><span class="chip">18.5 m/s</span><span class="chip">Hạng trung</span></div>
+  <table class="kit">
+    <tr><td><span class="sk atk">Tấn công</span></td><td><b>Súng Cối Bánh Mì</b>: lát bánh cháy bay vòng cung qua vật cản, nổ rộng 3.5 m, 16 ST, tầm 12–40 m</td><td class="cd">1.8 s</td></tr>
+    <tr><td><span class="sk trap">Trap</span></td><td><b>Bom Hẹn Giờ</b>: nổ sau 2 s hoặc khi có xe chạm vào. 28 ST ở tâm, bán kính 6 m, hất văng. Chủ bom dính 50%</td><td class="cd">11 s</td></tr>
+    <tr><td><span class="sk def">Phòng thủ</span></td><td><b>Tường Bánh Mì</b>: dựng 2 lát bánh mì khổng lồ thành tường 7 m trước mũi xe (60 HP, 5 s), chặn đạn và xe</td><td class="cd">15 s</td></tr>
+    <tr><td><span class="sk move">Di chuyển</span></td><td><b>Bật Lò Xo</b>: bật nhảy cao khoảng 6 m, xa khoảng 18 m, vượt bẫy, xe và vật cản. Đáp đất gây 8 ST</td><td class="cd">10 s</td></tr>
+  </table>
+  <p class="counter"><b>Khắc chế:</b> không bắn được mục tiêu ở sát bên (dưới 12 m). Đạn bay chậm: đổi hướng liên tục. Tường phá được.</p>
+</article>
+
+<article class="card car">
+  <div class="art"><img src="images/jb-ricecooker-side.jpg" alt="Xe Nồi Cơm Điện nhìn ngang"><img src="images/jb-ricecooker-front.jpg" alt="Xe Nồi Cơm Điện nhìn trước"></div>
+  <div class="car-title"><h3>9. Nồi Cơm Điện</h3><span class="muted small">RiceCooker · đợt 2</span></div>
+  <div class="role">Thủ thành</div>
+  <div class="chips"><span class="chip">HP 100</span><span class="chip">17.5 m/s</span><span class="chip">Hạng trung</span></div>
+  <table class="kit">
+    <tr><td><span class="sk atk">Tấn công</span></td><td><b>Đại Bác Hơi</b>: giữ để nén áp tới 1.2 s, 8 → 20 ST, nén càng lâu hất càng mạnh, tầm 35 m</td><td class="cd">1.0 s</td></tr>
+    <tr><td><span class="sk trap">Trap</span></td><td><b>Van Xì Hơi</b>: hất tung xe lên không 1.2 s, kèm 10 ST</td><td class="cd">13 s</td></tr>
+    <tr><td><span class="sk def">Phòng thủ</span></td><td><b>Vung Năng Lượng</b>: khiên cầu 360° hấp thụ 40 ST trong 3 s</td><td class="cd">15 s</td></tr>
+    <tr><td><span class="sk move">Di chuyển</span></td><td><b>Xả Áp</b>: giữ để nén rồi phóng đi 8–20 m, để lại đám hơi rộng 6 m che tầm nhìn 3 s</td><td class="cd">11 s</td></tr>
+  </table>
+  <p class="counter"><b>Khắc chế:</b> khiên vỡ khi bị dồn sát thương. Phát bắn nén có báo trước: đồng hồ áp suất sáng lên.</p>
+</article>
+
+<article class="card car">
+  <div class="art"><img src="images/jb-blender-side.jpg" alt="Xe Máy Xay nhìn ngang"><img src="images/jb-blender-front.jpg" alt="Xe Máy Xay nhìn trước"></div>
+  <div class="car-title"><h3>10. Máy Xay</h3><span class="muted small">Blender · đợt 3</span></div>
+  <div class="role">Cơ động, tự hồi phục</div>
+  <div class="chips"><span class="chip">HP 85</span><span class="chip">20 m/s</span><span class="chip">Hạng nhẹ</span></div>
+  <table class="kit">
+    <tr><td><span class="sk atk">Tấn công</span></td><td><b>Sóng Âm</b>: sóng rộng 4 m xuyên qua mọi xe trên đường bay, 10 ST, tầm 30 m</td><td class="cd">1.1 s</td></tr>
+    <tr><td><span class="sk trap">Trap</span></td><td><b>Lốc Xoáy</b>: lốc 8 m trong 3 s, hút xe vào tâm, gây 4 ST/giây</td><td class="cd">15 s</td></tr>
+    <tr><td><span class="sk def">Phòng thủ</span></td><td><b>Sinh Tố Hồi Sức</b>: hồi 24 HP trong 4 s. Dính khống chế thì bị ngắt</td><td class="cd">20 s</td></tr>
+    <tr><td><span class="sk move">Di chuyển</span></td><td><b>Lơ Lửng</b>: bay là là 3 s, bỏ qua bẫy mặt đất, đi ngang được, nhanh hơn 25%</td><td class="cd">12 s</td></tr>
+  </table>
+  <p class="counter"><b>Khắc chế:</b> máu mỏng, sát thương lên một mục tiêu thấp. Dồn nó trước, khống chế để ngắt hồi máu.</p>
+</article>
+
+</div>
+
+<h2>6. Luật chung cho skill</h2>
+<ul>
+  <li><b>Chỉ hồi chiêu, không mana.</b> <span class="tag ok">Bạn chốt</span> Skill tấn công hồi nhanh (0.2–2.4 s) và là nguồn sát thương chính. Ba skill còn lại phần lớn hồi 9–20 s. Phòng thủ và di chuyển bắt đầu hồi chiêu khi hiệu ứng kết thúc.</li>
+  <li><b>Trap thả sau đuôi xe.</b> <span class="tag prop">Đề xuất</span> Hợp với chase cam vì không cần chọn điểm. Mìn mất 0.7 s để kích hoạt, tồn tại 20 s, mỗi người tối đa 2 mìn. Đối thủ thấy mìn trong vòng 15 m (vệt sáng mờ theo màu chủ) và bắn nổ được. Trap không ảnh hưởng chủ, trừ bom.</li>
+  <li><b>Chống khống chế dây chuyền.</b> <span class="tag prop">Đề xuất</span> Sau khi hết đóng băng, trói, đảo lái, câm lặng hoặc hất tung, xe được miễn các hiệu ứng này 2.5 s. Phòng 10 người có tới 9 người đặt bẫy, thiếu luật này người chơi sẽ bị khóa liên tục.</li>
+  <li><b>Đâm xe là một đòn đánh.</b> <span class="tag prop">Đề xuất</span> Sát thương tính theo tốc độ tương đối và khối lượng. Xe nhanh hơn chịu ít hơn.</li>
+  <li><b>Mốc cân bằng.</b> <span class="tag prop">Đề xuất</span> HP từ 80 đến 135. Skill tấn công khoảng 9 ST/giây, tức hạ một xe hạng trung mất khoảng 11 s nếu bắn trúng hết. Ví dụ: Bồn Cầu bắn Tủ Lạnh (135 HP) mất 13.5 s, có Giáp Băng thì khoảng 15 s. Vũ khí nhặt, trap và đâm xe rút ngắn thời gian này.</li>
+  <li><b>40 skill dựng trên khoảng 14 khuôn code.</b> <span class="tag prop">Đề xuất</span> Ví dụ: đạn bay, tia, đòn cận chiến, mìn, vùng hiệu ứng, khiên, tăng tốc, lướt, nhảy, tàng hình. Mỗi skill là một khuôn cộng bộ số trong <code>data/skills.json</code>, nên thêm xe mới chủ yếu là thêm dữ liệu và hiệu ứng hình ảnh.</li>
+</ul>
+
+<h2>7. Item rơi từ quỹ đạo</h2>
+<p>Pod rác rơi xuống các bệ đáp cố định, đặt đối xứng quanh arena. Cột sáng báo trước 3 giây. Bệ nằm ngoài vòm thì ngừng nhận pod. <span class="tag prop">Đề xuất</span></p>
+<div class="grid g2">
+  <div class="card"><b>Pod thường</b>, mỗi 12 giây.<br>Bên trong: vũ khí 55%, hồi máu 30%, giáp 15%.</div>
+  <div class="card"><b style="color:var(--jb-gold)">★ Pod vàng</b>, 2 lần mỗi round (0:50 và 1:50), rơi giữa arena, báo cho cả phòng.<br>Bên trong: một trong ba món hiếm là Quá Tải, Bùa Hồi Sinh, Hoán Đổi.</div>
+</div>
+
+<h3>Power-up</h3>
+<div class="card">
+<table>
+  <tr><th>Item</th><th>Tác dụng</th><th>Cách khắc chế</th></tr>
+  <tr><td class="k">Hồi máu <span class="tag ok">Bạn chốt</span></td><td>+35 HP, dùng ngay khi nhặt.</td><td>Canh bệ đáp, cướp trước.</td></tr>
+  <tr><td class="k">Giáp phế liệu <span class="tag prop">Đề xuất</span></td><td>+30 giáp, chịu đòn thay máu, không tự hồi.</td><td>Sát thương theo thời gian (bỏng) vẫn bào được.</td></tr>
+  <tr><td class="k">Quá Tải <span class="tag ok">Bạn chốt</span></td><td>30 s xài chiêu gần như liên tục, kích hoạt ngay khi nhặt. <span class="tag prop">Đề xuất</span> luật giới hạn: skill tấn công bắn nhanh gấp đôi; trap, phòng thủ và di chuyển giảm 80% hồi chiêu (tối thiểu 1 s). Xe phát sáng, cả phòng được báo.</td><td>Né trong 30 s, khống chế nó, hoặc dùng Hoán Đổi cướp luôn chiếc xe đang Quá Tải.</td></tr>
+  <tr><td class="k">Bùa Hồi Sinh <span class="tag ok">Bạn chốt</span></td><td>Thêm 1 mạng trong round. Hết máu thì 1.5 s sau xe ráp lại tại chỗ với 50% HP và 2 s bất tử. Giữ tối đa 1 bùa, hết round là mất. Người hạ bạn vẫn được điểm hạ gục.</td><td>Biểu tượng bùa hiện trên đầu xe. Để dành sát thương cho lần hạ thứ hai.</td></tr>
+  <tr><td class="k">Hoán Đổi <span class="tag ok">Bạn chốt</span></td><td>Item chủ động, phím <kbd>F</kbd>. Giữ tâm ngắm trên một xe địch trong 40 m suốt 0.6 s, hai xe sẽ đổi cho nhau nguyên chiếc: loại xe, máu, giáp, 4 skill kèm hồi chiêu đang chạy, vũ khí nhặt, hiệu ứng đang dính. <span class="tag prop">Đề xuất</span> Giữ nguyên: vị trí, điểm số, tên và màu người chơi, Bùa Hồi Sinh.</td><td>Mục tiêu thấy tia cảnh báo: chạy ra sau vật cản, hoặc bật bất tử, tàng hình, miễn hiệu ứng. Sau khi đổi, 10 s không bị đổi lần nữa.</td></tr>
+</table>
+</div>
+
+<h3>Vũ khí nhặt <span class="tag prop">Đề xuất</span></h3>
+<p>Mỗi xe có 1 ô vũ khí, bắn bằng chuột phải. Hết đạn thì mất. Nhặt món mới sẽ thay món cũ.</p>
+<div class="card">
+<table>
+  <tr><th>Vũ khí</th><th>Đạn</th><th>Tác dụng</th><th>Cách khắc chế</th></tr>
+  <tr><td class="k">Tên Lửa Bình Gas</td><td>3</td><td>26 ST trúng trực tiếp, nổ lan 4 m, bay khá chậm.</td><td>Né ngang, nấp sau vật cản.</td></tr>
+  <tr><td class="k">Súng Bắn Đĩa</td><td>6</td><td>Đĩa sứ 9 ST, nảy tường tối đa 3 lần.</td><td>Tránh hành lang hẹp.</td></tr>
+  <tr><td class="k">Laze Remote</td><td>3</td><td>Bắn tỉa 22 ST, trúng tức thì. Phải nạp 0.4 s và lộ vạch laze.</td><td>Thấy vạch laze thì lách.</td></tr>
+  <tr><td class="k">Bình Xịt Lửa</td><td>4 s</td><td>Phun lửa hình nón 10 m, 16 ST/giây, gây bỏng.</td><td>Giữ khoảng cách.</td></tr>
+  <tr><td class="k">Đèn Hiệu Vệ Tinh</td><td>1</td><td>Đánh dấu một điểm trên mặt đất. 1.8 s sau, vệ tinh rác rơi xuống: 45 ST ở tâm, bán kính 8 m.</td><td>Vòng đỏ hiện cho mọi người: chạy khỏi vòng.</td></tr>
+</table>
+</div>
+
+<h2>8. Arena</h2>
+<p>Bốn ảnh của bạn thành bốn arena, mỗi arena một nét riêng. Làm Mặt Trăng trước: nền xám trung tính làm xe màu nào cũng nổi. <span class="tag prop">Đề xuất</span></p>
+<div class="grid g2">
+  <div class="card arena"><img src="images/jb-arena-moon.jpg" alt="Arena Mặt Trăng"><b>1. Mặt Trăng</b> <span class="chip">Làm trước</span><br>Nét riêng: trọng lực thấp, bay qua dốc lâu hơn. Hố thiên thạch làm lòng chảo.</div>
+  <div class="card arena"><img src="images/jb-arena-mars.jpg" alt="Arena Sao Hỏa"><b>2. Sao Hỏa</b><br>Nét riêng: lốc bụi di chuyển, cuốn và hất xe. Vòm đá làm chỗ nấp.</div>
+  <div class="card arena"><img src="images/jb-arena-sun.jpg" alt="Arena hành tinh Lò Nung"><b>3. Hành tinh Lò Nung</b><br>Nét riêng: miệng dung nham phun theo chu kỳ, gây sát thương và hất tung. Cầu chéo hai tầng.</div>
+  <div class="card arena"><img src="images/jb-arena-ice.jpg" alt="Arena Vệ tinh Băng"><b>4. Vệ tinh Băng</b><br>Nét riêng: mảng băng trơn làm xe trượt. Tinh thể là vật cản phá được.</div>
+</div>
+<h3>Quy tắc dựng arena <span class="tag prop">Đề xuất</span></h3>
+<ul>
+  <li>Hình tròn, đường kính khoảng 120 m, đối xứng xoay. 10 điểm xuất phát cách đều tâm để không ai lợi thế.</li>
+  <li>Hai tầng: dốc nhảy và cầu. Vật cản để nấp: thùng hàng, rào bê tông, đá.</li>
+  <li>Đồ gia dụng khổng lồ (tủ lạnh, máy giặt, lò nướng) làm mốc định hướng. Rào neon và vòm lục giác làm ranh giới.</li>
+  <li>8 bệ đáp pod thường và 1 bệ vàng ở tâm.</li>
+  <li>Va chạm dùng khối đơn giản (hộp, trụ, dốc), không dùng lưới của mô hình hiển thị.</li>
+</ul>
+
+<h2>9. Hình ảnh, HUD, âm thanh</h2>
+<ul>
+  <li><b>Toon shader</b>: 2–3 dải sáng tối, viền nét trên xe và item, viền sáng mép (rim light), phát sáng chọn lọc cho đạn, item và rào neon. Xe và đạn là thứ sáng và rực nhất, arena dịu hơn.</li>
+  <li><b>Màu người chơi</b>: mỗi người một màu (10 màu) cho viền xe, đèn gầm và thẻ tên, vì nhiều người có thể chọn trùng xe. <span class="tag prop">Đề xuất</span></li>
+  <li><b>Lưu ý từ ảnh mẫu</b>: 5 trong 10 xe có tông trắng và xanh nhạt (Bồn Cầu, Lavabo, Bồn Rửa, Tủ Lạnh, Máy Giặt), ở xa dễ lẫn. Khi làm 3D tôi đề xuất tăng màu nhấn riêng cho từng xe.</li>
+  <li><b>Nét riêng</b> (chọn một): khung hình va chạm kiểu anime kèm vạch tốc độ khi đâm mạnh hoặc hạ gục, hoặc khói bụi vẽ tay.</li>
+  <li><b>HUD</b>: thanh máu và giáp; 4 ô skill có vòng hồi chiêu và phím; ô vũ khí kèm số đạn; ô item; biểu tượng Hồi Sinh; bản đồ nhỏ có vòm và pod; "Còn 7/10"; dòng báo ai hạ ai; chấm round thắng; mũi tên hướng bị bắn; tên, máu và hiệu ứng trên đầu xe địch.</li>
+  <li><b>Mô hình 3D</b>: 4 góc nhìn có sẵn của mỗi xe → Tripo → GLB low-poly. Tháp pháo và bánh xe cần tách khỏi thân để quay được, nên tôi thử 1 xe trước khi làm hàng loạt. Mỗi lần gen tốn credit, tôi sẽ hỏi bạn trước.</li>
+  <li><b>Âm thanh</b>: hiệu ứng động cơ, vũ khí, item và giọng phát thanh viên gen bằng ElevenLabs. Tôi hỏi bạn trước khi gen hàng loạt.</li>
+</ul>
+
+<h2>10. Kỹ thuật</h2>
+<div class="flow">
+  <div class="card box"><b>Trình duyệt (client)</b>
+    <ul>
+      <li><code>src/game/</code>: mô phỏng thuần TypeScript, bước cố định 60 Hz</li>
+      <li><code>src/net/</code>: gửi input, dự đoán xe mình, nội suy xe khác</li>
+      <li><code>src/render/</code>: Babylon.js, chỉ đọc state rồi vẽ</li>
+    </ul>
+  </div>
+  <div class="arrow">⇄</div>
+  <div class="card box"><b>Server Node (phòng 10 người)</b>
+    <ul>
+      <li>Chạy chung <code>src/game/</code> với client</li>
+      <li>Quyết định sát thương, hạ gục, item, điểm, ngẫu nhiên</li>
+      <li>Gửi ảnh chụp trạng thái 20 lần/giây</li>
+    </ul>
+  </div>
+</div>
+<ul>
+  <li><b>Server quyết định mọi kết quả.</b> Client chỉ gửi phím bấm, không gửi "tôi bắn trúng". Đây là nguyên tắc có sẵn của dự án.</li>
+  <li><b>Mục tiêu mạng</b>: vẫn chơi tốt ở ping 150 ms và mất gói 2% (mặc định của dự án).</li>
+  <li><b>Vật lý xe</b> <span class="tag prop">Đề xuất</span>: xe arcade tự viết trong <code>src/game/</code> để client và server tính ra cùng kết quả. Havok chỉ dùng cho mảnh vỡ trang trí ở client. Sẽ kiểm chứng ở mốc 1 và mốc 3.</li>
+  <li><b>Số liệu cân bằng</b> nằm trong <code>data/*.json</code>: xe, skill, vũ khí, item, trận, arena. Chỉnh số không cần sửa code.</li>
+  <li><b>Bộ khung</b>: Vite + TypeScript + Babylon.js, test bằng Vitest và Playwright (skill <code>babylon-scaffold</code> của repo).</li>
+</ul>
+<h3>Lựa chọn server (bạn quyết, có thể chốt ở mốc 3)</h3>
+<div class="card">
+<table>
+  <tr><th>Phương án</th><th>Được</th><th>Mất</th></tr>
+  <tr><td class="k">A. Colyseus <span class="tag prop">Đề xuất</span></td><td>Có sẵn phòng, mã phòng, kết nối lại. Nhanh nhất để có sảnh 10 người.</td><td>Thêm một thư viện phải theo. Chạy trên WebSocket nên dễ khựng hơn khi mất gói.</td></tr>
+  <tr><td class="k">B. Server <code>ws</code> tự viết</td><td>Ít phụ thuộc, toàn quyền kiểm soát.</td><td>Tự làm sảnh, mã phòng, kết nối lại.</td></tr>
+  <tr><td class="k">C. WebRTC (geckos.io)</td><td>Kiểu UDP, mượt hơn khi mất gói.</td><td>Triển khai và vận hành phức tạp hơn.</td></tr>
+</table>
+<p class="small muted">Phương án nào cũng cần một server Node chạy liên tục, đặt gần người chơi. Hosting tĩnh là không đủ.</p>
+</div>
+<h3>Ngân sách hiệu năng <span class="tag prop">Đề xuất</span></h3>
+<p>60 fps ở 1080p trên laptop dùng card tích hợp. Tối đa 150 draw call và 300 nghìn tam giác trong khung hình. Mỗi xe tối đa 15 nghìn tam giác, 1 material, texture 1024². Tối đa 2000 hạt hiệu ứng cùng lúc. Lần tải đầu dưới 15 MB.</p>
+
+<h2>11. Phạm vi và lộ trình</h2>
+<h3>7 tính năng của bản đầu</h3>
+<ol>
+  <li>Lái xe arcade với chase cam: drift, đâm xe, lật xe.</li>
+  <li>Hệ skill 4 ô theo xe và hệ hiệu ứng trạng thái.</li>
+  <li>10 xe đồ gia dụng, làm theo 3 đợt: 3 → 6 → 10.</li>
+  <li>Trận sinh tồn theo round: loại trực tiếp, vòm thu hẹp, tính điểm.</li>
+  <li>Item rơi từ quỹ đạo: vũ khí nhặt và power-up.</li>
+  <li>Online 10 người mỗi phòng, bot lấp chỗ, phòng theo mã.</li>
+  <li>Hình ảnh toon, arena Mặt Trăng, HUD, âm thanh.</li>
+</ol>
+<h3>Thứ tự làm, rủi ro lớn trước</h3>
+<div class="card">
+<table>
+  <tr><th>Mốc</th><th>Làm gì</th><th>Qua mốc khi</th></tr>
+  <tr><td class="k">1. Lái xe</td><td>Dựng khung dự án. Một xe khối hộp trên sân thử có dốc, chase cam, drift, lật xe.</td><td>Lái 2 phút không bực, giữ 60 fps.</td></tr>
+  <tr><td class="k">2. Bắn và skill</td><td>Tháp pháo ngắm bằng chuột, khung skill 4 ô, hệ hiệu ứng, đủ kit Bồn Cầu, máu, sát thương, đâm xe, một bot làm bia.</td><td>Hạ được bot bằng cả 4 skill. Test tự động cho luật sát thương và hồi chiêu chạy xanh.</td></tr>
+  <tr><td class="k">3. Thử mạng</td><td>Server chạy chung mô phỏng. 2–4 máy cùng lái, bắn, đâm nhau.</td><td>Vẫn mượt ở ping 150 ms, mất gói 2%.</td></tr>
+  <tr><td class="k">4. Vòng round</td><td>Loại trực tiếp, vòm thu hẹp, pod item, tính điểm, 3–5 round, HUD, bot biết đánh, phòng theo mã.</td><td>Chơi trọn một trận 10 xe gồm người và bot.</td></tr>
+  <tr><td class="k">5. Đợt xe 1 và hình ảnh</td><td>Bồn Cầu, Chảo, Tủ Lạnh hoàn chỉnh. GLB từ Tripo, toon shader, arena Mặt Trăng, hiệu ứng và âm thanh cơ bản.</td><td>Buổi chơi thử đầu tiên với người thật.</td></tr>
+  <tr><td class="k">6. Mở rộng</td><td>Đợt xe 2 và 3, thêm vũ khí, arena 2–4. Kiểm cân bằng sau mỗi đợt.</td><td>Đủ 10 xe, 4 arena, sẵn sàng phát hành.</td></tr>
+</table>
+</div>
+<h3>Chưa làm ở bản đầu</h3>
+<p>Mana. Đấu đội. Mobile và cảm ứng. Tài khoản, xếp hạng, mở khóa, skin, cửa hàng. Chat và voice. Xem lại trận, kill cam. Xe biến dạng khi va chạm. Khán giả tương tác. Arena 2–4 chỉ làm sau khi Mặt Trăng đã vui.</p>
+<h3>Rủi ro chính</h3>
+<ul>
+  <li><b>Khối lượng</b>: 10 xe × 4 skill = 40 skill, cộng netcode. Giảm bằng cách làm theo đợt và dựng skill trên khuôn chung.</li>
+  <li><b>Chết sớm phải ngồi chờ</b>: giữ round dưới khoảng 3 phút, có camera theo dõi, vào round mới nhanh.</li>
+  <li><b>Quá Tải 30 s và tàng hình 10 s</b> có thể định đoạt cả round. Đã kèm luật giới hạn, sẽ đo lại khi chơi thử.</li>
+  <li><b>Quá nhiều khống chế</b> gây ức chế. Đã có luật miễn khống chế 2.5 s và mìn nhìn thấy được.</li>
+  <li><b>Tách tháp pháo và bánh xe</b> từ mô hình Tripo: chưa biết có sạch không, thử trên 1 xe trước.</li>
+  <li><b>Vật lý xe trên dốc và cầu hai tầng</b>, lại phải khớp qua mạng: kiểm sớm ở mốc 1 và mốc 3.</li>
+</ul>
+<p><b>Điều kiện dừng</b> <span class="tag prop">Đề xuất</span> Qua mốc 2 mà lái và bắn chưa vui thì dừng thêm nội dung, sửa cảm giác lái trước. Mốc 3 không đạt thì giảm phòng xuống 6 người hoặc đổi cách đồng bộ rồi mới làm tiếp.</p>
+<p><b>Dành cho ai</b> <span class="tag prop">Đề xuất</span> Nhóm bạn muốn chơi nhanh trên trình duyệt: gửi mã phòng là vào, không cài đặt. Cảm giác hướng tới: hỗn loạn, buồn cười, "thêm round nữa".</p>
+
+<h2>12. Cần bạn chốt</h2>
+<ol class="decide">
+  <li><b>Chốt chặn 5 round và cách tính điểm.</b> Giữ "thắng 3 round là thắng", thêm giới hạn 5 round rồi xét tổng điểm. Tôi đề xuất: có.</li>
+  <li><b>Cách ngắm.</b> Chuột ngắm tự do, tháp pháo quay theo tâm ngắm (đề xuất). Phương án khác: súng bắn thẳng theo hướng xe và tự khóa mục tiêu gần tâm, dễ chơi hơn nhưng ít kỹ năng hơn.</li>
+  <li><b>Xả Nước (tốc biến tàng hình 10 s).</b> Chỉ Bồn Cầu có. Khi tàng hình không bị ngắm bắn, nhưng vẫn dính bẫy, nổ lan và sát thương ngoài vòm; dính thì lộ hình. Không bắn, không nhặt item được. Hồi chiêu = 8 s + 2 s cho mỗi giây đã tàng hình.</li>
+  <li><b>Quá Tải 30 s.</b> Giảm 80% hồi chiêu thay vì về 0 tuyệt đối, để không có bất tử hay tàng hình vĩnh viễn. Nếu chơi thử thấy quá mạnh, tôi đề xuất rút xuống 20 s.</li>
+  <li><b>Hoán Đổi.</b> Đổi nguyên chiếc xe tại chỗ, không đổi vị trí hai người. Bùa Hồi Sinh ở lại với người lái.</li>
+  <li><b>Kit 10 xe.</b> Bạn muốn đổi skill nào, hoặc đổi vai trò xe nào?</li>
+  <li><b>Arena đầu tiên là Mặt Trăng</b>, kèm trọng lực thấp?</li>
+  <li><b>Server.</b> Colyseus (đề xuất), <code>ws</code> tự viết, hay WebRTC. Có thể để tới mốc 3.</li>
+  <li><b>Nét riêng hình ảnh.</b> Khung hình va chạm kèm vạch tốc độ (đề xuất), hay khói bụi vẽ tay.</li>
+  <li><b>Game bạn thích và không thích.</b> Hai ba cái tên để tôi lấy hướng cho cảm giác lái và nhịp trận. Chỉ tham khảo hướng, không sao chép.</li>
+</ol>
+
+<details>
+<summary>Nguyên văn yêu cầu và câu trả lời của bạn</summary>
+<blockquote>Tôi muốn lên ý tưởng cho game battle car trong môi trường arena các người chơi sẽ điều khiển xe car của mình và dùng các skill mặc định để tấn công đối phương , trong map sẽ rơi các item vũ khí để người chơi lụm và dùng vũ khí để tấn công đối phương.
+
+*) xe có tầm 10 loại car với các đặc điểm khác nhau về skill. Mỗi car sẽ có 4 skill mặc định:
+- Tấn công (dùng vũ khí tầm gần, dùng vũ khí tầm xa như súng...)
+- Đặt trap (đặt bom, đặt trap gây đóng băng, đặt trap gây giảm tốc độ, đặt trap gây rối loạn di chuyển đối phương - đảo ngược hướng di chuyển đối phương...)
+- Phòng thủ (có thể là khiên chống đạn, kháng hiệu ứng ...)
+- Skill về di chuyển (Có thể là chạy nhanh, lướt liên tục, tốc biến tới vị trí chọn...)
+-&gt; mỗi skill sẽ có thời gian hồi chiêu
+
+*) Trong map sẽ có rơi thêm các item: tăng máu, vô hạn thời gian hồi chiêu - được xài chiêu liên tục trong 30s, được hồi sinh 1 lần khi chết, swap xe với đối phương (cả máu, skills, mana),  ...
+
+*) Game style sẽ là cartoon, anime shader
+
+*) Game sẽ được build trên web dùng babylon.js engine. Game multiplayer  1 room được chơi tối đa 10 người chơi
+
+*) Về model car thiết kế với style dùng các thiết bị vật dùng trong toilet, nhà bếp, hoặc các vật dụng trong nhà: Đã gen 10 model image cho car, tham khảo trước D:\Programming\Unity\Projects\Indie\junk-battle-game-project\junk-battle-game-git\Mockup-References\Cars\Views
+
+*) về môi trường 3d arena: đã gen theo chủ đề môi trường 3d ngoài hành tinh D:\Programming\Unity\Projects\Indie\junk-battle-game-project\junk-battle-game-git\Mockup-References\Arena_3dEnvironment
+
+Cho tôi bản design trước khi confirm chốt với tôi để thực hiện dev game nhé</blockquote>
+<p><b>Luật trận:</b> Sinh tồn theo round.</p>
+<p><b>Camera:</b></p>
+<blockquote>Chase cam sau xe nhưng góc nhìn Thirdperson view nhưng góc nên rộng 1 chút, khi dùng skill tốc biến thì nhấn skill bằng phim thì xe sẽ bắt đầu tàn hình và dùng phím di chuyển để di chuyển nhanh tới điểm muốn chọn để tốc biến (thời gian tốc biến cho 10s) khi click lần nữa xác nhận sẽ hiện ra như bình thường</blockquote>
+<p><b>Thiết bị:</b> Desktop trước. <b>Mana:</b> Chỉ hồi chiêu, bỏ mana.</p>
+</details>
+
+</body>
+</html>

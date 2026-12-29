@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Bồn Cầu: thiết kế, mô hình 3D và trong game</title>
+<style>
+  html { color-scheme: light dark; }
+  body { margin: 0; font-family: var(--font-sans, system-ui, sans-serif); font-size: 14px; line-height: 1.45; color: var(--foreground, #171717); background: var(--background, #fff); }
+  h2 { font-size: 15px; font-weight: 600; margin: 26px 0 4px; }
+  h2:first-child { margin-top: 0; }
+  p { margin: 0 0 10px; color: var(--muted-foreground, #666); }
+  figure { margin: 0; }
+  figcaption { font-size: 12.5px; margin-top: 5px; color: var(--muted-foreground, #666); }
+  figcaption b { color: var(--foreground, #171717); font-weight: 600; }
+  img { display: block; width: 100%; border: 1px solid var(--border, #ddd); border-radius: var(--radius, 8px); box-sizing: border-box; }
+  .views { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .views .pic { position: relative; margin-bottom: 6px; }
+  .views img { aspect-ratio: 2 / 3; object-fit: contain; background: #fff; }
+  .tag { position: absolute; left: 7px; top: 7px; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; color: #fff; background: #334155; }
+  .tag.model { background: #0f766e; }
+  .shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
+  .parts { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: center; }
+  .parts img { background: #fff; }
+  .parts ul { margin: 0; padding-left: 18px; color: var(--foreground, #171717); }
+  .parts li { margin-bottom: 5px; }
+  .parts li span { color: var(--muted-foreground, #666); }
+  @media (max-width: 640px) {
+    .views { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .shots, .parts { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<h2>Ảnh thiết kế và mô hình 3D</h2>
+<p>Hàng trên là 4 ảnh thiết kế của bạn. Hàng dưới là mô hình Tripo dựng ra, vẽ đúng như game vẽ (có viền đen), nhìn từ cùng 4 phía.</p>
+<div class="views">
+  <figure>
+    <div class="pic"><img src="images/jb-model-design-front.png" alt="Ảnh thiết kế xe Bồn Cầu nhìn từ phía trước"><span class="tag">Thiết kế</span></div>
+    <div class="pic"><img src="images/jb-model-view-front.jpg" alt="Mô hình 3D xe Bồn Cầu nhìn từ phía trước"><span class="tag model">Mô hình</span></div>
+    <figcaption><b>Trước</b></figcaption>
+  </figure>
+  <figure>
+    <div class="pic"><img src="images/jb-model-design-left.png" alt="Ảnh thiết kế xe Bồn Cầu nhìn từ bên trái"><span class="tag">Thiết kế</span></div>
+    <div class="pic"><img src="images/jb-model-view-left.jpg" alt="Mô hình 3D xe Bồn Cầu nhìn từ bên trái"><span class="tag model">Mô hình</span></div>
+    <figcaption><b>Trái</b></figcaption>
+  </figure>
+  <figure>
+    <div class="pic"><img src="images/jb-model-design-back.png" alt="Ảnh thiết kế xe Bồn Cầu nhìn từ phía sau"><span class="tag">Thiết kế</span></div>
+    <div class="pic"><img src="images/jb-model-view-back.jpg" alt="Mô hình 3D xe Bồn Cầu nhìn từ phía sau"><span class="tag model">Mô hình</span></div>
+    <figcaption><b>Sau</b></figcaption>
+  </figure>
+  <figure>
+    <div class="pic"><img src="images/jb-model-design-right.png" alt="Ảnh thiết kế xe Bồn Cầu nhìn từ bên phải"><span class="tag">Thiết kế</span></div>
+    <div class="pic"><img src="images/jb-model-view-right.jpg" alt="Mô hình 3D xe Bồn Cầu nhìn từ bên phải"><span class="tag model">Mô hình</span></div>
+    <figcaption><b>Phải</b></figcaption>
+  </figure>
+</div>
+
+<h2>Trong game</h2>
+<p>Ảnh chụp từ game đang chạy trên card đồ họa của máy bạn.</p>
+<div class="shots">
+  <figure>
+    <img src="images/jb-model-game-chase.jpg" alt="Góc nhìn khi chơi: xe Bồn Cầu của người chơi ở dưới, một bot Bồn Cầu ở phía trước">
+    <figcaption><b>Góc nhìn khi chơi.</b> Xe mình có vầng sáng cam dưới gầm, bot cùng loại xe có vầng sáng xanh.</figcaption>
+  </figure>
+  <figure>
+    <img src="images/jb-model-game-fire.jpg" alt="Xe Bồn Cầu đang bắn bot, có lửa ở đầu nòng súng bên trái">
+    <figcaption><b>Bắn.</b> Lửa lóe ở đúng đầu nòng, vệt đạn bay tới bot.</figcaption>
+  </figure>
+  <figure>
+    <img src="images/jb-model-game-side.jpg" alt="Xe chạy thẳng trong khi hai súng quay sang phải">
+    <figcaption><b>Tháp pháo quay theo chuột.</b> Xe chạy thẳng 12 m/s, súng chĩa sang phải.</figcaption>
+  </figure>
+  <figure>
+    <img src="images/jb-model-game-shield.jpg" alt="Xe Bồn Cầu trong bong bóng khiên, nắp bồn cầu đã đóng">
+    <figcaption><b>Khiên (E).</b> Nắp sập xuống, tài xế thụp vào trong.</figcaption>
+  </figure>
+  <figure>
+    <img src="images/jb-model-game-ghost.jpg" alt="Xe Bồn Cầu trong suốt khi đang tàng hình">
+    <figcaption><b>Tàng hình (Shift).</b> Mình thấy xe mình trong suốt; người khác không thấy gì.</figcaption>
+  </figure>
+  <figure>
+    <img src="images/jb-model-game-ten.jpg" alt="Mười xe trên sân: sáu xe Bồn Cầu và bốn xe khối hộp">
+    <figcaption><b>10 xe.</b> 6 xe Bồn Cầu, 4 xe chưa có mô hình vẫn là khối hộp.</figcaption>
+  </figure>
+</div>
+
+<h2>Các bộ phận cử động được</h2>
+<div class="parts">
+  <img src="images/jb-model-parts.jpg" alt="Mô hình xe Bồn Cầu tách rời thành súng, đế súng, thân, nắp, tài xế và bánh xe">
+  <ul>
+    <li><b>Hai súng</b> <span>ngẩng, chúi theo góc ngắm và giật khi bắn</span></li>
+    <li><b>Đế súng</b> <span>quay ngang theo chuột</span></li>
+    <li><b>Thân</b> <span>két nước, bồn và cản trước; nghiêng khi vào cua</span></li>
+    <li><b>Nắp</b> <span>đóng khi bật khiên</span></li>
+    <li><b>Tài xế</b> <span>thụp xuống khi nắp đóng</span></li>
+    <li><b>Bốn bánh</b> <span>lăn theo quãng đường, hai bánh trước bẻ lái</span></li>
+  </ul>
+</div>
+
+</body>
+</html>

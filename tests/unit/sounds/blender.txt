@@ -1,0 +1,69 @@
+Máy Xay: what its skills sound like, written by soundTable.test.ts. How often a sound begins, its volume/rate; ~ hums on; (away): not at the own car.
+Its engine: blenderEngine
+
+Pháo Trái Cây
+  begins: fruit 1/1
+  on a car: fruitHit (away) 1/1
+  on a wall: fruitWall (away) 1/1
+  into the air: nothing
+  on a strong shield like its own: bladeHit (away) 1/1, ~hurricane (away) 1/1
+
+Bom Trái Cây Khổng Lồ
+  is hurled: hurl 1/1
+  breaks: blenderSmash (away) 1/1
+
+Bão Trái Cây
+  begins: fruitHit (away) 1/1, whirlUp 1/1, ~hurricane 1/1
+  goes on: fruitHit (away) 1/1, ~hurricane 1/1
+  until it is over: nothing
+  after that: nothing
+
+Bẫy Lốc Xoáy
+  begins: toss 1/1
+  its shot ends: whirlUp (away) 1/1, ~vortex (away) 1/1
+  has somebody in it: ~vortex (away) 1/1
+  lets go: ~vortex (away) 1/1
+  its last second: ~vortex (away) 1/1
+  is over: ~vortex (away) 1/1
+
+Bẫy Lốc Xoáy (Nộ)
+  begins: toss 1/1
+  its shot ends: whirlUp (away) 1.15/0.85, ~vortex (away) 1–1.1/1–1.04
+  has somebody in it: ~vortex (away) 1.1–1.18/1.05–1.14
+  lets go: ~vortex (away) 1.18–1.3/1.14–1.41
+  its last second: ~vortex (away) 1.31–1.4/1.41–1.69
+  is over: fruitBurst 1/1, ~vortex (away) 1.4/1.69–1.7
+
+Khiên Lưỡi Dao Xoay
+  begins: bladesOut 1/1, ~blades 1/1
+  goes on: ~blades 1/1
+  is hit: bladeHit 1/1, ~blades 1/1
+  until it is over: ~blades 1/1
+  after that: nothing
+
+Khiên Lưỡi Dao Xoay (Nộ)
+  begins: whirlUp 1/1, ~hurricane 1/1
+  goes on: ~hurricane 1/1
+  is hit: bladeHit 1/1, ~hurricane 1/1
+  until it is over: ~hurricane 1/1
+  after that: nothing
+
+Tăng Tốc Máy Xay
+  begins: revUp 1/1, ~hover 1/1
+  goes on: ~hover 1/1
+  meets somebody: ~hover 1/1
+  until it is over: ~hover 1/1
+  after that: nothing
+
+Tăng Tốc Máy Xay (Nộ)
+  begins: whirlUp 1/1, ~hurricane 1/1
+  goes on: ~hurricane 1/1
+  meets somebody: fling 1/1, ~hurricane 1/1
+  until it is over: ~hurricane 1/1
+  after that: nothing
+
+What it does to others, and its end
+  root for half a second: mineRelease 1/1
+  freeze for half a second: freeze 1/1, thaw 1/1
+  spin for half a second: nothing
+  is out: blenderWreck 1/1

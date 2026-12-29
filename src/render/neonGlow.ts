@@ -32,8 +32,8 @@ export class NeonGlow {
   private readonly ramp: Swarm;
   private readonly tube: Swarm;
 
-  /** `shining` are the meshes with the lamps, drawn with a material that shows nothing else. `dark` ones and the `solids` only hide what is behind them. */
-  constructor(scene: Scene, shining: Mesh[], material: ShaderMaterial, dark: Mesh[], private readonly solids: Solid[], any: Material) {
+  /** `lamps` are drawn with materials that show nothing but their light. `dark` meshes and the `solids` only hide what is behind them. */
+  constructor(scene: Scene, lamps: { mesh: Mesh; material: ShaderMaterial }[], dark: Mesh[], private readonly solids: Solid[], any: Material) {
     this.layer = new GlowLayer('neon', scene, {
       mainTextureRatio: RATIO, mainTextureSamples: 4, blurKernelSize: 32,
       alphaBlendingMode: Constants.ALPHA_SCREENMODE, // light on something light keeps its colour instead of burning out
@@ -49,13 +49,13 @@ export class NeonGlow {
     this.box = swarm(new MeshKit(0).box([1, 1, 1], [0, 0.5, 0], '#000000'), 'boxShade', count('box', 'deck') + MOST_CARS);
     this.ramp = swarm(new MeshKit(0).wedge(1, 1, 1, '#000000'), 'rampShade', count('ramp'));
     this.tube = swarm(new MeshKit(0).cylinder({ bottom: 1, height: 1, sides: 12 }, [0, 0.5, 0], '#000000'), 'tubeShade', count('pillar'));
-    this.meshes = [...shining, ...dark, ...shapes];
+    this.meshes = [...lamps.map(({ mesh }) => mesh), ...dark, ...shapes];
     for (const mesh of this.meshes) {
       mesh.material ??= any; // it takes one to be drawn at all, but this layer brings its own
       this.layer.addIncludedOnlyMesh(mesh); // or it would make itself ready for all others too
     }
     for (const mesh of shapes) mesh.layerMask = 0;
-    this.layer.setMaterialForRendering(shining, material);
+    for (const { mesh, material } of lamps) this.layer.setMaterialForRendering(mesh, material);
   }
 
   set on(on: boolean) {

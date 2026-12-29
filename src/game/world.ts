@@ -1,13 +1,13 @@
-import { groundAt, type Arena } from './arena';
+import { groundAt, levelAt, type Arena } from './arena';
 import { createBot, driveBot, type BotMode, type BotState } from './bots';
 import { createCar, neutralInput, repair, sanitizeInput, stepCar, type CarInput, type CarState } from './car';
 import { collideCars, stepPairs, type RamPair } from './collide';
-import { knockOuts } from './damage';
+import { dropOuts, knockOuts, stepBurn } from './damage';
 import { stepEffects } from './effects';
 import type { SimEvent } from './events';
 import { stepItems, type Item } from './items';
 import { stepMines, type Mine } from './mines';
-import { settleDash } from './moves';
+import { stepPools, type Pool } from './pools';
 import { stepProjectiles, type Projectile } from './projectiles';
 import type { RngState } from './rng';
 import { stepSkills } from './skills';
@@ -24,10 +24,10 @@ export interface World extends RngState {
   botMode: BotMode;
   projectiles: Projectile[];
   mines: Mine[];
+  /** Traps on the ground, and what fast cars leave behind them. */
+  pools: Pool[];
   /** Cars that rammed each other a moment ago. */
   pairs: RamPair[];
-  /** For the next shot or mine. */
-  nextId: number;
   /** Falling, or waiting for somebody to pick them up. */
   items: Item[];
   /** Ticks until the next ones fall. 0: none ever do. */
@@ -38,6 +38,9 @@ export interface World extends RngState {
   /** Radius of the shrinking dome. Stays at the arena's edge until milestone 4. */
   domeRadius: number;
 }
+
+/** How high a car stands that is put down at a spot: on the ground, and not on top of anything. */
+export const standAt = (arena: Arena, x: number, z: number, { handling }: Tuning): number => groundAt(arena, x, z, levelAt(arena, x, z), handling.stepUpHeight).y;
 
 /** `models` holds one car model per car. The first `people` cars are driven by people, the rest by bots. `drops`: do items fall? */
 export function createWorld(
@@ -50,15 +53,15 @@ export function createWorld(
     cars: models.map((model, i) => {
       const spawn = spawns[Math.floor((i * spawns.length) / models.length) % spawns.length]; // spread out evenly
       const car = createCar(i, model, tuning, spawn.x, spawn.z, spawn.yaw);
-      car.y = groundAt(arena, spawn.x, spawn.z, 0, tuning.handling.stepUpHeight).y;
+      car.y = standAt(arena, spawn.x, spawn.z, tuning);
       return car;
     }),
     bots: models.map((_, i) => (i < people ? null : createBot())),
     botMode,
     projectiles: [],
     mines: [],
+    pools: [],
     pairs: [],
-    nextId: 1,
     items: [],
     dropTime: drops ? tuning.drops.first : 0,
     bag: [],
@@ -68,33 +71,42 @@ export function createWorld(
 }
 
 /** Advance one tick. `inputs[i]` drives car `i`; bots ignore it. Returns what happened, for the view. */
-export function stepWorld(world: World, inputs: (CarInput | undefined)[], arena: Arena, tuning: Tuning): SimEvent[] {
-  const events: SimEvent[] = [];
-  const { cars, bots } = world;
-  const used = cars.map((c, i) => {
-    const bot = bots[i];
+export const stepWorld = (world: World, inputs: (CarInput | undefined)[], arena: Arena, tuning: Tuning): SimEvent[] =>
+  advance(world, chooseInputs(world, inputs, arena, tuning), arena, tuning);
+
+/** What every car does in the next tick: the bots make up their minds, and what people send is checked. */
+export function chooseInputs(world: World, inputs: (CarInput | undefined)[], arena: Arena, tuning: Tuning): CarInput[] {
+  return world.cars.map((c, i) => {
+    const bot = world.bots[i];
     const input = inputs[i];
     if (!c.alive || (!bot && !input)) return neutralInput(c.aimYaw, c.aimPitch);
     return bot ? driveBot(bot, c, world, arena, tuning) : sanitizeInput(input!);
   });
+}
+
+/** The tick itself, with one input for every car. */
+export function advance(world: World, used: CarInput[], arena: Arena, tuning: Tuning): SimEvent[] {
+  const events: SimEvent[] = [];
+  const { cars } = world;
   /** Nobody leaves or joins before the end of the tick. */
   const living = cars.filter((c) => c.alive);
 
   // Driving
   for (const c of living) stepCar(c, used[c.id], arena, tuning, events);
   living.forEach((a, i) => {
-    for (const b of living.slice(i + 1)) collideCars(a, b, world.pairs, tuning, events);
+    for (const b of living.slice(i + 1)) collideCars(a, b, world.pairs, tuning, events, arena.abyss);
   });
   world.pairs = stepPairs(world.pairs);
-  for (const c of living) {
-    settleDash(c, tuning);
-    stepUnstick(c, used[c.id], cars, arena, world.domeRadius, tuning, events);
-  }
+  for (const c of living) stepUnstick(c, used[c.id], cars, arena, world.domeRadius, tuning, events);
 
   // Fighting. What was there before counts down first, so whatever starts on this tick lasts its full time.
-  for (const c of living) stepEffects(c, tuning.rules);
+  for (const c of living) {
+    stepEffects(c, tuning.rules);
+    stepBurn(c, world.tick, tuning, events);
+  }
   stepItems(world, arena, tuning, events);
   stepMines(world, arena, tuning, events);
+  stepPools(world, arena, tuning, events);
   for (const c of living) stepSkills(world, c, used[c.id], arena, tuning, events);
   stepProjectiles(world, arena, tuning, events);
 
@@ -102,6 +114,7 @@ export function stepWorld(world: World, inputs: (CarInput | undefined)[], arena:
   for (const c of cars) {
     if (!c.alive && --c.respawnTime <= 0) respawn(c, cars, arena, tuning, events);
   }
+  if (arena.abyss) dropOuts(cars, tuning, events);
   knockOuts(cars, tuning, events);
 
   world.tick++;
@@ -113,7 +126,7 @@ function respawn(c: CarState, cars: CarState[], arena: Arena, tuning: Tuning, ev
   const others = cars.filter((o) => o.alive);
   const room = (s: { x: number; z: number }) => Math.min(...others.map((o) => Math.hypot(o.x - s.x, o.z - s.z)));
   const { x, z, yaw } = arena.spawns.reduce((best, s) => (room(s) > room(best) ? s : best));
-  placeCar(c, { x, y: groundAt(arena, x, z, 0, tuning.handling.stepUpHeight).y, z, yaw });
+  placeCar(c, { x, y: standAt(arena, x, z, tuning), z, yaw });
   c.aimYaw = yaw;
   c.aimPitch = 0;
   repair(c, tuning);

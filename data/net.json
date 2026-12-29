@@ -1,0 +1,14 @@
+{
+  "rules": {
+    "label": "Mạng",
+    "knobs": {
+      "snapshotEvery": { "value": 3, "min": 1, "max": 12, "step": 1, "label": "Server gửi bản tin mỗi bao nhiêu tick" },
+      "inputHold": { "value": 0.25, "min": 0, "max": 1, "step": 0.05, "label": "Input chưa tới: server dùng lại input cuối tối đa (s)" },
+      "newsHold": { "value": 0.25, "min": 0.1, "max": 2, "step": 0.05, "label": "Mất tin server: xe khác còn giữ ga và lái trong (s)" },
+      "aheadLimit": { "value": 1, "min": 0.3, "max": 3, "step": 0.1, "label": "Mất tin server: máy người chơi tự chạy tiếp tối đa (s)" },
+      "easeTime": { "value": 0.2, "min": 0, "max": 0.5, "step": 0.05, "label": "Sửa sai vị trí mượt trong (s)" },
+      "snapDistance": { "value": 2.5, "min": 0.5, "max": 10, "step": 0.5, "label": "Lệch xa hơn mức này thì nhảy thẳng tới chỗ đúng (m)" },
+      "seatHold": { "value": 10, "min": 0, "max": 60, "step": 1, "label": "Rớt mạng: giữ xe chờ vào lại trong (s)" }
+    }
+  }
+}

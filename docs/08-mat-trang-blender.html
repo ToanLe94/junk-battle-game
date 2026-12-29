@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Map Mặt Trăng: hình mẫu và bản dựng bằng Blender</title>
+<style>
+  body { margin: 0; background: var(--background, #fff); color: var(--foreground, #171717); font-family: var(--font-sans, system-ui, sans-serif); font-size: 14px; line-height: 1.5; }
+  h2 { font-size: 15px; margin: 22px 0 8px; }
+  h2:first-child { margin-top: 0; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  figure { margin: 0; }
+  img { display: block; width: 100%; height: auto; border-radius: var(--radius, 8px); border: 1px solid var(--border, #e5e5e5); }
+  figcaption { color: var(--muted-foreground, #6b6b6b); font-size: 12px; margin-top: 4px; }
+  .wide { margin-top: 4px; }
+  table { border-collapse: collapse; width: 100%; margin-top: 6px; }
+  th, td { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--border, #e5e5e5); vertical-align: top; }
+  th { font-weight: 600; white-space: nowrap; }
+  td.num { font-family: var(--font-mono, ui-monospace, monospace); white-space: nowrap; }
+  @media (max-width: 640px) { .pair { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<h2>Góc trước</h2>
+<div class="pair">
+  <figure><img src="images/moon-ref-front.jpg" alt="Hình mẫu, góc trước"><figcaption>Hình mẫu</figcaption></figure>
+  <figure><img src="images/moon-b1-front.jpg" alt="Bản Blender, góc trước"><figcaption>Blender, nhìn từ phía nam</figcaption></figure>
+</div>
+
+<h2>Góc sau</h2>
+<div class="pair">
+  <figure><img src="images/moon-ref-back.jpg" alt="Hình mẫu, góc sau"><figcaption>Hình mẫu</figcaption></figure>
+  <figure><img src="images/moon-b1-back.jpg" alt="Bản Blender, góc sau"><figcaption>Blender, nhìn từ phía bắc</figcaption></figure>
+</div>
+
+<h2>Góc trái</h2>
+<div class="pair">
+  <figure><img src="images/moon-ref-left.jpg" alt="Hình mẫu, góc trái"><figcaption>Hình mẫu</figcaption></figure>
+  <figure><img src="images/moon-b1-left.jpg" alt="Bản Blender, góc trái"><figcaption>Blender, nhìn từ phía tây</figcaption></figure>
+</div>
+
+<h2>Góc phải</h2>
+<div class="pair">
+  <figure><img src="images/moon-ref-right.jpg" alt="Hình mẫu, góc phải"><figcaption>Hình mẫu</figcaption></figure>
+  <figure><img src="images/moon-b1-right.jpg" alt="Bản Blender, góc phải"><figcaption>Blender, nhìn từ phía đông</figcaption></figure>
+</div>
+
+<h2>Ngang tầm xe (hình mẫu không có góc này)</h2>
+<figure class="wide"><img src="images/moon-b1-drive.jpg" alt="Bản Blender, nhìn từ sau xe"><figcaption>Camera cao 4 m trong lòng map, nhìn về tủ lạnh. Đây là cự ly người chơi sẽ thấy đồ vật.</figcaption></figure>
+
+<h2>Số đo của bản này</h2>
+<table>
+  <tr><th>Tam giác</th><td class="num">73.158</td><td>Ngân sách trong brief: 300.000 mỗi khung hình</td></tr>
+  <tr><th>Lần vẽ</th><td class="num">9</td><td>Ngân sách: 150. Đồ vật gộp thành một lưới, 3 chất liệu</td></tr>
+  <tr><th>File GLB</th><td class="num">5,30 MB</td><td>Ngân sách lần tải đầu: 15 MB cho cả game</td></tr>
+  <tr><th>Thời gian dựng</th><td class="num">20 giây</td><td>Dựng lại toàn bộ, render 5 hình, lưu .blend và xuất GLB</td></tr>
+</table>
+
+</body>
+</html>

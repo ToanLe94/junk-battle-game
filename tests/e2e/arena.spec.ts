@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
-import { DEG, colours, expect, noLateShaders, openStepped, pixels, test, watchShaders, type Point } from './helpers';
+import { DEG, colours, expect, noLateShaders, openStepped, pixels, step, test, watchShaders, withoutModel, type Point } from './helpers';
 
-// The Moon as the game draws it. [R6] to [R9]: design/systems/arenas.md, section 7. Whether the model agrees with the
-// rules is checked in tests/unit/arenaModel.test.ts.
+// The arenas as the game draws them. [R6] to [R9], [R12] and [R13]: design/systems/arenas.md, section 7. Whether the models
+// agree with the rules is checked in tests/unit/arenaModel.test.ts.
 
 /** With its model the Moon has far more triangles than this, and with the simple shapes far less. */
 const MODEL = 80_000;
@@ -48,35 +48,86 @@ test('[R6] without its model the Moon is drawn in simple shapes, and the cars ke
   expect(Math.min(...tank)).toBeGreaterThan(170); // white china, not a box in the colour of the player
 });
 
-test('[R7] ten cars in a fight on the Moon stay in the budget of the picture, and no shader is built on the way', async ({ page }) => {
-  await watchShaders(page);
-  await openStepped(page, 'arena=moon&bots=9&mode=fight&items=1');
-  const most = await page.evaluate(() => {
-    const game = window.game!;
-    const most = { drawCalls: 0, triangles: 0 };
-    const look = () => {
-      most.drawCalls = Math.max(most.drawCalls, game.view.drawCalls);
-      most.triangles = Math.max(most.triangles, game.view.triangles);
-    };
-    for (let i = 0; i < 12; i++) {
-      game.step(20);
-      look();
-    }
-    game.place(0, -15.9, 25.4, 2.58); // under a bridge, which fades
-    for (let i = 0; i < 4; i++) {
-      game.step(4);
-      look();
-    }
-    return most;
+test('[R6] without its model Sao Mộc is drawn in simple shapes: floors, bridges and all that stands on them, but nothing below', async ({ page }) => {
+  const said: string[] = [];
+  page.on('console', (m) => m.text().includes('jupiter') && said.push(m.text()));
+  await page.route('**/jupiter-*.glb', (route) => route.fulfill({ status: 200, body: 'not a model' }));
+  await openStepped(page, 'arena=jupiter&bots=0');
+  expect(said).toHaveLength(1);
+  const { car, view } = await place(page, -4.2, -36.5, 3.5, 20); // on the southern floor
+  expect(view.triangles).toBeLessThan(60_000);
+  expect(car.y).toBeCloseTo(0, 5);
+  const [floor, below] = await pixels(page, [[car.x - 1, 0, car.z - 6], [car.x + 40, -30, car.z - 40]]);
+  expect(floor).not.toEqual(below);
+});
+
+for (const [arena, name, x, z, yaw] of [
+  ['moon', 'the Moon', -15.9, 25.4, 2.58], // under a bridge, which fades
+  ['jupiter', 'Sao Mộc', 15.5, 39.5, 162 * DEG], // behind crates that do
+] as const) {
+  test(`[R7] ten cars in a fight on ${name} stay in the budget of the picture, and no shader is built on the way`, async ({ page }) => {
+    await watchShaders(page);
+    await openStepped(page, `arena=${arena}&bots=9&mode=fight&items=1`);
+    const most = await page.evaluate(([x, z, yaw]) => {
+      const game = window.game!;
+      const most = { drawCalls: 0, triangles: 0 };
+      const look = () => {
+        most.drawCalls = Math.max(most.drawCalls, game.view.drawCalls);
+        most.triangles = Math.max(most.triangles, game.view.triangles);
+      };
+      for (let i = 0; i < 12; i++) {
+        game.step(20);
+        look();
+      }
+      game.place(0, x, z, yaw);
+      for (let i = 0; i < 4; i++) {
+        game.step(4);
+        look();
+      }
+      return most;
+    }, [x, z, yaw]);
+    expect(most.drawCalls).toBeLessThanOrEqual(150);
+    expect(most.triangles).toBeGreaterThan(MODEL);
+    expect(most.triangles).toBeLessThanOrEqual(300_000);
+    await noLateShaders(page);
   });
-  expect(most.drawCalls).toBeLessThanOrEqual(150);
-  expect(most.triangles).toBeGreaterThan(MODEL);
-  expect(most.triangles).toBeLessThanOrEqual(300_000);
+}
+
+test('[R13] whoever drives off an edge of Sao Mộc sees themselves fall, is out, and comes back on a floor', async ({ page }) => {
+  await watchShaders(page);
+  await openStepped(page, 'arena=jupiter&bots=1&mode=still');
+  // Another car first, right in front of this one. It leaves a light in its own colour over the edge.
+  await page.evaluate(() => {
+    const game = window.game!;
+    game.place(0, -24.6, 39, 2.9);
+    game.place(1, -18.9, 51.8);
+    game.step(120);
+  });
+  await expect(page.locator('.hud')).toContainText('BOT 1 rơi khỏi sân');
+  await step(page, 60);
+
+  const { car } = await place(page, -18.9, 51.8, 0, 1);
+  const seen = async () => page.evaluate(() => ({ car: window.game!.state.cars[0], pitch: window.game!.view.pitch }));
+  await step(page, 60);
+  const down = await seen();
+  expect(down.car.y).toBeLessThan(car.y - 5);
+  expect(down.car.alive).toBe(true);
+  expect(down.pitch).toBeLessThan(-60 * DEG); // it looks down after the car
+  await step(page, 40);
+  expect((await seen()).car).toMatchObject({ alive: false, hp: 0 });
+  await expect(page.locator('.hud')).toContainText('Bạn rơi khỏi sân');
+
+  await step(page, 260);
+  const back = await seen();
+  expect(back.car).toMatchObject({ alive: true, grounded: true });
+  expect(back.car.y).toBeGreaterThanOrEqual(0);
+  expect(back.pitch).toBeGreaterThan(-36 * DEG);
   await noLateShaders(page);
 });
 
 test('[R8] what stands between the camera and the car fades until the car can be seen through it', async ({ page }) => {
-  await openStepped(page, 'arena=moon&bots=0&car=pan'); // a box in the colour of its player: orange
+  await withoutModel(page, 'riceCooker');
+  await openStepped(page, 'arena=moon&bots=0&car=riceCooker'); // a box in the colour of its player: orange
   for (const [what, x, z, yaw, before] of [
     ['bridge', -15.9, 25.4, 2.58, 0.35], // the edge of the deck and a post are in front of it
     ['toaster', -18.7, -30.6, 245 * DEG, 0.01], // the camera looks over it, and all of the car is behind it
@@ -91,6 +142,26 @@ test('[R8] what stands between the camera and the car fades until the car can be
     expect(await orange(0), what).toBeLessThan(before);
     expect(await orange(20), what).toBeGreaterThan(0.5);
   }
+});
+
+test('[R8] a pillar of the test track fades too, and the shaders for that are ready', async ({ page }) => {
+  await watchShaders(page);
+  await openStepped(page);
+  const { x, y, z } = await page.evaluate(() => {
+    const game = window.game!;
+    game.place(0, 0, -20); // when it looks to the right from here, the camera is behind a pillar
+    game.look(Math.PI / 2, 0);
+    return game.state.cars[0];
+  });
+  /** How much of the place where the car stands on the screen is white china. */
+  const china = async () => {
+    const seen = await colours(page, [x, y + 0.6, z + 1.2], [x, y + 2, z - 1.2]);
+    return seen.filter((colour) => Math.min(...colour) > 150).length / seen.length;
+  };
+  expect(await china()).toBeLessThan(0.02);
+  await step(page, 20);
+  expect(await china()).toBeGreaterThan(0.2);
+  await noLateShaders(page);
 });
 
 test('[R8] with its back to something big a car sees the arena, and not the inside of that thing', async ({ page }) => {
@@ -137,19 +208,22 @@ test('[R9] lamps and neon tubes light up the air around them and nothing else, u
   expect(Math.max(...back)).toBeLessThan(8);
 });
 
-test('[R12] what stands in the arena has a line of ink around it', async ({ page }) => {
-  await openStepped(page, 'arena=moon&bots=0&glow=0');
-  await place(page, -9.6, -21.7, 352 * DEG, 20); // blocks, crates, the washer and the fridge
-  const ink = await page.evaluate(() => {
+for (const [arena, colour, x, z, yaw] of [
+  ['moon', [23, 26, 38], -9.6, -21.7, 352 * DEG], // blocks, crates, the washer and the fridge
+  ['jupiter', [26, 17, 11], 14, 28, 0], // crates on the northern floor
+] as const) test(`[R12] what stands in the arena has a line of ink around it: ${arena}`, async ({ page }) => {
+  await openStepped(page, `arena=${arena}&bots=0&glow=0`);
+  await place(page, x, z, yaw, 20);
+  const ink = await page.evaluate(([red, green, blue]) => {
     const canvas = document.querySelector('canvas')!;
     const { width, height } = canvas;
     const g = Object.assign(document.createElement('canvas'), { width, height }).getContext('2d')!;
     g.drawImage(canvas, 0, 0);
     const { data } = g.getImageData(0, 0, width, height);
     let count = 0;
-    for (let i = 0; i < data.length; i += 4) if (Math.hypot(data[i] - 23, data[i + 1] - 26, data[i + 2] - 38) < 7) count++;
+    for (let i = 0; i < data.length; i += 4) if (Math.hypot(data[i] - red, data[i + 1] - green, data[i + 2] - blue) < 7) count++;
     return count / (width * height);
-  });
+  }, colour);
   expect(ink).toBeGreaterThan(0.004); // 0.8%, and 0.1% without: a few other things are as dark
   expect(ink).toBeLessThan(0.03);
 });

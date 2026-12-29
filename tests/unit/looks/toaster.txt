@@ -1,0 +1,98 @@
+Lò Nướng Bánh: what its skills look like, written by lookTable.test.ts. Most copies at once × size of the biggest (m), colour on average.
+
+Pháo Bánh Mì Nướng
+  begins: drop 2×0.2 #fff, hoop 1×0.2 #f53, scrap 3×0.2 #da7, star 1×0.4 #fea, toast 1×0.8 #fff
+  and then: drop 2×0.5 #fff, hoop 2×0.7 #f53, scrap 4×0.2 #da6, star 1×0.7 #fea, toast 1×1.1 #fff
+  on its way: drop 7×0.6 #fee, hoop 4×0.9 #f64, scrap 14×0.3 #da7, star 2×0.8 #feb, toast 1×1.1 #fff
+  on a car: ball 2×0.7 #eef, drop 8×0.6 #fed, hoop 5×1.3 #fa9, scrap 21×0.3 #db7, star 2×0.8 #feb, toast 1×1.1 #fff
+  after that: ball 1×0.6 #eef, drop 4×0.6 #fec, hoop 1×1.3 #fff, scrap 18×0.3 #db7
+  on a wall: ball 1×0.6 #fff, drop 7×0.6 #eee, hoop 3×1.0 #f97, scrap 18×0.3 #db7, star 2×0.7 #feb, toast 1×1.1 #fff
+  into the air: ball 1×0.7 #eed, drop 4×0.6 #fee, hoop 6×0.9 #f53, scrap 14×0.3 #da7, star 1×0.7 #fea, toast 2×1.1 #fff
+  on a shield: ball 1×0.7 #fff, drop 6×0.6 #eed, glint 12×0.7 #fd8, hoop 7×1.9 #eb9, scrap 21×0.2 #db8, skillet 1×3.0 #fff, star 3×0.8 #deb, toast 1×1.1 #fff
+  on a strong shield like its own: ball 2×0.7 #eed, crust 4×4.1 #fff, drop 9×0.6 #fed, glint 1×0.1 #fff, hoop 9×2.8 #ea7, scrap 31×0.4 #db7, star 3×1.2 #fd8, toast 2×1.1 #fff, wall 1×2.5 #fc3
+
+Bánh Mì Bơ Khổng Lồ
+  on the roof: auraSpark 1×3.2 #f33, thing 1×0.4 #fff
+  is hurled: auraSpark 1×3.2 #f33, drop 10×0.5 #eed, star 1×1.3 #f35, thing 2×0.7 #fff
+  on its way: ball 6×0.9 #eef, drop 10×0.6 #eda, star 1×1.7 #f35, thing 1×1.2 #fff
+  has broken: ball 10×0.8 #eee, drop 58×0.7 #ed7, hoop 2×3.4 #fe9, scrap 16×0.6 #db7, splash 1×2.6 #fd4, splat 1×2.7 #fd4, star 2×2.9 #ffc, toast 5×1.1 #fff
+  and then: ball 11×1.4 #dee, drop 69×1.1 #dd8, hoop 2×6.2 #fe9, scrap 16×0.6 #db7, splash 1×2.6 #fd4, splat 1×2.7 #fd4, star 2×2.6 #feb, toast 5×1.1 #fff
+  after that: ball 3×1.1 #eef, drop 64×1.0 #bdc, hoop 1×5.0 #fd4, scrap 16×0.6 #db7, splash 1×2.6 #fd4, splat 12×2.5 #fd6, toast 5×1.1 #fff
+
+Súng Máy Bánh Mì
+  begins: auraSpark 1×3.2 #f82, drop 10×0.3 #eef, glint 5×0.0 #fb7, hoop 3×0.6 #f63, scrap 6×0.2 #da7, star 4×0.6 #fb6, toast 2×0.8 #fff
+  and then: ball 1×0.7 #eef, drop 10×0.6 #eef, glint 5×0.8 #fb7, hoop 5×1.4 #f63, scrap 8×0.2 #db7, star 4×1.1 #fb6, toast 2×1.1 #fff
+  on its way: ball 3×0.8 #eef, drop 22×0.6 #eef, glint 10×0.8 #fb7, hoop 12×2.1 #f63, scrap 24×0.3 #db7, star 5×1.1 #fb6, toast 4×1.1 #fff
+  on a car: ball 4×0.7 #eef, drop 33×0.6 #eee, glint 14×0.8 #fb7, hoop 21×2.2 #f74, scrap 59×0.3 #db7, star 6×1.1 #fb6, toast 7×1.1 #fff
+  after that: ball 8×0.8 #eee, drop 41×0.6 #eee, glint 14×0.8 #fb7, hoop 24×2.2 #f85, scrap 107×0.3 #db7, star 7×1.1 #fc8, toast 7×1.1 #fff
+
+Bẫy Bơ Trơn Trượt
+  begins: butter 1×0.7 #fff, drop 7×0.5 #fd5, hoop 1×0.2 #f53, star 1×0.4 #fe9
+  and then: butter 1×1.3 #fff, drop 10×0.5 #fd5, hoop 1×0.8 #f53, star 1×0.7 #fe9
+  spreads: butter 6×1.4 #fff, dashes 1×3.8 #f53, drop 32×0.7 #fd6, glint 1×0.4 #fff, hoop 2×4.0 #fdc, scrap 18×0.3 #da6, splash 1×1.8 #fd4, splat 10×1.0 #fc4, star 1×0.5 #fe9
+  lies there: butter 5×1.3 #fff, dashes 1×3.8 #f53, drop 15×0.5 #feb, glint 2×0.9 #fff, scrap 18×0.3 #da6, splash 1×1.8 #fd4, splat 16×0.9 #fc4
+  has somebody in it: butter 6×1.3 #fff, crescent 2×2.0 #fd7, dashes 1×3.8 #f53, drop 41×0.6 #fd5, glint 2×0.9 #fff, hoop 2×2.6 #f98, scrap 8×0.2 #c95, splat 16×0.9 #fc4, star 4×1.0 #fd8
+  its last second: butter 3×1.5 #fff, dashes 1×3.8 #f53, drop 3×0.6 #fff, glint 2×0.9 #fff, scrap 8×0.2 #c95
+  is over: butter 3×0.1 #fff, dashes 1×3.8 #f53, drop 2×0.4 #fff, glint 2×0.8 #fff, scrap 8×0.0 #c95
+  after that: drop 2×0.4 #fff, glint 1×0.5 #fff
+  on a shield: butter 1×1.3 #fff, drop 17×0.5 #fd5, glint 6×0.6 #fd9, hoop 3×1.9 #cdd, scrap 2×0.2 #ccd, skillet 1×3.0 #fff, splat 4×0.3 #fc4, star 2×0.8 #deb
+
+Bẫy Bơ Trơn Trượt (Nộ)
+  begins: auraSpark 1×3.2 #b5f, butter 1×0.7 #fff, drop 7×0.5 #fd5, hoop 1×0.2 #f53, star 1×0.4 #fe9
+  and then: butter 1×1.3 #fff, drop 10×0.5 #fd5, hoop 1×0.8 #f53, star 1×0.7 #fe9
+  spreads: butter 8×1.5 #fff, dashes 1×5.8 #f53, drop 32×0.8 #fd6, glint 1×0.4 #fff, hoop 2×6.3 #fdc, scrap 22×0.3 #da6, splash 1×2.8 #fd4, splat 10×1.0 #fc4, star 1×0.5 #fe9
+  lies there: butter 7×1.4 #fff, dashes 1×5.8 #f53, drop 15×0.5 #feb, glint 2×0.9 #fff, scrap 22×0.3 #d96, splash 1×2.8 #fd4, splat 16×0.9 #fc4
+  has somebody in it: butter 8×1.4 #fff, crescent 2×2.0 #fd7, dashes 1×5.8 #f53, drop 41×0.6 #fd5, glint 2×0.9 #fff, hoop 2×2.6 #f98, scrap 12×0.2 #c95, splat 16×0.9 #fc4, star 4×1.0 #fd7
+  its last second: butter 5×1.6 #fff, dashes 1×5.8 #f53, drop 3×0.6 #fff, glint 2×0.9 #fff, scrap 12×0.2 #c95
+  is over: butter 5×0.1 #fff, dashes 1×5.8 #f53, drop 2×0.5 #fff, glint 2×0.8 #fff, scrap 12×0.0 #c95
+  after that: drop 2×0.5 #fff, glint 1×0.5 #fff
+  on a shield: auraSpark 1×3.2 #b5f, butter 1×1.3 #fff, drop 17×0.5 #fd5, glint 6×0.6 #fd9, hoop 3×1.9 #cdd, scrap 2×0.2 #ccd, skillet 1×3.0 #fff, splat 4×0.3 #fc4, star 2×0.8 #deb
+
+Giáp Vỏ Bánh Mì
+  begins: drop 6×0.3 #eef, hoop 3×2.0 #eda, scrap 10×0.3 #db7, star 1×0.5 #fff, toast 1×0.5 #fff, wall 1×2.0 #eb8
+  and then: ball 2×0.7 #dee, drop 6×0.6 #eef, hoop 3×2.0 #eda, scrap 10×0.3 #db7, star 1×0.9 #fff, toast 4×1.2 #fff, wall 1×2.0 #eb8
+  goes on: ball 3×0.8 #eef, drop 7×0.6 #eef, hoop 3×3.1 #ec9, scrap 10×0.3 #db7, star 1×0.1 #fff, toast 10×1.4 #fff, wall 1×2.0 #eb8
+  is hit: ball 3×0.9 #adf, chicken 1×1.3 #fff, cube 5×0.4 #fff, drop 9×0.6 #dee, glint 2×0.8 #bef, hoop 4×2.0 #cdc, scrap 8×0.3 #da7, star 2×0.8 #ced, toast 10×1.3 #fff, wall 1×2.0 #eb8
+  until it ends: drop 2×0.4 #fff, scrap 14×0.3 #db7, toast 4×1.0 #fff
+  is over: drop 2×0.5 #fff, scrap 14×0.3 #db7, toast 4×1.0 #fff
+  after that: drop 2×0.5 #fff, scrap 14×0.3 #db7, toast 4×1.0 #fff
+
+Giáp Vỏ Bánh Mì (Nộ)
+  begins: auraWind 1×3.2 #fd2, crust 1×1.1 #fff, glint 8×0.0 #fd9, hoop 3×1.0 #fd7, scrap 14×0.4 #db7, star 1×0.5 #fff, wall 1×0.8 #fc3
+  and then: crust 2×3.3 #fff, glint 8×0.9 #fd9, hoop 3×2.3 #fd7, scrap 14×0.4 #db7, star 1×0.9 #fff, wall 1×2.3 #fc3
+  goes on: crust 4×4.0 #fff, glint 8×0.8 #fe9, hoop 3×3.5 #fc5, scrap 14×0.4 #db7, star 1×0.1 #fff, wall 1×2.7 #fc3
+  is hit: ball 2×0.8 #9df, chicken 1×1.3 #fff, crust 4×4.2 #fff, cube 9×0.4 #fff, drop 12×0.6 #cee, flake 1×0.5 #fff, glint 3×0.5 #def, hoop 6×2.5 #ec7, scrap 9×0.3 #db7, splat 1×0.7 #cef, star 2×1.2 #fd9, wall 1×2.5 #fc3
+  until it ends: hoop 1×1.4 #fc3, scrap 20×0.5 #db7
+  is over: hoop 1×2.8 #fc3, scrap 20×0.5 #db7
+  after that: hoop 1×3.1 #fc3, scrap 20×0.5 #db7
+
+Bật Bánh Mì
+  begins: drop 8×0.4 #eef, flame 6×0.7 #fb5, hoop 2×1.0 #fec, scrap 8×0.3 #db7, star 2×0.6 #fea
+  and then: ball 3×0.7 #eef, drop 9×0.6 #eef, flame 6×1.9 #fb5, glint 1×0.5 #f73, hoop 2×2.2 #fec, scrap 9×0.3 #eb7, star 2×1.1 #fea
+  goes on: ball 10×1.1 #eef, drop 12×0.6 #eef, flame 6×2.4 #fb5, glint 6×0.5 #fa4, hoop 2×3.9 #fec, scrap 15×0.3 #eb8, star 2×0.8 #fea
+  meets somebody: ball 13×0.8 #fed, drop 21×0.6 #fed, flame 2×2.3 #fa4, glint 6×0.5 #fa5, scrap 7×0.2 #da6, star 1×2.1 #fd7
+  is over: ball 4×0.9 #fff, drop 6×0.6 #fff, flame 1×0.9 #fea, glint 4×0.4 #fa4, scrap 8×0.2 #da6
+  after that: ball 2×0.9 #fff, drop 3×0.6 #eff, flame 1×0.8 #fea, glint 2×0.3 #f93, scrap 7×0.2 #da6
+
+Bật Bánh Mì (Nộ)
+  begins: auraWind 1×3.2 #3d7, dashes 1×1.6 #fa4, drop 8×0.4 #dde, hoop 3×1.4 #bea, scrap 12×0.3 #da7, star 1×0.8 #fea, toast 2×1.4 #fff
+  and then: ball 3×0.8 #cdd, dashes 1×1.6 #fa4, drop 8×0.6 #dee, hoop 3×2.6 #bea, scrap 13×0.3 #db7, star 1×1.5 #fea, toast 2×2.9 #fff
+  goes on: ball 8×1.1 #eee, dashes 1×1.6 #fa4, drop 10×0.6 #eff, hoop 3×5.5 #ae9, scrap 21×0.3 #db7, star 1×1.1 #fea, toast 2×2.9 #fff
+  meets somebody: ball 4×0.7 #ffe, dashes 1×1.6 #fa4, drop 21×0.6 #ffd, scrap 11×0.3 #da6, star 1×1.7 #fd7
+  is over: ball 10×1.0 #ccd, drop 36×0.6 #edd, hoop 2×3.1 #fdb, scrap 18×0.3 #da7
+  after that: ball 9×0.9 #bcc, drop 20×0.6 #ccd, hoop 2×3.4 #eda, scrap 15×0.3 #db7
+
+What it does to others
+  slow: drop 12×0.5 #9df
+  slow is over: nothing
+  root: dashes 1×1.8 #f53, plunger 1×1.6 #f53, wall 1×1.8 #f53
+  root is over: glint 4×0.7 #fa9, hoop 1×1.5 #fff, plunger 1×1.4 #f53
+  freeze: ice 1×3.9 #8df, spike 9×1.5 #fff
+  freeze is over: nothing
+  spin: butter 3×0.6 #fff, crescent 2×1.8 #fd6, drop 26×0.6 #fc5, star 3×0.6 #fd7
+  spin is over: drop 10×0.4 #fc5
+  burn: ball 2×0.9 #456, drop 1×0.6 #456, flame 11×1.4 #f83
+  burn is over: ball 2×0.9 #456, drop 2×0.6 #456, flame 5×1.0 #f94
+  launch: nothing
+  launch is over: nothing
+  slides on out of its trap: butter 3×0.6 #fff, crescent 2×1.8 #fd6, drop 38×0.6 #fc5, hoop 2×2.6 #f98, star 4×1.0 #fd8

@@ -59,8 +59,61 @@ export const SPARK = '#ffe27a';
 export const WATER = ['#ffffff', '#8fe6ff', '#4cc9f5'];
 export const FOAM = ['#ffffff', '#e4f7ff', '#c9ecf5'];
 export const ICE = ['#f1fcff', '#c4f0ff', '#86d8f8'];
-/** One for each place in KINDS. Everything about an item has it: the item itself, the light around the car and the HUD. */
+/** From white-hot to the edge of a flame. */
+export const FIRE = ['#ffe9a6', '#ffb13d', '#ff7a2b'];
+/** A fire that burns cold: what drives a refrigerator. */
+export const COLD_FIRE = '#35c8ff';
+/** Soap and its foam. */
+export const LATHER = ['#ffffff', '#ffd3ea', '#ff9ccf'];
+/** Boards and splinters, and toast with its crust. From light to dark. */
+export const WOOD = ['#f3d29a', '#d99a55', '#a8662f'];
+export const BREAD = ['#fbe3b0', '#f2c380', '#b0702f'];
+/** Cooking oil and melted butter, from the light on them to their depth. */
+export const OIL = ['#ffe08a', '#ffb52e', '#d9820f'];
+export const BUTTER = ['#fff0a0', '#ffd83d', '#f0b41c'];
+/** A fried egg, and what is left of one. */
+export const EGG = { white: '#fffdf4', edge: '#eec98d', yolk: '#ffb21c' };
+export const EGG_BITS = ['#ffffff', '#ffb21c', '#fff1c2'];
+/** Popped corn, and cooked rice. */
+export const CORN = ['#fffaf0', '#ffe9ad', '#ffd25e'];
+export const RICE = ['#fffdf6', '#ffffff', '#ece3d0'];
+/** What goes into a blender: strawberries, bananas, apples and something green. */
+export const FRUIT = ['#ff5c8f', '#ffc93d', '#f0383f', '#a8dc4a'];
+/** What gets cut on a board. */
+export const GREENS = ['#7ed957', '#ff8a3c', '#ff5a4d'];
+/** Out of the drum of a washing machine. */
+export const CLOTHES = ['#ff8fc4', '#ffd36b', '#7fb4ff', '#8fe6c2', '#ff9a76'];
+/** Pots and knives, and what sticks to the ones that nobody has washed. */
+export const STEEL = ['#dfe5f2', '#aab2c8', '#7a829c'];
+export const GRIME = ['#c39a5c', '#94672f', '#5f3f1e'];
+/** What ties dirty dishes together. */
+export const SPELL = ['#ffffff', '#8cf3ff', '#2fc4ff'];
+/** What comes out of a microwave, from cool to hot. */
+export const WAVES = ['#ffd75a', '#ff9a3d', '#ff4b2e'];
+/** Steam under pressure. */
+export const STEAM = ['#ffffff', '#eef2fb', '#d5dcee'];
+/** The clouds of Sao Mộc, where a car falls into them. */
+export const CLOUD = ['#f8dcab', '#eab57f', '#c9825a'];
+/** One for each place in KINDS. Everything about an item has it: the item itself, the moment it is picked up and the HUD. The aura that it lights around the car has AURA_TONES. */
 export const KIND_COLORS = ['#ff3b4e', '#c266ff', '#ffc933', '#37e08b', '#ff8a1f'];
+/**
+ * The auras around a car with boosted skills, one for each place in KINDS, like KIND_COLORS: the item that made the skill stronger.
+ * Each from the dark edge of what glows to its light heart. The green of the move is measured from the video that the auras are made
+ * after; the shield has that wind too, in yellow. The blue lines of light in it became the red of Nộ Cấp 1, the purple of the trap and
+ * the orange of Nộ Cấp 2.
+ */
+export const AURA_TONES = [
+  ['#8a0014', '#e0101e', '#ff3a2c', '#ffa48c'],
+  ['#3a0a96', '#7a1fe0', '#b44dff', '#e3b3ff'],
+  ['#7a5200', '#d9a400', '#ffe01f', '#fff7b0'],
+  ['#0e5420', '#1c9640', '#2fe073', '#b8ffcc'],
+  ['#8a2600', '#e04e0a', '#ff8a1f', '#ffc68c'],
+];
+/** What streams past on both sides of the picture while the move of a car carries it along. */
+export const RUSH_COLORS: Record<string, string> = {
+  toilet: WATER[2], pan: FIRE[1], lavabo: WATER[2], refrigerator: ICE[1], washingMachine: WATER[1],
+  microwave: FIRE[2], toaster: BREAD[1], blender: FRUIT[0], riceCooker: STEAM[0], choppingBoard: WAVES[0],
+};
 /** A shield that sends shots back. */
 export const GOLD = KIND_COLORS[2];
 /** Shields, and everything that cannot be hurt. */

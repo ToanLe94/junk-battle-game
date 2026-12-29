@@ -1,0 +1,97 @@
+Máy Xay: what its skills look like, written by lookTable.test.ts. Most copies at once × size of the biggest (m), colour on average.
+
+Pháo Trái Cây
+  begins: drop 2×0.1 #f96, hoop 1×0.2 #f53, star 1×0.3 #fde, strawberry 1×0.6 #fff
+  and then: drop 3×0.4 #f97, hoop 2×0.5 #f53, star 1×0.5 #fde, strawberry 1×1.0 #fff
+  on its way: drop 4×0.4 #f88, hoop 3×0.8 #f53, star 1×0.1 #fde, strawberry 1×1.0 #fff
+  on a car: drop 10×0.6 #f78, hoop 2×1.0 #fed, scrap 2×0.2 #f7a, splat 1×0.6 #f58, star 1×0.7 #f58, strawberry 1×1.0 #fff
+  after that: drop 7×0.5 #f68, scrap 2×0.2 #f8a, splat 2×0.6 #f46
+  on a wall: drop 8×0.4 #f78, hoop 3×0.7 #f53, scrap 2×0.2 #f7a, splat 1×0.7 #f58, star 1×0.5 #f9b, strawberry 1×1.0 #fff
+  into the air: drop 8×0.4 #f68, hoop 3×0.8 #f53, scrap 1×0.2 #f58, star 1×0.5 #fab, strawberry 1×1.0 #fff
+  on a shield: drop 8×0.5 #f67, glint 6×0.6 #fd9, hoop 4×1.9 #dca, scrap 3×0.2 #dab, skillet 1×3.0 #fff, star 2×0.8 #dec, strawberry 1×1.0 #fff
+  on a strong shield like its own: apple 2×0.8 #fff, ball 1×0.8 #fde, banana 2×0.8 #fff, drop 58×0.7 #e86, glint 5×0.6 #fea, hoop 4×4.1 #ea9, scrap 3×0.2 #dab, splash 1×3.2 #f58, splat 6×0.4 #d86, star 2×0.7 #dec, strawberry 3×1.0 #fff, wall 1×4.1 #fab, whirl 3×4.0 #fb9
+
+Bom Trái Cây Khổng Lồ
+  on the roof: auraSpark 1×3.1 #f33, thing 1×0.4 #fff
+  is hurled: auraSpark 1×3.1 #f33, drop 12×0.5 #ecc, star 3×1.3 #f96, thing 2×0.7 #fff
+  on its way: ball 6×0.9 #eef, drop 14×0.6 #d97, star 5×1.7 #fb7, thing 1×1.2 #fff
+  has broken: apple 4×1.0 #fff, ball 6×1.4 #fdd, banana 4×0.9 #fff, drop 77×0.9 #d96, hoop 2×4.1 #fac, splash 1×3.2 #f58, splat 1×2.7 #f58, star 4×3.5 #feb, strawberry 4×0.8 #fff
+  and then: apple 4×1.0 #fff, ball 8×1.8 #fdd, banana 4×0.9 #fff, drop 75×1.3 #d86, hoop 2×7.5 #fab, splash 1×3.2 #f58, splat 1×2.7 #f58, star 2×3.1 #fde, strawberry 4×0.8 #fff
+  after that: apple 4×1.0 #fff, ball 1×0.6 #fde, banana 4×0.9 #fff, drop 59×1.1 #e85, hoop 1×6.0 #f58, splash 1×3.2 #f58, splat 18×2.5 #e75, strawberry 4×0.8 #fff
+
+Bão Trái Cây
+  begins: apple 3×0.8 #fff, auraSpark 1×3.1 #f82, banana 2×0.5 #fff, drop 15×0.4 #e95, gale 4×2.1 #fba, hoop 1×1.1 #f58, star 1×1.3 #fde, strawberry 2×0.7 #fff
+  goes on: apple 4×0.9 #fff, auraSpark 1×3.1 #f82, ball 5×1.1 #fec, banana 9×0.9 #fff, drop 41×0.9 #e86, gale 13×18.5 #ec9, hoop 1×2.3 #f58, star 1×1.1 #fde, strawberry 8×0.9 #fff
+  ends: apple 3×0.9 #fff, ball 5×0.9 #fdd, banana 8×0.9 #fff, drop 33×0.9 #e86, gale 9×18.8 #eb8, strawberry 7×0.9 #fff
+  after that: apple 2×0.9 #fff, ball 2×0.8 #fec, banana 5×0.9 #fff, drop 24×0.9 #f97, gale 7×18.9 #ea8, strawberry 4×0.9 #fff
+
+Bẫy Lốc Xoáy
+  begins: drop 7×0.2 #e85, hoop 1×0.3 #f53, star 1×0.5 #f58, strawberry 1×0.7 #fff, whirl 2×1.3 #fac
+  and then: drop 9×0.5 #e95, hoop 1×0.9 #f53, star 1×0.8 #f58, strawberry 1×0.7 #fff, whirl 2×1.7 #fac
+  spreads: apple 3×0.8 #fff, banana 3×0.8 #fff, crescent 3×5.3 #fb9, dashes 1×5.3 #f53, drop 33×0.7 #e95, glint 11×0.8 #fb8, hoop 3×5.7 #f9a, splat 12×1.0 #e86, star 1×0.5 #f58, strawberry 3×0.8 #fff, whirl 2×2.6 #fac
+  lies there: apple 3×0.8 #fff, banana 3×0.8 #fff, crescent 3×5.3 #fb9, dashes 1×5.3 #f53, drop 10×0.4 #e86, glint 11×0.8 #f99, hoop 1×5.0 #f58, splat 20×0.9 #e95, strawberry 3×0.8 #fff, whirl 2×2.6 #fac
+  has somebody in it: apple 2×0.8 #fff, banana 2×0.8 #fff, dashes 1×5.3 #f53, glint 11×0.8 #fa9, splat 20×0.9 #e95, strawberry 2×0.8 #fff, whirl 10×2.6 #fac
+  its last second: apple 2×0.8 #fff, banana 2×0.8 #fff, dashes 1×5.3 #f53, glint 11×0.8 #fa8, splat 1×0.0 #f58, strawberry 2×0.8 #fff, whirl 2×2.6 #fac
+  is over: apple 1×0.1 #fff, banana 2×0.1 #fff, dashes 1×5.3 #f53, glint 11×0.7 #fba, strawberry 2×0.1 #fff, whirl 2×0.3 #fac
+  after that: glint 8×0.7 #fcb
+  on a shield: drop 18×0.5 #e85, glint 6×0.6 #fd9, hoop 3×1.9 #cdd, scrap 2×0.1 #ccd, skillet 1×3.0 #fff, splat 2×0.3 #f56, star 2×0.8 #dba, strawberry 1×0.7 #fff, whirl 2×1.7 #fac
+
+Bẫy Lốc Xoáy (Nộ)
+  begins: auraSpark 1×3.1 #b5f, drop 7×0.2 #e85, hoop 1×0.3 #f53, star 1×0.5 #f58, strawberry 1×0.7 #fff, whirl 2×1.3 #fac
+  and then: drop 9×0.5 #e95, hoop 1×0.9 #f53, star 1×0.8 #f58, strawberry 1×0.7 #fff, whirl 2×1.7 #fac
+  spreads: apple 4×0.8 #fff, banana 4×0.8 #fff, crescent 3×7.4 #fb9, dashes 1×7.3 #f53, drop 33×0.8 #e95, glint 11×0.8 #fb8, hoop 3×8.0 #f9a, splat 12×1.0 #e86, star 1×0.5 #f58, strawberry 4×0.8 #fff, whirl 3×5.5 #fb9
+  lies there: apple 4×0.8 #fff, banana 4×0.8 #fff, crescent 3×7.4 #fb9, dashes 1×7.3 #f53, drop 10×0.5 #e86, glint 11×0.8 #f99, hoop 1×7.0 #f58, splat 20×0.9 #e95, strawberry 4×0.8 #fff, whirl 3×5.5 #fb9
+  has somebody in it: apple 3×0.8 #fff, banana 3×0.8 #fff, dashes 1×7.3 #f53, glint 11×0.8 #fa9, splat 20×0.9 #e95, strawberry 3×0.8 #fff, whirl 11×5.5 #fab
+  its last second: apple 3×0.8 #fff, banana 3×0.8 #fff, dashes 1×7.3 #f53, glint 11×0.8 #fa8, splat 1×0.0 #f58, strawberry 3×0.8 #fff, whirl 3×5.5 #fb9
+  is over: apple 3×0.9 #fff, ball 9×1.4 #fdd, banana 3×0.9 #fff, dashes 1×7.3 #f53, drop 41×1.0 #e96, glint 11×0.7 #fba, hoop 2×5.6 #fd9, splash 1×4.2 #f58, star 2×3.3 #fab, strawberry 3×0.8 #fff, wall 1×3.5 #f58, whirl 3×5.5 #fb9
+  after that: apple 3×0.9 #fff, ball 9×1.5 #fdd, banana 3×0.9 #fff, drop 39×1.1 #e96, glint 8×0.7 #fcb, hoop 2×7.8 #fd8, splash 1×4.2 #f58, splat 28×0.6 #e95, star 1×1.8 #f58, strawberry 3×0.8 #fff, wall 1×7.0 #f58
+  on a shield: auraSpark 1×3.1 #b5f, drop 18×0.5 #e85, glint 6×0.6 #fd9, hoop 3×1.9 #cdd, scrap 2×0.1 #ccd, skillet 1×3.0 #fff, splat 2×0.3 #f56, star 2×0.8 #dba, strawberry 1×0.7 #fff, whirl 2×1.7 #fac
+
+Khiên Lưỡi Dao Xoay
+  begins: blade 8×1.5 #fff, crescent 8×1.0 #eef, drop 6×0.2 #e85, glint 10×0.0 #feb, hoop 3×1.0 #eee, star 1×0.5 #fff, wall 1×0.9 #dde
+  and then: blade 8×1.5 #fff, crescent 8×2.5 #eef, drop 6×0.3 #e85, glint 10×0.9 #feb, hoop 3×2.4 #eee, star 1×0.9 #fff, wall 1×2.4 #dde
+  goes on: blade 8×1.5 #fff, crescent 8×2.8 #eef, drop 6×0.4 #e86, glint 10×0.8 #feb, hoop 3×2.8 #dee, star 1×0.1 #fff, wall 1×2.7 #dde
+  is hit: ball 3×0.8 #cef, blade 8×1.5 #fff, chicken 1×1.3 #fff, crescent 8×2.8 #eef, cube 5×0.4 #fff, drop 5×0.6 #adf, glint 7×0.7 #eec, hoop 4×2.7 #bdd, scrap 2×0.1 #ccd, star 2×0.8 #ceb, wall 1×2.7 #dde
+  until it ends: glint 8×0.8 #eef, hoop 1×1.5 #dde
+  is over: glint 8×0.8 #eef, hoop 1×3.0 #dde
+  after that: glint 8×0.6 #eef, hoop 1×3.2 #dde
+
+Khiên Lưỡi Dao Xoay (Nộ)
+  begins: apple 2×0.2 #fff, auraWind 1×3.1 #fd2, banana 2×0.2 #fff, drop 30×0.5 #ea7, hoop 3×1.3 #f9b, splash 1×3.2 #f58, star 1×0.5 #fff, strawberry 2×0.2 #fff, wall 1×0.9 #f58, whirl 3×1.9 #fb9
+  and then: apple 2×0.6 #fff, ball 5×1.0 #fdd, banana 2×0.6 #fff, drop 30×0.6 #e96, hoop 3×3.0 #f9b, splash 1×3.2 #f58, star 1×0.9 #fff, strawberry 2×0.6 #fff, wall 1×2.9 #f58, whirl 3×2.8 #fb9
+  goes on: apple 2×0.9 #fff, ball 6×1.2 #fec, banana 2×0.9 #fff, drop 47×0.9 #e86, hoop 3×5.0 #f7a, splash 1×3.2 #f58, splat 2×0.4 #c94, star 1×0.1 #fff, strawberry 2×0.9 #fff, wall 1×4.3 #f58, whirl 3×4.1 #fb9
+  is hit: apple 2×0.8 #fff, ball 4×0.9 #cef, banana 2×0.8 #fff, chicken 1×1.3 #fff, cube 5×0.4 #fff, drop 50×0.7 #d96, glint 7×0.5 #eec, hoop 3×4.1 #ddc, scrap 2×0.2 #ccd, splash 1×3.2 #f58, splat 7×0.4 #d86, star 2×0.8 #ceb, strawberry 2×0.8 #fff, wall 1×4.1 #fcd, whirl 3×4.0 #fb9
+  until it ends: drop 46×0.6 #d85, hoop 1×1.7 #f58, splat 11×0.4 #e86
+  is over: drop 44×0.6 #d85, hoop 1×3.4 #f58, splat 11×0.4 #e86
+  after that: drop 36×0.6 #d85, hoop 1×4.0 #f58, splat 24×0.4 #e96
+
+Tăng Tốc Máy Xay
+  begins: drop 21×0.4 #e97, flame 2×0.7 #f58, hoop 2×0.9 #fd9, star 2×0.6 #fc4, whirl 2×0.9 #fd9
+  and then: ball 3×0.8 #fde, drop 22×0.5 #e96, flame 2×2.0 #f58, hoop 2×2.0 #fd9, star 2×1.1 #fc4, whirl 2×2.4 #fd9
+  goes on: ball 4×1.0 #fde, drop 26×0.6 #e85, flame 2×2.5 #f58, hoop 2×3.6 #fd8, splat 16×0.4 #e86, star 2×0.8 #fc4, whirl 2×2.8 #fd9
+  meets somebody: ball 7×0.7 #fec, drop 33×0.6 #eb7, flame 2×2.4 #f58, splat 18×0.4 #e86, star 1×2.1 #fd7, whirl 2×2.6 #fd9
+  is over: ball 1×0.9 #fde, drop 23×0.6 #d96, splat 17×0.4 #d85
+  after that: ball 1×0.8 #fde, drop 16×0.7 #da6, splat 18×0.4 #d85
+
+Tăng Tốc Máy Xay (Nộ)
+  begins: apple 4×0.5 #fff, auraWind 1×3.1 #3d7, banana 4×0.5 #fff, crescent 3×1.1 #f87, dashes 1×1.1 #f53, drop 18×0.3 #e85, flame 2×0.7 #f58, hoop 2×1.3 #9ec, splash 1×2.0 #f58, strawberry 4×0.8 #fff, whirl 3×1.1 #fb9
+  and then: apple 4×0.8 #fff, banana 4×0.8 #fff, crescent 3×2.9 #f87, dashes 1×3.1 #f53, drop 22×0.5 #e85, flame 2×2.0 #f58, hoop 2×2.4 #9ec, splash 1×2.0 #f58, strawberry 4×0.8 #fff, whirl 3×3.2 #fb9
+  goes on: apple 4×0.9 #fff, banana 4×0.9 #fff, crescent 3×3.5 #f87, dashes 1×3.6 #f53, drop 38×0.9 #e85, flame 2×2.5 #f58, hoop 2×5.0 #8eb, splash 1×2.0 #f58, splat 16×0.4 #e75, strawberry 4×0.9 #fff, whirl 3×3.7 #fb9
+  meets somebody: apple 2×0.8 #fff, ball 8×0.7 #fec, banana 2×0.8 #fff, crescent 3×3.2 #f87, dashes 1×3.4 #f53, drop 66×0.8 #ea7, flame 2×2.4 #f58, hoop 2×2.8 #fac, splat 18×0.4 #e85, star 7×2.2 #fea, strawberry 2×0.8 #fff, whirl 3×3.5 #fb9
+  is over: drop 45×0.9 #e95, hoop 1×2.4 #f58, splat 31×0.4 #d85
+  after that: drop 35×0.8 #e95, hoop 1×2.9 #f58, splat 31×0.4 #d95
+
+What it does to others
+  slow: whirl 8×0.9 #fac
+  slow is over: nothing
+  root: dashes 1×1.8 #f53, plunger 1×1.6 #f53, wall 1×1.8 #f53
+  root is over: glint 4×0.7 #fa9, hoop 1×1.5 #fff, plunger 1×1.4 #f53
+  freeze: ice 1×3.9 #8df, spike 9×1.5 #fff
+  freeze is over: nothing
+  spin: butter 3×0.6 #fff, crescent 2×1.8 #fd6, drop 14×0.7 #9df, star 3×0.6 #fd7
+  spin is over: drop 10×0.5 #9df
+  burn: ball 2×0.9 #456, drop 1×0.6 #456, flame 11×1.4 #f83
+  burn is over: ball 2×0.9 #456, drop 2×0.6 #456, flame 5×1.0 #f94
+  launch: nothing
+  launch is over: nothing
+  slides on out of its trap: drop 24×0.6 #aef, glint 1×0.8 #fc4, whirl 8×0.9 #fac

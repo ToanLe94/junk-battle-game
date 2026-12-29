@@ -1,0 +1,42 @@
+{
+  "source": "Tripo Studio, Smart Mesh Nexus-v1.0-20260214, model 01a2b9fb-3945-7676-a5e5-8838933c66b5",
+  "front": "+x",
+  "fix": [
+    { "why": "the front of the tyre that is drawn for all four is a blur: no picture shows it", "box": [[-0.23, 0.124, -0.29], [-0.22, 0.134, -0.28]], "cut": [[-0.2256, -0.01, -0.36], [-0.09, 0.27, -0.21]], "snap": 0.004, "drop": true },
+    { "why": "a white smear on the side of the wheel that faces the car", "box": [[-0.3, 0.12, -0.29], [-0.28, 0.14, -0.28]], "cut": [[-0.36, -0.01, -0.2412], [-0.22, 0.27, -0.2]], "snap": 0.0005, "paint": [0.6206, 0.5981] },
+    { "why": "the image of the back takes the place of the front", "box": [[-0.31, 0.11, -0.31], [-0.27, 0.15, -0.21]], "copy": { "mirror": { "x": -0.2256 } } },
+    { "why": "the round door comes off the box, so that it can spin", "box": [[-0.02, 0.35, -0.01], [-0.01, 0.36, 0.01]], "cut": [[0.2705, 0.19, -0.1345], [0.36, 0.5, 0.131]], "snap": 0.0005 },
+    { "why": "its right edge, without the lamp below it", "box": [[-0.04, 0.35, -0.01], [-0.01, 0.36, 0.01]], "cut": [[0.2705, 0.25, 0.131], [0.36, 0.45, 0.1525]], "snap": 0.0005 },
+    { "why": "and its left edge", "box": [[-0.04, 0.35, -0.01], [-0.01, 0.36, 0.01]], "cut": [[0.2705, 0.25, -0.1545], [0.36, 0.45, -0.1345]], "snap": 0.0005 },
+    { "why": "a dark plate behind the door, so that nobody looks into the car past it: a strip on the back of a rocket box, much bigger", "box": [[-0.37, 0.64, -0.36], [-0.366, 0.65, -0.35]], "copy": { "size": [0.02, 6.6, 13] }, "move": [0.6, -0.2969, 0.3545], "paint": [0.6206, 0.5981] },
+    { "why": "a splinter with black gaps around it stands on the right corner of the plate behind the thrusters: that half goes", "box": [[-0.04, 0.35, -0.01], [-0.01, 0.36, 0.01]], "cut": [[-0.39, 0.07, -0.003], [-0.3213, 0.26, 0.25]], "snap": 0.0005, "drop": true },
+    { "why": "the image of the left half takes its place", "box": [[-0.04, 0.35, -0.01], [-0.01, 0.36, 0.01]], "cut": [[-0.39, 0.07, -0.256], [-0.3213, 0.26, -0.003]], "snap": 0.0005, "copy": { "mirror": { "z": -0.003 } } },
+    { "why": "the strips on the back of the left rocket box: in the design there are only four bolts", "box": [[-0.37, 0.64, -0.36], [-0.366, 0.665, -0.27]], "drop": true },
+    { "why": "the right rocket box has dented rockets: it goes, with its arm", "box": [[-0.42, 0.49, 0.21], [-0.1, 0.8, 0.43]], "drop": true },
+    { "why": "the light on the outside of the left box, once more on its inside, where there is only a smear", "box": [[-0.27, 0.675, -0.415], [-0.26, 0.69, -0.4]], "copy": { "turn": [-178.32, 7.47, 25.27] }, "move": [0.0086, 0.0158, 0.1768] },
+    { "why": "the back ends of its lower rockets are inside the box, where nobody sees them", "box": [[-0.14, 0.66, -0.375], [-0.13, 0.685, -0.28]], "cut": [[-0.2, 0.6, -0.43], [-0.1553, 0.74, -0.23]], "snap": 0.0085, "drop": true },
+    { "why": "and those of its upper rockets", "box": [[-0.157, 0.73, -0.38], [-0.145, 0.755, -0.29]], "cut": [[-0.22, 0.67, -0.44], [-0.172, 0.81, -0.24]], "snap": 0.0075, "drop": true },
+    { "why": "turned to the side, the box went into the car and the bar behind the driver: it goes up and out", "box": [[-0.42, 0.61, -0.46], [-0.08, 0.8, -0.2]], "move": [0, 0.057, -0.024] },
+    { "why": "its arm reaches out to it", "box": [[-0.24, 0.55, -0.295], [-0.23, 0.56, -0.28]], "copy": { "size": [1, 1, 1.271] }, "move": [0, 0, -0.0154] },
+    { "why": "the short one it was copied from", "box": [[-0.236, 0.55, -0.29], [-0.23, 0.56, -0.286]], "drop": true },
+    { "why": "a post on the arm, for the box to turn and tip on: a rocket has that shape", "box": [[-0.135, 0.715, -0.4], [-0.125, 0.73, -0.385]], "copy": { "size": [1.6, 0.8, 0.8], "turn": [0, -1.96, 83.63] }, "move": [-0.1137, -0.079, 0.0485], "paint": [0.3716, 0.7417] },
+    { "why": "the image of the left box, its post and its arm makes the right ones", "box": [[-0.42, 0.5, -0.47], [-0.08, 0.9, -0.23]], "copy": { "mirror": { "z": -0.001 } } }
+  ],
+  "parts": [
+    { "name": "wheel.rl", "box": [[-0.31, 0.11, -0.31], [-0.14, 0.15, -0.21]] },
+    { "name": "wheel.rr", "box": [[-0.232, 0.124, 0.274], [-0.222, 0.134, 0.284]], "like": "wheel.rl" },
+    { "name": "wheel.fl", "box": [[0.129, 0.103, -0.289], [0.139, 0.113, -0.279]], "like": "wheel.rl" },
+    { "name": "wheel.fr", "box": [[0.129, 0.104, 0.282], [0.139, 0.114, 0.292]], "like": "wheel.rl" },
+    { "name": "drum", "box": [[0.29, 0.3, -0.16], [0.34, 0.39, 0.16]], "origin": [0.3, 0.3496, -0.001] },
+    { "name": "turret.l", "box": [[-0.255, 0.62, -0.354], [-0.235, 0.66, -0.334]], "origin": [-0.245, 0.674, -0.344], "turn": -3.92, "extras": { "reach": [-200, 20] } },
+    { "name": "gun.l", "parent": "turret.l", "box": [[-0.42, 0.64, -0.47], [-0.08, 0.9, -0.23]], "origin": [-0.245, 0.674, -0.344], "level": 12.55, "extras": { "floor": [[-200, -36], [-190, -40], [10, -40], [20, -30]] } },
+    { "name": "muzzle.0", "parent": "gun.l", "origin": [-0.1203, 0.8014, -0.4024] },
+    { "name": "muzzle.2", "parent": "gun.l", "origin": [-0.0968, 0.7437, -0.3148] },
+    { "name": "turret.r", "box": [[-0.255, 0.62, 0.332], [-0.235, 0.66, 0.352]], "origin": [-0.245, 0.674, 0.342], "turn": 3.92, "extras": { "reach": [-20, 200] } },
+    { "name": "gun.r", "parent": "turret.r", "box": [[-0.42, 0.64, 0.228], [-0.08, 0.9, 0.468]], "origin": [-0.245, 0.674, 0.342], "level": 12.55, "extras": { "floor": [[-20, -30], [-10, -40], [190, -40], [200, -36]] } },
+    { "name": "muzzle.1", "parent": "gun.r", "origin": [-0.1203, 0.8014, 0.4004] },
+    { "name": "muzzle.3", "parent": "gun.r", "origin": [-0.0968, 0.7437, 0.3128] },
+    { "name": "vent.l", "origin": [-0.4445, 0.1543, -0.1148] },
+    { "name": "vent.r", "origin": [-0.4445, 0.1543, 0.1123] }
+  ]
+}

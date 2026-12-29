@@ -1,14 +1,24 @@
 import { expect, test as base, type Page } from '@playwright/test';
 
-/** Like Playwright's own `test`, but any error on the page fails it. */
-export const test = base.extend<{ noErrors: void }>({
-  noErrors: [
-    async ({ page }, use) => {
-      const errors: string[] = [];
+/**
+ * Like Playwright's own `test`, but any error on the page fails it. Browsers write every request that fails to the console:
+ * a test in which some are meant to says so with `test.use({ failing: … })`. A page that a test opens for another player has
+ * to be handed to `watch`, or nobody would notice what goes wrong there.
+ */
+export const test = base.extend<{ failing: RegExp | null; watch: (page: Page) => void; noErrors: void }>({
+  failing: [null, { option: true }],
+  watch: async ({ failing }, use) => {
+    const errors: string[] = [];
+    await use((page) => {
       page.on('pageerror', (e) => errors.push(e.message));
-      page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+      page.on('console', (m) => m.type() === 'error' && !failing?.test(m.text()) && errors.push(m.text()));
+    });
+    expect(errors).toEqual([]);
+  },
+  noErrors: [
+    async ({ page, watch }, use) => {
+      watch(page);
       await use();
-      expect(errors).toEqual([]);
     },
     { auto: true },
   ],
@@ -16,7 +26,7 @@ export const test = base.extend<{ noErrors: void }>({
 export { expect };
 
 /** window.game is the canvas element until the game has put its hook there. */
-const ready = (page: Page) => page.waitForFunction(() => typeof window.game?.step === 'function');
+export const ready = (page: Page) => page.waitForFunction(() => typeof window.game?.step === 'function');
 
 declare global {
   interface Window {
@@ -52,6 +62,13 @@ export async function openStepped(page: Page, query = 'bots=0', seed = 1): Promi
   await ready(page);
   await page.evaluate(`window.aimTo = ${aimTo}; window.aimAt = ${aimAt}`);
 }
+
+/**
+ * Call it before the game is opened: the file of this car's model is no model, so the car is drawn as a box. A request that
+ * fails would do as well, but the browser writes that to the console, and there every error fails the test.
+ */
+export const withoutModel = (page: Page, car: string): Promise<unknown> =>
+  page.route(`**/${car}-*.glb`, (route) => route.fulfill({ status: 200, body: 'not a model' }));
 
 /** The game as a player gets it, starting in the menu. */
 export async function openMenu(page: Page, query = 'bots=0'): Promise<void> {

@@ -1,106 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import type { Arena } from '../../src/game/arena';
-import { neutralInput } from '../../src/game/car';
 import { has } from '../../src/game/effects';
-import type { SimEvent } from '../../src/game/events';
-import { ATTACK, DEFENSE, FAN, GIANT, KINDS, MOVE, TRAP, buildTuning, type GunSkill, type MineSkill, type SprintSkill, type WardSkill } from '../../src/game/tuning';
-import { createWorld, stepWorld } from '../../src/game/world';
-import { BattleView } from '../../src/render/battleView';
-import type { CarView } from '../../src/render/carView';
+import { orderItem } from '../../src/game/items';
+import { ATTACK, DEFENSE, FAN, GIANT, MOVE, TRAP, type GunSkill, type MineSkill, type SprintSkill, type WardSkill } from '../../src/game/tuning';
+import { SEATS } from '../../src/net/lobby';
+import { packAura } from '../../src/render/aura';
+import { ahead, type Pose } from '../../src/render/carView';
 import { facing } from '../../src/render/ground';
-import { GOLD, KIND_COLORS, PLAYER_COLORS, rgb } from '../../src/render/palette';
+import { buildCameraTuning } from '../../src/render/cameraRig';
+import { AURA_TONES, GOLD, KIND_COLORS, PLAYER_COLORS, rgb } from '../../src/render/palette';
 import { Particles } from '../../src/render/particles';
-import { Stage, aimAt, aimTo, flat, lay, openField, random, ticksUntil, tuning, type Buttons } from './helpers';
+import type { Vec3 } from '../../src/render/rig';
+import { aimAt, aimTo, flat, lay, openField, random, ticksUntil, tuning } from './helpers';
 import { paper, topOf, type Drawn } from './paper';
+import { Show, around, auraOf, isAura, near, puffs, stuck } from './show';
 
 // [E1] and so on are criteria in design/systems/effects.md, section 9. What the effects look like is checked in the
-// browser (tests/e2e/effects.spec.ts); here: what is drawn, where, for whom and for how long.
+// browser (tests/e2e/effects.spec.ts); here: what is drawn, where, for whom and for how long. This is Bồn Cầu and what all
+// cars share; the shots, traps and skills of the other nine are in shotLooks, trapLooks and skillLooks.test.ts.
 
 const model = (id: string) => tuning.cars.findIndex((c) => c.id === id);
-const [TOILET, LAVABO] = ['toilet', 'lavabo'].map(model);
-const [, mine, ward, sprint] = tuning.cars[TOILET].kit as unknown as [unknown, MineSkill, WardSkill, SprintSkill];
-
-/** Cars on a stage, and everything that would be drawn of their fight for the player in car `me`. */
-class Show {
-  readonly stage: Stage;
-  readonly particles: Particles;
-  private readonly battle: BattleView;
-  private readonly sheet = paper();
-  readonly views: CarView[];
-  /** Every time the guns or the body of car 0 were thrown back, as [recoil, press]. */
-  readonly kicks: [recoil: number, press: number][] = [];
-
-  constructor(cars: [model: number, x: number, z: number, yaw?: number][], arena: Arena = flat, private readonly me = 0) {
-    this.stage = new Stage(cars, arena);
-    this.particles = new Particles(arena);
-    this.battle = new BattleView(arena, this.sheet.shapes, this.particles);
-    this.views = this.stage.world.cars.map((c, i) => ({
-      color: PLAYER_COLORS[i], roof: 2.2, hit: () => undefined, land: () => undefined,
-      kick: (recoil: number, press = 0) => i === 0 && this.kicks.push([recoil, press]),
-      // Two barrels, 0.6 m to the left and to the right.
-      muzzle: ({ aimYaw }: { aimYaw: number }, barrel: number) => {
-        const side = barrel ? 0.6 : -0.6;
-        return { x: c.x + side * Math.cos(aimYaw), y: c.y + 2.7, z: c.z - side * Math.sin(aimYaw) };
-      },
-    })) as unknown as CarView[];
-  }
-
-  get world() {
-    return this.stage.world;
-  }
-
-  car(i: number) {
-    return this.stage.car(i);
-  }
-
-  /** Let the fight and its picture run on. */
-  run(count: number, ...buttons: Buttons[]): SimEvent[] {
-    const all: SimEvent[] = [];
-    for (let i = 0; i < count; i++) {
-      const events = this.stage.run(1, ...buttons);
-      this.particles.tick();
-      this.battle.tick(this.world, events, this.views, tuning, this.me);
-      all.push(...events);
-    }
-    return all;
-  }
-
-  tap(i: number, button: 'attack' | 'trap' | 'defense' | 'move'): SimEvent[] {
-    const buttons: Buttons[] = [];
-    buttons[i] = { [button]: true };
-    return [...this.run(1, ...buttons), ...this.run(1)];
-  }
-
-  /** Give car `i` an item, as if it had just driven over it. */
-  give(i: number, kind: number): void {
-    Object.assign(this.car(i).slots[tuning.items[kind].slot], { boost: 600, kind });
-  }
-
-  /** Car `i` throws its mine at a place on the ground. Runs until it has landed. */
-  throwMine(i: number, x: number, z: number): SimEvent[] {
-    aimTo(this.stage, i, x, 0, z);
-    const events = this.tap(i, 'trap');
-    ticksUntil(() => !this.world.mines.some((m) => m.flying), () => events.push(...this.run(1)));
-    return events;
-  }
-
-  /** Everything on the screen right now. */
-  draw(): Drawn[] {
-    this.sheet.drawn.length = 0;
-    this.battle.draw(this.world, this.world.cars, this.views, tuning, this.me, 0);
-    this.particles.draw(this.sheet.shapes, 0);
-    return [...this.sheet.drawn];
-  }
-
-  /** Copies of one shape. */
-  all(shape: string): Drawn[] {
-    return this.draw().filter((d) => d.shape === shape);
-  }
-}
-
-const near = (d: Drawn, at: { x: number; z: number }, reach: number) => Math.hypot(d.x - at.x, d.z - at.z) < reach;
-/** What sticks to a car, as opposed to what lies on the ground around it. */
-const stuck = (show: Show, i: number) => show.all('splat').filter((d) => near(d, show.car(i), 1.7) && d.y > 0.3);
+const [TOILET, LAVABO, TOASTER] = ['toilet', 'lavabo', 'toaster'].map(model);
+const [, mine, ward, sprint] = tuning.cars[TOILET].kit as unknown as [unknown, Required<MineSkill>, WardSkill, SprintSkill];
 
 describe('the shots of Bồn Cầu', () => {
   it('[E1] are a cartoon heap for everybody, with rings in the colour of its player behind it', () => {
@@ -125,27 +45,9 @@ describe('the shots of Bồn Cầu', () => {
     }
   });
 
-  it('[E1] of a car that has no look of its own are streaks of light in the colour of its player', () => {
-    // Lavabo with the guns of Bồn Cầu.
-    const lent = buildTuning();
-    lent.cars[LAVABO].kit = lent.cars[TOILET].kit;
-    const world = createWorld(flat, lent, 1, [LAVABO, TOILET], 2);
-    Object.assign(world.cars[1], { x: 0, z: 44 });
-    const { drawn, shapes } = paper();
-    const battle = new BattleView(flat, shapes, new Particles(flat));
-    const views = world.cars.map((c, i) => ({ color: PLAYER_COLORS[i], roof: 2, kick: () => undefined, hit: () => undefined, muzzle: () => ({ x: c.x, y: 2.7, z: c.z }) })) as unknown as CarView[];
-    for (let i = 0; i < 5; i++) {
-      battle.tick(world, stepWorld(world, [{ ...neutralInput(), attack: i === 0 }, neutralInput()], flat, lent), views, lent, 0);
-    }
-    battle.draw(world, world.cars, views, lent, 0, 0);
-    expect(drawn.filter((d) => d.shape === 'bolt')).toHaveLength(1);
-    expect(drawn.find((d) => d.shape === 'bolt')!.color).toEqual(rgb(PLAYER_COLORS[0]));
-    expect(drawn.some((d) => d.shape === 'poo')).toBe(false);
-  });
-
   it('[E1] stay what they are when a mirror sends them back, with the rings of their new owner', () => {
-    // A Lavabo with a borrowed golden shield: its own shots would be streaks of light.
-    const show = new Show([[TOILET, 0, 0], [LAVABO, 0, 30]]);
+    // Lò Nướng with its golden shield. Its own shots would be slices of toast.
+    const show = new Show([[TOILET, 0, 0], [TOASTER, 0, 30]]);
     aimAt(show.stage, 0, 1);
     show.give(1, DEFENSE);
     show.tap(1, 'defense');
@@ -159,7 +61,6 @@ describe('the shots of Bồn Cầu', () => {
     expect(back.every((p) => p.model === TOILET)).toBe(true);
     const drawn = show.draw();
     expect(drawn.filter((d) => d.shape === 'poo').length).toBeGreaterThan(0);
-    expect(drawn.some((d) => d.shape === 'bolt')).toBe(false);
     expect(drawn.some((d) => d.shape === 'hoop' && d.y > 1 && d.color === rgb(PLAYER_COLORS[1]))).toBe(true);
   });
 });
@@ -191,6 +92,34 @@ describe('what a hit leaves behind', () => {
     expect(stuck(show, 1)).toHaveLength(2);
     show.run(30);
     expect(stuck(show, 1)).toEqual([]);
+  });
+
+  it('[E2] a car that turns over in the air takes its blots along, and what waits on its roof', () => {
+    const show = new Show([[TOILET, 0, 0], [TOILET, 0, 12]]);
+    aimAt(show.stage, 0, 1);
+    show.run(1, { attack: true });
+    show.run(12);
+    show.give(1, GIANT);
+    show.run(1);
+    const [before, [giant]] = [stuck(show, 1), show.all('thing')];
+    expect(before).toHaveLength(2);
+    // Upside down, turned around its middle, which is 1.5 m up.
+    Object.assign(show.views[1], { over: Math.PI, spot: (pose: Pose, [right, up, on]: Vec3) => ahead(pose, [right, 3 - up, -on]) });
+    const after = show.all('splat').filter((d) => near(d, show.car(1), 1.7) && d.y < 2.7);
+    expect(after).toHaveLength(2);
+    after.forEach((blot, i) => {
+      expect(blot.y).toBeCloseTo(3 - before[i].y, 6);
+      expect(blot.z - 12).toBeCloseTo(12 - before[i].z, 6);
+      expect(topOf(blot)[2]).toBeGreaterThan(0.8); // it looked the other way, towards the shots
+    });
+    const [thing] = show.all('thing');
+    expect(thing.y).toBeCloseTo(3 - giant.y, 1);
+    expect(topOf(thing)[1]).toBeCloseTo(-1, 6);
+    // And a hand of shots, which hangs 0.62 m over the roof
+    show.give(1, FAN);
+    show.run(1);
+    const hung = show.draw().filter((d) => near(d, show.car(1), 1.3) && Math.abs(d.y - (3 - 2.2 - 0.62)) < 0.08);
+    expect(hung.length).toBeGreaterThanOrEqual(5);
   });
 
   it('[E2] a car carries five blots at most, and comes back clean after it was knocked out', () => {
@@ -373,8 +302,8 @@ describe('Phao Thông Cống', () => {
     }
   });
 
-  it('[E5] a mirror sends it somewhere else, and the ring goes there too', () => {
-    const show = new Show([[TOILET, 0, 0], [LAVABO, 0, 16]]);
+  it('[E5] a mirror sends it somewhere else, and the ring goes there too. It stays a plunger, whoever it belongs to now', () => {
+    const show = new Show([[TOILET, 0, 0], [TOASTER, 0, 16]]);
     show.give(1, DEFENSE);
     show.tap(1, 'defense');
     aimAt(show.stage, 0, 1);
@@ -386,9 +315,18 @@ describe('Phao Thông Cống', () => {
     const after = show.all('dashes')[0];
     expect(after.z).toBeLessThan(before.z - 3);
     expect(after.color).toEqual(rgb(PLAYER_COLORS[1])); // it belongs to whoever sent it back
+    expect(show.all('plunger')).toHaveLength(1);
     show.car(0).x = 30; // or it would run into it
     ticksUntil(() => !show.world.mines[0].flying, () => show.run(1));
     expect(near(after, show.world.mines[0], 0.05)).toBe(true);
+    // Lò Nướng has a trap of another kind, but this one lies there, arms itself and goes off like any other.
+    show.car(0).x = 8; // near enough to see it
+    show.run(tuning.rules.mineArmTime + 30);
+    expect(show.all('plunger')).toHaveLength(1);
+    const [{ x, z }] = show.world.mines;
+    Object.assign(show.car(0), { x, z: z + 1 });
+    expect(show.run(2).some((e) => e.type === 'mineBurst')).toBe(true);
+    expect(show.all('plunger').filter((d) => d.y > 1.5)).toHaveLength(1); // on the car it has caught
   });
 
   it('[E5] lands with its cup pressed flat; dashes close in on it until it is armed, then lie exactly where it goes off', () => {
@@ -533,22 +471,14 @@ describe('Đậy Nắp', () => {
 });
 
 describe('Xả Nước', () => {
-  /** What is drawn on and behind a car, seen from the car: x to its right, z to its nose. */
-  const around = (show: Show, i: number) => {
-    const { x, y, z, yaw } = show.car(i);
-    return show.draw().filter((d) => near(d, { x, z }, 20)).map((d) => ({
-      ...d, y: d.y - y, x: (d.x - x) * Math.cos(yaw) - (d.z - z) * Math.sin(yaw), z: (d.x - x) * Math.sin(yaw) + (d.z - z) * Math.cos(yaw),
-    }));
-  };
-
-  it('[E7] starts with a whirlpool, a crown of water and a jet out of each side of the tail, for everybody to see', () => {
+  it('[E7] starts with a whirlpool, a splash of water and a jet out of each side of the tail, for everybody to see', () => {
     for (const me of [0, 1]) {
       const show = new Show([[TOILET, 0, 0], [TOILET, 0, 30]], flat, me);
       show.tap(0, 'move');
       expect(show.all('swirl')).toHaveLength(1);
       expect(near(show.all('swirl')[0], { x: 0, z: 0 }, 0.5)).toBe(true);
-      expect(show.all('crown')).toHaveLength(1);
-      expect(show.all('crown')[0].z).toBeLessThan(-1); // at the tail: the player looks over the roof at the road
+      expect(show.all('splash')).toHaveLength(1);
+      expect(show.all('splash')[0].z).toBeLessThan(-1); // at the tail: the player looks over the roof at the road
       show.run(20, { throttle: 1 });
       const jets = around(show, 0).filter((d) => d.shape === 'jet');
       expect(jets).toHaveLength(2);
@@ -612,7 +542,7 @@ describe('Xả Nước', () => {
     expect(end).toContainEqual({ type: 'skill', car: 0, slot: MOVE, on: false });
     expect(show.all('jet')).toEqual([]);
     expect(show.all('swirl')).toEqual([]);
-    expect(show.all('ball').length).toBeGreaterThan(8);
+    expect(puffs(show).length).toBeGreaterThan(8);
     show.run(240);
     expect(show.draw()).toEqual([]);
   });
@@ -657,16 +587,144 @@ describe('the two kinds of Nộ', () => {
     hand(show).forEach((d, i) => expect(Math.atan2(d.x, d.z)).toBeCloseTo(sides[i] + 1, 9));
   });
 
-  it('[E17] each has a ring in its own colour under the car, and both are for everybody to see', () => {
-    for (const kind of KINDS.keys()) {
+  it('[E17] each item lights an aura around the car for the skill it makes stronger, for everybody to see', () => {
+    for (const [kind, { slot }] of tuning.items.entries()) {
       const show = new Show([[TOILET, 0, 0], [TOILET, 0, 20]], flat, 1);
       show.give(0, kind);
       show.run(1);
-      const rings = show.all('wall').filter((d) => near(d, show.car(0), 0.1));
-      expect(rings).toHaveLength(1);
-      expect(rings[0].color).toEqual(rgb(KIND_COLORS[kind]));
+      const [aura, ...more] = show.auras();
+      expect(more).toEqual([]);
+      expect(near(aura, show.car(0), 0.1)).toBe(true);
+      // Lines of light for the attack and for the trap, wind for the shield and for the move. The colour is that of the item.
+      expect(aura.shape).toBe(['auraSpark', 'auraSpark', 'auraWind', 'auraWind'][slot]);
+      expect(aura).toMatchObject({ kind, slot, burn: 1, car: 0, own: false });
     }
-    expect(new Set(KIND_COLORS).size).toBe(KINDS.length);
+  });
+
+  it('[E17] the auras are red for Nộ Cấp 1, orange for Nộ Cấp 2, purple for the trap, yellow for the shield, and as in the video green for the move', () => {
+    const hue = (hex: string) => {
+      const [r, g, b] = rgb(hex);
+      return ((Math.atan2(Math.sqrt(3) * (g - b), 2 * r - g - b) * 180) / Math.PI + 360) % 360;
+    };
+    const light = (hex: string) => rgb(hex).reduce((sum, v, i) => sum + v * [0.3, 0.59, 0.11][i], 0);
+    const [giant, trap, defense, move, fan] = AURA_TONES.map((tones) => hue(tones[2]));
+    expect(Math.min(giant, 360 - giant)).toBeLessThan(12);
+    expect(Math.abs(fan - 28)).toBeLessThan(6);
+    expect(Math.abs(trap - 277)).toBeLessThan(12);
+    expect(Math.abs(defense - 52)).toBeLessThan(6);
+    expect(Math.abs(move - 144)).toBeLessThan(8);
+    for (const tones of AURA_TONES) {
+      // From the dark edge of what glows to its heart it only gets lighter, and never leaves its own colour.
+      for (let i = 1; i < tones.length; i++) expect(light(tones[i])).toBeGreaterThan(light(tones[i - 1]) + 0.05);
+      for (const tone of tones) expect(Math.abs(((hue(tone) - hue(tones[2]) + 540) % 360) - 180)).toBeLessThan(45);
+    }
+  });
+
+  it('[E18] every boost of a car has an aura of its own. They lie in each other, outside of the car, and none moves when another is over', () => {
+    const show = new Show([[TOILET, 0, 0], [LAVABO, 0, 20]]);
+    expect(show.auras()).toEqual([]);
+    for (const kind of [GIANT, TRAP, DEFENSE, MOVE]) show.give(0, kind);
+    show.give(1, DEFENSE);
+    show.run(1);
+    const of = (car: number) => show.auras().filter((a) => a.car === car);
+    const [mine, other] = [of(0), of(1)];
+    expect(mine.map((a) => a.slot)).toEqual([ATTACK, TRAP, DEFENSE, MOVE]);
+    expect(other.map((a) => a.slot)).toEqual([DEFENSE]);
+    for (const a of mine) expect(a).toMatchObject({ burn: 1, lean: 0, own: true });
+    for (const a of other) expect(a).toMatchObject({ burn: 1, lean: 0, own: false });
+    for (const [auras, model] of [[mine, TOILET], [other, LAVABO]] as const) {
+      const { size } = tuning.cars[model];
+      for (const { width, length, height } of auras) {
+        expect(width).toBeGreaterThan(size.width / 2 + 0.4);
+        expect(length).toBeGreaterThan(size.length / 2 + 0.4);
+        expect(height).toBeGreaterThan(0.9 * size.height);
+      }
+    }
+    // Two of them are copies of one shape, so they have to be added in the order they are drawn in: from the car outwards.
+    expect(show.draw().filter(isAura).map((d) => auraOf(d)).filter((a) => a.car === 0).map((a) => a.kind)).toEqual([MOVE, DEFENSE, TRAP, GIANT]);
+    const rings = () => of(0).map(({ width, length }) => [width, length]);
+    const before = rings();
+    for (let i = 1; i < before.length; i++) before[i].forEach((v, k) => expect(before[i - 1][k] - v).toBeGreaterThan(0.12)); // wider than a ring is thick
+    for (const slot of [ATTACK, DEFENSE]) {
+      show.car(0).slots[slot].boost = 0;
+      before.splice(slot === ATTACK ? 0 : 1, 1);
+      expect(rings()).toEqual(before);
+    }
+  });
+
+  it('[E18] whoever drives the car looks over its auras, but for the moment they flare up', () => {
+    const { pivotHeight } = buildCameraTuning();
+    for (const [car] of tuning.cars.entries()) {
+      const show = new Show([[car, 0, 0], [car, 0, 20]]);
+      for (const i of [0, 1]) for (const kind of [GIANT, TRAP, DEFENSE, MOVE]) show.give(i, kind);
+      show.run(1);
+      const [mine, other] = [0, 1].map((i) => show.auras().filter((a) => a.car === i));
+      expect(mine).toHaveLength(4);
+      mine.forEach((a, slot) => {
+        expect(a.height).toBeLessThan(other[slot].height);
+        expect(a.height * 1.1).toBeLessThan(pivotHeight - 0.5); // the crosshair lies on a line through that point
+      });
+    }
+  });
+
+  it('[E18] the aura flares up when an item is picked up, and is back to how it should be in less than a second', () => {
+    const show = new Show([[TOILET, 0, 0]]);
+    orderItem(show.world, DEFENSE, show.car(0), flat, tuning);
+    let taken = false;
+    ticksUntil(() => taken, () => (taken = show.run(1).some((e) => e.type === 'taken')), 120);
+    const read = () => show.auras()[0];
+    const seen = [read(), ...Array.from({ length: 60 }, () => (show.run(1), read()))];
+    for (const what of ['height', 'burn'] as const) {
+      const values = seen.map((a) => a[what]);
+      const steady = values[60];
+      expect(values[0]).toBeGreaterThan(1.3 * steady);
+      for (let i = 1; i <= 60; i++) expect(values[i]).toBeLessThanOrEqual(values[i - 1]);
+      expect(values[45]).toBeCloseTo(steady, 6);
+    }
+    expect(seen[60].burn).toBe(1);
+  });
+
+  it('[E18] an aura is blown back by driving, gutters in its last two seconds and is gone with the boost', () => {
+    const show = new Show([[TOILET, 0, 0]]);
+    show.give(0, GIANT);
+    show.give(0, MOVE);
+    show.run(1);
+    const read = (slot: number) => show.auras().find((a) => a.slot === slot);
+    expect(read(ATTACK)!.lean).toBe(0);
+    show.car(0).vz = tuning.cars[TOILET].topSpeed / 2;
+    for (const slot of [ATTACK, MOVE]) expect(read(slot)!.lean).toBeCloseTo(0.5, 6);
+    show.car(0).vz = -10;
+    expect(read(ATTACK)!.lean).toBe(0);
+    show.car(0).vz = 0;
+    const [slot, other] = [show.car(0).slots[ATTACK], show.car(0).slots[MOVE]];
+    slot.boost = 121;
+    expect(read(ATTACK)!.burn).toBe(1);
+    slot.boost = 100;
+    const early = Array.from({ length: 12 }, () => (show.run(1), read(ATTACK)!.burn));
+    expect(Math.max(...early)).toBeLessThan(1);
+    expect(Math.min(...early)).toBeLessThan(0.6 * Math.max(...early)); // it flickers
+    expect(read(MOVE)!.burn).toBe(1); // and the other one does not
+    slot.boost = 1;
+    expect(read(ATTACK)!.burn).toBeLessThan(0.35);
+    show.run(1);
+    expect(read(ATTACK)).toBeUndefined();
+    expect(read(MOVE)!.burn).toBe(1);
+    other.boost = 1;
+    show.run(1);
+    expect(show.auras()).toEqual([]);
+  });
+
+  it('[E18] what a copy carries in its colour arrives in the shader as it was, for every car there may be', () => {
+    for (let car = 0; car < SEATS; car++) {
+      for (const kind of tuning.items.keys()) {
+        for (const own of [true, false]) {
+          const state = { burn: 1.5, lean: 0.25, kind, car, own };
+          const { color, alpha } = packAura(state);
+          const [r, g, b, a] = new Float32Array([...color, alpha]); // as the graphics card gets it
+          expect(auraOf({ color: [r, g, b], alpha: a })).toEqual(state);
+        }
+      }
+    }
   });
 
   it('[E17] a volley is one bang at both barrels, six shots in the air, and an empty roof that fills up again one by one', () => {
@@ -700,7 +758,7 @@ describe('the two kinds of Nộ', () => {
 
   it('[E17] a gun with a single barrel has a single bang, and all six shots leave through it', () => {
     const show = new Show([[TOILET, 0, 0]]);
-    show.views[0].muzzle = (c) => ({ x: c.x, y: c.y + 2.7, z: c.z + 0.6 });
+    show.views[0].muzzles = (c) => [{ x: c.x, y: c.y + 2.7, z: c.z + 0.6 }];
     show.give(0, FAN);
     show.run(1, { attack: true });
     const bangs = show.all('star').filter((d) => d.color === rgb(KIND_COLORS[FAN]) && d.width > 0.6);

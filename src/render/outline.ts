@@ -6,7 +6,10 @@ export interface Skin {
   normals: Float32Array;
   uvs: Float32Array;
   colors: Float32Array;
+  /** First everything as it is drawn from close by, then once more with fewer triangles, for a car that is far away. */
   indices: Uint32Array;
+  /** How many of them are for close by. */
+  near: number;
 }
 
 /**
@@ -14,7 +17,7 @@ export interface Skin {
  * as a line around every piece. Both in one, so an outlined part still costs one draw call. It is the trick of
  * `MeshKit`, for meshes that were not made there. `thickness` is in metres.
  */
-export function withOutline({ positions, normals, uvs, indices }: GlbMesh, thickness: number): Skin {
+export function withOutline({ positions, normals, uvs, indices, far = new Uint32Array() }: GlbMesh, thickness: number): Skin {
   const count = positions.length / 3;
   // Corners in the same place move the same way, or the outline would tear open along every hard edge.
   const shared = new Map<string, number>();
@@ -47,13 +50,12 @@ export function withOutline({ positions, normals, uvs, indices }: GlbMesh, thick
 
   const skin: Skin = {
     positions: new Float32Array(count * 6), normals: new Float32Array(count * 6), uvs: new Float32Array(count * 4),
-    colors: new Float32Array(count * 8).fill(1), indices: new Uint32Array(indices.length * 2),
+    colors: new Float32Array(count * 8).fill(1), indices: new Uint32Array((indices.length + far.length) * 2), near: indices.length * 2,
   };
   skin.positions.set(positions);
   skin.normals.set(normals);
   skin.uvs.set(uvs);
   skin.uvs.set(uvs, count * 2);
-  skin.indices.set(indices);
   for (let i = 0; i < count; i++) {
     const g = group[i] * 3;
     const length = Math.hypot(out[g], out[g + 1], out[g + 2]);
@@ -65,10 +67,9 @@ export function withOutline({ positions, normals, uvs, indices }: GlbMesh, thick
       skin.colors[4 * (count + i) + k] = 0;
     }
   }
-  for (let t = 0; t < indices.length; t += 3) {
-    skin.indices[indices.length + t] = count + indices[t];
-    skin.indices[indices.length + t + 1] = count + indices[t + 2];
-    skin.indices[indices.length + t + 2] = count + indices[t + 1];
+  for (const [list, from] of [[indices, 0], [far, skin.near]] as const) {
+    skin.indices.set(list, from);
+    for (let t = 0; t < list.length; t += 3) skin.indices.set([count + list[t], count + list[t + 2], count + list[t + 1]], from + list.length + t);
   }
   return skin;
 }

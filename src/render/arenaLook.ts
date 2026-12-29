@@ -8,12 +8,21 @@ export interface CarBox extends Pose {
   length: number;
 }
 
+/** Where the camera is. */
+export interface Eye {
+  x: number;
+  y: number;
+  z: number;
+}
+
 /** What there is to see of an arena, whichever way it is drawn. */
 export interface ArenaLook {
   /** Call before every picture, with whatever hides the player's car and all the cars there are to see. */
-  update(hiding: ReadonlySet<Solid>, cars: CarBox[], dt: number): void;
+  update(hiding: ReadonlySet<Solid>, cars: CarBox[], dt: number, eye: Eye): void;
   /** Let lamps and neon tubes light up the air around them, if there are any. */
   setGlow(on: boolean): void;
+  /** Hold still what moves and flickers by itself, for whoever asked for less motion. */
+  setCalm(on: boolean): void;
   /** Draw what is only there now and then as well, so its shaders are ready before the game starts. */
   rehearse(on: boolean): void;
 }

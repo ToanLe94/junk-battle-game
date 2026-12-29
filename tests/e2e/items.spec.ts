@@ -74,7 +74,7 @@ test('[I12] with the chili, the left button throws a giant toilet that throws th
   const { hp, z } = await bot();
   await page.keyboard.press('KeyT');
   await step(page, 31);
-  await expect(page.locator('.toast')).toHaveText('Nộ Khổng Lồ!');
+  await expect(page.locator('.toast')).toHaveText('Nộ Cấp 1!');
   await expect(page.locator('.tip')).toContainText('Bồn Cầu Khổng Lồ. Vỡ ra thì nước xối văng mọi xe gần đó');
   await expect(tile(page, 0)).toHaveClass(/boosted/);
   await expect(tile(page, 0).locator('.face')).toHaveCSS('outline-color', RED);
@@ -103,7 +103,7 @@ test('[I12] with the chili, the left button throws a giant toilet that throws th
     }
     game.step(1);
   });
-  await expect(page.locator('.feed li')).toHaveText('Bạn hạ BOT 1bồn cầu');
+  await expect(page.locator('.feed li')).toHaveText('Bạn hạ BOT 1bồn cầu khổng lồ');
 });
 
 test('[I17] with the three chilies one click is six heaps in a cone, and the crosshair shows how wide it opens', async ({ page }) => {
@@ -117,8 +117,8 @@ test('[I17] with the three chilies one click is six heaps in a cone, and the cro
   await expect(crosshair).not.toHaveClass(/spreading/);
   await page.keyboard.press('KeyO');
   await step(page, 31);
-  await expect(page.locator('.toast')).toHaveText('Nộ Chùm!');
-  await expect(page.locator('.tip')).toContainText('Nộ Chùm. Mỗi phát ra 6 viên');
+  await expect(page.locator('.toast')).toHaveText('Nộ Cấp 2!');
+  await expect(page.locator('.tip')).toContainText('Nộ Chùm. Mỗi phát ra cả chùm');
   await expect(tile(page, 0)).toHaveClass(/boosted/);
   await expect(tile(page, 0).locator('.face')).toHaveCSS('outline-color', ORANGE);
   await expect(crosshair).toHaveClass(/spreading/);
@@ -151,22 +151,22 @@ test('[I17] with the three chilies one click is six heaps in a cone, and the cro
   await page.mouse.up();
   expect(await page.evaluate(() => window.game!.state.projectiles.length)).toBe(6);
   await step(page, 12);
-  expect((await page.evaluate(() => window.game!.state.cars[1])).hp).toBe(hp - 30); // so close that all of them hit
+  expect((await page.evaluate(() => window.game!.state.cars[1])).hp).toBe(hp - 42); // so close that all six hit, 7 each
   await step(page, 600);
   await expect(crosshair).not.toHaveClass(/spreading/);
   await expect(tile(page, 0)).not.toHaveClass(/boosted/);
 });
 
 test('[I12] a giant thing and an item are really that big and that colour on the screen', async ({ page }) => {
-  await openStepped(page, 'bots=0&car=microwave');
+  await openStepped(page, 'bots=0&car=toaster');
   await page.evaluate(() => window.game!.place(0, 0, -20));
   await page.keyboard.press('KeyT');
   await step(page, 100);
   await page.evaluate(() => window.game!.press('Mouse0'));
   await step(page, 12);
   const [{ x, y, z }] = await page.evaluate(() => window.game!.state.projectiles);
-  // The back of the microwave is plain yellow, and 3 m wide.
-  for (const [r, , b] of await pixels(page, [[x, y, z], [x - 1.1, y, z], [x + 1.1, y, z]])) expect(r).toBeGreaterThan(b + 50);
+  // Brown bread, 2.5 m wide.
+  for (const [r, , b] of await pixels(page, [[x, y, z], [x - 0.9, y, z], [x + 0.9, y, z]])) expect(r).toBeGreaterThan(b + 50);
 
   // Another chili, dropped here and looked at from further away
   await page.keyboard.press('KeyT');
@@ -179,22 +179,27 @@ test('[I12] a giant thing and an item are really that big and that colour on the
   expect(seen.filter(([r, g, b]) => r > g + 80 && r > b + 80).length).toBeGreaterThan(2);
 });
 
-test('[I13] a car without skills borrows one for ten seconds', async ({ page }) => {
-  await openStepped(page, 'bots=0&car=pan');
-  await step(page, 1);
-  const none = page.locator('.skills .none');
-  await expect(none).toBeVisible();
+test('[I13] who changes cars keeps the item, and the tiles show what the new car can do', async ({ page }) => {
+  await openStepped(page, 'bots=0&car=riceCooker');
+  await page.evaluate(() => window.game!.place(0, 0, -20));
   await page.keyboard.press('KeyY');
   await step(page, 31);
-  await expect(none).toBeHidden();
-  await expect(tile(page, 1)).toBeVisible();
-  await expect(page.locator('.skill:visible')).toHaveCount(1);
+  await expect(page.locator('.skill:visible')).toHaveCount(4);
+  await expect(tile(page, 1)).toHaveClass(/boosted/);
+  const picture = () => tile(page, 1).locator('.face svg').innerHTML();
+  const rice = await picture();
+  await page.evaluate(() => window.game!.setCar('blender'));
+  await step(page, 1);
+  expect(await picture()).not.toBe(rice);
+  await expect(tile(page, 1)).toHaveClass(/boosted/);
+  await expect(page.locator('.boosted')).toHaveCount(1);
   await page.keyboard.press('KeyQ');
-  await step(page, 2);
-  expect(await page.evaluate(() => window.game!.state.mines)).toMatchObject([{ size: 2 }]);
+  await step(page, 45); // until its shot has come down
+  const { mines, pools } = await page.evaluate(() => window.game!.state);
+  expect(mines).toEqual([]);
+  expect(pools).toMatchObject([{ model: 9, strong: true }]); // the whirl of a Máy Xay, the stronger one
   await step(page, 600);
-  await expect(none).toBeVisible();
-  await expect(page.locator('.skill:visible')).toHaveCount(0);
+  await expect(page.locator('.boosted')).toHaveCount(0);
 });
 
 test('[I13] what an enemy has picked up can be read above it', async ({ page }) => {
@@ -208,6 +213,6 @@ test('[I13] what an enemy has picked up can be read above it', async ({ page }) 
     game.step(21);
   });
   expect(await page.evaluate(() => window.game!.state.cars.map((c) => c.slots[2].boost > 0))).toEqual([false, true]);
-  await expect(page.locator('.plate').nth(1)).toHaveText('BOT 1Khiên Vàng');
+  await expect(page.locator('.plate').nth(1)).toHaveText('BOT 1 Khiên Vàng', { useInnerText: true });
   await expect(tile(page, 2)).not.toHaveClass(/boosted/);
 });

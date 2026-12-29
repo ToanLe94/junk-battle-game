@@ -3,12 +3,12 @@ import { groundSpeed, type CarState } from '../game/car';
 import type { Harm } from '../game/damage';
 import type { SimEvent } from '../game/events';
 import type { Item } from '../game/items';
+import { pressureOf, runningIn, skillIn } from '../game/kit';
 import { CONE_HEIGHT } from '../game/projectiles';
-import { skillIn, sprintOf } from '../game/skills';
-import { ATTACK, GIANT, type HurlSkill, type Skill, type Tuning } from '../game/tuning';
+import { ATTACK, FAN, GIANT, MOVE, type HurlSkill, type Skill, type Tuning } from '../game/tuning';
 import type { AimPoint } from '../render/cameraRig';
 import type { Pose } from '../render/carView';
-import { KIND_COLORS } from '../render/palette';
+import { KIND_COLORS, RUSH_COLORS } from '../render/palette';
 import { LOOKS } from '../render/smashes';
 import { Crosshair } from './crosshair';
 import { el, setText } from './dom';
@@ -18,17 +18,26 @@ import { SkillBar } from './skillBar';
 import { Tags } from './tags';
 import { Words, type Spot } from './words';
 
-/** What took a car's health last. `thing` is the name of the giant thing, if it was one. */
+/** What took a car's health last. `name` is that of the giant thing, or of what came out of the front of a car. */
 interface Cause {
   how: Harm;
-  thing: string;
+  name: string;
 }
-const HOW: Record<Harm, (thing: string) => string> = { shot: () => 'súng', mine: () => 'mìn', ram: () => 'đâm xe', thing: (thing) => thing };
-const KILLED_BY: Record<Harm, (who: string, thing: string) => string> = {
+const HOW: Record<Harm, (name: string) => string> = {
+  shot: () => 'súng', mine: () => 'mìn', blast: () => 'nổ', ram: () => 'đâm xe', thing: (name) => name, burn: () => 'bỏng', cone: (name) => name, stab: () => 'dao bẫy', grind: () => 'khiên',
+  fall: () => 'rơi khỏi sân',
+};
+const KILLED_BY: Record<Harm, (who: string, name: string) => string> = {
   shot: (who) => `${who} bắn hạ bạn. `,
   mine: (who) => `${who} hạ bạn bằng mìn. `,
+  blast: (who) => `${who} cho nổ hạ bạn. `,
   ram: (who) => `${who} đâm hạ bạn. `,
-  thing: (who, thing) => `${who} ném ${thing} trúng bạn. `,
+  thing: (who, name) => `${who} ném ${name} trúng bạn. `,
+  burn: (who) => `${who} thiêu hạ bạn. `,
+  cone: (who, name) => `${who} hạ bạn bằng ${name}. `,
+  stab: (who) => `${who} hạ bạn bằng bẫy dao. `,
+  grind: (who) => `${who} hạ bạn bằng khiên xoay. `,
+  fall: (who) => `${who} hất bạn khỏi sân. `,
 };
 /** Seconds a line stays in the list of knockouts. */
 const FEED_TIME = 6;
@@ -38,6 +47,8 @@ const TIP_TIME = 5;
 const LOUD = 45;
 /** Below this share of the health, the bar turns red. */
 const LOW = 0.35;
+/** A flat fan of shots gets marks this high, as a share of its width. */
+const FLAT = 0.1;
 
 export interface HudFrame {
   items: Item[];
@@ -86,23 +97,27 @@ export class Hud {
   private readonly message: HTMLElement;
   private readonly toast = el('div', { className: 'toast' });
   private readonly pain = el('div', { className: 'edge pain' });
-  private readonly water = el('div', { className: 'edge water' });
+  private readonly rush = el('div', { className: 'edge rush' });
   private readonly frames: HTMLElement | null;
+  /** The player's own car. */
+  private me = 0;
   private names: string[] = [];
   private colors: string[] = [];
-  private causes: Cause[] = [];
+  private causes: (Cause | undefined)[] = [];
   /** The giant thing that broke last. The harm it did is reported right after it. */
   private thing = '';
   private killer = '';
   private wait = 0;
   private viewYaw = 0;
+  /** The model whose colour the edges have. */
+  private model = -1;
 
-  constructor(showFrames: boolean, private readonly me: number) {
+  constructor(showFrames: boolean) {
     this.frames = showFrames ? el('p', { className: 'frames' }) : null;
     this.message = el('div', { className: 'message', hidden: true }, this.headline, this.detail);
     this.element = el(
       'div', { className: 'hud' },
-      this.pain, this.water, this.tags.element, this.plates.element, this.words.element, this.crosshair.element, this.message, this.toast,
+      this.pain, this.rush, this.tags.element, this.plates.element, this.words.element, this.crosshair.element, this.message, this.toast,
       el(
         'div', { className: 'corner left' },
         this.unstick, this.effects,
@@ -120,13 +135,21 @@ export class Hud {
     );
   }
 
-  /** A new match with these cars. */
-  reset(names: string[], colors: string[]): void {
+  /** A new match with these cars, of which the player drives the one with the number `me`. */
+  reset(names: string[], colors: string[], me = 0): void {
+    this.me = me;
     this.names = names;
     this.colors = colors;
+    this.causes = [];
     this.feed.replaceChildren();
-    this.element.style.setProperty('--mine', colors[this.me]);
+    this.element.style.setProperty('--mine', colors[me]);
     this.plates.reset(names, colors);
+  }
+
+  /** Some cars have another driver now. */
+  rename(names: string[]): void {
+    this.names = names;
+    this.plates.rename(names);
   }
 
   /** What happened in one tick. */
@@ -135,8 +158,8 @@ export class Hud {
     for (const e of events) {
       switch (e.type) {
         case 'smash': {
-          const { id, name, boosted } = tuning.cars[e.thing];
-          this.thing = name.toLowerCase();
+          const { id, boosted } = tuning.cars[e.thing];
+          this.thing = boosted[GIANT].name.toLowerCase();
           const distance = Math.hypot(e.x - mine.x, e.z - mine.z);
           if (e.car >= 0 && distance < LOUD) this.words.show((boosted[GIANT] as HurlSkill).word, LOOKS[id].color, spot(e.x, e.y + 3.4, e.z), distance);
           break;
@@ -144,21 +167,19 @@ export class Hud {
         case 'taken':
           if (e.car === this.me) this.showItem(e.kind, mine, tuning);
           break;
-        case 'healed':
-          if (e.car === this.me) this.words.show(`+${Math.round(e.amount)} máu`, '#6ff08a', spot(mine.x, mine.y + 3.2, mine.z));
-          break;
-        case 'mirrored':
-          if (e.by === this.me) this.crosshair.hit('blocked');
-          break;
         case 'hurt':
-          this.causes[e.car] = { how: e.how, thing: this.thing };
+          this.causes[e.car] = { how: e.how, name: e.how === 'cone' ? tuning.cars[cars[e.by].model].boosted[FAN].name.toLowerCase() : this.thing };
           if (e.car === this.me) this.showPain(cars[this.me], cars[e.by], e.amount);
-          else if (e.by === this.me) {
+          else if (e.by === this.me && e.how !== 'fall') {
             this.plates.number(e.car, e.amount, spot(e.x, e.y, e.z));
             this.crosshair.hit('hurt');
           }
           break;
         case 'blocked':
+        case 'absorbed':
+        case 'mirrored':
+        case 'glanced':
+        case 'stopped':
           if (e.by === this.me && e.car !== this.me) this.crosshair.hit('blocked');
           break;
         case 'knockout':
@@ -169,7 +190,9 @@ export class Hud {
   }
 
   private showPain(mine: CarState, other: CarState | undefined, amount: number): void {
-    this.pain.animate([{ opacity: Math.min(1, 0.35 + amount / 20) }, { opacity: 0 }], { duration: 450, easing: 'ease-out' });
+    // It stays for a moment before it fades: a jet of water hurts six times a second, and that has to glow, not to flicker.
+    const opacity = Math.min(1, 0.35 + amount / 20);
+    this.pain.animate([{ opacity }, { opacity, offset: 0.4 }, { opacity: 0 }], { duration: 500, easing: 'ease-out' });
     if (other) this.crosshair.hurtFrom(Math.atan2(other.x - mine.x, other.z - mine.z) - this.viewYaw);
   }
 
@@ -195,13 +218,16 @@ export class Hud {
     );
   }
 
-  private showKnockout(car: number, by: number, { how, thing }: Cause): void {
+  /** The cause is not known when the player came in between the hit and this. */
+  private showKnockout(car: number, by: number, cause?: Cause): void {
     const who = (i: number) => el('b', { style: `color: ${this.colors[i]}` }, this.names[i]);
-    const line = by >= 0 ? el('li', {}, who(by), ' hạ ', who(car), el('small', {}, HOW[how](thing))) : el('li', {}, who(car), ' bị loại');
+    const fell = by < 0 && cause?.how === 'fall';
+    const line = by >= 0 ? el('li', {}, who(by), ' hạ ', who(car)) : el('li', {}, who(car), fell ? ' rơi khỏi sân' : ' bị loại');
+    if (by >= 0 && cause) line.append(el('small', {}, HOW[cause.how](cause.name)));
     this.feed.prepend(line);
     while (this.feed.children.length > 5) this.feed.lastElementChild!.remove();
     line.animate([{ opacity: 1 }, { opacity: 1, offset: 0.9 }, { opacity: 0 }], { duration: FEED_TIME * 1000 }).onfinish = () => line.remove();
-    if (car === this.me) this.killer = by >= 0 ? KILLED_BY[how](this.names[by], thing) : '';
+    if (car === this.me) this.killer = by >= 0 && cause ? KILLED_BY[cause.how](this.names[by], cause.name) : fell ? 'Bạn rơi khỏi sân. ' : '';
     if (by !== this.me || car === this.me) return;
     this.crosshair.hit('knockout');
     this.shout(`Hạ ${this.names[car]}!`);
@@ -217,10 +243,9 @@ export class Hud {
 
     const gun = skillIn(car, ATTACK, tuning);
     const target = aimedAt.car >= 0 ? cars[aimedAt.car] : null;
-    const range = gun && 'range' in gun ? gun.range : 0;
-    const on = !target || !gun ? 'nothing' : Math.hypot(target.x - car.x, target.z - car.z) < range ? 'enemy' : 'too far';
+    const on = !target || !gun ? 'nothing' : Math.hypot(target.x - car.x, target.z - car.z) < rangeOf(gun) ? 'enemy' : 'too far';
     const from = { ...poses[this.me], y: poses[this.me].y + muzzleHeight(spec) };
-    this.crosshair.update(gun ? 1 - car.slots[ATTACK].wait / gun.cooldown : 1, on, coneOf(gun, from, aimedAt, spot), dt);
+    this.crosshair.update(loadedOf(car, gun, tuning), on, coneOf(gun, from, aimedAt, spot), dt);
 
     // Bars move every frame, words only when they change.
     const share = `scaleX(${(car.hp / spec.hp).toFixed(3)})`;
@@ -228,7 +253,11 @@ export class Hud {
     this.element.classList.toggle('low', car.hp < LOW * spec.hp);
     this.element.classList.toggle('out', !car.alive);
     setText(this.hp, `${Math.ceil(car.hp)} / ${spec.hp}`);
-    this.element.classList.toggle('rushing', car.alive && !!sprintOf(car, tuning));
+    this.element.classList.toggle('rushing', car.alive && !!runningIn(car, MOVE, tuning) && pressureOf(car, MOVE, tuning) === null);
+    if (this.model !== car.model) {
+      this.model = car.model;
+      this.rush.style.setProperty('--rush', RUSH_COLORS[spec.id]);
+    }
     this.message.hidden = car.alive;
     if (!car.alive) {
       setText(this.headline, 'Bạn bị hạ');
@@ -249,7 +278,7 @@ export class Hud {
     setText(this.driftText, boosting ? 'Tăng tốc!' : charge >= 1 ? 'Nhả Space!' : car.drifting ? 'Đang drift' : '');
     setText(this.unstick, unstickText(car, stuck));
     this.effects.replaceChildren(
-      ...effectText(car).map((e) => el('span', { className: e.good ? 'good' : 'bad' }, `${e.name} ${e.seconds.toFixed(1)}s`)),
+      ...effectText(car, tuning).map((e) => el('span', { className: e.good ? 'good' : 'bad' }, `${e.name} ${e.seconds.toFixed(1)}s`)),
     );
   }
 
@@ -258,20 +287,34 @@ export class Hud {
   }
 }
 
-/** Half the width and height of a cone of shots on the page, where it reaches what the player aims at or the end of its range. */
+/** How far away the middle of an enemy may be, metres. */
+const rangeOf = (gun: Skill): number => ('range' in gun ? gun.range : 0);
+
+/** How full the ring around the crosshair is: how soon the next shot is, how much is left of what is coming out, or the pressure that rises before that. */
+function loadedOf(car: CarState, gun: Skill | null, tuning: Tuning): number {
+  const pressure = pressureOf(car, ATTACK, tuning);
+  if (pressure !== null) return pressure;
+  const { active, wait } = car.slots[ATTACK];
+  const running = runningIn(car, ATTACK, tuning);
+  if (running?.template === 'cone') return Math.max(0, 1 - (active - (running.windup ?? 0)) / running.duration);
+  return gun ? 1 - wait / gun.cooldown : 1;
+}
+
+/** Half the width and height of a cone on the page, where it reaches what the player aims at or the end of its range. */
 function coneOf(gun: Skill | null, from: { x: number; y: number; z: number }, to: AimPoint, spot: HudFrame['spot']): { wide: number; high: number } | null {
-  if (gun?.template !== 'gun' || !gun.spread) return null;
+  const angle = gun?.template === 'gun' ? gun.spread : gun?.template === 'cone' ? gun.angle : 0;
+  if (!gun || !angle) return null;
   const [dx, dy, dz] = [to.x - from.x, to.y - from.y, to.z - from.z];
   const flat = Math.hypot(dx, dz) || 1;
   const far = Math.hypot(flat, dy);
-  const share = Math.min(1, gun.range / far);
-  const reach = far * share * Math.sin(gun.spread);
+  const share = Math.min(1, rangeOf(gun) / far);
+  const reach = far * share * Math.sin(angle);
   const [x, y, z] = [from.x + dx * share, from.y + dy * share, from.z + dz * share];
   const middle = spot(x, y, z);
   const edge = spot(x + (dz / flat) * reach, y, z - (dx / flat) * reach);
   if (!middle || !edge) return null;
   const wide = Math.max(1, Math.hypot(edge.x - middle.x, edge.y - middle.y));
-  return { wide, high: wide * CONE_HEIGHT };
+  return { wide, high: wide * ('flat' in gun && gun.flat ? FLAT : CONE_HEIGHT) };
 }
 
 function unstickText(car: CarState, stuck: boolean): string {

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Bồn Cầu: hiệu ứng và âm thanh</title>
+<style>
+  body {
+    margin: 0;
+    font-family: var(--font-sans, system-ui, "Segoe UI", sans-serif);
+    font-size: 14px;
+    line-height: 1.45;
+    background: var(--background, #ffffff);
+    color: var(--foreground, #171717);
+  }
+  h2 { font-size: 16px; margin: 26px 0 2px; }
+  h2:first-child { margin-top: 0; }
+  p { margin: 2px 0 10px; color: var(--muted-foreground, #666666); }
+  .grid { display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .pair { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr); align-items: end; }
+  figure { margin: 0; }
+  img {
+    display: block;
+    width: 100%;
+    border-radius: var(--radius, 8px);
+    border: 1px solid var(--border, #dddddd);
+    box-sizing: border-box;
+  }
+  .square img { aspect-ratio: 1 / 1; object-fit: cover; }
+  .wide img { aspect-ratio: 5 / 4; object-fit: cover; }
+  .square figure.whole img { aspect-ratio: auto; }
+  figcaption { font-size: 12.5px; padding: 4px 2px 0; }
+  figcaption b { font-weight: 600; }
+  figcaption span { color: var(--muted-foreground, #666666); }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: left; padding: 5px 8px 5px 0; border-top: 1px solid var(--border, #dddddd); vertical-align: top; }
+  th { font-weight: 600; border-top: none; }
+  code { font-family: var(--font-mono, ui-monospace, Consolas, monospace); font-size: 12px; }
+  .num { text-align: right; white-space: nowrap; }
+  @media (max-width: 560px) {
+    .grid, .grid.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pair { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<h2>Viên poo: ảnh bạn gửi và viên đạn trong game</h2>
+<p>Dựng bằng khối trong code, vẽ bằng shader toon: mảng sáng tối phẳng, điểm bóng trắng, viền nâu đậm.</p>
+<div class="pair">
+  <figure><img src="images/jb-fx-reference.png" alt="Ảnh poo hoạt hình bạn gửi"><figcaption><b>Ảnh mẫu của bạn</b></figcaption></figure>
+  <figure><img src="images/jb-fx-poo.jpg" alt="Viên poo trong game nhìn từ trước, chéo và sau"><figcaption><b>Trong game</b> <span>nhìn từ trước, chéo và sau</span></figcaption></figure>
+</div>
+
+<h2>Súng Ray Đôi</h2>
+<p>Viên poo màu nâu cho mọi người; vòng màu người chơi nằm lại phía sau đường bay.</p>
+<div class="grid square">
+  <figure><img src="images/jb-fx-attack-1.jpg" alt="Viên poo vừa rời nòng"><figcaption><b>Rời nòng</b></figcaption></figure>
+  <figure><img src="images/jb-fx-attack-2.jpg" alt="Viên poo đang bay, thấy mặt"><figcaption><b>Đang bay</b> <span>xoay như con quay</span></figcaption></figure>
+  <figure><img src="images/jb-fx-attack-3.jpg" alt="Xe địch chớp trắng khi trúng"><figcaption><b>Trúng</b> <span>xe chớp trắng, viên thứ hai tới</span></figcaption></figure>
+  <figure><img src="images/jb-fx-attack-4.jpg" alt="Vết bắn và giọt văng trên xe địch"><figcaption><b>Văng tung tóe</b></figcaption></figure>
+  <figure><img src="images/jb-fx-attack-5.jpg" alt="Vết bẩn dính trên xe và trên đất, mùi bốc lên"><figcaption><b>Dính bẩn 1.5 giây</b> <span>mùi bốc lên, vết rơi trên đất</span></figcaption></figure>
+  <figure><img src="images/jb-fx-ground.jpg" alt="Vết bẩn trên mặt đất"><figcaption><b>Bắn trượt xuống đất</b></figcaption></figure>
+</div>
+
+<h2>Phao Thông Cống</h2>
+<div class="grid square">
+  <figure><img src="images/jb-fx-mine-1.jpg" alt="Cái phao vừa thả, vòng gạch đứt co lại"><figcaption><b>Thả</b> <span>vòng gạch đứt co dần</span></figcaption></figure>
+  <figure><img src="images/jb-fx-mine-2.jpg" alt="Phao đã kích hoạt, đèn nháy trên cán"><figcaption><b>Đã kích hoạt</b> <span>vòng nằm đúng tầm nổ</span></figcaption></figure>
+  <figure><img src="images/jb-fx-mine-3.jpg" alt="Phao bắt được xe, nước bắn lên"><figcaption><b>Bắt được xe</b></figcaption></figure>
+  <figure><img src="images/jb-fx-mine-4.jpg" alt="Cái phao hút trên nóc xe địch"><figcaption><b>Đang trói</b> <span>phao màu chủ mìn</span></figcaption></figure>
+  <figure><img src="images/jb-fx-mine-5.jpg" alt="Cái phao bật ra khỏi nóc xe"><figcaption><b>Nhả</b> <span>phao bật ra và bay đi</span></figcaption></figure>
+  <figure class="whole"><img src="images/jb-fx-hud.jpg" alt="Bốn ô skill, ô tấn công có hình poo"><figcaption><b>HUD</b> <span>ô tấn công có hình poo</span></figcaption></figure>
+</div>
+
+<h2>Đậy Nắp</h2>
+<div class="grid two square">
+  <figure><img src="images/jb-fx-shield-1.jpg" alt="Bong bóng khiên đang chặn đạn poo"><figcaption><b>Vừa bật</b> <span>bot đang bắn vào khiên</span></figcaption></figure>
+  <figure><img src="images/jb-fx-shield-2.jpg" alt="Bong bóng sáng lên khi chặn một đòn"><figcaption><b>Chặn một đòn</b> <span>bong bóng sáng lên</span></figcaption></figure>
+  <figure><img src="images/jb-fx-shield-3.jpg" alt="Bong bóng vỡ, còn lại một vòng"><figcaption><b>Hết</b> <span>bong bóng vỡ</span></figcaption></figure>
+  <figure><img src="images/jb-fx-shield-gold.jpg" alt="Khiên vàng với bốn tấm gương"><figcaption><b>Khiên Vàng</b> <span>bốn tấm gương bay quanh</span></figcaption></figure>
+</div>
+
+<h2>Xả Nước</h2>
+<div class="grid two wide">
+  <figure><img src="images/jb-fx-flush-1.jpg" alt="Xoáy nước lúc biến mất"><figcaption><b>Biến mất</b> <span>xoáy nước cuộn vào lỗ cống</span></figcaption></figure>
+  <figure><img src="images/jb-fx-flush-2.jpg" alt="Xe của mình trong suốt khi đang ẩn"><figcaption><b>Đang ẩn</b> <span>chỉ mình thấy</span></figcaption></figure>
+  <figure><img src="images/jb-fx-flush-3.jpg" alt="Xe của mình trồi lên, không có cột nước"><figcaption><b>Xe mình trồi lên</b> <span>không có cột nước, khỏi che camera</span></figcaption></figure>
+  <figure><img src="images/jb-fx-geyser.jpg" alt="Cột nước chỗ xe địch trồi lên"><figcaption><b>Xe người khác trồi lên</b> <span>cột nước và cột sáng</span></figcaption></figure>
+</div>
+
+<h2>Nộ: Bồn Cầu Khổng Lồ</h2>
+<div class="grid two square">
+  <figure><img src="images/jb-fx-giant-1.jpg" alt="Bồn cầu khổng lồ đang bay"><figcaption><b>Đang bay</b></figcaption></figure>
+  <figure><img src="images/jb-fx-giant-2.jpg" alt="Cột nước lúc bồn cầu khổng lồ vỡ"><figcaption><b>Vỡ</b> <span>cột nước 8.5 m</span></figcaption></figure>
+</div>
+
+<h2>Các hình khối của hiệu ứng</h2>
+<p>Tia nước, cột nước, xoáy nước, bong bóng, cái phao; vết bẩn, khói, giọt, mảnh vỡ, tia lấp lánh, làn mùi, vòng.</p>
+<figure><img src="images/jb-fx-shapes.jpg" alt="Các hình khối hiệu ứng vẽ bằng shader toon"></figure>
+
+<h2>18 file âm thanh</h2>
+<p>Trang này không phát được tiếng. Để nghe, mở <code>tools/soundboard.html</code> trong repo.</p>
+<table>
+  <tr><th>Lúc nào</th><th>File trong <code>assets/audio/sfx/</code></th><th class="num">Dài</th></tr>
+  <tr><td>Máy nổ, cao độ theo tốc độ</td><td><code>toilet-engine</code></td><td class="num">3 s, vòng</td></tr>
+  <tr><td>Bắn một viên poo</td><td><code>poo-shot-1</code>, <code>poo-shot-2</code></td><td class="num">0.6 s</td></tr>
+  <tr><td>Viên poo trúng xe, trúng tường</td><td><code>poo-splat-1</code>, <code>poo-splat-2</code></td><td class="num">0.8 s</td></tr>
+  <tr><td>Thả phao</td><td><code>plunger-set</code></td><td class="num">0.7 s</td></tr>
+  <tr><td>Phao bắt được xe</td><td><code>plunger-catch</code></td><td class="num">1 s</td></tr>
+  <tr><td>Phao kích hoạt, nhả xe, bị bắn vỡ</td><td><code>plunger-pop</code></td><td class="num">0.5 s</td></tr>
+  <tr><td>Bật khiên</td><td><code>lid-shut</code></td><td class="num">1 s</td></tr>
+  <tr><td>Khiên chặn một đòn</td><td><code>shield-deflect</code></td><td class="num">0.6 s</td></tr>
+  <tr><td>Khiên hết</td><td><code>lid-open</code></td><td class="num">0.7 s</td></tr>
+  <tr><td>Khiên Vàng phản đạn</td><td><code>mirror-ping</code></td><td class="num">0.8 s</td></tr>
+  <tr><td>Biến mất</td><td><code>flush-down</code></td><td class="num">1.6 s</td></tr>
+  <tr><td>Đang ẩn (chỉ mình nghe)</td><td><code>toilet-drain</code></td><td class="num">3 s, vòng</td></tr>
+  <tr><td>Trồi lên</td><td><code>geyser-up</code></td><td class="num">1.2 s</td></tr>
+  <tr><td>Ném món đồ khổng lồ</td><td><code>hurl-launch</code></td><td class="num">0.8 s</td></tr>
+  <tr><td>Bồn Cầu Khổng Lồ vỡ</td><td><code>toilet-smash</code></td><td class="num">1.5 s</td></tr>
+  <tr><td>Một xe Bồn Cầu bị hạ</td><td><code>toilet-wreck</code></td><td class="num">1.6 s</td></tr>
+</table>
+
+</body>
+</html>

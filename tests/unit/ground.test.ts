@@ -5,7 +5,7 @@ import { CORNERS, NUMBERS, layPatch, type Patch } from '../../src/render/carShad
 import { Fx } from '../../src/render/fx';
 import { lie } from '../../src/render/ground';
 import { Particles, type ParticleKind } from '../../src/render/particles';
-import { flat, moon, openField, random, track, tuning } from './helpers';
+import { flat, jupiter, moon, openField, rafts, random, track, tuning } from './helpers';
 import { paper, topOf, type Drawn } from './paper';
 
 // What lies on the ground lies on it wherever that is: in a crater, on a slope, on a bridge. [E14] to [E16] are criteria
@@ -85,22 +85,38 @@ describe('a ring on the ground', () => {
     expect(foot.y).toBeGreaterThan(0.2);
   });
 
-  it('[E14] is what every wave, ring, crown and whirlpool of an effect does', () => {
+  it('[E14] is what every wave, ring, splash and whirlpool of an effect does', () => {
     const particles = new Particles(moon);
     const { drawn, shapes } = paper();
     const fx = new Fx(moon, particles);
     const at = { ...SLOPE, y: terrainAt(moon, SLOPE.x, SLOPE.z).y };
     fx.ring(at, 1, '#ffffff');
     fx.hoop(at, 1, '#ffffff');
-    fx.crown(at, 1, 1, '#ffffff');
+    fx.splash(at, 1, 1, '#ffffff');
     fx.swirl(at, 1, 1, true);
     particles.tick();
     particles.draw(shapes, 0);
-    expect(drawn.map((d) => d.shape).sort()).toEqual(['crown', 'hoop', 'swirl', 'wall']);
+    expect(drawn.map((d) => d.shape).sort()).toEqual(['hoop', 'splash', 'swirl', 'wall']);
     for (const d of drawn) {
       expect(topOf(d), d.shape).toEqual(up(moon, SLOPE).map((v) => expect.closeTo(v, 1)));
       expect(d.y, d.shape).toBeGreaterThanOrEqual(at.y);
     }
+  });
+
+  it('[E14] a tornado stands upright on a slope all the same, and its foot leaves no gap on the lower side', () => {
+    const particles = new Particles(moon);
+    const { drawn, shapes } = paper();
+    const at = { ...SLOPE, y: terrainAt(moon, SLOPE.x, SLOPE.z).y };
+    const { gx, gz } = terrainAt(moon, SLOPE.x, SLOPE.z);
+    new Fx(moon, particles).tornado(at, 6, 10, '#ffffff');
+    particles.tick();
+    particles.draw(shapes, 0);
+    expect(drawn).toHaveLength(1);
+    const [{ shape, y, height, yaw, pitch }] = drawn;
+    expect([shape, topOf({ yaw, pitch })]).toEqual(['tornado', [expect.closeTo(0, 9), 1, expect.closeTo(0, 9)]]);
+    // Where the funnel meets the ground it is a third as wide as the ring around its top.
+    expect(at.y - y).toBeGreaterThan(0.33 * 6 * Math.hypot(gx, gz));
+    expect(y + height).toBeCloseTo(at.y + 10, 9);
   });
 });
 
@@ -154,6 +170,19 @@ describe('the shadow of a car', () => {
         });
         expect(wrong).toEqual([]);
       }
+    }
+  });
+
+  it('[E16] ends at the edge of a floor', () => {
+    const [inside, across] = [6, 9.5].map((x) => patch(rafts, x, 0, 0));
+    expect(inside.filter((c) => !c.there)).toEqual([]);
+    for (const c of across) expect(c.there, `${c.x}`).toBe(c.x < 10);
+    expect(new Set(across.map((c) => c.there)).size).toBe(2);
+    // All over a real one: where there is a shadow it lies on something.
+    for (const { x, z } of places(800)) {
+      const y = groundAt(jupiter, x, z, 0, 1.6).y;
+      if (y < -1) continue;
+      expect(patch(jupiter, x, z, y).filter((c) => c.there && Math.abs(c.y - groundAt(jupiter, c.x, c.z, c.y, 0).y - 0.06) > 0.001)).toEqual([]);
     }
   });
 

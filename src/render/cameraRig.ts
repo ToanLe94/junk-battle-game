@@ -1,5 +1,5 @@
 import cameraJson from '../../data/camera.json';
-import { castRay, isSolidAt, rayToCylinder, solidsNear, terrainAt, toLocal, topAt, type Arena, type Solid } from '../game/arena';
+import { castRay, isSolidAt, levelAt, rayToCylinder, solidsNear, toLocal, topAt, type Arena, type Solid } from '../game/arena';
 import type { CarState } from '../game/car';
 import { DEG, clamp, wrapAngle } from '../game/math';
 import { flatten, type Tuning } from '../game/tuning';
@@ -58,6 +58,8 @@ const WALL_GAP = 0.5;
 const EASE_OUT_TIME = 0.3;
 /** Drifting back behind the car starts gently. */
 const RECENTER_EASE_IN = 0.3;
+/** When the car has fallen this far below an arena, the camera swings up above it, to look down after it. */
+const PLUNGE = { below: -1, pitch: -75 * DEG, time: 0.25 };
 
 export function createRig(target: RigTarget, cam: CameraTuning): CameraRig {
   return {
@@ -81,7 +83,9 @@ export function updateRig(
   arena: Arena, cam: CameraTuning, dt: number, reducedMotion: boolean,
 ): void {
   rig.yaw += look.yaw;
-  rig.pitch = clamp(rig.pitch + look.pitch, cam.pitchMin, cam.pitchMax);
+  if (arena.abyss && target.y < PLUNGE.below && !reducedMotion) rig.pitch += (PLUNGE.pitch - rig.pitch) * ease(dt, PLUNGE.time);
+  else if (rig.pitch < cam.pitchMin) rig.pitch = Math.min(cam.pitchMin, rig.pitch + (cam.pitchDefault - rig.pitch) * ease(dt, PLUNGE.time)); // saved: back again
+  else rig.pitch = clamp(rig.pitch + look.pitch, cam.pitchMin, cam.pitchMax);
   rig.idle = look.yaw !== 0 || look.pitch !== 0 ? 0 : rig.idle + dt;
 
   // Hands off the mouse for a while: drift back behind the car.
@@ -107,7 +111,7 @@ export function updateRig(
   rig.distance = room < rig.distance ? room : rig.distance + (room - rig.distance) * ease(dt, EASE_OUT_TIME);
   rig.x = rig.pivotX - dx * rig.distance;
   rig.z = rig.pivotZ - dz * rig.distance;
-  rig.y = Math.max(rig.pivotY - dy * rig.distance, terrainAt(arena, rig.x, rig.z).y + cam.groundClearance);
+  rig.y = Math.max(rig.pivotY - dy * rig.distance, levelAt(arena, rig.x, rig.z) + cam.groundClearance);
 }
 
 /** Forget all smoothing, for example after the car was moved. Keeps the direction the player looks in. */
@@ -148,7 +152,7 @@ function roomBehind(arena: Arena, rig: CameraRig, dx: number, dy: number, dz: nu
 /** Wheels, body and roof: under a bridge the deck hides the roof while the wheels are still in sight. */
 const CAR_LEVELS = [0.6, 2, 3.4];
 
-/** Everything that hides any part of the car and should fade out. One sees through a lattice, unless the camera is right in it. */
+/** Everything that hides any part of the car and should fade out. One sees through a lattice, unless the camera is right in it. A floor stays. */
 export function hidesCar(arena: Arena, rig: CameraRig, target: { x: number; y: number; z: number }): Set<Solid> {
   const found = new Set<Solid>();
   const dx = target.x - rig.x;
@@ -162,7 +166,7 @@ export function hidesCar(arena: Arena, rig: CameraRig, target: { x: number; y: n
       const y = rig.y + dy * t;
       const z = rig.z + dz * t;
       for (const s of solidsNear(arena, x, z)) {
-        if (!(s.open && i > 0) && !found.has(s) && insideGrown(s, x, y, z, 0.2)) found.add(s);
+        if (s.kind !== 'floor' && !(s.open && i > 0) && !found.has(s) && insideGrown(s, x, y, z, 0.2)) found.add(s);
       }
     }
   }

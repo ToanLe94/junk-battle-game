@@ -5,10 +5,13 @@
       "controlImmunity": { "value": 2.5, "min": 0, "max": 6, "step": 0.5, "label": "Miễn khống chế sau khi vừa hết khống chế (s)" },
       "creditTime": { "value": 5, "min": 1, "max": 10, "step": 1, "label": "Gây sát thương xong, còn được tính hạ gục trong (s)" },
       "pressBuffer": { "value": 0.15, "min": 0.02, "max": 0.4, "step": 0.01, "label": "Bấm sớm trước khi hồi xong vẫn tính (s)" },
+      "seedDamage": { "value": 4, "min": 0, "max": 30, "step": 1, "label": "Viên đạn mang bẫy: sát thương" },
+      "seedSpeed": { "value": 60, "min": 20, "max": 150, "step": 5, "label": "Viên đạn mang bẫy: tốc độ bay (m/s)" },
+      "seedRange": { "value": 28, "min": 5, "max": 90, "step": 1, "label": "Viên đạn mang bẫy: bay xa nhất (m)" },
       "mineFall": { "value": 30, "min": 10, "max": 80, "step": 5, "label": "Mìn bay: rơi nhanh (m/s²)" },
       "mineArmTime": { "value": 0.7, "min": 0, "max": 2, "step": 0.1, "label": "Mìn: chạm đất rồi chờ kích hoạt (s)" },
       "mineLife": { "value": 20, "min": 5, "max": 60, "step": 5, "label": "Mìn: tồn tại (s)" },
-      "mineLimit": { "value": 2, "min": 1, "max": 5, "step": 1, "label": "Mìn: tối đa mỗi người" },
+      "mineLimit": { "value": 2, "min": 1, "max": 5, "step": 1, "label": "Mìn, bẫy: tối đa mỗi người" },
       "mineSight": { "value": 25, "min": 10, "max": 60, "step": 5, "label": "Mìn: đối thủ thấy từ (m)" },
       "respawnDelay": { "value": 3, "min": 1, "max": 10, "step": 1, "label": "Sân thử: bị hạ rồi trở lại sau (s)" }
     }
@@ -16,50 +19,1121 @@
   "kits": {
     "toilet": {
       "attack": {
-        "name": "Súng Ray Đôi",
+        "name": "Súng Ray",
         "text": "Giữ để bắn. Mỗi loạt 2 viên",
         "template": "gun",
         "icon": "poo",
         "knobs": {
-          "damage": { "value": 5, "min": 1, "max": 20, "step": 0.5, "label": "Sát thương mỗi viên" },
-          "shots": { "value": 2, "min": 1, "max": 6, "step": 1, "label": "Số viên mỗi loạt" },
-          "shotGap": { "value": 0.08, "min": 0.02, "max": 0.3, "step": 0.02, "label": "Cách nhau giữa hai viên (s)" },
+          "damage": { "value": 5, "min": 0.5, "max": 40, "step": 0.5, "label": "Sát thương mỗi viên" },
+          "shots": { "value": 2, "min": 1, "max": 12, "step": 1, "label": "Số viên mỗi loạt" },
+          "shotGap": { "value": 0.08, "min": 0.02, "max": 1, "step": 0.01, "label": "Cách nhau giữa hai lần bắn trong một loạt (s)" },
           "speed": { "value": 120, "min": 20, "max": 200, "step": 5, "label": "Tốc độ đạn (m/s)" },
           "range": { "value": 45, "min": 10, "max": 90, "step": 1, "label": "Tầm bắn (m)" },
           "thickness": { "value": 0.3, "min": 0, "max": 1, "step": 0.05, "label": "Bán kính viên đạn khi xét trúng xe (m)" },
-          "cooldown": { "value": 1, "min": 0.1, "max": 5, "step": 0.1, "label": "Hồi chiêu (s)" }
+          "cooldown": { "value": 1, "min": 0.1, "max": 5, "step": 0.01, "label": "Hồi chiêu (s)" }
         }
       },
       "trap": {
         "name": "Phao Thông Cống",
         "text": "Bắn ra chỗ tâm ngắm. Trúng xe hoặc xe địch tới gần thì dính tại chỗ",
         "template": "mine",
+        "icon": "plunger",
         "knobs": {
           "damage": { "value": 8, "min": 0, "max": 40, "step": 1, "label": "Sát thương" },
           "root": { "value": 1.5, "min": 0, "max": 4, "step": 0.1, "label": "Trói (s)" },
           "reach": { "value": 1.5, "min": 0.5, "max": 6, "step": 0.1, "label": "Nổ khi mép xe địch vào trong (m)" },
           "speed": { "value": 34, "min": 10, "max": 80, "step": 2, "label": "Tốc độ bay (m/s)" },
           "range": { "value": 28, "min": 8, "max": 60, "step": 1, "label": "Bắn xa nhất (m)" },
-          "cooldown": { "value": 12, "min": 1, "max": 30, "step": 1, "label": "Hồi chiêu (s)" }
+          "cooldown": { "value": 12, "min": 1, "max": 30, "step": 0.1, "label": "Hồi chiêu (s)" }
         }
       },
       "defense": {
         "name": "Đậy Nắp",
         "text": "Bất tử một lúc, vẫn bắn và dùng skill khác được",
         "template": "ward",
+        "icon": "ward",
         "knobs": {
-          "duration": { "value": 1.5, "min": 0.3, "max": 5, "step": 0.1, "label": "Bất tử (s)" },
-          "cooldown": { "value": 16, "min": 1, "max": 40, "step": 1, "label": "Hồi chiêu, tính từ lúc mở nắp (s)" }
+          "duration": { "value": 1.5, "min": 0.3, "max": 8, "step": 0.1, "label": "Bất tử (s)" },
+          "cooldown": { "value": 16, "min": 1, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc mở nắp (s)" }
         }
       },
       "move": {
         "name": "Xả Nước",
         "text": "Nước xối ra sau, xe lao đi thật nhanh. Vẫn bắn và dùng skill khác được",
         "template": "sprint",
+        "icon": "boost",
         "knobs": {
-          "speed": { "value": 1.8, "min": 1, "max": 2.5, "step": 0.1, "label": "Nhân tốc độ tối đa" },
-          "duration": { "value": 3, "min": 0.5, "max": 10, "step": 0.5, "label": "Chạy nhanh trong (s)" },
-          "cooldown": { "value": 9, "min": 1, "max": 30, "step": 1, "label": "Hồi chiêu, tính từ lúc hết nhanh (s)" }
+          "speed": { "value": 1.8, "min": 1, "max": 3, "step": 0.01, "label": "Nhân tốc độ tối đa" },
+          "duration": { "value": 3, "min": 0.3, "max": 8, "step": 0.1, "label": "Kéo dài (s)" },
+          "cooldown": { "value": 9, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+        }
+      },
+      "strong": {
+        "fan": {
+          "name": "Nộ Chùm",
+          "text": "Mỗi phát ra cả chùm, tỏa thành hình nón. Càng gần càng đau",
+          "template": "gun",
+          "icon": "fan",
+          "knobs": {
+            "damage": { "value": 7, "min": 0.5, "max": 40, "step": 0.5, "label": "Sát thương mỗi viên" },
+            "shots": { "value": 6, "min": 1, "max": 12, "step": 1, "label": "Số viên mỗi loạt" },
+            "spread": { "value": 12, "min": 0, "max": 60, "step": 0.5, "label": "Tỏa ra mỗi bên (độ)" },
+            "speed": { "value": 120, "min": 20, "max": 200, "step": 5, "label": "Tốc độ đạn (m/s)" },
+            "range": { "value": 45, "min": 10, "max": 90, "step": 1, "label": "Tầm bắn (m)" },
+            "thickness": { "value": 0.3, "min": 0, "max": 1, "step": 0.05, "label": "Bán kính viên đạn khi xét trúng xe (m)" },
+            "cooldown": { "value": 1, "min": 0.1, "max": 5, "step": 0.01, "label": "Hồi chiêu (s)" }
+          }
+        },
+        "trap": {
+          "name": "Trap Khổng Lồ",
+          "text": "Trap to gấp đôi, giữ lâu hơn, hồi nhanh gấp ba",
+          "template": "mine",
+          "icon": "plunger",
+          "knobs": {
+            "size": { "value": 2, "min": 1, "max": 4, "step": 0.1, "label": "Nhân kích thước" },
+            "damage": { "value": 16, "min": 0, "max": 40, "step": 1, "label": "Sát thương" },
+            "root": { "value": 2.1, "min": 0, "max": 4, "step": 0.1, "label": "Trói (s)" },
+            "reach": { "value": 3.9, "min": 0.5, "max": 6, "step": 0.1, "label": "Nổ khi mép xe địch vào trong (m)" },
+            "speed": { "value": 34, "min": 10, "max": 80, "step": 2, "label": "Tốc độ bay (m/s)" },
+            "range": { "value": 28, "min": 8, "max": 60, "step": 1, "label": "Bắn xa nhất (m)" },
+            "cooldown": { "value": 3.6, "min": 1, "max": 30, "step": 0.1, "label": "Hồi chiêu (s)" }
+          }
+        },
+        "defense": {
+          "name": "Khiên Vàng",
+          "text": "Lâu gấp đôi, và bật đạn về phía kẻ bắn",
+          "template": "ward",
+          "icon": "ward",
+          "knobs": {
+            "duration": { "value": 3, "min": 0.3, "max": 8, "step": 0.1, "label": "Bất tử (s)" },
+            "mirror": { "value": 1, "min": 0, "max": 2, "step": 1, "label": "Bật đạn lại: 1 là về phía kẻ bắn, 2 là đúng đường cũ" },
+            "cooldown": { "value": 4.8, "min": 1, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc mở nắp (s)" }
+          }
+        },
+        "move": {
+          "name": "Siêu Tốc",
+          "text": "Lao đi mạnh hơn, hồi chiêu giảm 80%",
+          "template": "sprint",
+          "icon": "boost",
+          "knobs": {
+            "speed": { "value": 2.07, "min": 1, "max": 3, "step": 0.01, "label": "Nhân tốc độ tối đa" },
+            "duration": { "value": 3, "min": 0.3, "max": 8, "step": 0.1, "label": "Kéo dài (s)" },
+            "cooldown": { "value": 1.8, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+          }
+        }
+      }
+    },
+    "pan": {
+      "attack": {
+        "name": "Phóng Trứng Ốp La",
+        "text": "Giữ để bắn. Mỗi phát 3 quả trứng",
+        "template": "gun",
+        "icon": "egg",
+        "knobs": {
+          "damage": { "value": 5, "min": 0.5, "max": 40, "step": 0.5, "label": "Sát thương mỗi viên" },
+          "shots": { "value": 3, "min": 1, "max": 12, "step": 1, "label": "Số viên mỗi loạt" },
+          "spread": { "value": 4.5, "min": 0, "max": 60, "step": 0.5, "label": "Tỏa ra mỗi bên (độ)" },
+          "speed": { "value": 75, "min": 20, "max": 200, "step": 5, "label": "Tốc độ đạn (m/s)" },
+          "range": { "value": 32, "min": 10, "max": 90, "step": 1, "label": "Tầm bắn (m)" },
+          "thickness": { "value": 0.35, "min": 0, "max": 1, "step": 0.05, "label": "Bán kính viên đạn khi xét trúng xe (m)" },
+          "cooldown": { "value": 1.25, "min": 0.1, "max": 5, "step": 0.01, "label": "Hồi chiêu (s)" }
+        }
+      },
+      "trap": {
+        "name": "Bẫy Dầu Ăn",
+        "text": "Bắn tới đâu, dầu loang ra ở đó. Xe địch lọt vào thì chậm lại",
+        "template": "pool",
+        "icon": "oil",
+        "knobs": {
+          "radius": { "value": 4, "min": 1, "max": 12, "step": 0.5, "label": "Bán kính bẫy (m)" },
+          "life": { "value": 8, "min": 1, "max": 30, "step": 0.5, "label": "Nằm trên đất (s)" },
+          "slow": { "value": 0.4, "min": 0, "max": 0.9, "step": 0.05, "label": "Bớt tốc độ tối đa (0,4 là 40%)" },
+          "slowTime": { "value": 0.6, "min": 0, "max": 5, "step": 0.1, "label": "Chậm thêm sau khi ra khỏi bẫy (s)" },
+          "cooldown": { "value": 12, "min": 0.5, "max": 30, "step": 0.1, "label": "Hồi chiêu (s)" }
+        }
+      },
+      "defense": {
+        "name": "Khiên Chảo",
+        "text": "Dựng chảo che phía trước, chặn đạn",
+        "template": "shield",
+        "icon": "panShield",
+        "knobs": {
+          "duration": { "value": 3, "min": 0.3, "max": 8, "step": 0.1, "label": "Khiên kéo dài (s)" },
+          "angle": { "value": 80, "min": 0, "max": 180, "step": 5, "label": "Che mỗi bên mũi xe, 180 là quanh xe (độ)" },
+          "cooldown": { "value": 14, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+        }
+      },
+      "move": {
+        "name": "Tăng Tốc Lò Xo",
+        "text": "Xe lao đi nhanh hơn một lúc",
+        "template": "sprint",
+        "icon": "spring",
+        "knobs": {
+          "speed": { "value": 1.7, "min": 1, "max": 3, "step": 0.01, "label": "Nhân tốc độ tối đa" },
+          "duration": { "value": 3, "min": 0.3, "max": 8, "step": 0.1, "label": "Kéo dài (s)" },
+          "cooldown": { "value": 9, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+        }
+      },
+      "strong": {
+        "fan": {
+          "name": "Bão Trứng Ốp La",
+          "text": "Bắn liên tục, trứng tỏa rộng ra phía trước",
+          "template": "gun",
+          "icon": "eggs",
+          "knobs": {
+            "damage": { "value": 3, "min": 0.5, "max": 40, "step": 0.5, "label": "Sát thương mỗi viên" },
+            "shots": { "value": 5, "min": 1, "max": 12, "step": 1, "label": "Số viên mỗi loạt" },
+            "shotGap": { "value": 0.2, "min": 0.02, "max": 1, "step": 0.01, "label": "Cách nhau giữa hai lần bắn trong một loạt (s)" },
+            "spread": { "value": 18, "min": 0, "max": 60, "step": 0.5, "label": "Tỏa ra mỗi bên (độ)" },
+            "volleys": { "value": 4, "min": 1, "max": 20, "step": 1, "label": "Số chùm liên tiếp mỗi lần bắn" },
+            "speed": { "value": 75, "min": 20, "max": 200, "step": 5, "label": "Tốc độ đạn (m/s)" },
+            "range": { "value": 32, "min": 10, "max": 90, "step": 1, "label": "Tầm bắn (m)" },
+            "thickness": { "value": 0.35, "min": 0, "max": 1, "step": 0.05, "label": "Bán kính viên đạn khi xét trúng xe (m)" },
+            "cooldown": { "value": 1.2, "min": 0.1, "max": 5, "step": 0.01, "label": "Hồi chiêu (s)" }
+          }
+        },
+        "trap": {
+          "name": "Bẫy Dầu Ăn (Nộ)",
+          "text": "Vũng dầu to và lâu hơn. Xe lọt vào chậm hẳn và khó lái",
+          "template": "pool",
+          "icon": "oil",
+          "knobs": {
+            "radius": { "value": 6, "min": 1, "max": 12, "step": 0.5, "label": "Bán kính bẫy (m)" },
+            "life": { "value": 12, "min": 1, "max": 30, "step": 0.5, "label": "Nằm trên đất (s)" },
+            "slow": { "value": 0.6, "min": 0, "max": 0.9, "step": 0.05, "label": "Bớt tốc độ tối đa (0,4 là 40%)" },
+            "slowTime": { "value": 0.8, "min": 0, "max": 5, "step": 0.1, "label": "Chậm thêm sau khi ra khỏi bẫy (s)" },
+            "slip": { "value": 0.8, "min": 0, "max": 5, "step": 0.1, "label": "Trượt bánh thêm sau khi ra khỏi bẫy (s)" },
+            "cooldown": { "value": 3.6, "min": 0.5, "max": 30, "step": 0.1, "label": "Hồi chiêu (s)" }
+          }
+        },
+        "defense": {
+          "name": "Khiên Chảo (Nộ)",
+          "text": "Chảo khổng lồ xoay quanh xe, bật đạn ngược lại đúng đường cũ",
+          "template": "shield",
+          "icon": "panShield",
+          "knobs": {
+            "duration": { "value": 4, "min": 0.3, "max": 8, "step": 0.1, "label": "Khiên kéo dài (s)" },
+            "angle": { "value": 180, "min": 0, "max": 180, "step": 5, "label": "Che mỗi bên mũi xe, 180 là quanh xe (độ)" },
+            "mirror": { "value": 2, "min": 0, "max": 2, "step": 1, "label": "Bật đạn lại: 1 là về phía kẻ bắn, 2 là đúng đường cũ" },
+            "cooldown": { "value": 4.8, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+          }
+        },
+        "move": {
+          "name": "Tăng Tốc Lò Xo (Nộ)",
+          "text": "Xe hóa lò xo, nảy liên tục về phía trước, qua cả bẫy và vật cản",
+          "template": "leap",
+          "icon": "spring",
+          "knobs": {
+            "height": { "value": 3, "min": 0.5, "max": 12, "step": 0.5, "label": "Nhảy cao (m)" },
+            "distance": { "value": 28, "min": 5, "max": 60, "step": 1, "label": "Mỗi cú nhảy xa, tính từ lúc đứng yên (m)" },
+            "duration": { "value": 3.5, "min": 0, "max": 8, "step": 0.1, "label": "Tự nảy tiếp trong (s)" },
+            "cooldown": { "value": 1.8, "min": 0.1, "max": 40, "step": 0.05, "label": "Hồi chiêu, tính từ lúc chạm đất (s)" }
+          }
+        }
+      }
+    },
+    "lavabo": {
+      "attack": {
+        "name": "Pháo Nước",
+        "text": "Giữ để bắn đạn nước, trúng thì đẩy nhẹ",
+        "template": "gun",
+        "icon": "drop",
+        "knobs": {
+          "damage": { "value": 5.5, "min": 0.5, "max": 40, "step": 0.5, "label": "Sát thương mỗi viên" },
+          "speed": { "value": 70, "min": 20, "max": 200, "step": 5, "label": "Tốc độ đạn (m/s)" },
+          "range": { "value": 36, "min": 10, "max": 90, "step": 1, "label": "Tầm bắn (m)" },
+          "thickness": { "value": 0.3, "min": 0, "max": 1, "step": 0.05, "label": "Bán kính viên đạn khi xét trúng xe (m)" },
+          "push": { "value": 1.5, "min": 0, "max": 20, "step": 0.5, "label": "Đẩy xe trúng đạn (m/s, xe vừa)" },
+          "cooldown": { "value": 0.4, "min": 0.1, "max": 5, "step": 0.01, "label": "Hồi chiêu (s)" }
+        }
+      },
+      "trap": {
+        "name": "Bẫy Chén Đĩa Bẩn",
+        "text": "Bắn tới đâu, chén đĩa bung ra ở đó. Xe địch lọt vào thì bị trói bánh",
+        "template": "pool",
+        "icon": "dishes",
+        "knobs": {
+          "radius": { "value": 3, "min": 1, "max": 12, "step": 0.5, "label": "Bán kính bẫy (m)" },
+          "life": { "value": 10, "min": 1, "max": 30, "step": 0.5, "label": "Nằm trên đất (s)" },
+          "root": { "value": 1.2, "min": 0, "max": 4, "step": 0.1, "label": "Giữ chặt bánh xe (s)" },
+          "cooldown": { "value": 12, "min": 0.5, "max": 30, "step": 0.1, "label": "Hồi chiêu (s)" }
+        }
+      },
+      "defense": {
+        "name": "Khiên Nước",
+        "text": "Lớp nước quanh xe chặn đạn",
+        "template": "shield",
+        "icon": "waterShield",
+        "knobs": {
+          "duration": { "value": 2, "min": 0.3, "max": 8, "step": 0.1, "label": "Khiên kéo dài (s)" },
+          "angle": { "value": 180, "min": 0, "max": 180, "step": 5, "label": "Che mỗi bên mũi xe, 180 là quanh xe (độ)" },
+          "cooldown": { "value": 15, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+        }
+      },
+      "move": {
+        "name": "Động Cơ Phản Lực Nước",
+        "text": "Nước phụt ra sau, xe lao đi nhanh hơn một lúc",
+        "template": "sprint",
+        "icon": "jet",
+        "knobs": {
+          "speed": { "value": 1.7, "min": 1, "max": 3, "step": 0.01, "label": "Nhân tốc độ tối đa" },
+          "duration": { "value": 3, "min": 0.3, "max": 8, "step": 0.1, "label": "Kéo dài (s)" },
+          "cooldown": { "value": 9, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+        }
+      },
+      "strong": {
+        "fan": {
+          "name": "Pháo Nước Hình Nón",
+          "text": "Giữ để phun nước áp suất cao: đau liên tục và đẩy lùi cả đám",
+          "template": "cone",
+          "icon": "hose",
+          "knobs": {
+            "damage": { "value": 28, "min": 1, "max": 100, "step": 1, "label": "Sát thương mỗi giây" },
+            "range": { "value": 20, "min": 5, "max": 40, "step": 1, "label": "Xa nhất (m)" },
+            "angle": { "value": 28, "min": 5, "max": 60, "step": 1, "label": "Tỏa ra mỗi bên (độ)" },
+            "duration": { "value": 3, "min": 0.2, "max": 6, "step": 0.1, "label": "Phun lâu nhất (s)" },
+            "push": { "value": 16, "min": 0, "max": 80, "step": 1, "label": "Đẩy lùi mỗi giây (m/s, xe vừa)" },
+            "cooldown": { "value": 1, "min": 0.1, "max": 5, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+          }
+        },
+        "trap": {
+          "name": "Bẫy Chén Đĩa Bẩn (Nộ)",
+          "text": "Nhiều chén đĩa hơn, rộng hơn, trói lâu hơn",
+          "template": "pool",
+          "icon": "dishes",
+          "knobs": {
+            "radius": { "value": 4.5, "min": 1, "max": 12, "step": 0.5, "label": "Bán kính bẫy (m)" },
+            "life": { "value": 14, "min": 1, "max": 30, "step": 0.5, "label": "Nằm trên đất (s)" },
+            "root": { "value": 2, "min": 0, "max": 4, "step": 0.1, "label": "Giữ chặt bánh xe (s)" },
+            "cooldown": { "value": 3.6, "min": 0.5, "max": 30, "step": 0.1, "label": "Hồi chiêu (s)" }
+          }
+        },
+        "defense": {
+          "name": "Khiên Nước (Nộ)",
+          "text": "Lớp nước dày: chặn đạn lâu hơn, đỡ bớt cả nổ và va chạm",
+          "template": "shield",
+          "icon": "waterShield",
+          "knobs": {
+            "duration": { "value": 4, "min": 0.3, "max": 8, "step": 0.1, "label": "Khiên kéo dài (s)" },
+            "angle": { "value": 180, "min": 0, "max": 180, "step": 5, "label": "Che mỗi bên mũi xe, 180 là quanh xe (độ)" },
+            "cut": { "value": 0.6, "min": 0, "max": 0.95, "step": 0.05, "label": "Bớt mọi sát thương còn lại (0,6 là 60%)" },
+            "cooldown": { "value": 4.8, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+          }
+        },
+        "move": {
+          "name": "Động Cơ Phản Lực Nước (Nộ)",
+          "text": "Cột nước nâng xe bay lên, qua cả bẫy và vật cản",
+          "template": "fly",
+          "icon": "jet",
+          "knobs": {
+            "height": { "value": 6.5, "min": 2, "max": 15, "step": 0.5, "label": "Bay cao (m)" },
+            "speed": { "value": 1.4, "min": 1, "max": 3, "step": 0.05, "label": "Nhân tốc độ tối đa" },
+            "duration": { "value": 3, "min": 0.5, "max": 8, "step": 0.1, "label": "Bay lâu (s)" },
+            "cooldown": { "value": 2, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+          }
+        }
+      }
+    },
+    "refrigerator": {
+      "attack": {
+        "name": "Pháo Thực Phẩm Đông Lạnh",
+        "text": "Giữ để bắn cá và gà đông lạnh, từng viên thật nặng",
+        "template": "gun",
+        "icon": "fish",
+        "knobs": {
+          "damage": { "value": 12, "min": 0.5, "max": 40, "step": 0.5, "label": "Sát thương mỗi viên" },
+          "speed": { "value": 60, "min": 20, "max": 200, "step": 5, "label": "Tốc độ đạn (m/s)" },
+          "range": { "value": 45, "min": 10, "max": 90, "step": 1, "label": "Tầm bắn (m)" },
+          "thickness": { "value": 0.4, "min": 0, "max": 1, "step": 0.05, "label": "Bán kính viên đạn khi xét trúng xe (m)" },
+          "cooldown": { "value": 1.95, "min": 0.1, "max": 5, "step": 0.01, "label": "Hồi chiêu (s)" }
+        }
+      },
+      "trap": {
+        "name": "Bẫy Mặt Băng",
+        "text": "Bắn tới đâu, băng lan ra ở đó. Xe địch lọt vào thì trượt bánh",
+        "template": "pool",
+        "icon": "ice",
+        "knobs": {
+          "radius": { "value": 4, "min": 1, "max": 12, "step": 0.5, "label": "Bán kính bẫy (m)" },
+          "life": { "value": 8, "min": 1, "max": 30, "step": 0.5, "label": "Nằm trên đất (s)" },
+          "slip": { "value": 0.6, "min": 0, "max": 5, "step": 0.1, "label": "Trượt bánh thêm sau khi ra khỏi bẫy (s)" },
+          "cooldown": { "value": 12, "min": 0.5, "max": 30, "step": 0.1, "label": "Hồi chiêu (s)" }
+        }
+      },
+      "defense": {
+        "name": "Khiên Tủ Lạnh",
+        "text": "Lớp băng quanh xe đỡ sát thương, đủ thì vỡ",
+        "template": "shield",
+        "icon": "iceShield",
+        "knobs": {
+          "duration": { "value": 4, "min": 0.3, "max": 8, "step": 0.1, "label": "Khiên kéo dài (s)" },
+          "absorb": { "value": 35, "min": 0, "max": 150, "step": 5, "label": "Đỡ được bấy nhiêu sát thương rồi vỡ" },
+          "cooldown": { "value": 16, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+        }
+      },
+      "move": {
+        "name": "Tăng Tốc Băng Giá",
+        "text": "Khí lạnh phụt ra sau, xe lao đi nhanh hơn một lúc",
+        "template": "sprint",
+        "icon": "frost",
+        "knobs": {
+          "speed": { "value": 1.7, "min": 1, "max": 3, "step": 0.01, "label": "Nhân tốc độ tối đa" },
+          "duration": { "value": 3, "min": 0.3, "max": 8, "step": 0.1, "label": "Kéo dài (s)" },
+          "cooldown": { "value": 10, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+        }
+      },
+      "strong": {
+        "fan": {
+          "name": "Bão Tuyết",
+          "text": "Giữ để mở cửa tủ phun bão tuyết: đau liên tục và đóng băng cả đám",
+          "template": "cone",
+          "icon": "snow",
+          "knobs": {
+            "damage": { "value": 22, "min": 1, "max": 100, "step": 1, "label": "Sát thương mỗi giây" },
+            "range": { "value": 18, "min": 5, "max": 40, "step": 1, "label": "Xa nhất (m)" },
+            "angle": { "value": 28, "min": 5, "max": 60, "step": 1, "label": "Tỏa ra mỗi bên (độ)" },
+            "duration": { "value": 3, "min": 0.2, "max": 6, "step": 0.1, "label": "Phun lâu nhất (s)" },
+            "slow": { "value": 0.3, "min": 0, "max": 0.9, "step": 0.05, "label": "Bớt tốc độ tối đa (0,3 là 30%)" },
+            "slowTime": { "value": 0.6, "min": 0, "max": 5, "step": 0.1, "label": "Chậm thêm sau khi ra khỏi luồng (s)" },
+            "freeze": { "value": 1, "min": 0, "max": 3, "step": 0.1, "label": "Đóng băng (s)" },
+            "cooldown": { "value": 1, "min": 0.1, "max": 5, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+          }
+        },
+        "trap": {
+          "name": "Bẫy Mặt Băng (Nộ)",
+          "text": "Mặt băng to và lâu hơn, xe lọt vào trượt rất lâu",
+          "template": "pool",
+          "icon": "ice",
+          "knobs": {
+            "radius": { "value": 6, "min": 1, "max": 12, "step": 0.5, "label": "Bán kính bẫy (m)" },
+            "life": { "value": 12, "min": 1, "max": 30, "step": 0.5, "label": "Nằm trên đất (s)" },
+            "slip": { "value": 1.6, "min": 0, "max": 5, "step": 0.1, "label": "Trượt bánh thêm sau khi ra khỏi bẫy (s)" },
+            "cooldown": { "value": 3.6, "min": 0.5, "max": 30, "step": 0.1, "label": "Hồi chiêu (s)" }
+          }
+        },
+        "defense": {
+          "name": "Khiên Tủ Lạnh (Nộ)",
+          "text": "Khối băng quanh xe làm đạn đông cứng rồi rơi. Hết giờ thì nổ tung",
+          "template": "shield",
+          "icon": "iceShield",
+          "knobs": {
+            "duration": { "value": 4, "min": 0.3, "max": 8, "step": 0.1, "label": "Khiên kéo dài (s)" },
+            "radius": { "value": 3.5, "min": 0, "max": 8, "step": 0.5, "label": "Chặn đạn từ cách tâm xe (m)" },
+            "cooldown": { "value": 5, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+          },
+          "blast": {
+            "area": { "value": 6, "min": 0, "max": 15, "step": 0.5, "label": "Lan tới mép xe cách (m)" },
+            "splash": { "value": 8, "min": 0, "max": 60, "step": 1, "label": "Sát thương lan" },
+            "push": { "value": 6, "min": 0, "max": 40, "step": 1, "label": "Đẩy văng (m/s, xe vừa)" },
+            "slow": { "value": 0.4, "min": 0, "max": 0.9, "step": 0.05, "label": "Bớt tốc độ tối đa (0,3 là 30%)" },
+            "slowTime": { "value": 1.5, "min": 0, "max": 6, "step": 0.1, "label": "Chậm (s)" }
+          }
+        },
+        "move": {
+          "name": "Tăng Tốc Băng Giá (Nộ)",
+          "text": "Xe hóa khối băng trượt cực nhanh, để lại vệt băng làm xe địch trượt",
+          "template": "sprint",
+          "icon": "frost",
+          "knobs": {
+            "speed": { "value": 2, "min": 1, "max": 3, "step": 0.01, "label": "Nhân tốc độ tối đa" },
+            "duration": { "value": 3, "min": 0.3, "max": 8, "step": 0.1, "label": "Kéo dài (s)" },
+            "trailWidth": { "value": 3, "min": 0, "max": 6, "step": 0.5, "label": "Vệt để lại: rộng (m)" },
+            "trailLife": { "value": 4, "min": 0, "max": 10, "step": 0.5, "label": "Vệt để lại: lâu (s)" },
+            "slip": { "value": 0.8, "min": 0, "max": 5, "step": 0.1, "label": "Vệt băng: trượt bánh thêm sau khi ra khỏi (s)" },
+            "cooldown": { "value": 2, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+          }
+        }
+      }
+    },
+    "washingMachine": {
+      "attack": {
+        "name": "Pháo Quần Áo",
+        "text": "Giữ để bắn. Mỗi loạt 3 cục quần áo và xà phòng",
+        "template": "gun",
+        "icon": "shirt",
+        "knobs": {
+          "damage": { "value": 4, "min": 0.5, "max": 40, "step": 0.5, "label": "Sát thương mỗi viên" },
+          "shots": { "value": 3, "min": 1, "max": 12, "step": 1, "label": "Số viên mỗi loạt" },
+          "shotGap": { "value": 0.12, "min": 0.02, "max": 1, "step": 0.01, "label": "Cách nhau giữa hai lần bắn trong một loạt (s)" },
+          "speed": { "value": 50, "min": 20, "max": 200, "step": 5, "label": "Tốc độ đạn (m/s)" },
+          "range": { "value": 38, "min": 10, "max": 90, "step": 1, "label": "Tầm bắn (m)" },
+          "thickness": { "value": 0.4, "min": 0, "max": 1, "step": 0.05, "label": "Bán kính viên đạn khi xét trúng xe (m)" },
+          "cooldown": { "value": 1.25, "min": 0.1, "max": 5, "step": 0.01, "label": "Hồi chiêu (s)" }
+        }
+      },
+      "trap": {
+        "name": "Bẫy Bong Bóng Xà Phòng",
+        "text": "Bắn tới đâu, bọt xà phòng phủ ở đó. Xe địch lọt vào thì chậm và trượt",
+        "template": "pool",
+        "icon": "bubbles",
+        "knobs": {
+          "radius": { "value": 4, "min": 1, "max": 12, "step": 0.5, "label": "Bán kính bẫy (m)" },
+          "life": { "value": 8, "min": 1, "max": 30, "step": 0.5, "label": "Nằm trên đất (s)" },
+          "slow": { "value": 0.25, "min": 0, "max": 0.9, "step": 0.05, "label": "Bớt tốc độ tối đa (0,4 là 40%)" },
+          "slowTime": { "value": 0.5, "min": 0, "max": 5, "step": 0.1, "label": "Chậm thêm sau khi ra khỏi bẫy (s)" },
+          "slip": { "value": 0.6, "min": 0, "max": 5, "step": 0.1, "label": "Trượt bánh thêm sau khi ra khỏi bẫy (s)" },
+          "cooldown": { "value": 12, "min": 0.5, "max": 30, "step": 0.1, "label": "Hồi chiêu (s)" }
+        }
+      },
+      "defense": {
+        "name": "Khiên Xoáy Nước",
+        "text": "Nước xoáy quanh xe, bớt sát thương",
+        "template": "shield",
+        "icon": "whirlShield",
+        "knobs": {
+          "duration": { "value": 3, "min": 0.3, "max": 8, "step": 0.1, "label": "Khiên kéo dài (s)" },
+          "cut": { "value": 0.6, "min": 0, "max": 0.95, "step": 0.05, "label": "Bớt mọi sát thương còn lại (0,6 là 60%)" },
+          "cooldown": { "value": 14, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+        }
+      },
+      "move": {
+        "name": "Tăng Tốc Xoay",
+        "text": "Lồng giặt quay hết cỡ, xe lao đi nhanh hơn một lúc",
+        "template": "sprint",
+        "icon": "spin",
+        "knobs": {
+          "speed": { "value": 1.7, "min": 1, "max": 3, "step": 0.01, "label": "Nhân tốc độ tối đa" },
+          "duration": { "value": 3, "min": 0.3, "max": 8, "step": 0.1, "label": "Kéo dài (s)" },
+          "cooldown": { "value": 10, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+        }
+      },
+      "strong": {
+        "fan": {
+          "name": "Lốc Xoáy Máy Giặt",
+          "text": "Giữ để thổi lốc nước và quần áo: cuốn cả đám vào giữa, đau liên tục",
+          "template": "cone",
+          "icon": "tornado",
+          "knobs": {
+            "damage": { "value": 26, "min": 1, "max": 100, "step": 1, "label": "Sát thương mỗi giây" },
+            "range": { "value": 18, "min": 5, "max": 40, "step": 1, "label": "Xa nhất (m)" },
+            "angle": { "value": 26, "min": 5, "max": 60, "step": 1, "label": "Tỏa ra mỗi bên (độ)" },
+            "duration": { "value": 3, "min": 0.2, "max": 6, "step": 0.1, "label": "Phun lâu nhất (s)" },
+            "pull": { "value": 9, "min": 0, "max": 30, "step": 1, "label": "Cuốn vào giữa luồng (m/s)" },
+            "cooldown": { "value": 1, "min": 0.1, "max": 5, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+          }
+        },
+        "trap": {
+          "name": "Bẫy Bong Bóng Xà Phòng (Nộ)",
+          "text": "Bọt rộng và lâu hơn. Xe lọt vào bị bong bóng lớn nhốt lại",
+          "template": "pool",
+          "icon": "bubbles",
+          "knobs": {
+            "radius": { "value": 6, "min": 1, "max": 12, "step": 0.5, "label": "Bán kính bẫy (m)" },
+            "life": { "value": 12, "min": 1, "max": 30, "step": 0.5, "label": "Nằm trên đất (s)" },
+            "slow": { "value": 0.35, "min": 0, "max": 0.9, "step": 0.05, "label": "Bớt tốc độ tối đa (0,4 là 40%)" },
+            "slowTime": { "value": 0.8, "min": 0, "max": 5, "step": 0.1, "label": "Chậm thêm sau khi ra khỏi bẫy (s)" },
+            "slip": { "value": 1, "min": 0, "max": 5, "step": 0.1, "label": "Trượt bánh thêm sau khi ra khỏi bẫy (s)" },
+            "root": { "value": 1, "min": 0, "max": 4, "step": 0.1, "label": "Giữ chặt bánh xe (s)" },
+            "cooldown": { "value": 3.6, "min": 0.5, "max": 30, "step": 0.1, "label": "Hồi chiêu (s)" }
+          }
+        },
+        "defense": {
+          "name": "Khiên Xoáy Nước (Nộ)",
+          "text": "Vòng xoáy mạnh gạt đạn văng ra, đẩy xe ở gần",
+          "template": "shield",
+          "icon": "whirlShield",
+          "knobs": {
+            "duration": { "value": 4, "min": 0.3, "max": 8, "step": 0.1, "label": "Khiên kéo dài (s)" },
+            "radius": { "value": 4, "min": 0, "max": 8, "step": 0.5, "label": "Chặn đạn từ cách tâm xe (m)" },
+            "aside": { "value": 40, "min": 0, "max": 90, "step": 5, "label": "Gạt đạn lệch đi (độ)" },
+            "near": { "value": 3, "min": 0, "max": 8, "step": 0.5, "label": "Tác động tới xe có mép cách xe mình (m)" },
+            "shove": { "value": 8, "min": 0, "max": 30, "step": 1, "label": "Đẩy xe ở gần ra (m/s)" },
+            "cooldown": { "value": 4.8, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+          }
+        },
+        "move": {
+          "name": "Tăng Tốc Xoay (Nộ)",
+          "text": "Xe cuộn thành quả bóng lăn cực nhanh, đụng ai thì hất văng",
+          "template": "rush",
+          "icon": "spin",
+          "knobs": {
+            "speed": { "value": 2, "min": 1, "max": 3, "step": 0.05, "label": "Nhân tốc độ tối đa" },
+            "duration": { "value": 3, "min": 0.3, "max": 8, "step": 0.1, "label": "Kéo dài (s)" },
+            "damage": { "value": 12, "min": 0, "max": 60, "step": 1, "label": "Sát thương khi đụng xe" },
+            "push": { "value": 8, "min": 0, "max": 40, "step": 1, "label": "Hất văng (m/s, xe vừa)" },
+            "lift": { "value": 4, "min": 0, "max": 15, "step": 0.5, "label": "Hất lên (m/s, xe vừa)" },
+            "slip": { "value": 0.8, "min": 0, "max": 3, "step": 0.1, "label": "Xe bị hất trượt bánh (s)" },
+            "cooldown": { "value": 2, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+          }
+        }
+      }
+    },
+    "microwave": {
+      "attack": {
+        "name": "Pháo Vi Sóng",
+        "text": "Giữ để bắn liên tục những viên năng lượng nhỏ",
+        "template": "gun",
+        "icon": "wave",
+        "knobs": {
+          "damage": { "value": 4, "min": 0.5, "max": 40, "step": 0.5, "label": "Sát thương mỗi viên" },
+          "speed": { "value": 110, "min": 20, "max": 200, "step": 5, "label": "Tốc độ đạn (m/s)" },
+          "range": { "value": 45, "min": 10, "max": 90, "step": 1, "label": "Tầm bắn (m)" },
+          "thickness": { "value": 0.25, "min": 0, "max": 1, "step": 0.05, "label": "Bán kính viên đạn khi xét trúng xe (m)" },
+          "cooldown": { "value": 0.3, "min": 0.1, "max": 5, "step": 0.01, "label": "Hồi chiêu (s)" }
+        }
+      },
+      "trap": {
+        "name": "Bẫy Mặt Nhiệt",
+        "text": "Bắn tới đâu, đất nóng đỏ ở đó. Xe địch lọt vào thì bỏng",
+        "template": "pool",
+        "icon": "hot",
+        "knobs": {
+          "radius": { "value": 3.5, "min": 1, "max": 12, "step": 0.5, "label": "Bán kính bẫy (m)" },
+          "life": { "value": 6, "min": 1, "max": 30, "step": 0.5, "label": "Nằm trên đất (s)" },
+          "burn": { "value": 6, "min": 0, "max": 30, "step": 1, "label": "Bỏng: sát thương mỗi giây" },
+          "burnTime": { "value": 1, "min": 0, "max": 5, "step": 0.1, "label": "Bỏng thêm sau khi ra khỏi bẫy (s)" },
+          "cooldown": { "value": 12, "min": 0.5, "max": 30, "step": 0.1, "label": "Hồi chiêu (s)" }
+        }
+      },
+      "defense": {
+        "name": "Khiên Cửa Lò Vi Sóng",
+        "text": "Cửa lò bật ra trước xe, chặn đạn",
+        "template": "shield",
+        "icon": "door",
+        "knobs": {
+          "duration": { "value": 3, "min": 0.3, "max": 8, "step": 0.1, "label": "Khiên kéo dài (s)" },
+          "angle": { "value": 70, "min": 0, "max": 180, "step": 5, "label": "Che mỗi bên mũi xe, 180 là quanh xe (độ)" },
+          "cooldown": { "value": 14, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+        }
+      },
+      "move": {
+        "name": "Tăng Tốc Quá Nhiệt",
+        "text": "Khí nóng phụt ra sau, xe lao đi nhanh hơn một lúc",
+        "template": "sprint",
+        "icon": "heat",
+        "knobs": {
+          "speed": { "value": 1.8, "min": 1, "max": 3, "step": 0.01, "label": "Nhân tốc độ tối đa" },
+          "duration": { "value": 3, "min": 0.3, "max": 8, "step": 0.1, "label": "Kéo dài (s)" },
+          "cooldown": { "value": 9, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+        }
+      },
+      "strong": {
+        "fan": {
+          "name": "Siêu Pháo Vi Sóng",
+          "text": "Cửa lò mở, dồn nhiệt rồi phóng một luồng thật mạnh, chạm là nổ",
+          "template": "cone",
+          "icon": "beam",
+          "knobs": {
+            "damage": { "value": 50, "min": 1, "max": 100, "step": 1, "label": "Sát thương mỗi giây" },
+            "range": { "value": 20, "min": 5, "max": 40, "step": 1, "label": "Xa nhất (m)" },
+            "angle": { "value": 22, "min": 5, "max": 60, "step": 1, "label": "Tỏa ra mỗi bên (độ)" },
+            "windup": { "value": 0.5, "min": 0, "max": 2, "step": 0.1, "label": "Tích lực trước khi phun (s)" },
+            "duration": { "value": 0.8, "min": 0.2, "max": 6, "step": 0.1, "label": "Phun lâu nhất (s)" },
+            "cooldown": { "value": 1.2, "min": 0.1, "max": 5, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+          },
+          "blast": {
+            "area": { "value": 4, "min": 0, "max": 15, "step": 0.5, "label": "Lan tới mép xe cách (m)" },
+            "splash": { "value": 14, "min": 0, "max": 60, "step": 1, "label": "Sát thương lan" },
+            "push": { "value": 8, "min": 0, "max": 40, "step": 1, "label": "Đẩy văng (m/s, xe vừa)" },
+            "slip": { "value": 0.3, "min": 0, "max": 5, "step": 0.1, "label": "Trượt bánh (s)" }
+          }
+        },
+        "trap": {
+          "name": "Bẫy Mặt Nhiệt (Nộ)",
+          "text": "Vùng nhiệt to và nóng hơn. Một lúc sau thì nổ, hất tung xe bên trong",
+          "template": "pool",
+          "icon": "hot",
+          "knobs": {
+            "radius": { "value": 5, "min": 1, "max": 12, "step": 0.5, "label": "Bán kính bẫy (m)" },
+            "life": { "value": 3, "min": 1, "max": 30, "step": 0.5, "label": "Nằm trên đất (s)" },
+            "burn": { "value": 9, "min": 0, "max": 30, "step": 1, "label": "Bỏng: sát thương mỗi giây" },
+            "burnTime": { "value": 1, "min": 0, "max": 5, "step": 0.1, "label": "Bỏng thêm sau khi ra khỏi bẫy (s)" },
+            "cooldown": { "value": 4, "min": 0.5, "max": 30, "step": 0.1, "label": "Hồi chiêu (s)" }
+          },
+          "blast": {
+            "area": { "value": 5.5, "min": 0, "max": 15, "step": 0.5, "label": "Lan tới mép xe cách (m)" },
+            "splash": { "value": 16, "min": 0, "max": 60, "step": 1, "label": "Sát thương lan" },
+            "launch": { "value": 1, "min": 0, "max": 3, "step": 0.1, "label": "Hất tung lên trời (s)" }
+          }
+        },
+        "defense": {
+          "name": "Khiên Cửa Lò Vi Sóng (Nộ)",
+          "text": "Mái vòm hút đạn thành năng lượng. Hết giờ thì xả ra, đẩy văng xung quanh",
+          "template": "shield",
+          "icon": "door",
+          "knobs": {
+            "duration": { "value": 4, "min": 0.3, "max": 8, "step": 0.1, "label": "Khiên kéo dài (s)" },
+            "radius": { "value": 5, "min": 0, "max": 8, "step": 0.5, "label": "Chặn đạn từ cách tâm xe (m)" },
+            "gain": { "value": 0.5, "min": 0, "max": 2, "step": 0.1, "label": "Biến phần này của đạn thành năng lượng" },
+            "most": { "value": 25, "min": 0, "max": 60, "step": 1, "label": "Năng lượng nhiều nhất, tính bằng sát thương" },
+            "cooldown": { "value": 5, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+          },
+          "blast": {
+            "area": { "value": 7, "min": 0, "max": 15, "step": 0.5, "label": "Lan tới mép xe cách (m)" },
+            "splash": { "value": 6, "min": 0, "max": 60, "step": 1, "label": "Sát thương lan" },
+            "push": { "value": 14, "min": 0, "max": 40, "step": 1, "label": "Đẩy văng (m/s, xe vừa)" },
+            "slip": { "value": 0.5, "min": 0, "max": 5, "step": 0.1, "label": "Trượt bánh (s)" }
+          }
+        },
+        "move": {
+          "name": "Tăng Tốc Quá Nhiệt (Nộ)",
+          "text": "Xe đỏ rực, lao rất nhanh, để lại vệt lửa làm bỏng xe địch",
+          "template": "sprint",
+          "icon": "heat",
+          "knobs": {
+            "speed": { "value": 2.1, "min": 1, "max": 3, "step": 0.01, "label": "Nhân tốc độ tối đa" },
+            "duration": { "value": 3, "min": 0.3, "max": 8, "step": 0.1, "label": "Kéo dài (s)" },
+            "trailWidth": { "value": 2.5, "min": 0, "max": 6, "step": 0.5, "label": "Vệt để lại: rộng (m)" },
+            "trailLife": { "value": 3, "min": 0, "max": 10, "step": 0.5, "label": "Vệt để lại: lâu (s)" },
+            "burn": { "value": 5, "min": 0, "max": 30, "step": 1, "label": "Vệt lửa: bỏng mỗi giây" },
+            "burnTime": { "value": 1, "min": 0, "max": 5, "step": 0.1, "label": "Vệt lửa: bỏng thêm sau khi ra khỏi (s)" },
+            "cooldown": { "value": 2, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+          }
+        }
+      }
+    },
+    "toaster": {
+      "attack": {
+        "name": "Pháo Bánh Mì Nướng",
+        "text": "Giữ để bắn. Mỗi loạt 2 lát, bay xa và đẩy lùi",
+        "template": "gun",
+        "icon": "toast",
+        "knobs": {
+          "damage": { "value": 5, "min": 0.5, "max": 40, "step": 0.5, "label": "Sát thương mỗi viên" },
+          "shots": { "value": 2, "min": 1, "max": 12, "step": 1, "label": "Số viên mỗi loạt" },
+          "shotGap": { "value": 0.15, "min": 0.02, "max": 1, "step": 0.01, "label": "Cách nhau giữa hai lần bắn trong một loạt (s)" },
+          "speed": { "value": 90, "min": 20, "max": 200, "step": 5, "label": "Tốc độ đạn (m/s)" },
+          "range": { "value": 60, "min": 10, "max": 90, "step": 1, "label": "Tầm bắn (m)" },
+          "thickness": { "value": 0.35, "min": 0, "max": 1, "step": 0.05, "label": "Bán kính viên đạn khi xét trúng xe (m)" },
+          "push": { "value": 2, "min": 0, "max": 20, "step": 0.5, "label": "Đẩy xe trúng đạn (m/s, xe vừa)" },
+          "cooldown": { "value": 1.15, "min": 0.1, "max": 5, "step": 0.01, "label": "Hồi chiêu (s)" }
+        }
+      },
+      "trap": {
+        "name": "Bẫy Bơ Trơn Trượt",
+        "text": "Bắn tới đâu, bơ chảy ra ở đó. Xe địch lọt vào thì xoay vòng, mất lái",
+        "template": "pool",
+        "icon": "butter",
+        "knobs": {
+          "radius": { "value": 3.5, "min": 1, "max": 12, "step": 0.5, "label": "Bán kính bẫy (m)" },
+          "life": { "value": 8, "min": 1, "max": 30, "step": 0.5, "label": "Nằm trên đất (s)" },
+          "slip": { "value": 1, "min": 0, "max": 5, "step": 0.1, "label": "Trượt bánh thêm sau khi ra khỏi bẫy (s)" },
+          "spin": { "value": 0.6, "min": 0, "max": 3, "step": 0.1, "label": "Xoay vòng, không lái được (s)" },
+          "cooldown": { "value": 12, "min": 0.5, "max": 30, "step": 0.1, "label": "Hồi chiêu (s)" }
+        }
+      },
+      "defense": {
+        "name": "Giáp Vỏ Bánh Mì",
+        "text": "Lớp bánh mì quanh xe đỡ sát thương, đủ thì vỡ",
+        "template": "shield",
+        "icon": "crust",
+        "knobs": {
+          "duration": { "value": 4, "min": 0.3, "max": 8, "step": 0.1, "label": "Khiên kéo dài (s)" },
+          "absorb": { "value": 35, "min": 0, "max": 150, "step": 5, "label": "Đỡ được bấy nhiêu sát thương rồi vỡ" },
+          "cooldown": { "value": 15, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+        }
+      },
+      "move": {
+        "name": "Bật Bánh Mì",
+        "text": "Khí nóng phụt ra, xe lao đi nhanh hơn một lúc",
+        "template": "sprint",
+        "icon": "eject",
+        "knobs": {
+          "speed": { "value": 1.7, "min": 1, "max": 3, "step": 0.01, "label": "Nhân tốc độ tối đa" },
+          "duration": { "value": 3, "min": 0.3, "max": 8, "step": 0.1, "label": "Kéo dài (s)" },
+          "cooldown": { "value": 9, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+        }
+      },
+      "strong": {
+        "fan": {
+          "name": "Súng Máy Bánh Mì",
+          "text": "Hai khe bắn liên tục, bánh mì tỏa ngang như cánh quạt",
+          "template": "gun",
+          "icon": "toasts",
+          "knobs": {
+            "damage": { "value": 4, "min": 0.5, "max": 40, "step": 0.5, "label": "Sát thương mỗi viên" },
+            "shots": { "value": 2, "min": 1, "max": 12, "step": 1, "label": "Số viên mỗi loạt" },
+            "shotGap": { "value": 0.1, "min": 0.02, "max": 1, "step": 0.01, "label": "Cách nhau giữa hai lần bắn trong một loạt (s)" },
+            "spread": { "value": 20, "min": 0, "max": 60, "step": 0.5, "label": "Tỏa ra mỗi bên (độ)" },
+            "flat": { "value": 1, "min": 0, "max": 1, "step": 1, "label": "1: dàn ngang như nan quạt" },
+            "volleys": { "value": 10, "min": 1, "max": 20, "step": 1, "label": "Số chùm liên tiếp mỗi lần bắn" },
+            "speed": { "value": 90, "min": 20, "max": 200, "step": 5, "label": "Tốc độ đạn (m/s)" },
+            "range": { "value": 50, "min": 10, "max": 90, "step": 1, "label": "Tầm bắn (m)" },
+            "thickness": { "value": 0.35, "min": 0, "max": 1, "step": 0.05, "label": "Bán kính viên đạn khi xét trúng xe (m)" },
+            "push": { "value": 2, "min": 0, "max": 20, "step": 0.5, "label": "Đẩy xe trúng đạn (m/s, xe vừa)" },
+            "cooldown": { "value": 1.5, "min": 0.1, "max": 5, "step": 0.01, "label": "Hồi chiêu (s)" }
+          }
+        },
+        "trap": {
+          "name": "Bẫy Bơ Trơn Trượt (Nộ)",
+          "text": "Vũng bơ to và lâu hơn, xe lọt vào mất lái lâu hơn",
+          "template": "pool",
+          "icon": "butter",
+          "knobs": {
+            "radius": { "value": 5.5, "min": 1, "max": 12, "step": 0.5, "label": "Bán kính bẫy (m)" },
+            "life": { "value": 12, "min": 1, "max": 30, "step": 0.5, "label": "Nằm trên đất (s)" },
+            "slip": { "value": 1.6, "min": 0, "max": 5, "step": 0.1, "label": "Trượt bánh thêm sau khi ra khỏi bẫy (s)" },
+            "spin": { "value": 1, "min": 0, "max": 3, "step": 0.1, "label": "Xoay vòng, không lái được (s)" },
+            "cooldown": { "value": 3.6, "min": 0.5, "max": 30, "step": 0.1, "label": "Hồi chiêu (s)" }
+          }
+        },
+        "defense": {
+          "name": "Giáp Vỏ Bánh Mì (Nộ)",
+          "text": "Vỏ bánh khổng lồ bung ra như lò xo, bật đạn về phía kẻ bắn",
+          "template": "shield",
+          "icon": "crust",
+          "knobs": {
+            "duration": { "value": 4, "min": 0.3, "max": 8, "step": 0.1, "label": "Khiên kéo dài (s)" },
+            "angle": { "value": 180, "min": 0, "max": 180, "step": 5, "label": "Che mỗi bên mũi xe, 180 là quanh xe (độ)" },
+            "mirror": { "value": 1, "min": 0, "max": 2, "step": 1, "label": "Bật đạn lại: 1 là về phía kẻ bắn, 2 là đúng đường cũ" },
+            "cooldown": { "value": 4.8, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+          }
+        },
+        "move": {
+          "name": "Bật Bánh Mì (Nộ)",
+          "text": "Hai lát bánh khổng lồ bật ra, xe nhảy vọt tới trước. Bấm tiếp để nhảy tiếp",
+          "template": "leap",
+          "icon": "eject",
+          "knobs": {
+            "height": { "value": 4, "min": 0.5, "max": 12, "step": 0.5, "label": "Nhảy cao (m)" },
+            "distance": { "value": 30, "min": 5, "max": 60, "step": 1, "label": "Mỗi cú nhảy xa, tính từ lúc đứng yên (m)" },
+            "cooldown": { "value": 0.25, "min": 0.1, "max": 40, "step": 0.05, "label": "Hồi chiêu, tính từ lúc chạm đất (s)" }
+          }
+        }
+      }
+    },
+    "blender": {
+      "attack": {
+        "name": "Pháo Trái Cây",
+        "text": "Giữ để bắn liên tục chuối, dâu và táo",
+        "template": "gun",
+        "icon": "fruit",
+        "knobs": {
+          "damage": { "value": 3.5, "min": 0.5, "max": 40, "step": 0.5, "label": "Sát thương mỗi viên" },
+          "speed": { "value": 65, "min": 20, "max": 200, "step": 5, "label": "Tốc độ đạn (m/s)" },
+          "range": { "value": 32, "min": 10, "max": 90, "step": 1, "label": "Tầm bắn (m)" },
+          "thickness": { "value": 0.3, "min": 0, "max": 1, "step": 0.05, "label": "Bán kính viên đạn khi xét trúng xe (m)" },
+          "cooldown": { "value": 0.22, "min": 0.1, "max": 5, "step": 0.01, "label": "Hồi chiêu (s)" }
+        }
+      },
+      "trap": {
+        "name": "Bẫy Lốc Xoáy",
+        "text": "Bắn tới đâu, lốc xoáy mở ở đó. Xe địch ở gần bị hút vào và chậm lại",
+        "template": "pool",
+        "icon": "vortex",
+        "knobs": {
+          "radius": { "value": 5, "min": 1, "max": 12, "step": 0.5, "label": "Bán kính bẫy (m)" },
+          "life": { "value": 3.5, "min": 1, "max": 30, "step": 0.5, "label": "Nằm trên đất (s)" },
+          "slow": { "value": 0.3, "min": 0, "max": 0.9, "step": 0.05, "label": "Bớt tốc độ tối đa (0,4 là 40%)" },
+          "slowTime": { "value": 0.5, "min": 0, "max": 5, "step": 0.1, "label": "Chậm thêm sau khi ra khỏi bẫy (s)" },
+          "pull": { "value": 6, "min": 0, "max": 20, "step": 0.5, "label": "Hút vào giữa (m/s)" },
+          "cooldown": { "value": 13, "min": 0.5, "max": 30, "step": 0.1, "label": "Hồi chiêu (s)" }
+        }
+      },
+      "defense": {
+        "name": "Khiên Lưỡi Dao Xoay",
+        "text": "Lưỡi dao quay quanh xe, chặn đạn",
+        "template": "shield",
+        "icon": "blades",
+        "knobs": {
+          "duration": { "value": 2, "min": 0.3, "max": 8, "step": 0.1, "label": "Khiên kéo dài (s)" },
+          "angle": { "value": 180, "min": 0, "max": 180, "step": 5, "label": "Che mỗi bên mũi xe, 180 là quanh xe (độ)" },
+          "cooldown": { "value": 15, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+        }
+      },
+      "move": {
+        "name": "Tăng Tốc Máy Xay",
+        "text": "Động cơ quay hết cỡ, xe lao đi nhanh hơn một lúc",
+        "template": "sprint",
+        "icon": "whirl",
+        "knobs": {
+          "speed": { "value": 1.6, "min": 1, "max": 3, "step": 0.01, "label": "Nhân tốc độ tối đa" },
+          "duration": { "value": 3, "min": 0.3, "max": 8, "step": 0.1, "label": "Kéo dài (s)" },
+          "cooldown": { "value": 9, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+        }
+      },
+      "strong": {
+        "fan": {
+          "name": "Bão Trái Cây",
+          "text": "Giữ để thổi lốc trái cây về phía trước, đau liên tục",
+          "template": "cone",
+          "icon": "fruits",
+          "knobs": {
+            "damage": { "value": 32, "min": 1, "max": 100, "step": 1, "label": "Sát thương mỗi giây" },
+            "range": { "value": 18, "min": 5, "max": 40, "step": 1, "label": "Xa nhất (m)" },
+            "angle": { "value": 30, "min": 5, "max": 60, "step": 1, "label": "Tỏa ra mỗi bên (độ)" },
+            "duration": { "value": 3, "min": 0.2, "max": 6, "step": 0.1, "label": "Phun lâu nhất (s)" },
+            "cooldown": { "value": 1, "min": 0.1, "max": 5, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+          }
+        },
+        "trap": {
+          "name": "Bẫy Lốc Xoáy (Nộ)",
+          "text": "Lốc to và hút mạnh hơn. Hết giờ thì nổ, đẩy văng ra xa",
+          "template": "pool",
+          "icon": "vortex",
+          "knobs": {
+            "radius": { "value": 7, "min": 1, "max": 12, "step": 0.5, "label": "Bán kính bẫy (m)" },
+            "life": { "value": 3.5, "min": 1, "max": 30, "step": 0.5, "label": "Nằm trên đất (s)" },
+            "slow": { "value": 0.4, "min": 0, "max": 0.9, "step": 0.05, "label": "Bớt tốc độ tối đa (0,4 là 40%)" },
+            "slowTime": { "value": 0.5, "min": 0, "max": 5, "step": 0.1, "label": "Chậm thêm sau khi ra khỏi bẫy (s)" },
+            "pull": { "value": 9, "min": 0, "max": 20, "step": 0.5, "label": "Hút vào giữa (m/s)" },
+            "cooldown": { "value": 4.5, "min": 0.5, "max": 30, "step": 0.1, "label": "Hồi chiêu (s)" }
+          },
+          "blast": {
+            "area": { "value": 7, "min": 0, "max": 15, "step": 0.5, "label": "Lan tới mép xe cách (m)" },
+            "splash": { "value": 14, "min": 0, "max": 60, "step": 1, "label": "Sát thương lan" },
+            "push": { "value": 14, "min": 0, "max": 40, "step": 1, "label": "Đẩy văng (m/s, xe vừa)" },
+            "lift": { "value": 4, "min": 0, "max": 15, "step": 0.5, "label": "Hất lên (m/s, xe vừa)" },
+            "slip": { "value": 0.8, "min": 0, "max": 5, "step": 0.1, "label": "Trượt bánh (s)" }
+          }
+        },
+        "defense": {
+          "name": "Khiên Lưỡi Dao Xoay (Nộ)",
+          "text": "Lốc sinh tố nghiền nát đạn, xe ở gần bị đẩy ra và đau nhẹ",
+          "template": "shield",
+          "icon": "blades",
+          "knobs": {
+            "duration": { "value": 4, "min": 0.3, "max": 8, "step": 0.1, "label": "Khiên kéo dài (s)" },
+            "radius": { "value": 4, "min": 0, "max": 8, "step": 0.5, "label": "Chặn đạn từ cách tâm xe (m)" },
+            "near": { "value": 2.5, "min": 0, "max": 8, "step": 0.5, "label": "Tác động tới xe có mép cách xe mình (m)" },
+            "shove": { "value": 8, "min": 0, "max": 30, "step": 1, "label": "Đẩy xe ở gần ra (m/s)" },
+            "grind": { "value": 6, "min": 0, "max": 40, "step": 1, "label": "Sát thương mỗi giây lên xe ở gần" },
+            "cooldown": { "value": 4.8, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+          }
+        },
+        "move": {
+          "name": "Tăng Tốc Máy Xay (Nộ)",
+          "text": "Xe hóa lốc trái cây lao tới, đụng ai thì hất văng sang bên",
+          "template": "rush",
+          "icon": "whirl",
+          "knobs": {
+            "speed": { "value": 1.9, "min": 1, "max": 3, "step": 0.05, "label": "Nhân tốc độ tối đa" },
+            "duration": { "value": 3, "min": 0.3, "max": 8, "step": 0.1, "label": "Kéo dài (s)" },
+            "damage": { "value": 10, "min": 0, "max": 60, "step": 1, "label": "Sát thương khi đụng xe" },
+            "push": { "value": 16, "min": 0, "max": 40, "step": 1, "label": "Hất văng (m/s, xe vừa)" },
+            "lift": { "value": 4, "min": 0, "max": 15, "step": 0.5, "label": "Hất lên (m/s, xe vừa)" },
+            "slip": { "value": 0.8, "min": 0, "max": 3, "step": 0.1, "label": "Xe bị hất trượt bánh (s)" },
+            "apart": { "value": 1, "min": 0, "max": 1, "step": 1, "label": "1: hất sang hai bên thay vì ra trước" },
+            "cooldown": { "value": 2, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+          }
+        }
+      }
+    },
+    "riceCooker": {
+      "attack": {
+        "name": "Pháo Cơm",
+        "text": "Giữ để bắn những viên cơm trắng",
+        "template": "gun",
+        "icon": "rice",
+        "knobs": {
+          "damage": { "value": 8, "min": 0.5, "max": 40, "step": 0.5, "label": "Sát thương mỗi viên" },
+          "speed": { "value": 60, "min": 20, "max": 200, "step": 5, "label": "Tốc độ đạn (m/s)" },
+          "range": { "value": 40, "min": 10, "max": 90, "step": 1, "label": "Tầm bắn (m)" },
+          "thickness": { "value": 0.35, "min": 0, "max": 1, "step": 0.05, "label": "Bán kính viên đạn khi xét trúng xe (m)" },
+          "cooldown": { "value": 0.8, "min": 0.1, "max": 5, "step": 0.01, "label": "Hồi chiêu (s)" }
+        }
+      },
+      "trap": {
+        "name": "Bẫy Cơm Dẻo",
+        "text": "Bắn tới đâu, cơm dẻo trải ra ở đó. Xe địch lọt vào thì dính bánh, chậm hẳn",
+        "template": "pool",
+        "icon": "sticky",
+        "knobs": {
+          "radius": { "value": 3.5, "min": 1, "max": 12, "step": 0.5, "label": "Bán kính bẫy (m)" },
+          "life": { "value": 8, "min": 1, "max": 30, "step": 0.5, "label": "Nằm trên đất (s)" },
+          "slow": { "value": 0.45, "min": 0, "max": 0.9, "step": 0.05, "label": "Bớt tốc độ tối đa (0,4 là 40%)" },
+          "slowTime": { "value": 1, "min": 0, "max": 5, "step": 0.1, "label": "Chậm thêm sau khi ra khỏi bẫy (s)" },
+          "cooldown": { "value": 12, "min": 0.5, "max": 30, "step": 0.1, "label": "Hồi chiêu (s)" }
+        }
+      },
+      "defense": {
+        "name": "Khiên Hơi Nước",
+        "text": "Hơi nước quanh xe gạt đạn lệch đi",
+        "template": "shield",
+        "icon": "steamShield",
+        "knobs": {
+          "duration": { "value": 2.5, "min": 0.3, "max": 8, "step": 0.1, "label": "Khiên kéo dài (s)" },
+          "angle": { "value": 180, "min": 0, "max": 180, "step": 5, "label": "Che mỗi bên mũi xe, 180 là quanh xe (độ)" },
+          "aside": { "value": 40, "min": 0, "max": 90, "step": 5, "label": "Gạt đạn lệch đi (độ)" },
+          "cooldown": { "value": 15, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+        }
+      },
+      "move": {
+        "name": "Tên Lửa Hơi Nước",
+        "text": "Nắp bật, hơi nước phụt ra sau, xe lao đi nhanh hơn một lúc",
+        "template": "sprint",
+        "icon": "rocket",
+        "knobs": {
+          "speed": { "value": 1.7, "min": 1, "max": 3, "step": 0.01, "label": "Nhân tốc độ tối đa" },
+          "duration": { "value": 3, "min": 0.3, "max": 8, "step": 0.1, "label": "Kéo dài (s)" },
+          "cooldown": { "value": 9, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+        }
+      },
+      "strong": {
+        "fan": {
+          "name": "Nổ Áp Suất",
+          "text": "Dồn áp suất rồi bật nắp, xả một luồng hơi đẩy lùi mọi xe phía trước",
+          "template": "cone",
+          "icon": "steam",
+          "knobs": {
+            "damage": { "value": 80, "min": 1, "max": 100, "step": 1, "label": "Sát thương mỗi giây" },
+            "range": { "value": 16, "min": 5, "max": 40, "step": 1, "label": "Xa nhất (m)" },
+            "angle": { "value": 35, "min": 5, "max": 60, "step": 1, "label": "Tỏa ra mỗi bên (độ)" },
+            "windup": { "value": 0.6, "min": 0, "max": 2, "step": 0.1, "label": "Tích lực trước khi phun (s)" },
+            "duration": { "value": 0.6, "min": 0.2, "max": 6, "step": 0.1, "label": "Phun lâu nhất (s)" },
+            "push": { "value": 40, "min": 0, "max": 80, "step": 1, "label": "Đẩy lùi mỗi giây (m/s, xe vừa)" },
+            "cooldown": { "value": 1.2, "min": 0.1, "max": 5, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+          }
+        },
+        "trap": {
+          "name": "Bẫy Cơm Dẻo (Nộ)",
+          "text": "Rộng và lâu hơn. Sợi cơm kéo bánh xe xuống, gần như không chạy được",
+          "template": "pool",
+          "icon": "sticky",
+          "knobs": {
+            "radius": { "value": 5, "min": 1, "max": 12, "step": 0.5, "label": "Bán kính bẫy (m)" },
+            "life": { "value": 12, "min": 1, "max": 30, "step": 0.5, "label": "Nằm trên đất (s)" },
+            "slow": { "value": 0.55, "min": 0, "max": 0.9, "step": 0.05, "label": "Bớt tốc độ tối đa (0,4 là 40%)" },
+            "slowTime": { "value": 1, "min": 0, "max": 5, "step": 0.1, "label": "Chậm thêm sau khi ra khỏi bẫy (s)" },
+            "root": { "value": 1.3, "min": 0, "max": 4, "step": 0.1, "label": "Giữ chặt bánh xe (s)" },
+            "cooldown": { "value": 3.6, "min": 0.5, "max": 30, "step": 0.1, "label": "Hồi chiêu (s)" }
+          }
+        },
+        "defense": {
+          "name": "Khiên Hơi Nước (Nộ)",
+          "text": "Hơi nước dày đặc. Mỗi khi trúng đạn thì xả ra, đẩy văng xe ở gần",
+          "template": "shield",
+          "icon": "steamShield",
+          "knobs": {
+            "duration": { "value": 4, "min": 0.3, "max": 8, "step": 0.1, "label": "Khiên kéo dài (s)" },
+            "angle": { "value": 180, "min": 0, "max": 180, "step": 5, "label": "Che mỗi bên mũi xe, 180 là quanh xe (độ)" },
+            "vent": { "value": 0.8, "min": 0.1, "max": 5, "step": 0.1, "label": "Xả hơi mỗi khi trúng đạn, cách nhau ít nhất (s)" },
+            "cooldown": { "value": 4.8, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+          },
+          "blast": {
+            "area": { "value": 6, "min": 0, "max": 15, "step": 0.5, "label": "Lan tới mép xe cách (m)" },
+            "splash": { "value": 4, "min": 0, "max": 60, "step": 1, "label": "Sát thương lan" },
+            "push": { "value": 12, "min": 0, "max": 40, "step": 1, "label": "Đẩy văng (m/s, xe vừa)" },
+            "slip": { "value": 0.4, "min": 0, "max": 5, "step": 0.1, "label": "Trượt bánh (s)" }
+          }
+        },
+        "move": {
+          "name": "Tên Lửa Hơi Nước (Nộ)",
+          "text": "Dồn áp suất rồi cột hơi nâng xe bay lên, qua cả bẫy và vật cản",
+          "template": "fly",
+          "icon": "rocket",
+          "knobs": {
+            "windup": { "value": 0.5, "min": 0, "max": 2, "step": 0.1, "label": "Tích áp suất trước khi bay (s)" },
+            "height": { "value": 7, "min": 2, "max": 15, "step": 0.5, "label": "Bay cao (m)" },
+            "speed": { "value": 1.4, "min": 1, "max": 3, "step": 0.05, "label": "Nhân tốc độ tối đa" },
+            "duration": { "value": 3, "min": 0.5, "max": 8, "step": 0.1, "label": "Bay lâu (s)" },
+            "cooldown": { "value": 2, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+          }
+        }
+      }
+    },
+    "choppingBoard": {
+      "attack": {
+        "name": "Phóng Dao",
+        "text": "Giữ để phóng dao. Tầm ngắn nhưng đau",
+        "template": "gun",
+        "icon": "knife",
+        "knobs": {
+          "damage": { "value": 13, "min": 0.5, "max": 40, "step": 0.5, "label": "Sát thương mỗi viên" },
+          "speed": { "value": 80, "min": 20, "max": 200, "step": 5, "label": "Tốc độ đạn (m/s)" },
+          "range": { "value": 22, "min": 10, "max": 90, "step": 1, "label": "Tầm bắn (m)" },
+          "thickness": { "value": 0.3, "min": 0, "max": 1, "step": 0.05, "label": "Bán kính viên đạn khi xét trúng xe (m)" },
+          "cooldown": { "value": 1.8, "min": 0.1, "max": 5, "step": 0.01, "label": "Hồi chiêu (s)" }
+        }
+      },
+      "trap": {
+        "name": "Bẫy Dao Nhà Bếp",
+        "text": "Bắn tới đâu, thớt gắn dao hiện ra ở đó. Xe địch lọt vào thì dao bật lên",
+        "template": "pool",
+        "icon": "board",
+        "knobs": {
+          "radius": { "value": 3, "min": 1, "max": 12, "step": 0.5, "label": "Bán kính bẫy (m)" },
+          "life": { "value": 10, "min": 1, "max": 30, "step": 0.5, "label": "Nằm trên đất (s)" },
+          "slow": { "value": 0.35, "min": 0, "max": 0.9, "step": 0.05, "label": "Bớt tốc độ tối đa (0,4 là 40%)" },
+          "slowTime": { "value": 1.5, "min": 0, "max": 5, "step": 0.1, "label": "Chậm thêm sau khi ra khỏi bẫy (s)" },
+          "stab": { "value": 9, "min": 0, "max": 40, "step": 1, "label": "Sát thương mỗi lần dao bật lên" },
+          "stabGap": { "value": 3, "min": 0.1, "max": 10, "step": 0.1, "label": "Dao bật lại sau (s)" },
+          "cooldown": { "value": 12, "min": 0.5, "max": 30, "step": 0.1, "label": "Hồi chiêu (s)" }
+        }
+      },
+      "defense": {
+        "name": "Khiên Thớt Xoay",
+        "text": "Thớt lớn dựng lên trước xe, chặn đạn",
+        "template": "shield",
+        "icon": "boardShield",
+        "knobs": {
+          "duration": { "value": 3, "min": 0.3, "max": 8, "step": 0.1, "label": "Khiên kéo dài (s)" },
+          "angle": { "value": 75, "min": 0, "max": 180, "step": 5, "label": "Che mỗi bên mũi xe, 180 là quanh xe (độ)" },
+          "cooldown": { "value": 14, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+        }
+      },
+      "move": {
+        "name": "Lao Tới Bằng Dao",
+        "text": "Dao mở hai bên, xe lao đi nhanh hơn một lúc",
+        "template": "sprint",
+        "icon": "blade",
+        "knobs": {
+          "speed": { "value": 1.8, "min": 1, "max": 3, "step": 0.01, "label": "Nhân tốc độ tối đa" },
+          "duration": { "value": 2.5, "min": 0.3, "max": 8, "step": 0.1, "label": "Kéo dài (s)" },
+          "cooldown": { "value": 9, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+        }
+      },
+      "strong": {
+        "fan": {
+          "name": "Bão Dao",
+          "text": "Phóng cả loạt dao dàn ngang như cánh quạt",
+          "template": "gun",
+          "icon": "knives",
+          "knobs": {
+            "damage": { "value": 8, "min": 0.5, "max": 40, "step": 0.5, "label": "Sát thương mỗi viên" },
+            "shots": { "value": 9, "min": 1, "max": 12, "step": 1, "label": "Số viên mỗi loạt" },
+            "shotGap": { "value": 0.25, "min": 0.02, "max": 1, "step": 0.01, "label": "Cách nhau giữa hai lần bắn trong một loạt (s)" },
+            "spread": { "value": 30, "min": 0, "max": 60, "step": 0.5, "label": "Tỏa ra mỗi bên (độ)" },
+            "flat": { "value": 1, "min": 0, "max": 1, "step": 1, "label": "1: dàn ngang như nan quạt" },
+            "volleys": { "value": 2, "min": 1, "max": 20, "step": 1, "label": "Số chùm liên tiếp mỗi lần bắn" },
+            "speed": { "value": 80, "min": 20, "max": 200, "step": 5, "label": "Tốc độ đạn (m/s)" },
+            "range": { "value": 26, "min": 10, "max": 90, "step": 1, "label": "Tầm bắn (m)" },
+            "thickness": { "value": 0.3, "min": 0, "max": 1, "step": 0.05, "label": "Bán kính viên đạn khi xét trúng xe (m)" },
+            "cooldown": { "value": 1.5, "min": 0.1, "max": 5, "step": 0.01, "label": "Hồi chiêu (s)" }
+          }
+        },
+        "trap": {
+          "name": "Bẫy Dao Nhà Bếp (Nộ)",
+          "text": "Thớt to, nhiều dao hơn. Dao bật lên liên tục khi còn xe bên trong",
+          "template": "pool",
+          "icon": "board",
+          "knobs": {
+            "radius": { "value": 4.5, "min": 1, "max": 12, "step": 0.5, "label": "Bán kính bẫy (m)" },
+            "life": { "value": 14, "min": 1, "max": 30, "step": 0.5, "label": "Nằm trên đất (s)" },
+            "slow": { "value": 0.35, "min": 0, "max": 0.9, "step": 0.05, "label": "Bớt tốc độ tối đa (0,4 là 40%)" },
+            "slowTime": { "value": 1, "min": 0, "max": 5, "step": 0.1, "label": "Chậm thêm sau khi ra khỏi bẫy (s)" },
+            "stab": { "value": 8, "min": 0, "max": 40, "step": 1, "label": "Sát thương mỗi lần dao bật lên" },
+            "stabGap": { "value": 0.7, "min": 0.1, "max": 10, "step": 0.1, "label": "Dao bật lại sau (s)" },
+            "cooldown": { "value": 3.6, "min": 0.5, "max": 30, "step": 0.1, "label": "Hồi chiêu (s)" }
+          }
+        },
+        "defense": {
+          "name": "Khiên Thớt Xoay (Nộ)",
+          "text": "Nhiều thớt gắn dao xoay quanh xe: chặn đạn và chém xe ở gần",
+          "template": "shield",
+          "icon": "boardShield",
+          "knobs": {
+            "duration": { "value": 4, "min": 0.3, "max": 8, "step": 0.1, "label": "Khiên kéo dài (s)" },
+            "angle": { "value": 180, "min": 0, "max": 180, "step": 5, "label": "Che mỗi bên mũi xe, 180 là quanh xe (độ)" },
+            "near": { "value": 2, "min": 0, "max": 8, "step": 0.5, "label": "Tác động tới xe có mép cách xe mình (m)" },
+            "grind": { "value": 10, "min": 0, "max": 40, "step": 1, "label": "Sát thương mỗi giây lên xe ở gần" },
+            "cooldown": { "value": 4.8, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+          }
+        },
+        "move": {
+          "name": "Lao Tới Bằng Dao (Nộ)",
+          "text": "Xe hóa con dao khổng lồ lao cực nhanh, đụng ai thì chém và hất văng",
+          "template": "rush",
+          "icon": "blade",
+          "knobs": {
+            "speed": { "value": 2.2, "min": 1, "max": 3, "step": 0.05, "label": "Nhân tốc độ tối đa" },
+            "duration": { "value": 2, "min": 0.3, "max": 8, "step": 0.1, "label": "Kéo dài (s)" },
+            "damage": { "value": 18, "min": 0, "max": 60, "step": 1, "label": "Sát thương khi đụng xe" },
+            "push": { "value": 8, "min": 0, "max": 40, "step": 1, "label": "Hất văng (m/s, xe vừa)" },
+            "lift": { "value": 4, "min": 0, "max": 15, "step": 0.5, "label": "Hất lên (m/s, xe vừa)" },
+            "slip": { "value": 0.6, "min": 0, "max": 3, "step": 0.1, "label": "Xe bị hất trượt bánh (s)" },
+            "cooldown": { "value": 2, "min": 0.5, "max": 40, "step": 0.1, "label": "Hồi chiêu, tính từ lúc hết (s)" }
+          }
         }
       }
     }

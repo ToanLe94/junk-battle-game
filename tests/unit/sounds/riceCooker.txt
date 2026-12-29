@@ -1,0 +1,70 @@
+Nồi Cơm Điện: what its skills sound like, written by soundTable.test.ts. How often a sound begins, its volume/rate; ~ hums on; (away): not at the own car.
+Its engine: cookerEngine
+
+Pháo Cơm
+  begins: riceShot 1/1
+  on a car: riceHit (away) 1/1
+  on a wall: riceWall (away) 1/1
+  into the air: nothing
+  on a strong shield like its own: steamStops (away) 1/1, vent (away) 1/1, ~steam (away) 1.15/0.85
+
+Viên Cơm Dẻo Khổng Lồ
+  is hurled: hurl 1/1
+  breaks: cookerSmash (away) 1/1, riceSet (away) 1/1
+
+Nổ Áp Suất
+  the pressure rises: ~pressure 0.5–1.08/0.75–1.48
+  begins: steamHit (away) 1/1, valveBurst 1/1, ~steamJet 1/1
+  goes on: steamHit (away) 1/1, ~steamJet 1/1
+  until it is over: ~steamJet 1/1
+  after that: nothing
+
+Bẫy Cơm Dẻo
+  begins: toss 1/1
+  its shot ends: riceSet (away) 1/1
+  has somebody in it: stick (away) 1/1
+  lets go: nothing
+  its last second: nothing
+  is over: nothing
+
+Bẫy Cơm Dẻo (Nộ)
+  begins: toss 1/1
+  its shot ends: riceSet (away) 1.15/0.85
+  has somebody in it: stick (away) 1/1, stuck (away) 1/1
+  lets go: mineBreak (away) 1/1
+  its last second: nothing
+  is over: nothing
+
+Khiên Hơi Nước
+  begins: steamUp 1/1, ~steam 1/1
+  goes on: ~steam 1/1
+  is hit: steamStops 1/1, ~steam 1/1
+  until it is over: ~steam 1/1
+  after that: nothing
+
+Khiên Hơi Nước (Nộ)
+  begins: domeUp 1/1, ~steam 1.15/0.85
+  goes on: ~steam 1.15/0.85
+  is hit: steamStops 1/1, vent 1/1, ~steam 1.15/0.85
+  until it is over: ~steam 1.15/0.85
+  after that: nothing
+
+Tên Lửa Hơi Nước
+  begins: vent 1/1, ~steam 1/1
+  goes on: ~steam 1/1
+  meets somebody: ~steam 1/1
+  until it is over: ~steam 1/1
+  after that: nothing
+
+Tên Lửa Hơi Nước (Nộ)
+  begins: ~pressure 0.5/0.75
+  goes on: valveBurst 1/1, ~pressure 0.52–1.08/0.78–1.48, ~steamColumn 1/1
+  meets somebody: ~steamColumn 1/1
+  until it is over: ~steamColumn 1/1
+  after that: nothing
+
+What it does to others, and its end
+  root for half a second: mineBreak 1/1
+  freeze for half a second: freeze 1/1, thaw 1/1
+  spin for half a second: nothing
+  is out: cookerWreck 1/1

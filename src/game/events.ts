@@ -1,4 +1,5 @@
 import type { Harm } from './damage';
+import type { SlotName } from './tuning';
 
 /** Things that happened during one tick. Only the view uses them; they are not part of the state. */
 export type SimEvent =
@@ -17,21 +18,27 @@ export type SimEvent =
    * `shot` is the id of the projectile, `together` how many left on this very tick.
    */
   | { type: 'shot'; car: number; barrel: number; shot: number; together: number }
-  /** A shot ended on something solid. `dx, dy, dz` is the way it was flying, `model` the car model that fired it. */
-  | { type: 'spark'; model: number; x: number; y: number; z: number; dx: number; dy: number; dz: number }
+  /** A shot ended on something solid. `dx, dy, dz` is the way it was flying, `model` the car model that fired it, `shot` its id. */
+  | { type: 'spark'; shot: number; model: number; x: number; y: number; z: number; dx: number; dy: number; dz: number }
   /** A shot ran into a car. Whether that hurt follows right behind, as `hurt` or `blocked`. */
-  | { type: 'hit'; car: number; by: number; model: number; x: number; y: number; z: number; dx: number; dy: number; dz: number }
+  | { type: 'hit'; shot: number; car: number; by: number; model: number; x: number; y: number; z: number; dx: number; dy: number; dz: number }
   /** A shot came to the end of its range without meeting anything. */
-  | { type: 'spent'; model: number; x: number; y: number; z: number; dx: number; dy: number; dz: number }
+  | { type: 'spent'; shot: number; model: number; x: number; y: number; z: number; dx: number; dy: number; dz: number }
   /** A car lost health. */
   | { type: 'hurt'; car: number; by: number; how: Harm; amount: number; x: number; y: number; z: number }
-  /** A car would have lost health, but nothing can hurt it right now. */
+  /**
+   * A car would have lost health, but nothing can hurt it right now, or its shield was in the way. This comes right behind
+   * the event that names what was stopped.
+   */
   | { type: 'blocked'; car: number; by: number; x: number; y: number; z: number }
-  /** A shot or a flying mine met a mirror and goes back to `by`, who sent it. `shot` is its id. */
+  /** The shield of `car` met a shot or a flying mine of `by`, whose id is `shot`. A mirror sends it back. */
   | { type: 'mirrored'; car: number; by: number; shot: number; x: number; y: number; z: number }
+  /** It turns it away, and it flies on somewhere else. */
+  | { type: 'glanced'; car: number; by: number; shot: number; x: number; y: number; z: number }
+  /** It ends there. `model` is the car model that fired it, and `dx, dy, dz` the way it was flying. */
+  | { type: 'stopped'; car: number; by: number; shot: number; model: number; x: number; y: number; z: number; dx: number; dy: number; dz: number }
   /** A giant thing broke. `thing` is the car model it came from, `car` the one it hit, or -1. */
-  | { type: 'smash'; thing: number; by: number; car: number; x: number; y: number; z: number }
-  | { type: 'healed'; car: number; amount: number }
+  | { type: 'smash'; shot: number; thing: number; by: number; car: number; x: number; y: number; z: number }
   /** An item reached the ground, or somebody picked it up. `kind` is a place in KINDS. */
   | { type: 'landed'; kind: number; x: number; y: number; z: number }
   | { type: 'taken'; car: number; kind: number; x: number; y: number; z: number }
@@ -41,7 +48,27 @@ export type SimEvent =
   | { type: 'mineThrown'; car: number; mine: number }
   | { type: 'mineSet'; owner: number; mine: number; x: number; y: number; z: number }
   /** A mine went off and caught this many cars. 0 when it only broke. `size` is times the ordinary one. */
-  | { type: 'mineBurst'; owner: number; caught: number; size: number; x: number; y: number; z: number }
+  | { type: 'mineBurst'; mine: number; owner: number; caught: number; size: number; x: number; y: number; z: number }
+  /** A car fired the small shot that carries its trap. `shot` is the id of that shot. */
+  | { type: 'sown'; car: number; shot: number }
+  /**
+   * A trap opened where its shot came down: `pool` is its id, `shot` that of the shot. `car` is whose trap it is and `model` the car
+   * model whose trap it is: after a mirror those are not the same.
+   */
+  | { type: 'laid'; car: number; pool: number; shot: number; model: number; strong: boolean; x: number; y: number; z: number }
+  /** A trap took hold of the wheels of a car. */
+  | { type: 'caught'; car: number; by: number; pool: number; x: number; y: number; z: number }
+  /** The knives of a trap jumped out. */
+  | { type: 'stab'; pool: number; owner: number; x: number; y: number; z: number }
+  /**
+   * What a car had made went off, all around that spot, `reach` metres far: a trap whose time is over, a shield, or the heat in
+   * front of it. `slot` is the skill it came from, `model` its car model.
+   */
+  | { type: 'blast'; car: number; model: number; slot: SlotName; reach: number; x: number; y: number; z: number }
+  /** A car was sent flying by another one that rushes. */
+  | { type: 'slam'; car: number; by: number; x: number; y: number; z: number }
+  /** What is around a car took damage for it. It can still take `left`: 0 is when it breaks. This takes the place of `hurt`, or comes right before it. */
+  | { type: 'absorbed'; car: number; by: number; left: number; x: number; y: number; z: number }
   /** A car ran out of health. `by` is -1 when nobody gets the credit. */
   | { type: 'knockout'; car: number; by: number; x: number; y: number; z: number }
   | { type: 'respawn'; car: number };

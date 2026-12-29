@@ -79,14 +79,14 @@ body {
   background: radial-gradient(ellipse at center, #ff2d3f00 54%, #ff2d3fd0 100%);
 }
 
-.edge.water {
-  background: radial-gradient(ellipse at center, #4cc9f500 50%, #4cc9f5b0 100%);
+.edge.rush {
+  background: radial-gradient(ellipse at center, transparent 50%, var(--rush) 100%);
   transition: opacity 0.25s;
 }
 
-/* Running on water: it streams past on both sides. */
-.rushing .edge.water {
-  opacity: 0.45;
+/* Running on water, fire or ice: it streams past on both sides. */
+.rushing .edge.rush {
+  opacity: 0.32;
 }
 
 /* The middle of the screen */
@@ -298,6 +298,45 @@ body {
 .number {
   font-size: 26px;
   line-height: 1;
+}
+
+/* Held by the wheels: a sign over the car. The player's own car has nothing else over it. */
+.rooted {
+  order: -2;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 5px;
+  padding: 3px 13px 4px 7px;
+  font-size: 21px;
+  font-weight: 900;
+  line-height: 1.1;
+  color: #ffd166;
+  text-shadow: none;
+  -webkit-text-stroke: 4px var(--ink);
+  paint-order: stroke fill;
+  background: linear-gradient(#5cb4e0, #2b76a8);
+  border: 3px solid var(--ink);
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 2px #a9e4ff, 0 0 16px #59d5ffb0;
+  animation: pop 0.25s ease-out;
+}
+
+.rooted svg {
+  width: 24px;
+  height: 30px;
+  margin: -8px 0 -4px;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+
+.plate.own > :not(.rooted) {
+  display: none;
 }
 
 .words b {
@@ -603,6 +642,16 @@ body {
   background: #ffffffa0;
 }
 
+/* The pressure rises before it comes out. */
+.skill.pressing {
+  --tile: #fff;
+}
+
+.skill.pressing .face i {
+  transform-origin: bottom;
+  background: #ff9a3dc0;
+}
+
 .skill.blocked {
   opacity: 0.45;
 }
@@ -629,7 +678,8 @@ body {
   list-style: none;
 }
 
-.feed li {
+.feed li,
+.net .room {
   padding: 3px 11px;
   border-radius: 7px;
   background: #171a2bd0;
@@ -643,9 +693,44 @@ body {
 .frames {
   position: absolute;
   left: 28px;
-  top: 16px;
+  top: 56px;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
+}
+
+/* A match on a server: its room, how far away it is, and when it cannot be heard */
+.net {
+  position: absolute;
+  inset: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.net p {
+  position: absolute;
+  left: 28px;
+  top: 20px;
+  margin: 0;
+}
+
+.net span + span:not(:empty) {
+  margin-left: 12px;
+}
+
+.net .slow {
+  color: var(--warn);
+}
+
+.net .trouble {
+  left: 50%;
+  top: 22%;
+  transform: translateX(-50%);
+  padding: 9px 18px;
+  font-size: 18px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: #2b2105;
+  background: var(--warn);
+  border-radius: 9px;
 }
 
 .impact {
@@ -719,6 +804,133 @@ h2:first-child {
 .lead {
   margin: 2px 0 14px;
   color: var(--soft);
+}
+
+/* Where to play */
+.arenas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 8px;
+}
+
+.arenas h2 {
+  grid-column: 1 / -1;
+  margin-top: 20px;
+}
+
+.arenas button {
+  display: grid;
+  align-content: start;
+  padding: 0 0 8px;
+  overflow: hidden;
+  text-align: left;
+  background: var(--raised);
+}
+
+.arenas button:hover {
+  background: var(--line);
+}
+
+.arenas button[aria-pressed='true'] {
+  cursor: default;
+  color: #1d0a04;
+  background: var(--accent);
+}
+
+.arenas img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2;
+  margin-bottom: 6px;
+  object-fit: cover;
+}
+
+.arenas b,
+.arenas small {
+  padding: 0 10px;
+  line-height: 1.3;
+}
+
+.arenas small {
+  color: var(--soft);
+}
+
+.arenas button[aria-pressed='true'] small {
+  color: #4a1a0c;
+}
+
+/* Playing with others */
+.lobby {
+  margin-top: 20px;
+}
+
+.lobby > div {
+  display: grid;
+  gap: 8px;
+}
+
+.lobby p,
+.note {
+  margin: 0;
+  color: var(--soft);
+}
+
+.lobby .news:not(:empty),
+.note {
+  margin-top: 8px;
+}
+
+.lobby .news.bad {
+  color: var(--warn);
+}
+
+.lobby .plain {
+  margin: 0;
+}
+
+.lobby [inert] {
+  opacity: 0.5;
+}
+
+.ways {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.field {
+  display: flex;
+  gap: 8px;
+}
+
+.field label {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  align-items: center;
+}
+
+.field input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 11px;
+  font: inherit;
+  color: inherit;
+  background: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+
+.field input::placeholder {
+  color: #8a91b4;
+}
+
+.code {
+  margin-left: 6px;
+  font-size: 26px;
+  line-height: 1;
+  letter-spacing: 0.1em;
+  color: var(--text);
 }
 
 button {

@@ -2,23 +2,25 @@ import { describe, expect, it } from 'vitest';
 import type { ArenaData } from '../../src/game/arena';
 import type { BotMode } from '../../src/game/bots';
 import { neutralInput, type CarInput } from '../../src/game/car';
-import { control } from '../../src/game/effects';
+import { hurt } from '../../src/game/damage';
+import { control, give } from '../../src/game/effects';
 import type { SimEvent } from '../../src/game/events';
 import { wrapAngle } from '../../src/game/math';
+import { ATTACK, DEFENSE, FAN, MOVE, TRAP } from '../../src/game/tuning';
 import { createWorld, stepWorld, type World } from '../../src/game/world';
-import { ALL_CARS, flat, openField, ticksUntil, timeUntil, track, tuning } from './helpers';
+import { ALL_CARS, early, flat, openField, ticksUntil, timeUntil, track, tuning } from './helpers';
 
-// [S9]: design/systems/skills.md, section 9.
+// [S9] and [S27]: design/systems/skills.md, section 9.
 
 const TOILET = 0;
-const LAVABO = 1;
+const WASHER = 5;
 
 /** One person against one bot. `drive` is the person. */
-function match(mode: BotMode, botModel: number, seconds: number, seed: number, drive: (tick: number, world: World) => Partial<CarInput>) {
-  const world = createWorld(track, tuning, seed, [TOILET, botModel], 1, mode, false);
+function match(mode: BotMode, botModel: number, seconds: number, seed: number, drive: (tick: number, world: World) => Partial<CarInput>, rules = tuning) {
+  const world = createWorld(track, rules, seed, [TOILET, botModel], 1, mode, false);
   const events: SimEvent[] = [];
   for (let i = 0; i < seconds * 60; i++) {
-    events.push(...stepWorld(world, [{ ...neutralInput(world.cars[0].aimYaw), ...drive(i, world) }], track, tuning));
+    events.push(...stepWorld(world, [{ ...neutralInput(world.cars[0].aimYaw), ...drive(i, world) }], track, rules));
   }
   return { world, events };
 }
@@ -48,10 +50,225 @@ describe('bots', () => {
   });
 
   it('[S9] one without skills rams', () => {
-    const { events } = match('fight', LAVABO, 60, 1, weave);
+    const { events } = match('fight', WASHER, 60, 1, weave, early);
     const hits = events.filter((e) => e.type === 'hurt' && e.car === 0);
     expect(hits.length).toBeGreaterThan(3);
     expect(hits.every((e) => e.type === 'hurt' && e.how === 'ram')).toBe(true);
+  });
+
+  it.each(tuning.cars.map((c) => c.id).filter((id) => id !== 'toilet'))('[S27] one with the kit of %s hurts a moving player and uses all four skills', (id) => {
+    const m = tuning.cars.findIndex((c) => c.id === id);
+    const used = [0, 0, 0, 0];
+    let damage = 0;
+    for (const seed of [1, 2, 3, 4]) {
+      const busy = [false, false, false, false];
+      const { events } = match('fight', m, 60, seed, (i, w) => {
+        w.cars[0].hp = 100; // it goes on for the whole minute
+        // The player shoots back now and then, or the bot would never need its shield.
+        const [me, bot] = w.cars;
+        bot.slots.forEach((slot, k) => {
+          const now = slot.active > 0 || slot.wait > 0;
+          if (now && !busy[k]) used[k]++;
+          busy[k] = now;
+        });
+        if (i % 90 === 0) hurt(bot, 12, 0, 'shot', bot, tuning, []);
+        if (bot.hp < 20) bot.hp = tuning.cars[m].hp;
+        return { ...weave(i), aimYaw: Math.atan2(bot.x - me.x, bot.z - me.z) };
+      });
+      for (const e of events) if (e.type === 'hurt' && e.car === 0) damage += e.amount;
+    }
+    for (const n of used) expect(n).toBeGreaterThan(3);
+    expect(damage / 240).toBeGreaterThan(1);
+    expect(damage / 240).toBeLessThan(8);
+  });
+
+  /** A bot that cannot get away, and an enemy that stands still in front of it. Returns what happens within six seconds. */
+  function facing(model: number, distance: number, prepare: (world: World) => void = () => {}) {
+    const world = createWorld(flat, tuning, 1, [TOILET, model], 1, 'fight', false);
+    const [enemy, bot] = world.cars;
+    Object.assign(enemy, { x: 0, z: distance });
+    Object.assign(bot, { x: 0, z: 0, yaw: 0, aimYaw: 0 });
+    prepare(world);
+    control(bot, 'root', 1e6, 0);
+    const events: SimEvent[] = [];
+    for (let i = 0; i < 360; i++) {
+      Object.assign(enemy, { hp: 100, x: 0, z: distance, vx: 0, vz: 0 });
+      events.push(...stepWorld(world, [neutralInput()], flat, tuning));
+    }
+    return { world, events, count: (type: SimEvent['type']) => events.filter((e) => e.type === type).length };
+  }
+  const model = (id: string) => tuning.cars.findIndex((c) => c.id === id);
+
+  const NINE = ALL_CARS.filter((m) => m !== TOILET);
+  /** What the bot of `facing` made stronger for as long as this lasts. */
+  const rage = (slot: number) => (world: World) => void Object.assign(world.cars[1].slots[slot], { boost: 1e6, kind: slot });
+
+  it('[S27] they throw their trap at the feet of an enemy its shot can reach, and at nobody who is too far away for that', () => {
+    const { seedRange } = tuning.rules;
+    const far = 0.6 * seedRange;
+    for (const m of NINE) {
+      const { id } = tuning.cars[m];
+      const { events, count } = facing(m, far);
+      expect(count('sown'), id).toBeGreaterThan(0);
+      // Neither short of the car nor beyond it, and no further to the side than a bot is ever off.
+      const [first] = events.flatMap((e) => (e.type === 'laid' ? [e] : []));
+      expect(Math.abs(Math.hypot(first.x, first.z) - far), id).toBeLessThan(2);
+      expect(Math.abs(Math.atan2(first.x, first.z)), id).toBeLessThan(0.55);
+      expect(facing(m, 0.9 * seedRange).count('sown'), id).toBe(0);
+    }
+  });
+
+  it('[S27] they throw it to where a car that drives across will be by then: in front of it, not behind', () => {
+    for (const side of [1, -1]) {
+      const world = createWorld(flat, tuning, 1, [TOILET, model('pan')], 1, 'fight', false);
+      const [enemy, bot] = world.cars;
+      control(bot, 'root', 1e6, 0);
+      const laid: number[] = [];
+      for (let i = 0; i < 3600; i++) {
+        // It is put back all the time: what the bot can go by is how fast it drives.
+        Object.assign(enemy, { hp: 100, x: 0, z: 20, yaw: (side * Math.PI) / 2, vx: side * 15, vz: 0 });
+        Object.assign(bot, { x: 0, z: 0, yaw: 0 });
+        if (world.projectiles.length === 0) bot.slots[TRAP].wait = 0; // one after the other, to see where most of them go
+        for (const e of stepWorld(world, [neutralInput()], flat, tuning)) if (e.type === 'laid') laid.push(e.x * side);
+      }
+      expect(laid.length).toBeGreaterThan(20);
+      const middle = laid.sort((a, b) => a - b)[Math.floor(laid.length / 2)];
+      expect(middle).toBeCloseTo(15 * (20 / tuning.rules.seedSpeed), 0);
+    }
+  });
+
+  it('[S27] a shield in front of the car is only for what comes from there', () => {
+    for (const [id, sides] of [['pan', 1], ['choppingBoard', 1], ['microwave', 1], ['lavabo', 2], ['riceCooker', 2]] as const) {
+      const used = [12, -12].map((distance) => {
+        const worn = (world: World) => Object.assign(world.cars[1], { hp: 30 });
+        const { events } = facing(model(id), distance, (world) => {
+          worn(world);
+          Object.assign(world.cars[1], { hitBy: 0, hitTime: 1e6 });
+        });
+        return events.some((e) => e.type === 'skill' && e.slot === DEFENSE && e.on);
+      });
+      expect(used, id).toEqual([true, sides === 2]);
+    }
+  });
+
+  it('[S27] one that can run people over does that, one that can leap comes closer that way, and neither turns its back on them for it', () => {
+    for (const [id, near, far] of [['washingMachine', true, false], ['choppingBoard', true, false], ['blender', true, false], ['toaster', false, true]] as const) {
+      const moves = [12, 30].map((distance) => {
+        // It is not held in place here, or it could not use this skill.
+        const world = createWorld(flat, tuning, 1, [TOILET, model(id)], 1, 'fight', false);
+        const [enemy, bot] = world.cars;
+        rage(MOVE)(world);
+        for (let i = 0; i < 90; i++) {
+          Object.assign(enemy, { hp: 100, x: 0, z: distance, vx: 0, vz: 0 });
+          Object.assign(bot, { x: 0, z: 0, yaw: 0, vx: 0, vz: 0, y: 0, grounded: true });
+          if (stepWorld(world, [neutralInput()], flat, tuning).some((e) => e.type === 'skill' && e.car === 1 && e.slot === MOVE)) return true;
+        }
+        return false;
+      });
+      expect(moves, id).toEqual([near, far]);
+    }
+  });
+
+  it('[S27] a strong shield is there to be used: they put it up at the first hit, the ordinary one only when they are worse off', () => {
+    const shot = (world: World) => void Object.assign(world.cars[1], { hitBy: 0, hitTime: 1e6 });
+    for (const m of NINE) {
+      const used = [false, true].map((item) => facing(m, 12, (world) => {
+        shot(world);
+        if (item) rage(DEFENSE)(world);
+      }).events.some((e) => e.type === 'skill' && e.slot === DEFENSE && e.on));
+      expect(used, tuning.cars[m].id).toEqual([false, true]);
+    }
+  });
+
+  /** A bot with an endless blizzard, which reaches 18 m. Without the item its gun reaches further. */
+  function snowy(item: boolean, seed = 1): World {
+    const world = createWorld(flat, tuning, seed, [TOILET, model('refrigerator')], 1, 'fight', false);
+    if (item) Object.assign(world.cars[1].slots[ATTACK], { boost: 1e6, kind: FAN });
+    return world;
+  }
+
+  it('[S27] one that cannot reach its enemy from here sprints closer', () => {
+    const sprints = (item: boolean, distance: number) => {
+      const world = snowy(item);
+      const [enemy, bot] = world.cars;
+      for (let i = 0; i < 90; i++) {
+        Object.assign(enemy, { hp: 100, x: 0, z: distance, vx: 0, vz: 0 });
+        Object.assign(bot, { x: 0, z: 0, yaw: 0, vx: 0, vz: 0 });
+        if (stepWorld(world, [neutralInput()], flat, tuning).some((e) => e.type === 'skill' && e.car === 1 && e.slot === MOVE)) return true;
+      }
+      return false;
+    };
+    expect([sprints(true, 25), sprints(true, 12), sprints(false, 25)]).toEqual([true, false, false]);
+  });
+
+  it('[S27] and it circles closer to them than it would with a gun that reaches further', () => {
+    const [near, far] = [true, false].map((item) => {
+      const world = snowy(item);
+      const [enemy, bot] = world.cars;
+      const mind = world.bots[1]!;
+      Object.assign(bot, { x: 0, z: 0 });
+      const places = new Set<number>();
+      for (let i = 0; i < 2400; i++) {
+        Object.assign(enemy, { hp: 100, x: 0, z: 30, vx: 0, vz: 0 });
+        stepWorld(world, [neutralInput()], flat, tuning);
+        if (mind.enemy === 0) places.add(Math.hypot(mind.targetX - enemy.x, mind.targetZ - enemy.z));
+      }
+      expect(places.size).toBeGreaterThan(8);
+      return [...places];
+    });
+    expect(Math.max(...near)).toBeLessThan(9.01);
+    expect(Math.min(...far)).toBeGreaterThan(8.99);
+    expect(Math.max(...far)).toBeGreaterThan(15);
+  });
+
+  it('[S27] once it rushes it drives straight at them', () => {
+    for (const id of ['washingMachine', 'choppingBoard', 'blender']) {
+      const world = createWorld(flat, tuning, 1, [TOILET, model(id)], 1, 'fight', false);
+      const [enemy, bot] = world.cars;
+      Object.assign(bot, { x: 0, z: 0, yaw: 0 });
+      rage(MOVE)(world);
+      let rushing = 0;
+      let hits = 0;
+      for (let i = 0; i < 90; i++) {
+        Object.assign(enemy, { hp: 100, x: 3, z: 20, vx: 0, vz: 0 });
+        hits += stepWorld(world, [neutralInput()], flat, tuning).filter((e) => e.type === 'slam').length;
+        if (bot.slots[MOVE].active < 2) continue;
+        rushing++;
+        expect(world.bots[1], `${id} after ${i} ticks`).toMatchObject({ targetX: 3, targetZ: 20 });
+      }
+      expect(rushing).toBeGreaterThan(30);
+      expect(hits, id).toBe(1);
+    }
+  });
+
+  it('[S27] with a cone of water or snow they hold on for as long as they reach somebody', () => {
+    for (const id of ['lavabo', 'refrigerator', 'washingMachine', 'microwave', 'blender', 'riceCooker']) {
+      const attack = (world: World) => void Object.assign(world.cars[1].slots[0], { boost: 1e6, kind: 4 });
+      const near = facing(model(id), 9, attack).events.filter((e) => e.type === 'hurt' && e.car === 0 && e.how === 'cone').length;
+      expect(near, id).toBeGreaterThan(6);
+      expect(facing(model(id), 30, attack).count('skill'), id).toBe(0);
+    }
+  });
+
+  it('[S27] one that flies goes straight to where it wants to be while it looks at its enemy', () => {
+    const world = createWorld(flat, tuning, 1, [TOILET, model('lavabo')], 1, 'fight', false);
+    const [enemy, bot] = world.cars;
+    Object.assign(enemy, { x: 0, z: 30 });
+    Object.assign(bot, { x: 0, z: 0, yaw: 0, aimYaw: 0 });
+    const mind = world.bots[1]!;
+    give(bot, 'speed', 1e6, 1.4);
+    give(bot, 'fly', 1e6, 6.5);
+    let [way, steady, sideways] = [0, 0, 0];
+    for (let i = 0; i < 3600; i++) {
+      stepWorld(world, [neutralInput()], flat, tuning);
+      Object.assign(enemy, { hp: 100, x: 0, z: 30, vx: 0, vz: 0 });
+      steady = Math.abs(wrapAngle(mind.way - way)) < 0.1 ? steady + 1 : 0;
+      if (steady === 0) way = mind.way;
+      if (steady < 45 || Math.hypot(bot.vx, bot.vz) < 10 || Math.abs(wrapAngle(way - bot.yaw)) < 0.6) continue;
+      sideways++; // it has had time enough to be on its way, and its nose points somewhere else
+      expect(Math.abs(wrapAngle(Math.atan2(bot.vx, bot.vz) - way)), `after ${i} ticks`).toBeLessThan(0.3);
+    }
+    expect(sideways).toBeGreaterThan(20);
   });
 
   it('[S9] throws its mine when somebody is near enough, and about every second one catches', () => {
@@ -79,7 +296,7 @@ describe('bots', () => {
       const world = createWorld(flat, tuning, seed, [TOILET, TOILET], 1, 'fight', false);
       const [enemy, bot] = world.cars;
       Object.assign(bot, { x: 0, z: 0, yaw: 0, aimYaw: Math.PI });
-      control(bot, 'root', 1e6);
+      control(bot, 'root', 1e6, 0);
       Object.assign(enemy, { x: -22, z: 14, yaw: Math.PI / 2 });
       ticksUntil(() => world.mines.length > 0, () => {
         Object.assign(enemy, { vx: speed, vz: 0, hp: 100 });

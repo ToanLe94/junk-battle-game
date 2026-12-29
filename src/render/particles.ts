@@ -2,18 +2,32 @@ import type { Arena } from '../game/arena';
 import { DT } from '../game/math';
 import { leave, out, pop } from './ease';
 import { along, below } from './ground';
+import { packLife } from './liquid';
 import { rgb, type Rgb } from './palette';
 import type { Shapes } from './shapes';
 
+/** What is thrown through the air, tumbles, and bounces once or twice: each is drawn with the shape of the same name. */
+const THROWN = [
+  'toast', 'board', 'egg', 'fish', 'chicken', 'popcorn', 'banana', 'strawberry', 'apple', 'rice', 'butter', 'dish', 'pot', 'cutlery', 'knife', 'shirt', 'bundle', 'plunger',
+] as const;
+
 export type ParticleKind =
+  | (typeof THROWN)[number]
   /** A ball that swells, then shrinks away. */
   | 'smoke'
   /** The same, wet and falling. It stretches along its way, and can leave a blot where it lands (`stain`). */
   | 'drop'
-  /** A tumbling block that bounces once or twice. */
+  /** A tumbling block, and a piece of ice. */
   | 'scrap'
-  /** A plunger thrown off, tumbling like scrap. */
-  | 'plunger'
+  | 'chip'
+  /** A snowflake that sails down. */
+  | 'flake'
+  /** A soap bubble. It rises, and bursts at the end. */
+  | 'suds'
+  /** A tongue of fire that has come loose. */
+  | 'flame'
+  /** A crystal of ice that shoots out of whatever faces `yaw` and `pitch`, stands, and sinks back. */
+  | 'spike'
   /** A spiky flash. */
   | 'star'
   /** A twinkle that pops up and shrinks away. */
@@ -26,12 +40,14 @@ export type ParticleKind =
   | 'column'
   /** A crisp flat ring that runs outwards and fades. It lies on the ground unless `yaw` and `pitch` turn it. */
   | 'hoop'
+  /** The way a blade went: an arc that swings on and fades. It lies flat unless `yaw` and `pitch` turn it. */
+  | 'slash'
   /** A blot: it pops up, stays, and shrinks away. It lies on the ground unless `yaw` and `pitch` turn it. */
   | 'splat'
-  /** Fingers of water jumping up in a ring and falling back. */
-  | 'crown'
-  /** A column of water that shoots up, stands and sinks. */
-  | 'jet'
+  /** A sheet of liquid that jumps up in a ring, opens outwards and tears, over a wave that runs along the ground (splash.ts). */
+  | 'splash'
+  /** A tornado of water that shoots up, spins and flies apart (tornado.ts). */
+  | 'tornado'
   /** A whirlpool. With `closing` it winds itself up into its hole. */
   | 'swirl';
 
@@ -45,7 +61,7 @@ export interface ParticleOptions {
   vz?: number;
   /** Metres: the diameter at its biggest, or the radius of anything round on the ground. */
   size: number;
-  /** Metres, for what stands up: rings, columns, crowns and jets. */
+  /** Metres, for what stands up: rings, columns, splashes and tornadoes. */
   height?: number;
   /** Seconds. */
   life: number;
@@ -77,24 +93,33 @@ const BLOTS = 56;
 const STAIN_LIFE = 2.2;
 const STAIN_LIFT = 0.04;
 /** Share of the speed lost per second (as an exponent), and m/s² downwards. */
+const FALLS = { drag: 0.5, gravity: 24 };
 const MOTION: Record<ParticleKind, { drag: number; gravity: number }> = {
+  ...(Object.fromEntries(THROWN.map((kind) => [kind, FALLS])) as Record<(typeof THROWN)[number], typeof FALLS>),
   smoke: { drag: 3, gravity: 0 },
   drop: { drag: 0.6, gravity: 24 },
-  scrap: { drag: 0.5, gravity: 24 },
-  plunger: { drag: 0.3, gravity: 22 },
+  scrap: FALLS,
+  chip: FALLS,
+  flake: { drag: 2.2, gravity: 1.5 },
+  suds: { drag: 1.6, gravity: -2 },
+  flame: { drag: 2.4, gravity: -5 },
+  spike: { drag: 0, gravity: 0 },
   star: { drag: 0, gravity: 0 },
   glint: { drag: 4, gravity: 0 },
   wisp: { drag: 1.2, gravity: 0 },
   ring: { drag: 0, gravity: 0 },
   column: { drag: 0, gravity: 0 },
   hoop: { drag: 0, gravity: 0 },
+  slash: { drag: 0, gravity: 0 },
   splat: { drag: 0, gravity: 0 },
-  crown: { drag: 0, gravity: 0 },
-  jet: { drag: 0, gravity: 0 },
+  splash: { drag: 0, gravity: 0 },
+  tornado: { drag: 0, gravity: 0 },
   swirl: { drag: 0, gravity: 0 },
 };
 
 const WHITE: Rgb = [1, 1, 1];
+/** A puff of smoke smaller than this, metres, is drawn with the ball for drops, which has half the triangles. */
+const SMALL = 0.6;
 
 /** Every short-lived bit of an effect. For show only: it moves with the ticks, but the simulation knows nothing about it. */
 export class Particles {
@@ -174,7 +199,7 @@ export class Particles {
       switch (p.kind) {
         case 'smoke': {
           const s = p.size * (t < 0.25 ? 0.4 + 2.4 * t : 1 - ((t - 0.25) / 0.75) ** 2);
-          shapes.ball.add(x, y, z, s, s, s, p.color, 0);
+          (s < SMALL ? shapes.drop : shapes.ball).add(x, y, z, s, s, s, p.color, 0);
           break;
         }
         case 'drop': {
@@ -189,9 +214,32 @@ export class Particles {
           shapes.scrap.add(x, y, z, s, s * 0.55, s * 1.3, p.color, 0, p.yaw, p.pitch);
           break;
         }
-        case 'plunger': {
+        case 'chip': {
           const s = p.size * Math.min(1, 4 * (1 - t));
-          shapes.plunger.add(x, y, z, s, s, s, p.color, 0, p.yaw, p.pitch);
+          shapes.cube.add(x, y, z, s, s * 0.7, s * 1.2, p.color, 0, p.yaw, p.pitch);
+          break;
+        }
+        case 'flake': {
+          const s = p.size * pop(age / 0.1) * leave(t, 0.4);
+          const sway = 0.5 * Math.sin(age * 4 + p.turn);
+          shapes.flake.add(x, y, z, s, s, s, p.color, 0.95, p.yaw, 0.7 + sway, p.turn + 0.4 * p.spin * age);
+          break;
+        }
+        case 'suds': {
+          const s = p.size * (t < 0.2 ? pop(t / 0.2) : t > 0.93 ? 1.25 : 1);
+          const sway = 0.12 * Math.sin(age * 5 + p.turn);
+          shapes.suds.add(x + sway, y, z - sway, s, s, s, p.color, t > 0.93 ? 0.6 : 0.12);
+          break;
+        }
+        case 'flame': {
+          const s = p.size * (t < 0.2 ? 0.5 + 2.5 * t : 1 - ((t - 0.2) / 0.8) ** 2);
+          shapes.flame.add(x, y - 0.4 * s, z, 0.9 * s, s * (1.1 + 0.2 * Math.sin(age * 31 + p.turn)), 0.9 * s, p.color, 1, p.yaw + p.spin * age);
+          break;
+        }
+        case 'spike': {
+          const up = pop(age / 0.11) * leave(t, 0.35);
+          const wide = 0.75 * p.size * Math.min(1, 0.35 + 0.65 * up);
+          shapes.spike.add(x, y, z, wide, p.size * Math.max(0.01, up), wide, WHITE, 0, p.yaw, p.pitch, p.turn);
           break;
         }
         case 'star': {
@@ -224,22 +272,21 @@ export class Particles {
           shapes.hoop.add(x, y, z, r, r, r, p.color, leave(t, 0.5), p.yaw, p.pitch);
           break;
         }
+        case 'slash': {
+          const r = p.size * (0.7 + 0.3 * out(t * 2));
+          shapes.crescent.add(x, y, z, r, 1, r, p.color, leave(t, 0.6), p.yaw, p.pitch, 0, p.turn + p.spin * age);
+          break;
+        }
         case 'splat': {
           // The pop takes the same time whether the blot stays for one second or five.
           const s = p.size * pop(age / 0.09) * Math.min(1, (p.life - age) / 0.4);
           shapes.splat.add(x, y, z, s, s, s, p.color, 1, p.yaw, p.pitch, p.turn);
           break;
         }
-        case 'crown': {
-          const r = p.size * (0.5 + 0.5 * out(t * 1.6));
-          const h = p.height * (t < 0.3 ? out(t / 0.3) : 1 - ((t - 0.3) / 0.7) ** 2);
-          shapes.crown.add(x, y, z, r, Math.max(0.01, h), r, p.color, 1, p.yaw, p.pitch, p.turn);
-          break;
-        }
-        case 'jet': {
-          const h = p.height * (t < 0.2 ? pop(t / 0.2) : leave(t, 0.4));
-          const r = p.size * (t < 0.6 ? 0.75 + 0.25 * out(t * 5) : 1 - 0.45 * ((t - 0.6) / 0.4));
-          shapes.jet.add(x, y, z, r, Math.max(0.01, h), r, WHITE, 1, p.yaw + p.spin * age);
+        case 'splash':
+        case 'tornado': {
+          // How they grow and go is worked out on the graphics card.
+          shapes[p.kind].add(x, y, z, p.size, p.height, p.size, p.color, packLife(t, 10 * p.turn), p.yaw, p.pitch, p.kind === 'splash' ? p.turn : 0);
           break;
         }
         case 'swirl': {
@@ -247,6 +294,10 @@ export class Particles {
           // Winding up, it turns faster the smaller it gets.
           shapes.swirl.add(x, y, z, s, 1, s, WHITE, 1, p.yaw, p.pitch, p.turn + p.spin * (p.closing ? age * (1 + 2 * t) : age));
           break;
+        }
+        default: {
+          const s = p.size * Math.min(1, 4 * (1 - t));
+          shapes[p.kind].add(x, y, z, s, s, s, p.color, 0, p.yaw, p.pitch);
         }
       }
     }
@@ -257,7 +308,6 @@ export class Particles {
   }
 }
 
+const TUMBLES = new Set<ParticleKind>([...THROWN, 'scrap', 'chip']);
 /** Does it spin through the air and bounce? */
-function tumbles(kind: ParticleKind): boolean {
-  return kind === 'scrap' || kind === 'plunger';
-}
+const tumbles = (kind: ParticleKind): boolean => TUMBLES.has(kind);

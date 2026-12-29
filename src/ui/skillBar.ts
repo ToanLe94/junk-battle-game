@@ -1,9 +1,9 @@
 import type { CarState, SlotState } from '../game/car';
-import { allowed, runningIn, skillIn } from '../game/skills';
+import { allowed, pressureOf, ready, runningIn, skillIn } from '../game/kit';
 import { ATTACK, SLOTS, type Skill, type Tuning } from '../game/tuning';
 import { KIND_COLORS } from '../render/palette';
 import { el, setText } from './dom';
-import { keyCap, skillIcon, svg } from './icons';
+import { ICONS, keyCap, svg } from './icons';
 
 interface Tile {
   element: HTMLElement;
@@ -14,15 +14,16 @@ interface Tile {
   /** How much longer an item makes this skill stronger, and the item whose colour it has: a place in KINDS. */
   boost: HTMLElement;
   kind: number;
-  /** What the icon shows: the markup of its picture. */
-  picture: string | null;
+  /** The name of its picture. */
+  picture: string;
   /** The longest wait since the skill was last ready: with an item the same skill waits for a shorter time. */
   full: number;
+  usable: boolean;
   down: boolean;
 }
 
-/** How long a skill stays on, in ticks, for those that do. */
-const lasting = (skill: Skill): number => ('duration' in skill ? skill.duration : 0);
+/** How long a skill stays on, in ticks, for those that do. The pressure before it counts as well. */
+const lasting = (skill: Skill): number => (('duration' in skill && skill.duration) || 0) + (('windup' in skill && skill.windup) || 0);
 
 /** The four skills in the bottom right corner: which key, how long until ready, is it running, and does an item make it stronger. */
 export class SkillBar {
@@ -56,10 +57,9 @@ export class SkillBar {
 
 function updateTile(tile: Tile, car: CarState, slot: SlotState, skill: Skill, i: number, tuning: Tuning): void {
   const { element } = tile;
-  const picture = skillIcon(skill);
-  if (tile.picture !== picture) {
-    tile.picture = picture;
-    const icon = svg('0 0 48 48', picture);
+  if (tile.picture !== skill.icon) {
+    tile.picture = skill.icon;
+    const icon = svg('0 0 48 48', ICONS[skill.icon]);
     tile.icon.replaceWith(icon);
     tile.icon = icon;
   }
@@ -69,25 +69,32 @@ function updateTile(tile: Tile, car: CarState, slot: SlotState, skill: Skill, i:
     if (tile.kind !== slot.kind) element.style.setProperty('--slot', KIND_COLORS[(tile.kind = slot.kind)]);
   }
 
-  if (tile.full > 0 && slot.wait === 0 && i !== ATTACK) {
+  const usable = ready(slot);
+  if (usable && !tile.usable && i !== ATTACK) {
     element.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.16)', offset: 0.3 }, { transform: 'scale(1)' }], { duration: 320, easing: 'ease-out' });
   }
   tile.full = slot.wait === 0 ? 0 : Math.max(tile.full, slot.wait);
 
-  const running = lasting(skill) > 0 && slot.active > 0;
-  const left = running ? 1 - slot.active / lasting(skill) : tile.full > 0 ? slot.wait / tile.full : 0;
+  const lasts = lasting(skill);
+  /** It fills the tile, and then all of it comes out. */
+  const pressure = pressureOf(car, i, tuning);
+  const running = pressure === null && slot.active > 0 && (lasts > 0 || skill.template === 'leap'); // nobody can say how long a leap takes
+  const left = pressure ?? (running ? (lasts > 0 ? 1 - slot.active / lasts : 0) : usable ? 0 : slot.wait / tile.full);
   tile.cover.style.transform = `scaleY(${Math.max(0, left).toFixed(3)})`;
   element.classList.toggle('running', running);
-  element.classList.toggle('waiting', !running && slot.wait > 0);
+  element.classList.toggle('pressing', pressure !== null);
+  element.classList.toggle('waiting', !running && !usable);
   element.classList.toggle('blocked', !car.alive || (!running && !allowed(car, i)));
-  const seconds = running ? (lasting(skill) - slot.active) / 60 : slot.wait / 60;
-  setText(tile.seconds, i === ATTACK || seconds <= 0 ? '' : seconds < 1 ? seconds.toFixed(1) : String(Math.ceil(seconds)));
+  const seconds = running ? (lasts - slot.active) / 60 : usable ? 0 : slot.wait / 60;
+  const number = i === ATTACK || seconds <= 0 ? '' : seconds < 1 ? seconds.toFixed(1) : String(Math.ceil(seconds));
+  setText(tile.seconds, number);
 
   // Pressed, but there is nothing to give yet.
-  if (slot.down && !tile.down && i !== ATTACK && slot.wait > tuning.rules.pressBuffer) {
+  if (slot.down && !tile.down && i !== ATTACK && !usable && slot.wait > tuning.rules.pressBuffer) {
     element.animate([0, -4, 4, -3, 3, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 220 });
   }
   tile.down = slot.down;
+  tile.usable = usable;
 }
 
 function buildTile(i: number): Tile {
@@ -101,5 +108,5 @@ function buildTile(i: number): Tile {
     el('div', { className: 'face' }, icon, cover, seconds),
     keyCap(SLOTS[i]),
   );
-  return { element, icon, cover, seconds, boost, kind: -1, picture: null, full: 0, down: false };
+  return { element, icon, cover, seconds, boost, kind: -1, picture: '', full: 0, usable: true, down: false };
 }

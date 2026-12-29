@@ -1,9 +1,16 @@
 import { Material } from '@babylonjs/core/Materials/material';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
+import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import type { Scene } from '@babylonjs/core/scene';
+import { createAuraMaterials } from './aura';
+import { createLiquidMaterial } from './liquid';
+import { NOISE_SIZE, noisePixels } from './noise';
 import { TRACK } from './palette';
+import { SPLASH } from './splash';
 import { createBubbleMaterial, createToonMaterial } from './toon';
+import { TORNADO } from './tornado';
 
 export type Materials = ReturnType<typeof createMaterials>;
 
@@ -55,8 +62,22 @@ export function createMaterials(scene: Scene) {
   haze.disableDepthWrite = true;
   haze.backFaceCulling = false;
 
+  // The windows of a car: each corner has its colour and says how much of it lies over what is behind. Seen from inside too.
+  const glass = glowing('glass');
+  glass.emissiveColor = Color3.White();
+  glass.transparencyMode = Material.MATERIAL_ALPHABLEND;
+  glass.disableDepthWrite = true;
+  glass.backFaceCulling = false;
+
   // Clear in the middle and bright at the edge, like a soap bubble. The alpha of a copy is added on top: 0 is a plain bubble.
   const bubble = createBubbleMaterial(scene, 'bubble');
 
-  return { paint, fadedPaint, ground, wall, sky, toon, toonRound, light, white, haze, bubble };
+  // What burns around a car with boosted skills, and liquid that is thrown up: both are torn out of the same noise.
+  const noise = RawTexture.CreateRGBATexture(noisePixels(), NOISE_SIZE, NOISE_SIZE, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
+  noise.wrapU = noise.wrapV = Texture.WRAP_ADDRESSMODE; // otherwise its edge goes on forever
+  const auras = createAuraMaterials(scene, noise);
+  const tornado = createLiquidMaterial(scene, 'tornado', TORNADO, noise);
+  const splash = createLiquidMaterial(scene, 'splash', SPLASH, noise);
+
+  return { paint, fadedPaint, ground, wall, sky, toon, toonRound, light, white, haze, glass, bubble, auras, tornado, splash };
 }

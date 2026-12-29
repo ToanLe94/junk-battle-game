@@ -10,7 +10,7 @@
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { MeshoptDecoder } from 'meshoptimizer';
+import { MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
 
 const DEG = Math.PI / 180;
 
@@ -63,10 +63,10 @@ async function readSource(bytes) {
   };
 }
 
-/** Some triangles as a piece: where it is and how big. A repair may have moved it `by` this much, or given it one colour. */
-function pieceOf({ positions: P, indices: I }, triangles, { by = [0, 0, 0], paint } = {}) {
+/** Some triangles as a piece: where it is and how big. A repair may have moved it `by` this much, given it one colour, or said which part it is. */
+function pieceOf({ positions: P, indices: I }, triangles, { by = [0, 0, 0], paint, part } = {}) {
   const corners = triangles.flatMap((t) => [I[3 * t], I[3 * t + 1], I[3 * t + 2]]).map((i) => [0, 1, 2].map((k) => P[3 * i + k] + by[k]));
-  return { triangles, by, paint, ...bounds(corners) };
+  return { triangles, by, paint, part, ...bounds(corners) };
 }
 
 /** The loose pieces: triangles that hang together. Sorted from the ground up, so the list reads like the car. */
@@ -114,21 +114,32 @@ const inside = (p, [min, max]) => p.every((v, k) => v >= min[k] && v <= max[k]);
  * no picture showed it. Every entry of `fix` picks pieces by a box around their centre. The entries are done in the order
  * of the list:
  *   "cut": box                only what is inside this second box: it comes off, and is a piece of its own from then on
- *   "copy": { size, mirror }  leave it as it is, and go on with a copy: `size` times as big, or its image in a mirror that
- *                             stands across an axis of the file, like { "x": -0.2 }
+ *   "outline": { x: corners } with a cut: of what is inside the box, only what is also inside this shape, seen along that
+ *                             axis of the file: its corners one after the other, each with the two other axes in the order
+ *                             x, y, z. It has no dents. That is how a window gets slanted sides and blunt corners
+ *   "snap": distance          with a cut: corners closer than this to a side of the box go onto it first. Without it, a cut
+ *                             right next to a row of corners leaves splinters, and the black line shows through them
+ *   "copy": { size, turn, mirror }  leave it as it is, and go on with a copy: `size` times as big, one number or one for
+ *                             each axis, then turned by [x, y, z] degrees around the axes of the file, one after the other,
+ *                             or its image in a mirror that stands across an axis of the file, like { "x": -0.2 }
  *   "drop": true              leave it out
  *   "move": [x, y, z]         put it this much further
  *   "paint": [u, v]           give it the one colour that is at this spot of the picture, 0 to 1 from the top left
+ *   "part": name              it belongs to this part from now on, whatever the boxes of the parts say. A pane that was cut
+ *                             out of a wall has its middle where the rest of that wall has it: no box could tell them apart
  */
 function repair(source, pieces, fixes = []) {
   const log = [];
-  for (const { why, box, cut, copy, drop, move, paint } of fixes) {
+  for (const { why, box, cut, outline, snap = 0, copy, drop, move, paint, part } of fixes) {
     let picked = pieces.filter((piece) => inside(piece.centre, box));
     if (picked.length === 0) throw new Error(`fix "${why}": no piece has its centre in the box`);
-    if (!cut && !copy && !drop && !move && !paint) throw new Error(`fix "${why}": says neither cut, copy, drop, move nor paint`);
+    if (!cut && !copy && !drop && !move && !paint && !part) throw new Error(`fix "${why}": says neither cut, copy, drop, move, paint nor part`);
+    if (outline && !cut) throw new Error(`fix "${why}": an outline needs a cut, whose box says how deep it goes`);
     const rest = pieces.filter((piece) => !picked.includes(piece));
     if (cut) {
-      const halves = picked.map((piece) => ({ piece, ...split(source, piece, cut) }));
+      for (const piece of picked) settleOn(source, piece, cut, snap);
+      const edges = outline && edgesOf(outline, why);
+      const halves = picked.map((piece) => ({ piece, ...split(source, piece, cut, edges) }));
       const made = (side) => halves.filter((h) => h[side].length).map((h) => pieceOf(source, h[side], h.piece));
       rest.push(...made('outside'));
       picked = made('inside');
@@ -138,26 +149,40 @@ function repair(source, pieces, fixes = []) {
       rest.push(...picked);
       picked = picked.map((piece) => copyOf(source, piece, copy));
     }
-    if (!drop) rest.push(...picked.map((piece) => pieceOf(source, piece.triangles, { by: piece.by.map((v, k) => v + (move?.[k] ?? 0)), paint: paint ?? piece.paint })));
+    if (!drop) rest.push(...picked.map((piece) => pieceOf(source, piece.triangles, { by: piece.by.map((v, k) => v + (move?.[k] ?? 0)), paint: paint ?? piece.paint, part: part ?? piece.part })));
     pieces = rest;
-    const done = [cut && 'cut off', copy && 'copied', drop && 'dropped', move && 'moved', paint && 'painted'].filter(Boolean).join(' and ');
+    const done = [cut && 'cut off', copy && 'copied', drop && 'dropped', move && 'moved', paint && 'painted', part && `made "${part}"`].filter(Boolean).join(' and ');
     log.push(`${done}: ${picked.reduce((sum, p) => sum + p.triangles.length, 0)} triangles, ${why}`);
   }
   return { pieces, log };
 }
 
-/** A piece once more, with corners of its own. It grows around its middle, and then goes behind the mirror. */
-function copyOf(source, { triangles, by, paint, centre }, { size = 1, mirror = {} }) {
+/** Turn a point by so many degrees around x, then around y, then around z. */
+function turned(point, degrees) {
+  degrees.forEach((angle, axis) => {
+    const [a, b] = [(axis + 1) % 3, (axis + 2) % 3];
+    const [sin, cos] = [Math.sin(angle * DEG), Math.cos(angle * DEG)];
+    [point[a], point[b]] = [point[a] * cos - point[b] * sin, point[a] * sin + point[b] * cos];
+  });
+  return point;
+}
+
+/** A piece once more, with corners of its own. It grows around its middle, turns around it, and then goes behind the mirror. */
+function copyOf(source, { triangles, by, paint, part, centre }, { size = 1, turn = [0, 0, 0], mirror = {} }) {
   const { positions: P, normals: N, uvs: U, indices: I } = source;
+  const grown = [0, 1, 2].map((k) => (Array.isArray(size) ? size[k] : size));
   const planes = ['x', 'y', 'z'].map((axis) => mirror[axis]);
   const twins = new Map(); // by the corner they are a copy of
   const twin = (i) => {
     if (!twins.has(i)) {
       twins.set(i, P.length / 3);
+      const off = turned([0, 1, 2].map((k) => (P[3 * i + k] + by[k] - centre[k]) * grown[k]), turn);
+      // What is stretched along an axis faces that way less than it did. How long a normal is does not matter here.
+      const normal = turned([0, 1, 2].map((k) => N[3 * i + k] / grown[k]), turn);
       planes.forEach((plane, k) => {
-        const v = centre[k] + (P[3 * i + k] + by[k] - centre[k]) * size;
+        const v = centre[k] + off[k];
         P.push(plane === undefined ? v : 2 * plane - v);
-        N.push(plane === undefined ? N[3 * i + k] : -N[3 * i + k]);
+        N.push(plane === undefined ? normal[k] : -normal[k]);
       });
       U.push(U[2 * i], U[2 * i + 1]);
     }
@@ -165,12 +190,53 @@ function copyOf(source, { triangles, by, paint, centre }, { size = 1, mirror = {
   };
   // An image is inside out until its corners run the other way round.
   const order = planes.filter((plane) => plane !== undefined).length % 2 ? [0, 2, 1] : [0, 1, 2];
-  return pieceOf(source, triangles.map((t) => I.push(...order.map((k) => twin(I[3 * t + k]))) / 3 - 1), { paint });
+  return pieceOf(source, triangles.map((t) => I.push(...order.map((k) => twin(I[3 * t + k]))) / 3 - 1), { paint, part });
 }
 
-/** The triangles of a piece inside a box and outside it. Those across the border are cut along it. */
-export function split({ positions: P, normals: N, uvs: U, indices: I }, { triangles, by }, [min, max]) {
+/** Put the corners of a piece that are closer than `reach` to a side of the box onto that side. */
+export function settleOn({ positions: P, indices: I }, { triangles, by }, sides, reach) {
+  for (const i of new Set(triangles.flatMap((t) => I.slice(3 * t, 3 * t + 3)))) {
+    for (let k = 0; k < 3; k++) for (const side of sides) if (Math.abs(P[3 * i + k] + by[k] - side[k]) < reach) P[3 * i + k] = side[k] - by[k];
+  }
+}
+
+/**
+ * The sides of an outline, for `split`: for each, the two axes it is drawn on, a point of it, and the direction that
+ * points into the shape. `outline` is { x: [[y, z], ...] }, or the same with y and [x, z], or with z and [x, y].
+ */
+export function edgesOf(outline, why = 'a cut') {
+  const [[name, corners], ...more] = Object.entries(outline);
+  const axis = ['x', 'y', 'z'].indexOf(name);
+  if (axis < 0 || more.length || !Array.isArray(corners) || corners.length < 3) throw new Error(`fix "${why}": an outline is seen along x, y or z, and has three corners or more`);
+  const [a, b] = [0, 1, 2].filter((k) => k !== axis);
+  const next = (i) => corners[(i + 1) % corners.length];
+  // Twice what it holds, with a sign for the way its corners run.
+  const round = Math.sign(corners.reduce((sum, [u, v], i) => sum + u * next(i)[1] - next(i)[0] * v, 0));
+  return corners.map(([u, v], i) => {
+    const [du, dv] = [next(i)[0] - u, next(i)[1] - v];
+    const [fu, fv] = [next(i + 1)[0] - next(i)[0], next(i + 1)[1] - next(i)[1]];
+    const long = Math.hypot(du, dv);
+    if (!round || long < 1e-9 || (du * fv - dv * fu) * round < -1e-12) throw new Error(`fix "${why}": the outline has a dent, or a corner twice`);
+    return { a, b, u, v, nu: (-dv * round) / long, nv: (du * round) / long };
+  });
+}
+
+/**
+ * The triangles of a piece inside a box and outside it. Those across the border are cut along it. With `edges`, from
+ * `edgesOf`, inside is only what is inside that outline too.
+ */
+export function split({ positions: P, normals: N, uvs: U, indices: I }, { triangles, by }, [min, max], edges = []) {
   const sides = { inside: [], outside: [] };
+  /** How far a corner is inside each side of the border, one after the other. */
+  const borders = [
+    ...[0, 1, 2].flatMap((k) => [[k, min[k], 1], [k, max[k], -1]]).map(([k, edge, sign]) => (i) => sign * (P[3 * i + k] + by[k] - edge)),
+    // A corner of the outline that is a corner of the piece is on the border, not a hair inside or outside it: an outline
+    // drawn through the corners of a plate takes that plate and nothing of its neighbours.
+    ...edges.map(({ a, b, u, v, nu, nv }) => (i) => {
+      const depth = (P[3 * i + a] + by[a] - u) * nu + (P[3 * i + b] + by[b] - v) * nv;
+      return Math.abs(depth) < 1e-9 ? 0 : depth;
+    }),
+  ];
   /** A new corner on the line between two others. */
   const between = (a, b, part) => {
     for (const [list, width] of [[P, 3], [N, 3], [U, 2]]) for (let k = 0; k < width; k++) list.push(list[width * a + k] * (1 - part) + list[width * b + k] * part);
@@ -181,8 +247,8 @@ export function split({ positions: P, normals: N, uvs: U, indices: I }, { triang
     // One side of the box after the other takes off what is beyond it.
     let ring = [I[3 * t], I[3 * t + 1], I[3 * t + 2]];
     const beyond = [];
-    for (const [k, edge, sign] of [0, 1, 2].flatMap((k) => [[k, min[k], 1], [k, max[k], -1]])) {
-      const depth = ring.map((i) => sign * (P[3 * i + k] + by[k] - edge));
+    for (const border of borders) {
+      const depth = ring.map(border);
       if (depth.every((d) => d >= 0)) continue; // nothing is beyond this side, also when all of it lies on the border
       const [near, far] = [[], []];
       ring.forEach((i, c) => {
@@ -215,7 +281,8 @@ export function split({ positions: P, normals: N, uvs: U, indices: I }, { triang
 function sortPieces(pieces, rig) {
   const parts = [{ name: 'body', pieces: [] }, ...rig.parts.map((part) => ({ ...part, pieces: [] }))];
   for (const piece of pieces) {
-    const owner = parts.find((part) => [part.box, ...(part.boxes ?? [])].some((box) => box && inside(piece.centre, box)));
+    const owner = parts.find((part) => (piece.part ? part.name === piece.part : [part.box, ...(part.boxes ?? [])].some((box) => box && inside(piece.centre, box))));
+    if (piece.part && !owner) throw new Error(`a fix gives a piece to the part "${piece.part}", and there is none of that name`);
     (owner ?? parts[0]).pieces.push(piece);
   }
   for (const part of parts) {
@@ -237,6 +304,32 @@ function level([x, y, z], origin, degrees) {
   return [x, origin[1] + dy * cos - dz * sin, origin[2] + dy * sin + dz * cos];
 }
 
+/** Bring something that points `degrees` to the right back to straight ahead, around the upright axis through `origin`. */
+function straighten([x, y, z], origin, degrees) {
+  const [dx, dz] = [x - origin[0], z - origin[2]];
+  const [sin, cos] = [Math.sin(degrees * DEG), Math.cos(degrees * DEG)];
+  return [origin[0] + dx * cos + dz * sin, y, origin[2] + dz * cos - dx * sin];
+}
+
+/**
+ * For parts that hang on each other: `turns` says whether a part or what it hangs on is brought back to straight ahead,
+ * and `face` does that with a point of it, or with a direction. `home` says where the origin of a part is.
+ */
+function facer(parts, home) {
+  const parentOf = (part) => parts.find((p) => p.name === part.parent);
+  const turns = (part) => !!part && (!!part.turn || turns(parentOf(part)));
+  const face = (point, part, direction = false) => {
+    if (!turns(part)) return point;
+    const outer = face(point, parentOf(part), direction);
+    return part.turn ? straighten(outer, direction ? [0, 0, 0] : face(home(part), parentOf(part)), part.turn) : outer;
+  };
+  return { turns, face };
+}
+
+/** Every corner of the triangles of a part, where the repairs have put them. */
+const cornersOf = ({ positions: P, indices: I }, part) =>
+  part.pieces.flatMap(({ triangles, by }) => triangles.flatMap((t) => [0, 1, 2].map((c) => [0, 1, 2].map((k) => P[3 * I[3 * t + c] + k] + by[k]))));
+
 function bake(source, pieces, rig, size) {
   const turn = TURN[rig.front];
   const sorted = sortPieces(pieces, rig);
@@ -249,7 +342,9 @@ function bake(source, pieces, rig, size) {
     if (!like) return [min, max];
     return [-1, 1].map((side) => centre.map((v, k) => v + (side * like[k] * size[1]) / like[1] / 2));
   };
-  const all = bounds(sorted.flatMap(drawn).map(turn));
+  /** A gun that points to the side is measured the way it ends up: straight ahead. */
+  const ahead = facer(sorted, (part) => turn(part.origin ?? boxOf(part).centre));
+  const all = bounds(sorted.flatMap((part) => (ahead.turns(part) ? cornersOf(source, part).map((p) => ahead.face(turn(p), part)) : drawn(part).map(turn))));
   const scale = Math.min(size.width / all.size[0], size.height / all.size[1], size.length / all.size[2]);
   /** A point of the source, in metres from where the car stands. */
   const place = (p) => {
@@ -265,9 +360,11 @@ function bake(source, pieces, rig, size) {
     return { ...part, box, origin };
   });
   const named = (name) => parts.find((p) => p.name === name);
-  /** A point of the car, or a direction, once this part and what it hangs on have been put level. */
+  const { face } = facer(parts, (part) => part.origin);
+  /** A point of the car, or a direction, once this part and what it hangs on point straight ahead and are level. */
   const settle = (point, part, direction = false) => {
-    for (let p = part; p; p = named(p.parent)) if (p.level) point = level(point, direction ? [0, 0, 0] : p.origin, p.level);
+    point = face(point, part, direction);
+    for (let p = part; p; p = named(p.parent)) if (p.level) point = level(point, direction ? [0, 0, 0] : face(p.origin, named(p.parent)), p.level);
     return point;
   };
   /** Meshes are numbered in the order of the parts that have one of their own. */
@@ -286,7 +383,10 @@ function bake(source, pieces, rig, size) {
       const ratio = round(part.box.size[1] / like.box.size[1]);
       if (ratio !== 1) node.scale = [ratio, ratio, ratio];
     } else if (part.pieces.length) {
-      meshes.push(cutOut(source, part, (p) => settle(place(p), part).map((v, k) => v - part.origin[k]), (n) => settle(turn(n), part, true)));
+      const mesh = cutOut(source, part, (p) => settle(place(p), part).map((v, k) => v - origin[k]), (n) => settle(turn(n), part, true));
+      // The wheels of all cars are drawn in one go, near or far, and a pane of glass is a handful of triangles.
+      if (!part.name.startsWith('wheel') && !part.name.startsWith('glass')) mesh.far = thin(mesh);
+      meshes.push(mesh);
     }
     if (part.pieces.length) node.mesh = meshOf(like ?? part);
     if (part.name.startsWith('wheel')) node.extras.radius = round(part.box.size[1] / 2);
@@ -325,6 +425,24 @@ function cutOut(source, part, place, direct) {
   return mesh;
 }
 
+/** How far the surface of a car may be from its real place when it is drawn with fewer triangles, metres. See `far` in src/render/glb.ts. */
+const FAR_OFF = 0.03;
+/** What turns a corner of the picture, or a normal, counts against that: metres for a whole unit of it. */
+const FAR_WEIGHTS = [0.02, 0.02, 0.02, 1, 1];
+
+/** Fewer triangles over the same corners, for a car that is far away. */
+function thin({ positions, normals, uvs, indices }) {
+  const count = positions.length / 3;
+  const details = Float32Array.from({ length: count * 5 }, (_, i) => {
+    const [corner, k] = [Math.floor(i / 5), i % 5];
+    return k < 3 ? normals[3 * corner + k] : uvs[2 * corner + k - 3];
+  });
+  const [left] = MeshoptSimplifier.simplifyWithAttributes(
+    Uint32Array.from(indices), Float32Array.from(positions), 3, details, 5, FAR_WEIGHTS, null, 0, FAR_OFF, ['ErrorAbsolute', 'Prune'],
+  );
+  return [...left];
+}
+
 const round = (v) => Math.round(v * 1e5) / 1e5;
 
 /** Put it all into one GLB file. */
@@ -351,8 +469,12 @@ function writeGlb({ nodes, roots, meshes }, source, generator) {
   const gltfMeshes = meshes.map((m) => {
     const attributes = { POSITION: floats(m.positions, 'VEC3', true), NORMAL: floats(m.normals, 'VEC3'), TEXCOORD_0: floats(m.uvs, 'VEC2') };
     const big = m.positions.length / 3 > 65535;
-    accessors.push({ bufferView: add(big ? new Uint32Array(m.indices) : new Uint16Array(m.indices), 34963), componentType: big ? 5125 : 5123, count: m.indices.length, type: 'SCALAR' });
-    return { primitives: [{ attributes, indices: accessors.length - 1, material: 0 }] };
+    const triangles = (list) => {
+      accessors.push({ bufferView: add(big ? new Uint32Array(list) : new Uint16Array(list), 34963), componentType: big ? 5125 : 5123, count: list.length, type: 'SCALAR' });
+      return accessors.length - 1;
+    };
+    const indices = triangles(m.indices);
+    return { primitives: [{ attributes, indices, material: 0, ...(m.far ? { extras: { far: triangles(m.far) } } : {}) }] };
   });
   const picture = add(source.image.bytes);
   const gltf = {
@@ -391,6 +513,7 @@ function writeGlb({ nodes, roots, meshes }, source, generator) {
  */
 export async function bakeCar(source, rig, size) {
   const model = await readSource(source);
+  await MeshoptSimplifier.ready;
   const { pieces, log } = repair(model, findPieces(model), rig.fix);
   const baked = bake(model, pieces, rig, size);
   return { ...baked, log, file: writeGlb(baked, model, `Junk Battle tools/bake-car.mjs, from ${rig.source}`) };
@@ -432,7 +555,8 @@ async function run([id, flag]) {
     console.log(part.name.padEnd(10), String(part.pieces.length).padStart(3), 'pieces', String(triangles).padStart(5), 'triangles', part.like ? `(drawn as ${part.like})` : '', '  at', column(part.origin));
   }
   const [width, height, length] = baked.size;
-  console.log(`${id}: ${(baked.file.length / 1024).toFixed(0)} kB, ${total} triangles, 1 unit of the source = ${baked.scale.toFixed(3)} m`);
+  const fewer = baked.meshes.reduce((sum, m) => sum + (m.far ? (m.indices.length - m.far.length) / 3 : 0), 0);
+  console.log(`${id}: ${(baked.file.length / 1024).toFixed(0)} kB, ${total} triangles, ${total - fewer} from far away, 1 unit of the source = ${baked.scale.toFixed(3)} m`);
   console.log(`  ${length.toFixed(2)} m long, ${width.toFixed(2)} m wide, ${height.toFixed(2)} m high (may be ${car.size.length} x ${car.size.width} x ${car.size.height})`);
 }
 

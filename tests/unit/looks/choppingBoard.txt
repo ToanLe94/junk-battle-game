@@ -1,0 +1,98 @@
+Thớt: what its skills look like, written by lookTable.test.ts. Most copies at once × size of the biggest (m), colour on average.
+
+Phóng Dao
+  begins: drop 1×0.1 #bbc, glint 3×0.0 #fec, hoop 1×0.2 #f53, knife 1×0.9 #fff, star 1×0.4 #fff
+  and then: drop 1×0.3 #bbc, glint 4×0.5 #fed, hoop 2×0.6 #f53, knife 1×1.3 #fff, star 1×0.7 #fff
+  on its way: drop 1×0.3 #bbc, glint 10×0.5 #fec, hoop 3×0.8 #f64, knife 1×1.3 #fff, scrap 3×0.1 #abc, star 1×0.5 #fff
+  on a car: drop 1×0.1 #bbc, glint 9×0.7 #fd9, hoop 1×1.3 #fff, scrap 3×0.1 #abc, star 1×0.8 #fff
+  after that: glint 3×0.2 #fc7, scrap 3×0.1 #9ab
+  on a wall: drop 1×0.3 #bbc, glint 9×0.6 #feb, hoop 2×1.0 #fba, knife 1×1.3 #fff, scrap 2×0.2 #ccd, star 2×0.7 #fff
+  into the air: drop 1×0.3 #bbc, glint 6×0.6 #fec, hoop 4×0.8 #f53, knife 1×1.3 #fff, scrap 2×0.2 #bcd, star 1×0.7 #fff
+  on a shield: drop 1×0.5 #bbc, glint 14×0.7 #fda, hoop 4×1.9 #dca, knife 1×1.3 #fff, scrap 4×0.2 #ccd, skillet 1×3.0 #fff, star 2×0.8 #dec
+  on a strong shield like its own: board 5×1.9 #fff, crescent 9×3.0 #ffe, drop 1×0.3 #bbc, glint 17×0.7 #feb, hoop 4×3.2 #ecb, knife 11×1.3 #fff, scrap 17×0.3 #ca7, star 2×0.8 #dff, wall 1×3.0 #fec
+
+Dao Đầu Bếp Khổng Lồ
+  on the roof: auraSpark 1×3.1 #f33, thing 1×0.4 #fff
+  is hurled: auraSpark 1×3.1 #f33, drop 10×0.6 #eef, glint 2×0.8 #fd7, star 1×1.3 #f35, thing 2×0.7 #fff
+  on its way: ball 5×1.0 #eef, drop 10×0.6 #eee, glint 6×0.8 #fe8, star 1×1.7 #f35, thing 1×1.2 #fff
+  has broken: ball 10×1.2 #dde, crescent 4×5.9 #fed, drop 19×0.6 #dde, glint 46×1.3 #fd9, hoop 2×2.7 #feb, scrap 16×0.6 #abc, star 9×2.3 #fec, wall 1×2.3 #fff
+  and then: ball 12×1.5 #dde, crescent 4×7.0 #fed, drop 14×0.6 #ade, glint 43×1.3 #fd9, hoop 2×5.0 #feb, scrap 16×0.6 #abc, star 9×2.1 #fec, wall 1×5.0 #fff
+  after that: ball 2×0.8 #fff, crescent 3×7.0 #eeb, drop 15×0.6 #ade, glint 29×0.8 #fd9, hoop 1×4.0 #fd7, scrap 16×0.6 #abc, wall 1×5.0 #fff
+
+Bão Dao
+  begins: auraSpark 1×3.1 #f82, drop 8×0.3 #dde, glint 11×0.0 #fda, hoop 3×0.6 #f63, knife 9×0.9 #fff, star 4×0.6 #fc8
+  and then: ball 1×0.7 #eef, drop 8×0.6 #dde, glint 20×0.8 #fdb, hoop 12×1.4 #f63, knife 9×1.3 #fff, star 4×1.1 #fc8
+  on its way: ball 3×0.8 #eef, drop 7×0.6 #dde, glint 39×0.8 #fec, hoop 21×2.1 #f63, knife 9×1.3 #fff, scrap 6×0.2 #abc, star 4×0.7 #fc8
+  on a car: ball 1×0.6 #eef, drop 13×0.6 #dee, glint 76×0.8 #fec, hoop 28×2.2 #f64, knife 16×1.3 #fff, scrap 20×0.2 #bbc, star 11×1.1 #fdc
+  after that: drop 8×0.4 #dee, glint 79×0.7 #fda, hoop 19×2.2 #f75, knife 7×1.3 #fff, scrap 37×0.2 #bcd, star 7×0.8 #fff
+
+Bẫy Dao Nhà Bếp
+  begins: board 1×1.0 #fff, crescent 1×1.0 #fff, glint 4×0.0 #fff, hoop 1×0.3 #f53, knife 2×0.7 #fff, scrap 5×0.3 #da6, star 1×0.5 #ec9
+  and then: board 1×1.5 #fff, crescent 1×1.1 #fff, glint 4×0.6 #fff, hoop 1×0.9 #f53, knife 2×1.0 #fff, scrap 7×0.3 #d96, star 1×0.8 #ec9
+  spreads: board 1×1.5 #fff, crescent 1×1.1 #fff, dashes 1×3.3 #f53, glint 9×0.7 #feb, hoop 3×3.4 #fdb, knife 9×1.7 #fff, scrap 51×0.5 #c95, star 2×1.2 #ec9
+  lies there: board 1×0.5 #fff, dashes 1×3.3 #f53, glint 1×0.8 #fff, knife 9×1.5 #fff, scrap 44×0.5 #c95
+  has somebody in it: crescent 9×1.9 #fff, dashes 1×3.3 #f53, glint 19×0.8 #feb, hoop 1×3.3 #fff, knife 9×1.5 #fff, scrap 31×0.4 #c95, star 7×0.9 #fe8
+  its last second: dashes 1×3.3 #f53, glint 1×0.7 #fff, knife 7×1.5 #fff, scrap 10×0.4 #c94
+  is over: dashes 1×3.3 #f53, glint 1×0.1 #fff, knife 7×0.1 #fff, scrap 10×0.0 #c94
+  after that: nothing
+  on a shield: board 1×1.5 #fff, crescent 1×1.1 #fff, glint 11×0.6 #fda, hoop 3×1.9 #cdd, knife 2×1.0 #fff, scrap 17×0.3 #d96, skillet 1×3.0 #fff, star 2×0.8 #ddb
+
+Bẫy Dao Nhà Bếp (Nộ)
+  begins: auraSpark 1×3.1 #b5f, board 1×1.0 #fff, crescent 1×1.0 #fff, glint 4×0.0 #fff, hoop 1×0.3 #f53, knife 2×0.7 #fff, scrap 5×0.3 #da6, star 1×0.5 #ec9
+  and then: board 1×1.5 #fff, crescent 1×1.1 #fff, glint 4×0.6 #fff, hoop 1×0.9 #f53, knife 2×1.0 #fff, scrap 7×0.3 #d96, star 1×0.8 #ec9
+  spreads: board 1×1.5 #fff, crescent 1×1.1 #fff, cutlery 6×1.5 #fff, dashes 1×4.8 #f53, glint 9×0.7 #feb, hoop 3×5.2 #fdb, knife 15×1.7 #fff, scrap 57×0.5 #c95, star 2×1.2 #ec9
+  lies there: board 1×0.5 #fff, cutlery 6×1.5 #fff, dashes 1×4.8 #f53, glint 1×0.8 #fff, knife 15×1.6 #fff, scrap 50×0.5 #c95
+  has somebody in it: crescent 12×1.9 #fff, cutlery 3×1.4 #fff, dashes 1×4.8 #f53, glint 19×0.8 #feb, hoop 1×4.9 #fff, knife 13×1.5 #fff, scrap 37×0.4 #c95, star 7×0.9 #fe8
+  its last second: cutlery 3×1.4 #fff, dashes 1×4.8 #f53, glint 1×0.7 #fff, knife 11×1.5 #fff, scrap 16×0.4 #c94
+  is over: cutlery 3×0.1 #fff, dashes 1×4.8 #f53, glint 1×0.1 #fff, knife 11×0.1 #fff, scrap 16×0.0 #c94
+  after that: nothing
+  on a shield: auraSpark 1×3.1 #b5f, board 1×1.5 #fff, crescent 1×1.1 #fff, glint 11×0.6 #fda, hoop 3×1.9 #cdd, knife 2×1.0 #fff, scrap 17×0.3 #d96, skillet 1×3.0 #fff, star 2×0.8 #ddb
+
+Khiên Thớt Xoay
+  begins: board 1×1.3 #fff, hoop 3×1.0 #ded, scrap 8×0.3 #ca7, star 1×0.6 #fff
+  and then: board 1×3.7 #fff, hoop 3×2.0 #ded, scrap 8×0.3 #ca7, star 1×0.9 #fff
+  goes on: board 1×4.4 #fff, hoop 3×3.3 #cee, scrap 8×0.3 #ca7, star 1×0.1 #fff
+  is hit: ball 2×1.0 #adf, board 1×4.1 #fff, chicken 1×1.3 #fff, cube 5×0.3 #fff, drop 5×0.6 #adf, glint 6×0.7 #eda, hoop 4×1.9 #cef, scrap 7×0.3 #da6, star 2×0.8 #cff
+  until it ends: hoop 1×0.8 #ec9, scrap 6×0.4 #c96
+  is over: hoop 1×1.5 #ec9, scrap 6×0.4 #c96
+  after that: hoop 1×1.5 #ec9, scrap 6×0.4 #c96
+
+Khiên Thớt Xoay (Nộ)
+  begins: auraWind 1×3.1 #fd2, board 5×0.6 #fff, crescent 8×1.0 #ffe, glint 10×0.0 #fd8, hoop 3×1.0 #fdb, knife 10×0.3 #fff, scrap 12×0.3 #c96, star 1×0.5 #fff, wall 1×0.9 #ec9
+  and then: board 5×1.6 #fff, crescent 8×2.6 #ffe, glint 11×0.6 #fd8, hoop 3×2.6 #fdb, knife 10×0.9 #fff, scrap 12×0.3 #c96, star 1×0.9 #fff, wall 1×2.6 #ec9
+  goes on: board 5×2.0 #fff, crescent 8×3.2 #ffe, glint 13×0.6 #fea, hoop 3×4.0 #eda, knife 10×1.1 #fff, scrap 12×0.3 #c96, star 1×0.1 #fff, wall 1×3.3 #ec9
+  is hit: ball 3×1.0 #bef, board 5×1.9 #fff, chicken 1×1.3 #fff, crescent 9×3.0 #ffe, cube 5×0.4 #fff, drop 5×0.6 #cef, glint 11×0.7 #eeb, hoop 4×3.0 #cee, knife 10×1.1 #fff, scrap 11×0.3 #da6, star 2×0.8 #cff, wall 1×3.0 #fed
+  until it ends: board 3×0.9 #fff, glint 5×0.6 #fff, scrap 10×0.4 #d96
+  is over: board 3×0.9 #fff, glint 4×0.5 #fff, scrap 10×0.4 #d96
+  after that: board 3×0.9 #fff, glint 1×0.2 #fff, scrap 10×0.4 #da6
+
+Lao Tới Bằng Dao
+  begins: crescent 4×1.5 #fec, drop 5×0.4 #778, flame 11×0.9 #fa5, glint 6×0.0 #fd9, hoop 2×1.1 #fd9, knife 6×0.6 #fff, star 2×0.6 #fa4
+  and then: ball 1×0.7 #456, crescent 4×1.5 #fec, drop 5×0.5 #889, flame 11×2.6 #fa5, glint 8×0.6 #fc8, hoop 2×2.5 #fd9, knife 6×1.8 #fff, star 2×1.1 #fa4
+  goes on: ball 6×1.0 #889, crescent 4×1.5 #fec, drop 8×0.6 #889, flame 11×3.2 #f94, glint 12×0.6 #fb6, hoop 2×4.5 #fc8, knife 6×2.2 #fff, star 2×0.8 #fa4
+  meets somebody: ball 10×0.8 #cba, crescent 4×1.5 #fec, drop 19×0.6 #edb, flame 2×3.1 #f73, glint 8×0.5 #fa5, knife 6×2.1 #fff, star 1×2.0 #fd7
+  is over: ball 3×1.0 #778, drop 4×0.6 #678, flame 3×1.4 #fa5, glint 9×0.7 #fb7
+  after that: ball 2×1.0 #668, drop 2×0.6 #667, flame 3×0.9 #fa5, glint 4×0.5 #fd9
+
+Lao Tới Bằng Dao (Nộ)
+  begins: auraWind 1×3.1 #3d7, crescent 3×2.6 #fff, dashes 1×2.1 #f53, flame 2×0.9 #f73, glint 15×0.0 #fd9, hoop 2×1.6 #9ec, scrap 6×0.2 #abc, star 1×1.0 #fff, thing 1×0.7 #fff
+  and then: crescent 3×2.8 #fff, dashes 1×2.1 #f53, drop 1×0.3 #bbc, flame 2×2.6 #f73, glint 18×0.8 #fd8, hoop 2×3.0 #9ec, scrap 6×0.2 #abc, star 1×1.9 #fff, thing 1×1.6 #fff
+  goes on: ball 4×1.0 #bbc, crescent 7×3.0 #ffd, dashes 1×2.1 #f53, drop 5×0.6 #bbc, flame 2×3.2 #f73, glint 26×0.8 #fd9, hoop 2×6.3 #8eb, scrap 6×0.2 #abc, star 1×1.1 #fff, thing 1×1.6 #fff
+  meets somebody: ball 3×0.9 #bbc, crescent 9×3.4 #fec, dashes 1×2.1 #f53, drop 4×0.6 #bbc, flame 2×3.1 #f73, glint 34×0.8 #fd9, hoop 1×2.5 #fd7, scrap 7×0.3 #bbc, star 1×2.3 #fff, thing 1×1.5 #fff
+  is over: ball 4×1.0 #bbc, crescent 4×2.1 #feb, drop 3×0.6 #bbc, glint 27×1.0 #fda, star 1×1.4 #fff
+  after that: ball 1×0.9 #bbc, crescent 3×2.1 #fea, drop 2×0.5 #bbc, glint 19×0.8 #fea
+
+What it does to others
+  slow: crescent 4×1.0 #fff, glint 2×0.5 #fd7, knife 2×0.8 #fff
+  slow is over: glint 2×0.5 #fd7
+  root: dashes 1×1.8 #f53, plunger 1×1.6 #f53, wall 1×1.8 #f53
+  root is over: glint 4×0.7 #fa9, hoop 1×1.5 #fff, plunger 1×1.4 #f53
+  freeze: ice 1×3.9 #8df, spike 9×1.5 #fff
+  freeze is over: nothing
+  spin: butter 3×0.6 #fff, crescent 2×1.8 #fd6, drop 14×0.7 #9df, star 3×0.6 #fd7
+  spin is over: drop 10×0.5 #9df
+  burn: ball 2×0.9 #456, drop 1×0.6 #456, flame 11×1.4 #f83
+  burn is over: ball 2×0.9 #456, drop 2×0.6 #456, flame 5×1.0 #f94
+  launch: nothing
+  launch is over: nothing
+  slides on out of its trap: crescent 5×1.9 #fff, drop 24×0.6 #aef, glint 19×0.6 #feb, hoop 1×4.9 #fff, knife 2×0.8 #fff, scrap 21×0.3 #c96, star 7×0.9 #fe8

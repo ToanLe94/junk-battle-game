@@ -1,5 +1,5 @@
 import type { Arena } from '../game/arena';
-import { give } from '../game/effects';
+import { control } from '../game/effects';
 import type { SimEvent } from '../game/events';
 import { ATTACK, DEFENSE, FAN, GIANT, MOVE, TRAP, type Tuning } from '../game/tuning';
 import { createWorld } from '../game/world';
@@ -9,11 +9,12 @@ const nextFrame = () => new Promise(requestAnimationFrame);
 
 /**
  * Show every part of the HUD once, all but invisible. Browsers prepare each kind of drawing at its first use,
- * and that takes long enough to be felt in the middle of a fight. The HUD needs a `reset` afterwards.
+ * and that takes long enough to be felt in the middle of a fight. The HUD needs a `reset` afterwards. `car` is the
+ * player's car: its skills are the ones that will be on the screen.
  */
-export async function rehearse(hud: Hud, arena: Arena, tuning: Tuning): Promise<void> {
-  const armed = tuning.cars.findIndex((c) => c.kit);
-  const { cars, items } = createWorld(arena, tuning, 1, [armed, armed]);
+export async function rehearse(hud: Hud, arena: Arena, tuning: Tuning, car: number): Promise<void> {
+  const armed = tuning.cars[car].kit ? car : tuning.cars.findIndex((c) => c.kit);
+  const { cars, items } = createWorld(arena, tuning, 1, [armed, tuning.cars.findIndex((c) => c.id === 'lavabo')]); // whose trap comes with a sign
   const [me, other] = cars;
   const at = { x: 0, y: 0, z: 0 };
   const spot = (x: number, y: number) => (y === 1.2 ? null : { x: 300 + x, y: 300 }); // the point where an item would be is out of the picture
@@ -21,7 +22,7 @@ export async function rehearse(hud: Hud, arena: Arena, tuning: Tuning): Promise<
   const acts: { set(): void; events: SimEvent[]; aimedAt: number }[] = [
     {
       set: () => {
-        for (const c of cars) give(c, 'root', 60);
+        for (const c of cars) control(c, 'root', 60, 1);
         me.hp = other.hp = 20;
         me.slots[TRAP].wait = 600;
         me.slots[DEFENSE].active = 30;
@@ -30,7 +31,7 @@ export async function rehearse(hud: Hud, arena: Arena, tuning: Tuning): Promise<
       },
       events: [
         { type: 'hurt', car: 0, by: 1, how: 'shot', amount: 5, ...at }, { type: 'hurt', car: 1, by: 0, how: 'shot', amount: 5, ...at },
-        { type: 'taken', car: 0, kind: GIANT, ...at }, { type: 'smash', thing: 0, by: 0, car: 1, ...at },
+        { type: 'taken', car: 0, kind: GIANT, ...at }, { type: 'smash', shot: 0, thing: 0, by: 0, car: 1, ...at },
       ],
       aimedAt: 1,
     },

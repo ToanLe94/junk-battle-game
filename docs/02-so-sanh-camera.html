@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Camera: brief và đề xuất</title>
+<style>
+  html,body{margin:0;background:var(--background,#fff);color:var(--foreground,#171717);font-family:var(--font-sans,system-ui,"Segoe UI",sans-serif)}
+  .view{margin:0 0 20px}
+  .view:last-child{margin-bottom:0}
+  h2{font-size:15px;line-height:1.35;font-weight:600;margin:0 0 2px}
+  p{font-size:13.5px;line-height:1.45;margin:0 0 6px;color:var(--muted-foreground,#5f5f66)}
+  svg{display:block;width:100%;height:auto}
+  .ground{stroke:var(--border,#c9c9cf);stroke-width:2}
+  .open{stroke:var(--chart-2,#0f9d76);stroke-width:4}
+  .hidden{fill:var(--destructive,#d4343f);opacity:.17}
+  .own{fill:var(--muted-foreground,#6b6b73)}
+  .enemy{fill:none;stroke:var(--foreground,#171717);stroke-width:1.5}
+  .aim{stroke:var(--foreground,#171717);stroke-width:1.5;stroke-dasharray:6 4}
+  .edge{stroke:var(--destructive,#d4343f);stroke-width:1.25}
+  .cam{fill:var(--foreground,#171717)}
+  .hit{fill:none;stroke:var(--foreground,#171717);stroke-width:2}
+  .stop{stroke:var(--destructive,#d4343f);stroke-width:2.5}
+  text{font-size:13px;fill:var(--foreground,#171717);font-family:inherit}
+  .dim{fill:var(--muted-foreground,#5f5f66)}
+  .on{fill:var(--background,#fff)}
+</style>
+</head>
+<body>
+
+<section class="view">
+  <h2>Theo brief: cao 3.5 m, sau xe 8 m</h2>
+  <p>Nóc Máy Giặt cao 3.6 m, hơn cả camera. Tâm ngắm đụng xe mình, và xe địch cách 20 m bị che hết.</p>
+  <svg viewBox="0 56 760 122" role="img" aria-label="Camera theo brief thấp hơn nóc xe nên bị chính xe mình che hết phía trước">
+    <polygon class="hidden" points="229.5,87.3 760,76.6 760,150 229.5,150"/>
+    <line class="ground" x1="0" y1="150" x2="760" y2="150"/>
+    <line class="edge" x1="68" y1="90.5" x2="760" y2="76.6"/>
+    <rect class="own" x="178.5" y="88.3" width="51" height="61.7" rx="5"/>
+    <text class="on" x="204" y="124" text-anchor="middle">xe mình</text>
+    <rect class="enemy" x="518.5" y="93.9" width="51" height="56.1" rx="5"/>
+    <text x="544" y="126" text-anchor="middle">xe địch</text>
+    <line class="aim" x1="82" y1="92" x2="172" y2="92"/>
+    <path class="stop" d="M171 86 l12 12 M183 86 l-12 12"/>
+    <path class="cam" d="M54 84 h16 v13 h-16 z M70 88 l9 -4 v13 l-9 -4 z"/>
+    <text x="66" y="75" text-anchor="middle">camera</text>
+    <text x="374" y="126" text-anchor="middle">bị chính xe mình che hết</text>
+    <g class="dim"><text class="dim" x="204" y="170" text-anchor="middle">0</text><text class="dim" x="374" y="170" text-anchor="middle">10 m</text><text class="dim" x="544" y="170" text-anchor="middle">20 m</text><text class="dim" x="714" y="170" text-anchor="middle">30 m</text></g>
+  </svg>
+</section>
+
+<section class="view">
+  <h2>Đề xuất: cao 6.9 m, sau xe 9.8 m, nhìn chúi 10°</h2>
+  <p>Tâm ngắm qua trên nóc cả 10 xe. Với Máy Giặt, xe cao nhất, mặt đường lộ ra từ 14 m; với Lavabo là 8 m.</p>
+  <svg viewBox="0 0 760 178" role="img" aria-label="Camera đề xuất nhìn qua trên nóc xe, thấy đường từ 14 mét và thấy xe địch cách 20 mét">
+    <polygon class="hidden" points="229.5,88.3 441.2,150 229.5,150"/>
+    <line class="ground" x1="0" y1="150" x2="760" y2="150"/>
+    <line class="open" x1="441.2" y1="150" x2="760" y2="150"/>
+    <line class="edge" x1="36.6" y1="32" x2="441.2" y2="150"/>
+    <rect class="own" x="178.5" y="88.3" width="51" height="61.7" rx="5"/>
+    <text class="on" x="204" y="124" text-anchor="middle">xe mình</text>
+    <rect class="enemy" x="518.5" y="93.9" width="51" height="56.1" rx="5"/>
+    <text x="544" y="141" text-anchor="middle">xe địch</text>
+    <line class="aim" x1="50" y1="34.4" x2="511" y2="115.7"/>
+    <circle class="hit" cx="518.5" cy="117" r="6"/>
+    <g transform="rotate(10 36.6 32)"><path class="cam" d="M22.6 25.5 h16 v13 h-16 z M38.6 29.5 l9 -4 v13 l-9 -4 z"/></g>
+    <text x="36" y="17" text-anchor="middle">camera</text>
+    <text x="330" y="73" class="dim">đường ngắm</text>
+    <text x="237" y="143">che tới 14 m</text>
+    <text x="664" y="141" text-anchor="middle">thấy được</text>
+    <g><text class="dim" x="204" y="170" text-anchor="middle">0</text><text class="dim" x="374" y="170" text-anchor="middle">10 m</text><text class="dim" x="544" y="170" text-anchor="middle">20 m</text><text class="dim" x="714" y="170" text-anchor="middle">30 m</text></g>
+  </svg>
+</section>
+
+</body>
+</html>

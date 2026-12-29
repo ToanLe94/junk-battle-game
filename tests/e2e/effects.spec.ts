@@ -1,4 +1,5 @@
-import { aimAtCar, colours, expect, noLateShaders, openMenu, openStepped, pixels, step, test, watchShaders, type Point } from './helpers';
+import sfx from '../../tools/sfx.json' with { type: 'json' };
+import { DEG, aimAtCar, colours, drawnFov, expect, noLateShaders, openMenu, openStepped, pixels, step, test, watchShaders, type Point } from './helpers';
 
 // What is drawn where and for whom is checked in tests/unit/effects.test.ts, and which sound is asked for when in
 // tests/unit/sounds.test.ts. Here: does the browser really draw it, in flat steps of light, and does it get the sounds?
@@ -19,7 +20,7 @@ test('[E9] the guns fire a brown heap, and where it lands the car is brown too',
   await aimAtCar(page, 1);
   const bot = await page.evaluate(() => window.game!.state.cars[1]);
   const back = (): Promise<number[][]> => colours(page, [bot.x - 1.3, bot.y + 2.6, bot.z - 1.2], [bot.x + 1.3, bot.y + 0.3, bot.z - 1.2]);
-  expect((await back()).filter(brown)).toEqual([]); // the blue car is clean
+  const clean = (await back()).filter(brown).length; // a Lavabo has some rust
 
   await page.mouse.move(640, 360);
   await page.mouse.down();
@@ -29,9 +30,9 @@ test('[E9] the guns fire a brown heap, and where it lands the car is brown too',
   await step(page, 8);
   const [shot] = await page.evaluate(() => window.game!.state.projectiles);
   expect(shot).toMatchObject({ model: 0, thing: -1 });
-  const body: Point[] = [[0, 0.05], [0, 0.25], [0.15, -0.05], [-0.15, -0.05], [0, -0.2], [0.25, -0.25], [-0.25, -0.25]].map(([dx, dy]) => [shot.x + dx, shot.y + dy, shot.z]);
-  const seen = await pixels(page, body);
-  expect(seen.filter(brown).length, JSON.stringify(seen)).toBeGreaterThanOrEqual(5);
+  const body = await colours(page, [shot.x - 0.28, shot.y + 0.1, shot.z], [shot.x + 0.28, shot.y - 0.3, shot.z]);
+  expect(body.length).toBeGreaterThan(80);
+  expect(body.filter(brown).length / body.length, 'share of brown').toBeGreaterThan(0.6); // the rest is shine, line and ring
   // Nothing brown beside it: it is a heap, not a streak across the picture.
   for (const spot of await pixels(page, [[shot.x + 1.4, shot.y, shot.z], [shot.x - 1.4, shot.y, shot.z], [shot.x, shot.y + 1.5, shot.z]])) expect(brown(spot)).toBe(false);
 
@@ -39,10 +40,10 @@ test('[E9] the guns fire a brown heap, and where it lands the car is brown too',
   await step(page, 24);
   expect((await page.evaluate(() => window.game!.state.cars[1])).hp).toBe(bot.hp - 10);
   await step(page, 50);
-  expect((await back()).filter(brown).length).toBeGreaterThan(25);
+  expect((await back()).filter(brown).length).toBeGreaterThan(clean + 60);
   // Another second and the car is clean again.
   await step(page, 70);
-  expect((await back()).filter(brown)).toEqual([]);
+  expect((await back()).filter(brown).length).toBeLessThan(clean + 15);
 });
 
 test('[E9] light falls on effects in flat steps: a plunger has a few plain colours, not a gradient', async ({ page }) => {
@@ -80,6 +81,125 @@ test('[E9] light falls on effects in flat steps: a plunger has a few plain colou
     expect(r).toBeGreaterThan(g + 40);
     expect(r).toBeGreaterThan(b + 40);
   }
+});
+
+/** What has been laid over a part of the picture: how much of it, and the hues of that on the colour wheel, where 0 is red and 120 green. */
+function laidOver(before: number[][], now: number[][]): { share: number; hues: number[] } {
+  expect(now.length, 'the camera stands still').toBe(before.length);
+  const laid = now.map((c, i) => c.map((v, k) => v - before[i][k])).filter((c) => Math.max(...c) - Math.min(...c) > 40);
+  return { share: laid.length / now.length, hues: laid.map(([r, g, b]) => (Math.atan2(Math.sqrt(3) * (g - b), 2 * r - g - b) / DEG + 360) % 360) };
+}
+
+test('[E17] the aura around a car is red, purple, yellow, orange or green: the colour of the item that made a skill stronger', async ({ page }) => {
+  await openStepped(page);
+  await page.evaluate(() => window.game!.place(0, 0, -36));
+  await step(page, 100); // the camera has come to rest
+  const { x, y, z } = await page.evaluate(() => window.game!.state.cars[0]);
+  /** Both sides of the car, from its wheels out to the ring and from the ground to its roof. */
+  const sides = async () => (await Promise.all([-1, 1].map((side) => colours(page, [x + 1.2 * side, y + 1.8, z], [x + 2.4 * side, y, z])))).flat();
+  /** The back of the car, under what an item may put on its roof. The aura passes in front of it. */
+  const back = () => colours(page, [x - 0.7, y + 2, z - 1.3], [x + 0.7, y + 0.9, z - 1.3]);
+  const clean = { sides: await sides(), back: await back() };
+  for (const [item, from, to] of [['KeyT', -20, 20], ['KeyY', 245, 300], ['KeyU', 36, 75], ['KeyI', 95, 165], ['KeyO', 5, 45]] as const) {
+    await page.keyboard.press(item);
+    await step(page, 130); // it has fallen, and what flew up when the car picked it up is gone
+    const { share, hues } = laidOver(clean.sides, await sides());
+    expect(share, `${item} burns`).toBeGreaterThan(0.12);
+    const right = hues.filter((hue) => (hue > from && hue < to) || (hue - 360 > from && hue - 360 < to)).length;
+    expect(right / hues.length, `${item} burns in its colour`).toBeGreaterThan(0.95);
+    expect(laidOver(clean.back, await back()).share, `the car shows through ${item}`).toBeLessThan(0.45);
+    await step(page, 560);
+    expect(laidOver(clean.sides, await sides()).share, `${item} is over`).toBeLessThan(0.01);
+  }
+});
+
+test('[E18] whoever drives the car sees what the crosshair lies on, even when they look down through all four auras', async ({ page }) => {
+  await openStepped(page);
+  await page.evaluate(() => {
+    window.game!.place(0, 0, -36);
+    window.game!.look(0, -1); // as far down as it goes
+  });
+  await step(page, 100);
+  /** The middle of the picture, `reach` to each side: 1 would be up to its upper edge. */
+  const middle = async (reach: number) => {
+    const { camera, yaw, pitch, viewProjection } = await page.evaluate(() => window.game!.view);
+    const h = reach * 10 * Math.tan((drawnFov(viewProjection) / 2) * DEG); // 10 m ahead
+    const [sy, cy, sp, cp] = [Math.sin(yaw), Math.cos(yaw), Math.sin(pitch), Math.cos(pitch)];
+    const corner = (side: number): Point => [
+      camera.x + 10 * cp * sy + side * h * (cy + sp * sy), camera.y + 10 * sp - side * h * cp, camera.z + 10 * cp * cy + side * h * (sp * cy - sy),
+    ];
+    return colours(page, corner(-1), corner(1));
+  };
+  const [near, far] = [await middle(0.035), await middle(0.35)];
+  expect(near.length).toBeGreaterThan(400);
+  for (const key of ['KeyT', 'KeyY', 'KeyU', 'KeyI']) await page.keyboard.press(key);
+  await step(page, 130);
+  for (let i = 0; i < 8; i++) {
+    expect(laidOver(far, await middle(0.35)).share, 'they burn all around it').toBeGreaterThan(0.05);
+    expect(laidOver(near, await middle(0.035)).share, 'and leave it free').toBe(0);
+    await step(page, 18);
+  }
+});
+
+test('[E35] the giant toilet breaks into a tornado of water with a splash around its foot: narrow in the middle, wide at the top, and soon gone', async ({ page }) => {
+  await openStepped(page);
+  await page.evaluate(() => window.game!.place(0, 0, -36));
+  await step(page, 20);
+  await page.keyboard.press('KeyT');
+  await step(page, 100); // the item has fallen, and the car has it
+  await page.evaluate(() => window.aimTo(0, 0, -18));
+  await page.mouse.move(640, 360);
+  await page.mouse.down();
+  await step(page, 1);
+  await page.mouse.up();
+  const foot = await page.evaluate(() => {
+    const game = window.game!;
+    let last = { x: 0, y: 0, z: 0 };
+    for (let i = 0; i < 90; i++) {
+      const [giant] = game.state.projectiles.filter(({ thing }) => thing >= 0);
+      if (!giant) break;
+      last = { x: giant.x, y: giant.y, z: giant.z };
+      game.step(1);
+    }
+    return last;
+  });
+  expect(foot.z).toBeGreaterThan(-26);
+  /** Parts of the picture around the place where it broke: from its left to its right, and from low to high. */
+  const PARTS = {
+    splash: [-8, 8, 0.6, 1], waist: [-8, 8, 5, 5.4], top: [-8, 8, 8.7, 9.1],
+    // Out here there is only the ring that flies around the top.
+    left: [-6.3, -4.9, 9.3, 10.1], right: [4.9, 6.3, 9.3, 10.1],
+  };
+  const names = Object.keys(PARTS) as (keyof typeof PARTS)[];
+  const look = async () => {
+    const seen = {} as Record<keyof typeof PARTS, number[][]>;
+    for (const name of names) {
+      const [left, right, low, high] = PARTS[name];
+      seen[name] = await colours(page, [foot.x + left, high, foot.z], [foot.x + right, low, foot.z]);
+    }
+    return seen;
+  };
+  await step(page, 14);
+  const early = await look();
+  await step(page, 26);
+  const full = await look();
+  await step(page, 160);
+  const clean = await look();
+  /** How many metres of a part are water that was not there before: bright, and more blue than red even where it foams. */
+  const wet = (seen: typeof clean, name: keyof typeof PARTS) => {
+    const water = seen[name].filter(([r, g, b], k) => b > 170 && b > r + 12 && Math.max(...[r, g, b].map((v, n) => Math.abs(v - clean[name][k][n]))) > 40);
+    return ((PARTS[name][1] - PARTS[name][0]) * water.length) / seen[name].length;
+  };
+  const [splash, waist, top, left, right] = [wet(early, 'splash'), ...names.slice(1).map((name) => wet(full, name))];
+  const said = [splash, waist, top, left, right].map((v) => `${v.toFixed(1)} m`).join(', ');
+  expect(splash, said).toBeGreaterThan(4.5);
+  expect(waist, said).toBeGreaterThan(1);
+  expect(waist, said).toBeLessThan(3);
+  expect(top, said).toBeGreaterThan(5);
+  expect(Math.min(left, right), said).toBeGreaterThan(0.15);
+  await step(page, 30);
+  const later = await look();
+  for (const name of names) expect(laidOver(clean[name], later[name]).share, `nothing is left of it: ${name}`).toBeLessThan(0.01);
 });
 
 test('[E10] every skill, every item and a knockout are on screen without anything being built for them in the fight', async ({ page }) => {
@@ -121,7 +241,7 @@ test('[E10] every skill, every item and a knockout are on screen without anythin
     run(60);
     game.hold('KeyW', false);
     run(140);
-    // The chili: a giant toilet into the other car. Three of them: six shots at once.
+    // Nộ Cấp 1: a giant toilet into the other car. Nộ Cấp 2: six shots at once.
     for (const key of ['KeyT', 'KeyO']) {
       face();
       game.press(key);
@@ -130,7 +250,7 @@ test('[E10] every skill, every item and a knockout are on screen without anythin
       game.press('Mouse0');
       run(70);
     }
-    // The pot lid: a golden shield with its mirrors. The can: bigger jets. The magnet: a giant mine, right into the other car.
+    // A golden shield with its mirrors, bigger jets, and a giant mine right into the other car.
     for (const [item, key] of [['KeyU', 'KeyE'], ['KeyI', 'ShiftLeft'], ['KeyY', 'KeyQ']]) {
       face();
       game.press(item);
@@ -152,11 +272,116 @@ test('[E10] every skill, every item and a knockout are on screen without anythin
     return { alive: game.state.cars[1].alive, heard: [...heard].sort() };
   });
   expect(seen.alive).toBe(false);
-  // Every sound of the fight was asked for on the way. The car that went to pieces was a Lavabo, which has no sound for that yet.
+  // Every sound of the fight was asked for on the way. The car that went to pieces was a Lavabo.
   expect(seen.heard).toEqual([
-    'flush', 'geyser', 'hurl', 'lidOpen', 'lidShut', 'mineArmed', 'mineCatch', 'mineRelease', 'mineSet', 'shot', 'smash', 'splat', 'splatWall', 'toss',
+    'flush', 'geyser', 'hurl', 'lavaboWreck', 'lidOpen', 'lidShut', 'mineArmed', 'mineCatch', 'mineRelease', 'mineSet', 'shot', 'smash', 'splat', 'splatWall', 'toss',
   ]);
   await noLateShaders(page);
+});
+
+/**
+ * What each of the others is heard doing with its skills, without an item and with each of them: src/audio/skillSounds.ts says what is
+ * what. Three of them run into the other car while they are at it: `fling`.
+ */
+const HEARD = {
+  lavabo: ['waterShot', 'waterHit', 'waterSpray', 'dishes', 'rootLock', 'dishesOff', 'wash', 'waterFalls', 'dash', 'geyser', 'lavaboSmash'],
+  pan: ['eggs', 'eggHit', 'eggWall', 'oilSet', 'slip', 'panUp', 'panDown', 'burner', 'spring', 'stomp', 'panSmash', 'fireBlast'],
+  choppingBoard: ['knife', 'knifeHit', 'knifeWall', 'boardsDown', 'knivesUp', 'boardsUp', 'knock', 'knivesOut', 'fling', 'boardSmash'],
+  refrigerator: ['iceShot', 'iceHit', 'iceWall', 'iceSet', 'slip', 'chill', 'iceTick', 'freeze', 'thaw', 'armorUp', 'iceBurst', 'charge', 'fridgeSmash'],
+  washingMachine: ['laundry', 'laundryHit', 'laundryWall', 'soapSet', 'slip', 'bubbled', 'bubblePop', 'spinUp', 'fling', 'washerSmash'],
+  microwave: ['zap', 'zapHit', 'zapWall', 'heatUp', 'fireBlast', 'doorUp', 'doorDown', 'guardUp', 'pulse', 'burner', 'microwaveSmash'],
+  toaster: ['toast', 'toastHit', 'toastWall', 'butterSet', 'skid', 'crustUp', 'crustDown', 'burner', 'spring', 'stomp', 'toasterSmash'],
+  riceCooker: ['riceShot', 'riceHit', 'riceWall', 'riceSet', 'stick', 'stuck', 'mineBreak', 'valveBurst', 'steamHit', 'steamUp', 'domeUp', 'vent', 'cookerSmash'],
+  blender: ['fruit', 'fruitHit', 'fruitWall', 'whirlUp', 'fruitBurst', 'bladesOut', 'bladeHit', 'revUp', 'fling', 'blenderSmash'],
+};
+/** And this comes with all of them: the shot that opens a trap, and a giant thing leaving the gun. */
+const ALL = ['toss', 'hurl'];
+
+test.describe('the other nine cars', () => {
+  // Some hundred pictures each, drawn without a graphics card. Nobody looks at them: small ones will do.
+  test.use({ viewport: { width: 480, height: 270 } });
+  test.slow();
+
+  for (const [car, heard] of Object.entries(HEARD)) {
+    test(`[E10] and so are the skills of ${car}, with and without an item`, async ({ page }) => {
+      await watchShaders(page);
+      await openStepped(page, `bots=1&mode=still&car=${car}`);
+      const seen = await page.evaluate(() => {
+        const game = window.game!;
+        const heard = new Set<string>();
+        /** Every fourth tick is drawn, or none while nothing new happens. */
+        const run = (ticks: number, draw = true) => {
+          for (let i = 0; i < ticks; i += 4) {
+            game.step(4, draw);
+            for (const sound of game.sounds.heard) heard.add(sound);
+          }
+        };
+        const face = (far = 9) => {
+          game.place(0, 0, -20);
+          game.place(1, 0, -20 + far, 2);
+          window.aimAt(1);
+        };
+        for (const item of [null, 'KeyT', 'KeyO', 'KeyY', 'KeyU', 'KeyI']) {
+          if (item) {
+            face();
+            game.press(item);
+            run(32, false);
+          }
+          // The gun, into the other car and into the ground.
+          if (!item || item === 'KeyT' || item === 'KeyO') {
+            face();
+            game.hold('Mouse0', true);
+            run(item === 'KeyO' ? 100 : 28); // the pressure has to rise, or the last volley to leave
+            game.hold('Mouse0', false);
+            run(84, false); // the slowest gun is ready again after 90 ticks
+            if (!item) {
+              game.look(-1.2, -0.5);
+              game.hold('Mouse0', true);
+              run(28);
+              game.hold('Mouse0', false);
+            }
+          }
+          // The trap is thrown at the other car and opens under it. That car stands in it, until it lets go or goes off.
+          if (!item || item === 'KeyY') {
+            face();
+            game.press('KeyQ');
+            run(28);
+            const { x, z } = game.state.pools.find((p) => p.slot === 1)!;
+            game.place(0, x - 14, z);
+            game.place(1, x + 1, z, 2);
+            run(48);
+            run(84, false);
+            run(60);
+          }
+          // For the defense, until it is over. The other car stands close by.
+          if (!item || item === 'KeyU') {
+            face(4);
+            game.press('KeyE');
+            for (let i = 0; i < 6; i++) {
+              game.place(1, 0, -16, 2); // some of them push it away
+              run(8);
+            }
+            run(120, false);
+            run(88);
+          }
+          // And off, into the other car. A trail lies there long enough to be crossed.
+          if (!item || item === 'KeyI') {
+            face(16);
+            game.press('ShiftLeft');
+            game.hold('KeyW', true);
+            run(90);
+            game.hold('KeyW', false);
+            run(120, false);
+            run(32);
+          }
+        }
+        return [...heard].sort();
+      });
+      // The other car may go to pieces on the way. It comes back after three seconds.
+      expect(seen.filter((sound) => !/wreck$/i.test(sound))).toEqual([...ALL, ...heard].sort());
+      await noLateShaders(page);
+    });
+  }
 });
 
 test('[E9] the tile of the guns shows the heap they fire, a flame for the giant toilet and six dots for a cone of shots', async ({ page }) => {
@@ -177,7 +402,7 @@ test('[E9] the tile of the guns shows the heap they fire, a flame for the giant 
 test('[A6] every sound file is read by the browser, and none is missing', async ({ page }) => {
   await openStepped(page);
   // The game does not wait for them, so they may arrive a moment after it.
-  await expect.poll(() => page.evaluate(() => window.game!.sounds.ready)).toBe(18);
+  await expect.poll(() => page.evaluate(() => window.game!.sounds.ready)).toBe(sfx.sounds.length);
   const sounds = await page.evaluate(() => window.game!.sounds);
   expect(sounds.missing).toEqual([]);
   expect(sounds.state).toBe('off'); // nobody has clicked yet

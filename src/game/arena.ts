@@ -1,5 +1,6 @@
 import arenasJson from '../../data/arenas.json';
 import { DEG, clamp } from './math';
+import { buildRoads, type Point2, type Roads } from './roads';
 import type { Knob } from './tuning';
 
 // The shapes a car can drive on or hit (car-handling.md, 3.11). Visible models never take part.
@@ -36,9 +37,23 @@ export interface Land {
   bowls: Bowl[];
   ridges: Ridge[];
   bank: Bank | null;
+  /** There is none: floors hang in the air, and whoever leaves them falls. */
+  abyss: boolean;
 }
 
-export type SolidKind = 'ramp' | 'deck' | 'box' | 'pillar';
+/** Where there is no ground at all it counts as this deep: deeper than anything falls before it is gone. */
+export const BOTTOM = -100;
+
+export type SolidKind = 'ramp' | 'deck' | 'box' | 'pillar' | 'floor';
+
+/** One side of a floor. It begins at this corner, is so long, and looks out that way. */
+interface Side {
+  x: number;
+  z: number;
+  nx: number;
+  nz: number;
+  long: number;
+}
 
 export interface Solid {
   kind: SolidKind;
@@ -47,19 +62,21 @@ export interface Solid {
   yaw: number;
   sin: number;
   cos: number;
-  /** Across `yaw`. 0 for pillars. */
+  /** Across `yaw`. 0 for pillars, and enough for all of it for floors. */
   width: number;
   /** Along `yaw`. A ramp climbs from `foot` to `height` in this direction. 0 for pillars. */
   length: number;
-  /** Pillars only. */
+  /** Of a pillar, or of the circle around the middle of a floor that lies on it completely. Otherwise 0. */
   radius: number;
+  /** Floors only: their outline, clockwise as seen from above. It has no corner that points inwards. */
+  sides: Side[];
   /** Height of the top, counted from the flat ground. */
   height: number;
   /** Ramps only: height of the top at the low end. */
   foot: number;
-  /** Height of the underside. -Infinity for whatever stands on the ground. */
+  /** Height of the underside. -Infinity for whatever stands on the ground, and for floors: nobody gets below them. */
   base: number;
-  /** A blink passes through it. */
+  /** Drawn as a fence on the test track. The rules do not care. */
   thin: boolean;
   /** A lattice: it stops cars, but shots and eyes pass through. */
   open: boolean;
@@ -80,6 +97,8 @@ export interface Arena extends Land {
   solids: Solid[];
   /** How many things those solids belong to. */
   things: number;
+  /** The way from floor to floor, or null where one can drive straight to everything. */
+  roads: Roads | null;
   spawns: { x: number; z: number; yaw: number }[];
   /** Where items land. */
   pads: { x: number; z: number }[];
@@ -87,12 +106,13 @@ export interface Arena extends Land {
 }
 
 interface SolidData {
-  /** One of SolidKind, or 'bridge': a deck with a ramp at each end. */
+  /** One of SolidKind but 'floor', or 'bridge': a deck with a ramp at each end. */
   kind: string;
   height: number;
   x?: number;
   z?: number;
   yaw?: number;
+  /** Without it a box is as wide as the thing it belongs to says. */
   width?: number;
   length?: number;
   radius?: number;
@@ -100,6 +120,7 @@ interface SolidData {
   base?: number;
   thick?: number;
   thin?: boolean;
+  open?: boolean;
   blocksCamera?: boolean;
   // Bridges only: the slope at its ends, whether it is solid below, the height of the rails along its sides, and the
   // pairs of legs under its deck.
@@ -109,13 +130,38 @@ interface SolidData {
   legs?: number;
 }
 
+/** A floor in the air. Its corners are in its own axes (x to its right, z ahead), clockwise as seen from above. */
+interface FloorData {
+  x: number;
+  z: number;
+  yaw: number;
+  height: number;
+  corners: number[][];
+}
+
+/** A spot in the arena, or in the axes of the floor it is `on`. */
+interface Spot {
+  on?: string;
+  x: number;
+  z: number;
+}
+
 export interface ArenaData {
   name: string;
+  /** What is special about it, for the menu. */
+  text?: string;
   gravity: Knob;
   radius: number;
-  /** Everybody starts equally far from the middle: `count` cars spread evenly, or one at each of the `bearings` (degrees, 0 is north). */
-  spawn: { radius: number; count?: number; bearings?: number[] };
-  pads?: { x: number; z: number }[];
+  /**
+   * Everybody starts equally far from the middle and faces it: `count` cars spread evenly, or one at each of the `bearings`
+   * (degrees, 0 is north). Where something is in the way there, `turns` says how far each looks to the right of the middle.
+   */
+  spawn: { radius: number; count?: number; bearings?: number[]; turns?: number[] };
+  pads?: Spot[];
+  /** With these there is no ground, only an abyss. */
+  floors?: Record<string, FloorData>;
+  /** They run straight from one floor to another, from edge to edge, and climb if one is higher. `rails` is the height of those along their sides. */
+  bridges?: { width: number; thick: number; rails: number; links: { from: string; to: string }[] };
   bowls: Bowl[];
   ridges?: Ridge[];
   bank?: Bank;
@@ -123,8 +169,8 @@ export interface ArenaData {
   solids?: SolidData[];
   /** What a thing is made of, in its own axes (x to its right, z ahead) and from the ground it stands on. */
   shapes?: Record<string, SolidData[]>;
-  /** Things with a `look` from `shapes`. `size` makes one bigger or smaller. */
-  things?: { look: string; x: number; z: number; yaw?: number; size?: number }[];
+  /** Things with a `look` from `shapes`. `size` makes one bigger or smaller, `wide` is for shapes that can have any width. */
+  things?: (Spot & { look: string; yaw?: number; size?: number; wide?: number })[];
 }
 
 export const arenaData: Record<string, ArenaData> = arenasJson;
@@ -136,10 +182,11 @@ interface Place {
   yaw: number;
   lift: number;
   size: number;
+  wide: number;
   thing: number;
 }
 
-const NOWHERE: Place = { x: 0, z: 0, yaw: 0, lift: 0, size: 1, thing: -1 };
+const NOWHERE: Place = { x: 0, z: 0, yaw: 0, lift: 0, size: 1, wide: 0, thing: -1 };
 
 /** A place given in the axes of another one. */
 function within(p: Place, x: number, z: number, yaw = 0): Place {
@@ -148,8 +195,10 @@ function within(p: Place, x: number, z: number, yaw = 0): Place {
   return { ...p, x: p.x + (x * cos + z * sin) * p.size, z: p.z + (z * cos - x * sin) * p.size, yaw: p.yaw + yaw };
 }
 
+const NO_SIDES: Side[] = [];
+
 function buildSolid(d: SolidData, kind: SolidKind, at: Place, foot = 0): Solid {
-  const { x, z, yaw, lift, size, thing } = at;
+  const { x, z, yaw, lift, size, wide, thing } = at;
   const under = kind === 'deck' ? d.height - (d.thick ?? 0) : d.base;
   return {
     kind,
@@ -158,14 +207,15 @@ function buildSolid(d: SolidData, kind: SolidKind, at: Place, foot = 0): Solid {
     yaw,
     sin: Math.sin(yaw),
     cos: Math.cos(yaw),
-    width: (d.width ?? 0) * size,
+    width: d.width === undefined ? wide : d.width * size,
     length: (d.length ?? 0) * size,
     radius: (d.radius ?? 0) * size,
+    sides: NO_SIDES,
     height: d.height * size + lift,
     foot: kind === 'ramp' ? foot * size + lift : 0,
     base: under === undefined ? -Infinity : under * size + lift,
     thin: d.thin ?? false,
-    open: false,
+    open: d.open ?? false,
     blocksCamera: d.blocksCamera ?? false,
     thing,
   };
@@ -204,20 +254,72 @@ function build(d: SolidData, at: Place): Solid[] {
   return d.kind === 'bridge' ? buildBridge(d, place) : [buildSolid(d, d.kind as SolidKind, place)];
 }
 
+// --- floors in the air ---
+
+const floorPlace = ({ x, z, yaw, height }: FloorData): Place => ({ ...NOWHERE, x, z, yaw: yaw * DEG, lift: height });
+
+function buildFloor(d: FloorData): Solid {
+  const at = floorPlace(d);
+  const spots = d.corners.map(([x, z]) => within(at, x, z));
+  const sides = spots.map((a, i): Side => {
+    const b = spots[(i + 1) % spots.length];
+    const long = Math.hypot(b.x - a.x, b.z - a.z);
+    return { x: a.x, z: a.z, nx: (a.z - b.z) / long, nz: (b.x - a.x) / long, long };
+  });
+  const wide = 2 * Math.max(...d.corners.map(([x, z]) => Math.hypot(x, z)));
+  const radius = Math.min(...sides.map((s) => (s.x - at.x) * s.nx + (s.z - at.z) * s.nz));
+  return { ...buildSolid({ kind: 'floor', height: 0, width: wide, length: wide, radius }, 'floor', at), sides };
+}
+
+/** The end of a bridge lies on its floor for so many metres, so there is no gap between them. */
+const HOLD = 0.1;
+
+/** What two floors are joined by, and where on each of them it begins. */
+function buildLink(a: Solid, b: Solid, { width, thick, rails }: NonNullable<ArenaData['bridges']>): { solids: Solid[]; ends: [Point2, Point2] } {
+  const far = Math.hypot(b.x - a.x, b.z - a.z);
+  const [dx, dz] = [(b.x - a.x) / far, (b.z - a.z) / far];
+  /** From the middle of a floor to its edge, that way. */
+  const reach = (s: Solid, dx: number, dz: number) =>
+    Math.min(...s.sides.map((e) => ((e.x - s.x) * e.nx + (e.z - s.z) * e.nz) / Math.max(1e-9, dx * e.nx + dz * e.nz)));
+  const from = reach(a, dx, dz);
+  const to = far - reach(b, -dx, -dz);
+  const spot = (d: number): Point2 => ({ x: a.x + dx * d, z: a.z + dz * d });
+
+  const climb = ((b.height - a.height) / (to - from)) * HOLD;
+  const [low, high] = [a.height - climb, b.height + climb].sort((p, q) => p - q);
+  const at: Place = { ...NOWHERE, ...spot((from + to) / 2), yaw: Math.atan2(dx, dz) + (b.height < a.height ? Math.PI : 0) };
+  const slope: SolidData = { kind: 'ramp', width, length: to - from + 2 * HOLD, height: high, base: low - thick };
+  const build = (d: SolidData, place: Place, up = 0) => (high > low ? buildSolid({ ...d, height: high + up }, 'ramp', place, low + up) : buildSolid({ ...d, height: high + up }, 'box', place));
+  const deck = high > low ? build(slope, at) : buildSolid({ ...slope, thick }, 'deck', at);
+  const sides = rails > 0 ? [-1, 1].map((side) => within(at, side * (width / 2 - RAIL_WIDTH / 2), 0)) : [];
+  return {
+    solids: [deck, ...sides.map((p) => ({ ...build({ ...slope, width: RAIL_WIDTH }, p, rails), open: true }))],
+    ends: [spot(from), spot(to)],
+  };
+}
+
 /** Half the width of the raised rim around a bowl. */
 const LIP = 2;
 
 export function buildArena(id: string, data: ArenaData = arenaData[id]): Arena {
-  const { radius, count = 0, bearings } = data.spawn;
+  const { radius, count = 0, bearings, turns = [] } = data.spawn;
   const starts = bearings?.map((b) => b * DEG) ?? Array.from({ length: count }, (_, i) => (i / count) * 2 * Math.PI);
-  const { bowls, solids = [], shapes = {}, things = [] } = data;
+  const { bowls, floors, bridges, solids = [], shapes = {}, things = [] } = data;
   const lips = bowls.filter((b) => b.lip).map(({ x, z, radius, lip = 0 }): Ridge => ({ x, z, radius, height: lip, inside: LIP, outside: LIP }));
-  const land: Land = { bowls, ridges: [...(data.ridges ?? []), ...lips], bank: data.bank ?? null };
+  const land: Land = { bowls, ridges: [...(data.ridges ?? []), ...lips], bank: data.bank ?? null, abyss: floors !== undefined };
+  /** A place on the ground, or on the floor it says. */
+  const settle = ({ on, x, z }: Spot): Place => (on ? within(floorPlace(floors![on]), x, z) : { ...NOWHERE, x, z, lift: land.abyss ? 0 : terrainAt(land, x, z).y });
+
+  const names = Object.keys(floors ?? {});
+  const decks = names.map((name) => buildFloor(floors![name]));
+  const links = (bridges?.links ?? []).map(({ from, to }) => ({ a: names.indexOf(from), b: names.indexOf(to), ...buildLink(decks[names.indexOf(from)], decks[names.indexOf(to)], bridges!) }));
   const all = [
+    ...decks,
+    ...links.flatMap((l) => l.solids),
     ...solids.flatMap((d) => build(d, NOWHERE)),
-    ...things.flatMap(({ look, x, z, yaw = 0, size = 1 }, thing) => {
-      const at: Place = { x, z, yaw: yaw * DEG, lift: terrainAt(land, x, z).y, size, thing };
-      return shapes[look].flatMap((d) => build(d, at));
+    ...things.flatMap(({ look, yaw = 0, size = 1, wide = 0, ...spot }, thing) => {
+      const at = settle(spot);
+      return shapes[look].flatMap((d) => build(d, { ...at, yaw: at.yaw + yaw * DEG, size, wide, thing }));
     }),
   ];
   return {
@@ -226,11 +328,12 @@ export function buildArena(id: string, data: ArenaData = arenaData[id]): Arena {
     gravity: data.gravity.value,
     radius: data.radius,
     ...land,
-    crest: land.ridges.reduce((sum, r) => sum + r.height, land.bank?.height ?? 0),
+    crest: land.abyss ? BOTTOM : land.ridges.reduce((sum, r) => sum + r.height, land.bank?.height ?? 0),
     solids: all,
     things: things.length,
-    spawns: starts.map((a) => ({ x: radius * Math.sin(a), z: radius * Math.cos(a), yaw: a + Math.PI })),
-    pads: data.pads ?? [],
+    roads: bridges ? buildRoads(decks, links, bridges.width / 2 - (bridges.rails > 0 ? RAIL_WIDTH : 0)) : null,
+    spawns: starts.map((a, i) => ({ x: radius * Math.sin(a), z: radius * Math.cos(a), yaw: a + Math.PI + (turns[i] ?? 0) * DEG })),
+    pads: (data.pads ?? []).map(settle).map(({ x, z }) => ({ x, z })),
     grid: buildGrid(all),
   };
 }
@@ -273,6 +376,7 @@ function buildGrid(solids: Solid[]): Grid {
 /** How far a point is from the footprint of a solid. */
 function gap(s: Solid, x: number, z: number): number {
   if (s.kind === 'pillar') return Math.max(0, Math.hypot(x - s.x, z - s.z) - s.radius);
+  if (s.kind === 'floor') return Math.max(0, edgeOf(s, x, z).far);
   const [lx, lz] = toLocal(s, x, z);
   return Math.hypot(Math.max(0, Math.abs(lx) - s.width / 2), Math.max(0, Math.abs(lz) - s.length / 2));
 }
@@ -308,8 +412,9 @@ export function toLocal(s: Solid, x: number, z: number): [lx: number, lz: number
   return [dx * s.cos - dz * s.sin, dx * s.sin + dz * s.cos];
 }
 
-/** The bare ground: flat, with bowls and ridges, and a bank at the edge. tools/arena/moon.py has the same sums. */
-export function terrainAt({ bowls, ridges, bank }: Land, x: number, z: number): Surface {
+/** The bare ground: flat, with bowls and ridges, and a bank at the edge, or none at all. tools/arena/moon.py has the same sums. */
+export function terrainAt({ bowls, ridges, bank, abyss }: Land, x: number, z: number): Surface {
+  if (abyss) return { y: BOTTOM, gx: 0, gz: 0 };
   let y = 0;
   let gx = 0;
   let gz = 0;
@@ -355,6 +460,39 @@ export function terrainAt({ bowls, ridges, bank }: Land, x: number, z: number): 
   return { y, gx, gz };
 }
 
+/**
+ * How high the arena is at a spot, whatever stands there. For everything that belongs to the ground without touching it. Beside
+ * the floors of an abyss that is 0, as if they went on there.
+ */
+export function levelAt(arena: Arena, x: number, z: number): number {
+  if (!arena.abyss) return terrainAt(arena, x, z).y;
+  let y = 0;
+  for (const s of solidsOn(arena, x, z)) if (s.kind === 'floor' && covers(s, x, z)) y = Math.max(y, s.height);
+  return y;
+}
+
+/** The nearest spot on the outline of a floor: which way is out there, and how far out the point is. Less than 0 inside. */
+function edgeOf({ sides }: Solid, x: number, z: number): { nx: number; nz: number; far: number } {
+  let inside = sides[0];
+  let far = -Infinity;
+  for (const s of sides) {
+    const out = (x - s.x) * s.nx + (z - s.z) * s.nz;
+    if (out <= far) continue;
+    far = out;
+    inside = s;
+  }
+  if (far <= 0) return { nx: inside.nx, nz: inside.nz, far };
+  let best = { nx: inside.nx, nz: inside.nz, far: Infinity };
+  for (const s of sides) {
+    const along = clamp((x - s.x) * s.nz - (z - s.z) * s.nx, 0, s.long);
+    const ex = x - s.x - s.nz * along;
+    const ez = z - s.z + s.nx * along;
+    const d = length2(ex, ez);
+    if (d < best.far) best = d > 1e-6 ? { nx: ex / d, nz: ez / d, far: d } : { nx: s.nx, nz: s.nz, far: d };
+  }
+  return best;
+}
+
 /** How much a ramp rises with every metre. */
 const steepness = (s: Solid): number => (s.height - s.foot) / s.length;
 
@@ -365,6 +503,11 @@ export const topAt = (s: Solid, lz: number): number =>
 /** Is the point above or below the footprint of the solid? */
 export function covers(s: Solid, x: number, z: number): boolean {
   if (s.kind === 'pillar') return length2(x - s.x, z - s.z) <= s.radius;
+  if (s.kind === 'floor') {
+    if (length2(x - s.x, z - s.z) <= s.radius) return true;
+    for (const e of s.sides) if ((x - e.x) * e.nx + (z - e.z) * e.nz > 0) return false;
+    return true;
+  }
   const [lx, lz] = toLocal(s, x, z);
   return Math.abs(lx) <= s.width / 2 && Math.abs(lz) <= s.length / 2;
 }
@@ -411,7 +554,7 @@ const climb = ({ gx, gz }: Surface, dx: number, dz: number): number => Math.max(
  * does not count. Nor does one whose top the slope it drives on, its `feet`, leads up to: a deck at the end of a ramp.
  */
 export function touch(s: Solid, x: number, z: number, feet: Surface, radius: number, stepUp: number, bodyHeight: number): Contact | null {
-  if (s.base >= feet.y + bodyHeight) return null;
+  if (s.base >= feet.y + bodyHeight - 1e-6) return null; // its roof may be right below it: 'stopUnderDecks' of car.ts holds it there
   const reach = feet.y + stepUp;
   if (s.kind === 'pillar') {
     const dx = x - s.x;
@@ -422,6 +565,12 @@ export function touch(s: Solid, x: number, z: number, feet: Surface, radius: num
     const away = d > s.radius ? s.radius / d - 1 : 0;
     if (s.height <= reach + climb(feet, dx * away, dz * away)) return null;
     return d > 1e-6 ? { nx: dx / d, nz: dz / d, depth } : { nx: 1, nz: 0, depth };
+  }
+
+  if (s.kind === 'floor') {
+    if (s.height <= reach) return null; // on it, or high enough to get there: nothing leads up to a floor but bridges as high as that
+    const { nx, nz, far } = edgeOf(s, x, z);
+    return far < radius && s.height > reach + climb(feet, -nx * far, -nz * far) ? { nx, nz, depth: radius - far } : null;
   }
 
   const [lx, lz] = toLocal(s, x, z);
@@ -458,12 +607,11 @@ export function touch(s: Solid, x: number, z: number, feet: Surface, radius: num
 
 /** How deep a cylinder is inside the worst obstacle or the outer wall. Zero or less means it is free. `radius` is REACH at most. */
 export function overlap(
-  arena: Arena, x: number, z: number, y: number, radius: number, stepUp: number, bodyHeight: number, skipThin = false,
+  arena: Arena, x: number, z: number, y: number, radius: number, stepUp: number, bodyHeight: number,
 ): number {
   let worst = length2(x, z) + radius - arena.radius;
   const feet = footing(arena, x, z, y, stepUp);
   for (const s of solidsNear(arena, x, z)) {
-    if (skipThin && s.thin) continue;
     const c = touch(s, x, z, feet, radius, stepUp, bodyHeight);
     if (c && c.depth > worst) worst = c.depth;
   }
@@ -474,11 +622,24 @@ export interface March {
   x: number;
   z: number;
   y: number;
-  /** Distance covered before something solid got in the way. */
+  /** Distance covered before something solid got in the way, or the ground came to an end. */
   distance: number;
+  /** That was what happened: a step further there is only the abyss. */
+  edge: boolean;
 }
 
-/** Walk a straight line over the ground and stop before the first obstacle. */
+/** Is there anything to stand on below this spot? A slope may lead up to it: `y` is the height of the car next to it. */
+const held = (arena: Arena, x: number, z: number, y: number): boolean => groundAt(arena, x, z, y, 1).y > BOTTOM;
+
+/** Is there floor below this spot and so many metres around it? Without an abyss there always is. */
+export const firmAt = (arena: Arena, x: number, z: number, y: number, around: number): boolean =>
+  !arena.abyss || (held(arena, x, z, y) && [0, 1, 2, 3, 4, 5, 6, 7].every((i) => held(arena, x + around * Math.sin((i * Math.PI) / 4), z + around * Math.cos((i * Math.PI) / 4), y)));
+
+/** Would a car that drives this way be over an edge here, with its middle, its nose or one of its sides? Its tail may be: that is where it comes from. */
+const overEdge = (arena: Arena, x: number, z: number, y: number, sin: number, cos: number, radius: number): boolean =>
+  !held(arena, x, z, y) || !held(arena, x + sin * radius, z + cos * radius, y) || !held(arena, x + cos * radius, z - sin * radius, y) || !held(arena, x - cos * radius, z + sin * radius, y);
+
+/** Walk a straight line over the ground and stop before the first obstacle, or before the wheels are over an edge. */
 export function march(
   arena: Arena,
   from: { x: number; z: number; y: number },
@@ -488,23 +649,26 @@ export function march(
   stepUp: number,
   bodyHeight: number,
   stride = 0.25,
-  skipThin = false,
 ): March {
   let { x, z, y } = from;
   let done = 0;
+  let edge = false;
+  const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)];
   while (done < distance - 1e-9) {
     const step = Math.min(stride, distance - done);
-    const nx = x + Math.sin(yaw) * step;
-    const nz = z + Math.cos(yaw) * step;
+    const nx = x + sin * step;
+    const nz = z + cos * step;
     const { y: ground, gx, gz } = groundAt(arena, nx, nz, y, stepUp);
-    if (overlap(arena, nx, nz, Math.max(ground, y - stepUp), radius, stepUp, bodyHeight, skipThin) > 0) break;
+    if (overlap(arena, nx, nz, Math.max(ground, y - stepUp), radius, stepUp, bodyHeight) > 0) break;
+    edge = arena.abyss && overEdge(arena, nx, nz, Math.max(ground, y - stepUp), sin, cos, radius);
+    if (edge) break;
     x = nx;
     z = nz;
-    const downhill = Math.max(0, -(gx * Math.sin(yaw) + gz * Math.cos(yaw))) * step;
+    const downhill = Math.max(0, -(gx * sin + gz * cos)) * step;
     if (y - ground <= stepUp + downhill) y = ground; // otherwise there is a drop here: keep the height
     done += step;
   }
-  return { x, z, y, distance: done };
+  return { x, z, y, distance: done, edge };
 }
 
 // --- rays ---

@@ -5,6 +5,7 @@ import { Color4 } from '@babylonjs/core/Maths/math.color';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
+import type { ArenaTone } from './arenaTones';
 import { DEPTH_SIZE, GROUND_LIGHT_SIZE, TO_SUN, createArenaMaterial } from './arenaToon';
 
 // Neither the sun nor anything built in the arena ever moves, so where its light falls is worked out once, before the
@@ -35,10 +36,10 @@ async function drawOnce(picture: RenderTargetTexture, meshes: Mesh[]): Promise<v
 }
 
 /** The arena as the sun sees it: how far its light gets before it hits something. For `sunlight` in arenaToon.ts. */
-export async function drawDepth(scene: Scene, meshes: Mesh[]): Promise<RenderTargetTexture> {
+export async function drawDepth(scene: Scene, meshes: Mesh[], tone: ArenaTone): Promise<RenderTargetTexture> {
   const picture = new RenderTargetTexture('sunDepth', DEPTH_SIZE, scene, { noColorAttachment: true, generateDepthBuffer: false });
   picture.createDepthStencilTexture(Constants.LESS, true, false, 1, Constants.TEXTUREFORMAT_DEPTH16);
-  const material = createArenaMaterial(scene, 'sunDepth', 'junkThing', { defines: ['DEPTH'], sunView: SUN_VIEW });
+  const material = createArenaMaterial(scene, 'sunDepth', 'junkThing', tone, { defines: ['DEPTH'], sunView: SUN_VIEW });
   material.backFaceCulling = false;
   picture.setMaterialForRendering(meshes, material);
   await drawOnce(picture, meshes);
@@ -48,14 +49,14 @@ export async function drawDepth(scene: Scene, meshes: Mesh[]): Promise<RenderTar
 }
 
 /** The light on the ground, as seen from above: how much of a spot is lit at all, and how much of it the sun shines on straight. */
-export async function drawGroundLight(scene: Scene, ground: Mesh, depth: InternalTexture): Promise<RenderTargetTexture> {
+export async function drawGroundLight(scene: Scene, ground: Mesh, depth: InternalTexture, tone: ArenaTone): Promise<RenderTargetTexture> {
   const picture = new RenderTargetTexture('groundLight', GROUND_LIGHT_SIZE, scene, {
     generateMipMaps: true, generateDepthBuffer: false, format: Constants.TEXTUREFORMAT_RG, samplingMode: Constants.TEXTURE_TRILINEAR_SAMPLINGMODE,
   });
   picture.wrapU = picture.wrapV = Constants.TEXTURE_CLAMP_ADDRESSMODE;
   picture.anisotropicFilteringLevel = 8;
   picture.clearColor = new Color4(1, 1, 0, 1);
-  const material = createArenaMaterial(scene, 'groundLight', 'junkGround', { defines: ['BAKE'], sunView: SUN_VIEW, depth, steps: 'ground' });
+  const material = createArenaMaterial(scene, 'groundLight', 'junkGround', tone, { defines: ['BAKE'], sunView: SUN_VIEW, depth, steps: 'ground' });
   material.backFaceCulling = false;
   picture.setMaterialForRendering(ground, material);
   await drawOnce(picture, [ground]);

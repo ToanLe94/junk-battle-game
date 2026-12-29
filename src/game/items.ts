@@ -1,4 +1,4 @@
-import { groundAt, march, type Arena } from './arena';
+import { BOTTOM, groundAt, levelAt, march, type Arena } from './arena';
 import { groundSpeed, type CarState } from './car';
 import type { SimEvent } from './events';
 import { DT } from './math';
@@ -27,12 +27,11 @@ const LEVEL = 1.5;
 /** An item that was asked for falls for this many ticks. */
 const ORDER_FALL = 20;
 
-/** Send one down. `from` may be on a bridge: it lands on whatever is right below that height. */
+/** Send one down. `from` may be on a bridge: it lands on whatever is right below that height. Where there is nothing, none comes. */
 export function dropItem(world: World, kind: number, from: { x: number; y: number; z: number }, fall: number, arena: Arena, tuning: Tuning): void {
-  const { x, y, z } = from;
-  world.items.push({
-    id: world.nextItem++, kind, x, y: groundAt(arena, x, z, y, tuning.handling.stepUpHeight).y, z, fall, life: tuning.drops.life,
-  });
+  const { x, z } = from;
+  const { y } = groundAt(arena, x, z, from.y, tuning.handling.stepUpHeight);
+  if (y > BOTTOM) world.items.push({ id: world.nextItem++, kind, x, y, z, fall, life: tuning.drops.life });
 }
 
 /** Test track only: drop one where this car will be when it lands, but not into or behind a wall. */
@@ -50,7 +49,9 @@ function dropWave(world: World, arena: Arena, tuning: Tuning): void {
   const pick = <T>(list: T[]): T => list.splice(Math.floor(nextRandom(world) * list.length), 1)[0];
   for (let n = Math.min(free.length, Math.ceil(living / tuning.drops.carsPerItem)); n > 0; n--) {
     if (world.bag.length === 0) world.bag = tuning.items.map((_, i) => i);
-    dropItem(world, pick(world.bag), { ...pick(free), y: 0 }, tuning.drops.warning, arena, tuning);
+    const kind = pick(world.bag);
+    const { x, z } = pick(free);
+    dropItem(world, kind, { x, y: levelAt(arena, x, z), z }, tuning.drops.warning, arena, tuning);
   }
 }
 

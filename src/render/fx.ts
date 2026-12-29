@@ -43,19 +43,24 @@ export class Fx {
     this.particles.add('hoop', { ...(way ? { x, y, z, ...facing(way) } : this.lie(at, size)), size, life, color });
   }
 
+  /** The way of a blade through something, `size` metres from its middle to its edge, in the plane that faces `way`. */
+  slash({ x, y, z }: Point, size: number, color: string, life: number, way: Way): void {
+    this.particles.add('slash', { x, y, z, size, life, color, spin: this.random(0, 1) < 0.5 ? 9 : -9, ...facing(way) });
+  }
+
   /** A blot on the ground, or on whatever faces `way`. `size` is from its middle to its fingertips. */
   splat({ x, y, z }: Point, size: number, color: string, life: number, way: Way = UP): void {
     this.particles.add('splat', { x, y, z, size: size / 1.1, life, color, ...facing(way) });
   }
 
-  /** Fingers of water in a ring `size` wide, jumping `height` high. */
-  crown(at: Point, size: number, height: number, color: string, life = 0.45): void {
-    this.particles.add('crown', { ...this.lie(at, size), size, height, life, color });
+  /** A sheet of liquid jumps up in a ring `size` wide and `height` high, opens outwards and tears, and a wave runs over the ground. */
+  splash(at: Point, size: number, height: number, color: string, life = 0.6): void {
+    this.particles.add('splash', { ...this.lie(at, size), size, height, life, color });
   }
 
-  /** A column of water `size` wide. */
-  jet(at: Point, size: number, height: number, life = 0.6): void {
-    this.particles.add('jet', { ...this.stand(at, size, height), size, life, color: '#ffffff', spin: 5 });
+  /** A tornado of water. `size` is from its middle to the ring around its top; it stands on half of that. */
+  tornado(at: Point, size: number, height: number, color: string, life = 1.3): void {
+    this.particles.add('tornado', { ...this.stand(at, 0.4 * size, height), size, life, color });
   }
 
   /** A whirlpool `size` wide. `closing` winds it up into its hole; otherwise it opens and then shrinks away. */
@@ -129,6 +134,22 @@ export class Fx {
         vx: (way.x * along + sx * 0.75) * v, vy: (way.y * along + sy * 0.75) * v + this.random(0.2, 1) * up, vz: (way.z * along + sz * 0.75) * v,
         size: this.random(0.5, 1) * size, life: this.random(0.6, 1) * life, color: colors[i % colors.length],
         stain: stain * this.random(0.6, 1),
+      });
+    }
+  }
+
+  /** Crystals of ice shoot out of the ground, up to `reach` metres away, and lean outwards. `size` is how tall they get. */
+  spikes(at: Point, reach: number, count: number, size: number, life = 0.8): void {
+    for (let i = 0; i < count; i++) {
+      const a = ((i + this.random(0, 0.6)) / count) * 2 * Math.PI;
+      const far = reach * (i % 2 ? this.random(0.75, 1) : this.random(0.3, 0.55));
+      const [x, z] = [at.x + Math.sin(a) * far, at.z + Math.cos(a) * far];
+      const { y } = below(this.arena, { x, y: at.y + 0.5, z });
+      if (Math.abs(y - at.y) > 1.5) continue; // over the edge of something
+      const lean = this.random(0.25, 0.6);
+      this.particles.add('spike', {
+        x, y, z, size: size * this.random(0.6, 1), life: life * this.random(0.8, 1), color: '#ffffff',
+        ...facing({ x: Math.sin(a) * Math.sin(lean), y: Math.cos(lean), z: Math.cos(a) * Math.sin(lean) }),
       });
     }
   }

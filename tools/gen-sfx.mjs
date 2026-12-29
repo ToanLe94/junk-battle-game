@@ -5,6 +5,9 @@
 //   npm run sfx -- <name> ...   make these again, replacing their files
 //   npm run sfx -- --board      only write tools/soundboard.html again: every sound with a play button, to listen through
 //
+// The list has two parts. What is under `unused` was made and paid for, but nothing plays it any more: those files are in
+// assets/audio/unused, where the game does not look. To use one again, move its entry back to `sounds` and its file back to sfx.
+//
 // Each sound that is made costs ElevenLabs credits, by the second. A sound that has a file is never made again unless it
 // is named. The key comes from ELEVENLABS_API_KEY: of this shell, or on Windows of the user's own environment. It is
 // never printed and never written anywhere. Settings and prices: design/systems/effects.md, section 3.7.
@@ -14,23 +17,25 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 
 const root = new URL('../', import.meta.url);
 const folder = new URL('assets/audio/sfx/', root);
-const { model, format, sounds } = JSON.parse(readFileSync(new URL('tools/sfx.json', root), 'utf8'));
+const { model, format, sounds, unused } = JSON.parse(readFileSync(new URL('tools/sfx.json', root), 'utf8'));
 const args = process.argv.slice(2);
 const named = args.filter((a) => !a.startsWith('--'));
 const file = (name) => new URL(`${name}.mp3`, folder);
 
 const unknown = named.filter((name) => !sounds.some((s) => s.name === name));
 if (unknown.length) {
-  console.error(`Not in tools/sfx.json: ${unknown.join(', ')}`);
+  console.error(`Not under \`sounds\` in tools/sfx.json: ${unknown.join(', ')}`);
   process.exit(1);
 }
 
 /** A page to listen through all of them: open it in a browser, straight from the folder. */
 function board() {
   const plain = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
-  const rows = sounds.map((s) => `<tr><td><code>${s.name}</code><br>${s.seconds} s${s.loop ? ', chạy vòng' : ''}</td>
-<td>${existsSync(file(s.name)) ? `<audio controls preload="none"${s.loop ? ' loop' : ''} src="../assets/audio/sfx/${s.name}.mp3"></audio>` : 'chưa có file'}</td>
-<td>${plain(s.use)}</td><td class="prompt">${plain(s.prompt)}</td></tr>`);
+  const table = (list, from, use) => `<table><tr><th>Tên</th><th>Nghe</th><th>${use}</th><th>Câu mô tả đã gửi</th></tr>
+${list.map((s) => `<tr><td><code>${s.name}</code><br>${s.seconds} s${s.loop ? ', chạy vòng' : ''}</td>
+<td>${existsSync(new URL(`${from}${s.name}.mp3`, root)) ? `<audio controls preload="none"${s.loop ? ' loop' : ''} src="../${from}${s.name}.mp3"></audio>` : 'chưa có file'}</td>
+<td>${plain(s.use)}</td><td class="prompt">${plain(s.prompt)}</td></tr>`).join('\n')}
+</table>`;
   writeFileSync(new URL('tools/soundboard.html', root), `<!doctype html>
 <html lang="vi"><meta charset="utf-8"><title>Junk Battle: nghe thử âm thanh</title>
 <style>body{font:15px/1.45 system-ui,sans-serif;margin:24px;max-width:1100px}table{border-collapse:collapse;width:100%}
@@ -38,9 +43,11 @@ td,th{border-top:1px solid #8884;padding:8px 10px;vertical-align:top;text-align:
 <h1>Junk Battle: nghe thử âm thanh</h1>
 <p>File trong <code>assets/audio/sfx/</code>, gen từ <code>tools/sfx.json</code>. Âm nào chưa đúng: sửa câu mô tả rồi chạy
 <code>npm run sfx -- &lt;tên&gt;</code>. Trang này do <code>tools/gen-sfx.mjs</code> viết ra, đừng sửa tay.</p>
-<table><tr><th>Tên</th><th>Nghe</th><th>Dùng cho</th><th>Câu mô tả đã gửi</th></tr>
-${rows.join('\n')}
-</table></html>
+${table(sounds, 'assets/audio/sfx/', 'Dùng cho')}
+<h2>Không dùng nữa</h2>
+<p>Game không phát và không tải các file này. Chúng nằm trong <code>assets/audio/unused/</code>, giữ lại để dùng cho skill khác.</p>
+${table(unused, 'assets/audio/unused/', 'Từng dùng cho')}
+</html>
 `);
 }
 

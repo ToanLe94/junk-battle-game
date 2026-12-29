@@ -1,4 +1,5 @@
-import { aimAtCar, detail, expect, openStepped, pixels, step, test } from './helpers';
+import type { Page } from '@playwright/test';
+import { aimAtCar, detail, expect, openStepped, pixels, step, test, type Point } from './helpers';
 
 // The rules themselves are checked in tests/unit/combat.test.ts. Here: do real keys and the real mouse reach them, and does the page tell the truth?
 
@@ -159,7 +160,7 @@ test('[S11] an enemy that makes a run for it on water can still be seen and aime
   await aimAtCar(page, 1);
   await step(page, 1);
   await expect(plate).toBeVisible();
-  await expect(plate).toHaveText('BOT 1');
+  await expect(plate).toHaveText('BOT 1', { useInnerText: true }); // there is a sign on it that is not on
   await expect(page.locator('.crosshair')).toHaveClass(/enemy/);
 
   // Shoot at it until it has had enough.
@@ -218,30 +219,159 @@ test('[S12] a mine has the colour of its owner, and a shield does not hide the c
   expect(await back()).toBeGreaterThan(open * 0.4);
 });
 
-test('[S12] the mine of an enemy has the colour of the enemy', async ({ page }) => {
-  await openStepped(page, 'bots=1&mode=fight');
-  const mine = await page.evaluate(() => {
+/** The share of a circle around a trap that has a colour. Only the half near the camera: nothing is in the way there. The ring floats a little above the ground. */
+const share = async (page: Page, { x, y, z }: { x: number; y: number; z: number }, radius: number, is: (colour: number[]) => boolean): Promise<number> => {
+  const spots = Array.from({ length: 90 }, (_, i) => (0.55 + (i / 90) * 0.9) * Math.PI).map((turn): Point => [x + radius * Math.sin(turn), y + 0.09, z + radius * Math.cos(turn)]);
+  return (await pixels(page, spots)).filter(is).length / spots.length;
+};
+
+test('[S20] the button of the trap throws it to where the driver aims, and there it opens, with a ring in the colour of its player as wide as it works', async ({ page }) => {
+  await openStepped(page, 'bots=0&car=pan');
+  const { early, pool } = await page.evaluate(() => {
     const game = window.game!;
-    const lying = () => game.state.mines.find((m) => m.owner === 1 && m.arm === 0);
-    for (let i = 0; i < 900 && !lying(); i++) game.step(8, false); // most of them hit the car that stands still
-    const m = lying()!;
-    game.place(1, 24, 40); // out of the picture
-    game.place(0, m.x, m.z - 9);
+    game.place(0, 0, -36);
+    window.aimTo(0, 0, -22);
+    game.press('KeyQ');
+    game.step(2, false);
+    const early = game.state.pools.length; // its shot is on its way, and nothing lies under the car
+    game.step(40, false);
+    const [pool] = game.state.pools;
+    game.place(0, 0, -38);
+    game.look(-game.view.yaw, -0.25 - game.view.pitch);
     game.step(1);
-    return m;
+    return { early, pool };
   });
-  const [[red, , blue]] = await pixels(page, [[mine.x, mine.y + 0.15, mine.z - 0.4]]);
-  expect(blue).toBeGreaterThan(red + 60); // the second player is blue, whoever looks
+  expect(early).toBe(0);
+  expect(pool).toMatchObject({ owner: 0, model: 2, strong: false });
+  expect(Math.hypot(pool.x, pool.z + 22)).toBeLessThan(1);
+  // The oil reaches 4 m, and the ring lies on its edge. It is made of dashes, and a deeper orange than the oil.
+  const orange = ([r, g, b]: number[]) => r > 190 && g < 140 && r > b + 80;
+  expect(await share(page, pool, 4.08, orange)).toBeGreaterThan(0.4);
+  expect(await share(page, pool, 4.08, orange)).toBeLessThan(0.9);
+  expect(await share(page, pool, 5.2, orange)).toBe(0);
 });
 
-test('a car without skills says so', async ({ page }) => {
-  await openStepped(page, 'bots=0&car=blender');
-  await step(page, 1);
-  await expect(page.locator('.skills .none')).toBeVisible();
+test('[S12] the trap of an enemy has a ring in the colour of the enemy', async ({ page }) => {
+  await openStepped(page, 'bots=1&mode=fight'); // a Lavabo, and blue
+  const pool = await page.evaluate(() => {
+    const game = window.game!;
+    const lying = () => game.state.pools.find((p) => p.owner === 1);
+    for (let i = 0; i < 900 && !lying(); i++) game.step(8, false);
+    game.step(90, false); // until it has spread, and has let go of the car it was thrown at
+    const p = lying()!;
+    game.place(1, 30, 40); // out of the picture
+    game.place(0, p.x, p.z - 16);
+    game.look(-game.view.yaw, -0.25 - game.view.pitch);
+    game.step(1);
+    return p;
+  });
+  const blue = ([r, g, b]: number[]) => b > 170 && b > r + 60 && b > g + 20;
+  expect(await share(page, pool, 3.12, blue)).toBeGreaterThan(0.3);
+  expect(await share(page, pool, 4.4, blue)).toBe(0);
+});
+
+test('[S19] a cone comes out for as long as the button is down, and with Lò Vi Sóng the pressure lets go by itself', async ({ page }) => {
+  await openStepped(page, 'bots=1&mode=still&car=lavabo');
+  const bot = async () => (await page.evaluate(() => window.game!.state.cars))[1];
+  const tile = page.locator('.skill').first();
+  const face = async () => {
+    await page.evaluate(() => {
+      window.game!.place(0, 0, -20);
+      window.game!.place(1, 0, -11, 2);
+    });
+    await aimAtCar(page, 1);
+  };
+  await face();
+  await page.keyboard.press('KeyO');
+  await step(page, 31);
+  await face();
+  const { hp } = await bot();
   await page.mouse.move(640, 360);
   await page.mouse.down();
-  await page.mouse.down({ button: 'right' });
-  await page.keyboard.press('KeyQ');
+  await step(page, 40);
+  await expect(tile).toHaveClass(/running/);
+  const after = await bot();
+  expect(after.hp).toBeLessThan(hp - 6);
+  expect(after.z).toBeGreaterThan(-10); // water pushes
+  await page.mouse.up();
+  await step(page, 40);
+  await expect(tile).not.toHaveClass(/running/);
+  expect((await bot()).hp).toBeGreaterThan(after.hp - 3); // at most one more bite
+
+  await page.evaluate(() => window.game!.setCar('microwave'));
+  await face();
   await step(page, 60);
-  expect(await page.evaluate(() => window.game!.state.nextId)).toBe(1); // neither a shot nor a mine
+  const before = await bot();
+  await page.mouse.down();
+  await step(page, 2);
+  await page.mouse.up();
+  await step(page, 18);
+  await expect(tile).toHaveClass(/pressing/);
+  expect((await bot()).hp).toBe(before.hp);
+  await step(page, 16);
+  await expect(tile).toHaveClass(/running/);
+  expect((await bot()).hp).toBeLessThan(before.hp - 10); // it blows up where it meets the car
+  await step(page, 60);
+  await expect(tile).not.toHaveClass(/running|pressing/);
+});
+
+test('[E32] in the dishes of Lavabo the page says ROOTED! above the car, for how long, and that Shift does not answer', async ({ page }) => {
+  await openStepped(page, 'bots=1&mode=fight'); // the bot is a Lavabo
+  await expect(page.locator('.rooted:visible')).toHaveCount(0);
+  const caught = await page.evaluate(() => {
+    const game = window.game!;
+    const trap = () => game.state.pools.find((p) => p.owner === 1);
+    for (let i = 0; i < 900 && !trap(); i++) game.step(8, false);
+    const { x, z } = trap()!;
+    const root = () => game.state.cars[0].effects.find((e) => e.kind === 'root');
+    for (let i = 0; i < 300 && root(); i++) game.step(1, false); // it may have caught us already
+    for (let i = 0; i < 300 && !root(); i++) {
+      game.place(1, 30, 40); // out of the way
+      game.place(0, x, z);
+      game.step(1, false);
+    }
+    game.step(1);
+    return root()?.time;
+  });
+  expect(caught).toBeGreaterThan(60);
+  await expect(page.locator('.effects')).toContainText(/Bị trói bánh 1\.[12]s/);
+  await expect(page.locator('.plate.own .rooted')).toBeVisible();
+  await expect(page.locator('.plate.own .rooted')).toHaveText('ROOTED!');
+  await expect(page.locator('.skill.blocked')).toHaveCount(1);
+  await expect(page.locator('.skill').nth(3)).toHaveClass(/blocked/);
+  const { made } = await page.evaluate(() => window.game!.state.cars[0]);
+  await page.mouse.move(640, 360);
+  await page.mouse.down();
+  await step(page, 4);
+  await page.mouse.up();
+  expect(await page.evaluate(() => window.game!.state.cars[0].made)).toBeGreaterThan(made); // the guns still do
+  await step(page, 90);
+  await expect(page.locator('.rooted:visible')).toHaveCount(0);
+});
+
+test('[E32] a frozen player is told so, and no skill answers', async ({ page }) => {
+  await openStepped(page, 'bots=4&mode=fight'); // the last of them is a Tủ Lạnh
+  const frozen = await page.evaluate(() => {
+    const game = window.game!;
+    game.place(0, 0, -4);
+    game.press('KeyO'); // lands where the player is now
+    const ice = () => game.state.cars[0].effects.find((e) => e.kind === 'freeze');
+    for (let i = 0; i < 400 && !ice(); i++) {
+      for (const other of [1, 2, 3]) game.place(other, 12 * other, 40); // they have nothing to do with this
+      game.place(0, 0, -16);
+      game.place(4, 0, -4, Math.PI); // the bot waits for the item there, and has the player in front of its guns
+      game.step(1, false);
+    }
+    game.step(1);
+    return ice()?.time;
+  });
+  expect(frozen).toBeGreaterThan(50);
+  await expect(page.locator('.effects')).toContainText(/Đóng băng (1\.0|0\.9)s/);
+  await expect(page.locator('.skill.blocked')).toHaveCount(4);
+  const { made } = await page.evaluate(() => window.game!.state.cars[0]);
+  await page.mouse.move(640, 360);
+  await page.mouse.down();
+  await step(page, 30);
+  await page.mouse.up();
+  expect(await page.evaluate(() => window.game!.state.cars[0].made)).toBe(made);
 });

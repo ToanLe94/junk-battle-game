@@ -97,7 +97,8 @@ void main(void) {
 
 /**
  * A bubble: clear in the middle, with two hard bands at the edge, a window of light on it and rings that run up its
- * side. `vKind.y` is how much it lights up after stopping something.
+ * side. `vKind.y` is how much it lights up after stopping something. The same minus 1 is not glass but hot air: it
+ * reflects nothing.
  */
 const BUBBLE = `
 precision highp float;
@@ -117,18 +118,19 @@ void main(void) {
   float inner = smoothstep(-line, line, rim - 0.46);
   float outer = smoothstep(-line, line, rim - 0.72);
 
+  float glass = step(-0.5, vKind.y);
   float shine = dot(n, normalize(uSun + eye));
   float edge = fwidth(shine) + 0.001;
-  float window = smoothstep(-edge, edge, shine - 0.986);
+  float window = glass * smoothstep(-edge, edge, shine - 0.986);
   // A second, smaller one beside the first: together they read as light from a window on glass.
   vec3 beside = normalize(uSun + eye + 0.5 * cross(eye, vec3(0.0, 1.0, 0.0)) - vec3(0.0, 0.22, 0.0));
-  float pane = smoothstep(-edge, edge, dot(n, beside) - 0.9955) * (1.0 - window);
+  float pane = glass * smoothstep(-edge, edge, dot(n, beside) - 0.9955) * (1.0 - window);
 
   float run = vLocal.y * 5.0 - uTime * 1.6;
   float wave = fwidth(run) + 0.002;
   float ring = smoothstep(-wave, wave, abs(fract(run) - 0.5) - 0.44) * (1.0 - outer);
 
-  float glow = vKind.y;
+  float glow = vKind.y + 1.0 - glass;
   float alpha = 0.06 + 0.16 * inner + 0.58 * outer + 0.12 * ring + 0.72 * max(window, pane) + glow * (0.22 + 0.3 * inner);
   vec3 color = mix(vColor, vec3(1.0), max(max(window, pane), max(0.6 * outer, 0.6 * glow)));
   gl_FragColor = vec4(color, min(alpha, 1.0));

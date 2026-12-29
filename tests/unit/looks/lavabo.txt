@@ -1,0 +1,97 @@
+Lavabo: what its skills look like, written by lookTable.test.ts. Most copies at once × size of the biggest (m), colour on average.
+
+Pháo Nước
+  begins: drop 8×1.2 #aef, hoop 1×0.2 #f53, star 1×0.4 #8ef
+  and then: drop 11×1.2 #aef, hoop 2×0.6 #f53, star 1×0.6 #8ef
+  on its way: drop 14×1.2 #aef, hoop 3×0.8 #f53, star 1×0.1 #8ef
+  on a car: ball 1×0.7 #fff, drop 22×0.6 #aef, hoop 1×1.1 #fff, splat 1×0.5 #8ef, star 1×0.7 #fff
+  after that: drop 16×0.5 #aef, splat 4×0.5 #8df
+  on a wall: ball 2×0.7 #eff, drop 16×1.2 #bef, hoop 2×0.8 #f53, splat 1×0.8 #8ef, star 1×0.6 #cef
+  into the air: drop 18×1.2 #bef, hoop 3×0.8 #f53, star 1×0.6 #bef
+  on a shield: drop 17×1.2 #bef, glint 6×0.6 #fd9, hoop 4×1.9 #dcb, scrap 2×0.1 #bcd, skillet 1×3.0 #fff, splat 2×0.3 #dff, star 2×0.8 #bec
+  on a strong shield like its own: drop 46×1.2 #9df, hoop 4×2.8 #9bc, shell 2×5.4 #4ce, splash 3×2.8 #8ef, splat 6×0.3 #9df, star 2×0.7 #9ef, wall 1×2.8 #4ce
+
+Lavabo Khổng Lồ
+  on the roof: auraSpark 1×2.5 #f33, thing 1×0.4 #fff
+  is hurled: auraSpark 1×2.5 #f33, drop 12×0.6 #def, star 2×1.3 #c9a, thing 2×0.7 #fff
+  on its way: ball 7×1.0 #eef, drop 13×0.6 #cef, star 2×1.7 #c89, thing 1×1.2 #fff
+  has broken: ball 8×1.1 #eff, drop 78×0.7 #aef, glint 12×1.0 #9ef, hoop 2×4.1 #9df, scrap 12×0.8 #abe, splash 1×3.4 #8ef, star 4×3.5 #aff, wall 1×1.9 #3cf
+  and then: ball 10×1.5 #eff, drop 87×1.2 #aef, glint 12×0.9 #9ef, hoop 2×7.5 #8df, scrap 12×0.8 #abe, splash 1×3.4 #8ef, star 2×3.1 #aef, wall 1×6.8 #3cf
+  after that: ball 1×0.8 #cee, drop 83×1.0 #9df, glint 3×0.2 #7ef, hoop 1×6.0 #3cf, scrap 12×0.8 #abe, splash 1×3.4 #8ef, splat 22×0.6 #aef, wall 1×6.9 #3cf
+
+Pháo Nước Hình Nón
+  begins: auraSpark 1×2.5 #f82, drop 19×0.5 #9df, gush 4×2.4 #bef, hoop 1×1.0 #8ef, star 1×1.3 #fff
+  goes on: auraSpark 1×2.5 #f82, ball 6×1.0 #eff, drop 57×1.0 #aef, gush 12×21.1 #aef, hoop 1×2.2 #8ef, splash 3×1.5 #8ef, star 1×1.0 #fff
+  ends: ball 6×0.9 #eff, drop 46×1.0 #9df, gush 8×21.0 #9ef, splash 3×1.5 #8ef
+  after that: ball 4×0.9 #eff, drop 32×0.9 #9df, gush 6×21.1 #9df, splash 2×1.5 #8ef
+
+Bẫy Chén Đĩa Bẩn
+  begins: cutlery 1×0.6 #fff, dish 2×1.4 #fff, drop 6×0.3 #cef, flame 1×1.0 #3cf, hoop 3×1.0 #abb, pot 1×0.5 #fff, star 1×0.5 #8ef, suds 6×0.2 #fee
+  and then: ball 1×0.7 #fff, cutlery 1×0.8 #fff, dish 2×1.8 #fff, drop 7×0.5 #bef, flame 1×1.4 #3cf, hoop 3×1.0 #abb, pot 1×0.7 #fff, star 1×0.8 #8ef, suds 8×0.4 #fde
+  spreads: arc 6×2.2 #3cf, ball 8×0.9 #eff, cutlery 5×1.2 #fff, dashes 1×3.3 #f53, dish 12×3.5 #fff, drop 36×0.8 #ccb, flame 1×0.9 #3cf, hoop 3×3.4 #9ce, pot 5×1.1 #fff, splat 12×0.9 #963, star 3×1.5 #8ef, suds 19×0.7 #fde
+  lies there: arc 7×2.2 #3cf, cutlery 5×1.1 #fff, dashes 1×3.3 #f53, dish 12×3.3 #fff, drop 14×0.8 #eff, hoop 1×3.0 #3cf, pot 5×1.1 #fff, splat 12×0.8 #963, star 1×0.4 #8ef, suds 19×0.6 #fde
+  has somebody in it: arc 8×3.0 #3cf, cutlery 2×1.1 #fff, dashes 6×3.3 #abb, dish 6×3.3 #fff, drop 8×0.8 #eff, glint 5×0.6 #8ef, hoop 10×2.6 #7ce, pot 3×1.1 #fff, splat 12×0.8 #963, star 3×1.0 #9ef, suds 6×0.7 #fff
+  its last second: arc 8×2.2 #3cf, cutlery 1×1.1 #fff, dashes 1×3.3 #f53, dish 6×3.3 #fff, drop 8×0.8 #eff, pot 3×1.1 #fff, star 1×0.4 #8ef, suds 4×0.6 #fff
+  is over: arc 6×2.2 #3cf, cutlery 1×0.1 #fff, dashes 1×3.3 #f53, dish 6×0.2 #fff, drop 8×0.1 #eff, pot 3×0.1 #fff, suds 4×0.0 #fff
+  after that: nothing
+  on a shield: ball 3×0.8 #eff, cutlery 1×0.8 #fff, dish 2×1.8 #fff, drop 15×0.6 #cdd, flame 1×1.4 #3cf, glint 6×0.5 #fd9, hoop 4×1.9 #bed, pot 1×0.7 #fff, scrap 2×0.1 #ccd, skillet 1×3.0 #fff, star 2×0.8 #bec, suds 12×0.5 #fce
+
+Bẫy Chén Đĩa Bẩn (Nộ)
+  begins: auraSpark 1×2.5 #b5f, cutlery 1×0.6 #fff, dish 2×1.4 #fff, drop 6×0.3 #cef, flame 1×1.0 #3cf, hoop 3×1.0 #abb, pot 1×0.5 #fff, star 1×0.5 #8ef, suds 6×0.2 #fee
+  and then: ball 1×0.7 #fff, cutlery 1×0.8 #fff, dish 2×1.8 #fff, drop 7×0.5 #bef, flame 1×1.4 #3cf, hoop 3×1.0 #abb, pot 1×0.7 #fff, star 1×0.8 #8ef, suds 8×0.4 #fde
+  spreads: arc 9×2.4 #3cf, ball 7×0.9 #def, cutlery 6×1.5 #fff, dashes 1×4.8 #f53, dish 18×4.0 #fff, drop 40×0.8 #ccc, flame 1×0.9 #3cf, hoop 3×5.2 #9ce, pot 6×1.3 #fff, splat 11×0.9 #963, star 3×1.5 #8ef, suds 19×0.7 #fde
+  lies there: arc 11×2.4 #3cf, cutlery 6×1.5 #fff, dashes 1×4.8 #f53, dish 18×3.8 #fff, drop 19×0.8 #def, hoop 1×4.5 #3cf, pot 6×1.2 #fff, splat 11×0.8 #974, star 1×0.4 #8ef, suds 19×0.6 #fde
+  has somebody in it: arc 12×3.0 #3cf, cutlery 3×1.4 #fff, dashes 6×4.8 #abb, dish 10×3.8 #fff, drop 12×0.8 #def, glint 5×0.7 #8df, hoop 10×2.6 #7ce, pot 4×1.2 #fff, splat 11×0.8 #974, star 3×1.0 #9ef, suds 6×0.7 #fff
+  its last second: arc 11×2.4 #3cf, cutlery 2×1.4 #fff, dashes 1×4.8 #f53, dish 10×3.8 #fff, drop 12×0.8 #def, pot 4×1.2 #fff, star 1×0.4 #8ef, suds 4×0.6 #fff
+  is over: arc 10×2.4 #3cf, cutlery 2×0.1 #fff, dashes 1×4.8 #f53, dish 10×0.3 #fff, drop 12×0.1 #def, pot 4×0.1 #fff, suds 4×0.0 #fff
+  after that: nothing
+  on a shield: auraSpark 1×2.5 #b5f, ball 3×0.8 #eff, cutlery 1×0.8 #fff, dish 2×1.8 #fff, drop 15×0.6 #cdd, flame 1×1.4 #3cf, glint 6×0.5 #fd9, hoop 4×1.9 #bed, pot 1×0.7 #fff, scrap 2×0.1 #ccd, skillet 1×3.0 #fff, star 2×0.8 #bec, suds 12×0.5 #fce
+
+Khiên Nước
+  begins: drop 25×0.3 #aef, hoop 3×1.0 #8df, shell 1×1.4 #4ce, splash 2×2.4 #8ef, star 1×0.5 #fff, wall 1×0.7 #4ce
+  and then: ball 1×0.7 #fff, drop 25×0.8 #aef, hoop 3×2.0 #8df, shell 1×3.9 #4ce, splash 2×2.4 #8ef, star 1×0.9 #fff, wall 1×2.0 #4ce
+  goes on: ball 3×0.8 #def, drop 27×0.9 #9df, hoop 3×2.7 #6cf, shell 1×4.6 #4ce, splash 2×2.4 #8ef, splat 5×0.3 #8df, star 1×0.1 #fff, wall 1×2.4 #4ce
+  is hit: ball 4×0.9 #cef, chicken 1×1.3 #fff, cube 5×0.3 #fff, drop 26×0.8 #9df, glint 2×0.6 #bef, hoop 4×2.3 #7df, shell 1×4.5 #4ce, splash 1×2.2 #8ef, splat 6×0.3 #9ef, star 2×0.8 #9ef, wall 1×2.3 #4ce
+  until it ends: drop 19×0.4 #aef, hoop 1×1.3 #8ef, splat 15×0.3 #aef
+  is over: drop 18×0.6 #aef, hoop 1×2.7 #8ef, splat 15×0.3 #aef
+  after that: drop 17×0.5 #aef, hoop 1×3.0 #8ef, splat 27×0.3 #aef
+
+Khiên Nước (Nộ)
+  begins: auraWind 1×2.5 #fd2, drop 31×0.3 #9df, hoop 3×1.0 #8df, shell 2×1.7 #4ce, splash 2×2.8 #8ef, star 1×0.5 #fff, wall 1×0.9 #4ce
+  and then: ball 1×0.7 #fff, drop 31×0.8 #9df, hoop 3×2.4 #8df, shell 2×4.7 #4ce, splash 2×2.8 #8ef, star 1×0.9 #fff, wall 1×2.4 #4ce
+  goes on: ball 3×0.8 #def, drop 33×0.9 #9df, hoop 3×3.2 #6cf, shell 2×5.5 #4ce, splash 2×2.8 #8ef, splat 5×0.3 #8df, star 1×0.1 #fff, wall 1×2.8 #4ce
+  is hit: ball 4×0.9 #cef, chicken 1×1.3 #fff, cube 5×0.3 #fff, drop 32×0.8 #9df, glint 2×0.6 #bef, hoop 4×2.8 #7df, shell 2×5.4 #4ce, splash 2×2.7 #8ef, splat 6×0.3 #9ef, star 2×0.8 #9ef, wall 1×2.8 #4ce
+  until it ends: drop 19×0.4 #aef, hoop 1×1.3 #8ef, splat 9×0.3 #8df
+  is over: drop 18×0.5 #aef, hoop 1×2.7 #8ef, splat 9×0.3 #8df
+  after that: drop 17×0.5 #aef, hoop 1×3.0 #8ef, splat 19×0.4 #9df
+
+Động Cơ Phản Lực Nước
+  begins: drop 26×0.4 #aef, hoop 2×0.9 #cef, jet 2×0.9 #fff, star 2×0.6 #8ef
+  and then: ball 1×0.6 #dff, drop 28×0.6 #bef, hoop 2×2.0 #cef, jet 2×2.7 #fff, star 2×1.1 #8ef
+  goes on: ball 7×0.8 #def, drop 34×0.9 #aef, hoop 2×3.6 #bef, jet 2×3.4 #fff, splat 22×0.4 #aef, star 2×0.8 #8ef
+  meets somebody: ball 8×0.8 #eed, drop 37×0.6 #bee, jet 2×3.2 #fff, splat 23×0.4 #9df, star 1×2.2 #fd7
+  is over: ball 3×1.0 #eff, drop 26×0.7 #9df, splat 19×0.4 #aef
+  after that: ball 2×0.9 #eff, drop 19×0.7 #9df, splat 21×0.4 #aef
+
+Động Cơ Phản Lực Nước (Nộ)
+  begins: auraWind 1×2.5 #3d7, dashes 1×1.6 #8ef, drop 31×0.4 #bef, hoop 2×1.3 #9ec, jet 4×0.6 #fff, splash 2×2.2 #8ef, swirl 1×2.9 #fff
+  and then: ball 3×0.8 #def, dashes 1×1.6 #8ef, drop 34×0.6 #bef, hoop 2×2.4 #9ec, jet 4×1.6 #fff, splash 2×2.2 #8ef, swirl 1×2.9 #fff
+  goes on: ball 8×1.1 #dff, dashes 1×1.6 #8ef, drop 64×0.9 #bef, hoop 4×5.0 #8ee, jet 4×6.2 #fff, splash 2×2.2 #8ef, splat 25×0.4 #aef, swirl 1×2.8 #fff
+  meets somebody: ball 6×1.0 #def, dashes 1×1.6 #8ef, drop 64×0.9 #aef, hoop 3×2.6 #8ef, jet 4×6.7 #fff, splash 1×1.6 #8ef, splat 27×0.4 #aef
+  is over: ball 5×1.1 #eff, drop 82×0.9 #aef, hoop 3×2.6 #8ef, splat 30×0.4 #9df
+  after that: ball 3×0.9 #ccd, drop 68×0.9 #adf, hoop 2×2.6 #8ef, splat 34×0.4 #9ef
+
+What it does to others
+  slow: drop 12×0.5 #9df
+  slow is over: nothing
+  root: arc 2×2.5 #3cf, dashes 5×1.8 #acd, glint 5×0.7 #bef, hoop 8×1.0 #6df, star 2×0.4 #8ef
+  root is over: glint 12×0.8 #aef, hoop 1×2.4 #3cf
+  freeze: ice 1×3.9 #8df, spike 9×1.5 #fff
+  freeze is over: nothing
+  spin: butter 3×0.6 #fff, crescent 2×1.8 #fd6, drop 14×0.7 #9df, star 3×0.6 #fd7
+  spin is over: drop 10×0.5 #9df
+  burn: ball 2×0.9 #456, drop 1×0.6 #456, flame 11×1.4 #f83
+  burn is over: ball 2×0.9 #456, drop 2×0.6 #456, flame 5×1.0 #f94
+  launch: nothing
+  launch is over: nothing
+  slides on out of its trap: arc 2×2.5 #3cf, dashes 5×1.8 #acd, drop 24×0.6 #aef, glint 5×0.7 #9ef, hoop 10×2.6 #7ce, star 3×1.0 #9ef

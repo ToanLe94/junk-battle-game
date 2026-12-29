@@ -6,7 +6,7 @@ import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { Scene } from '@babylonjs/core/scene';
-import { terrainAt, type Arena, type Solid } from '../game/arena';
+import { terrainAt, toLocal, type Arena, type Solid } from '../game/arena';
 import { fade, type ArenaLook, type CarBox } from './arenaLook';
 import type { Materials } from './materials';
 import { MeshKit } from './meshKit';
@@ -25,8 +25,10 @@ export class ArenaView implements ArenaLook {
 
   constructor(arena: Arena, scene: Scene, private readonly materials: Materials) {
     buildSky(scene, materials);
-    buildGround(arena, scene, materials);
-    buildWall(arena, scene, materials);
+    if (!arena.abyss) {
+      buildGround(arena, scene, materials);
+      buildWall(arena, scene, materials);
+    }
     this.solids = arena.solids.map((solid, i) => {
       const mesh = buildSolid(solid, `${solid.kind}${i}`, scene);
       mesh.material = materials.paint;
@@ -44,12 +46,17 @@ export class ArenaView implements ArenaLook {
     }
   }
 
-  /** Nothing in here shines. */
+  /** Nothing in here shines, and nothing moves. */
   setGlow(): void {}
+  setCalm(): void {}
 
   rehearse(on: boolean): void {
     const [first] = this.solids;
-    if (first) first.mesh.material = on ? this.materials.fadedPaint : this.materials.paint;
+    if (!first) return;
+    first.mesh.material = on ? this.materials.fadedPaint : this.materials.paint;
+    first.mesh.visibility = on ? 0.5 : 1;
+    // What can be seen through is drawn twice, and Babylon only builds the first of the two shaders when it draws it.
+    first.mesh.alwaysSelectAsActiveMesh = on;
   }
 }
 
@@ -71,6 +78,9 @@ function buildSolid(s: Solid, name: string, scene: Scene): Mesh {
       }
       break;
     }
+    case 'floor':
+      kit.prism(s.sides.map(({ x, z }) => toLocal(s, x, z)), base, height, TRACK.ground);
+      break;
     case 'deck':
       kit.box([width, height - base, length], [0, middle, 0], TRACK.deck);
       for (const side of [-1, 1]) kit.box([0.15, 0.06, length], [side * (width / 2 - 0.3), height + 0.02, 0], TRACK.rampStripe);
@@ -185,6 +195,7 @@ function buildWall(arena: Arena, scene: Scene, materials: Materials): void {
   texture.uScale = 60;
   materials.wall.opacityTexture = texture;
   wall.material = materials.wall;
+  wall.alphaIndex = 1; // behind every other see-through thing but the shadows of the cars, like the fence of the Moon
   wall.freezeWorldMatrix();
 }
 

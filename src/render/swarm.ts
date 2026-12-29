@@ -11,7 +11,7 @@ export class Swarm {
   private readonly tints: Float32Array;
   private count = 0;
 
-  constructor(private readonly mesh: Mesh, private readonly limit: number) {
+  constructor(private readonly mesh: Mesh, readonly limit: number) {
     this.matrices = new Float32Array(limit * 16);
     this.tints = new Float32Array(limit * 4);
     mesh.alwaysSelectAsActiveMesh = true;
@@ -24,11 +24,12 @@ export class Swarm {
   /**
    * `width`, `height` and `length` scale the mesh along its own axes. `pitch` lifts the nose, and `roll` then turns
    * the mesh around its own upright. `alpha` is how solid a see-through shape is; for a toon shape it is how wet
-   * (toon.ts). Copies over the limit are left out.
+   * (toon.ts). `twist` turns it around its own upright before it is stretched, so something flat can turn and stay
+   * flat. Copies over the limit are left out.
    */
   add(
     x: number, y: number, z: number, width: number, height: number, length: number,
-    color: Rgb, alpha = 1, yaw = 0, pitch = 0, roll = 0,
+    color: Rgb, alpha = 1, yaw = 0, pitch = 0, roll = 0, twist = 0,
   ): void {
     if (this.count >= this.limit) return;
     const sy = Math.sin(yaw);
@@ -43,19 +44,25 @@ export class Swarm {
       const cr = Math.cos(roll);
       [rx, ry, rz, ax, ay, az] = [cr * rx - sr * ax, cr * ry - sr * ay, cr * rz - sr * az, sr * rx + cr * ax, sr * ry + cr * ay, sr * rz + cr * az];
     }
+    [rx, ry, rz, ax, ay, az] = [width * rx, width * ry, width * rz, length * ax, length * ay, length * az];
+    if (twist !== 0) {
+      const st = Math.sin(twist);
+      const ct = Math.cos(twist);
+      [rx, ry, rz, ax, ay, az] = [ct * rx - st * ax, ct * ry - st * ay, ct * rz - st * az, st * rx + ct * ax, st * ry + ct * ay, st * rz + ct * az];
+    }
     const m = this.matrices;
     let i = this.count * 16;
-    m[i++] = width * rx;
-    m[i++] = width * ry;
-    m[i++] = width * rz;
+    m[i++] = rx;
+    m[i++] = ry;
+    m[i++] = rz;
     m[i++] = 0;
     m[i++] = -height * sp * sy;
     m[i++] = height * cp;
     m[i++] = -height * sp * cy;
     m[i++] = 0;
-    m[i++] = length * ax;
-    m[i++] = length * ay;
-    m[i++] = length * az;
+    m[i++] = ax;
+    m[i++] = ay;
+    m[i++] = az;
     m[i++] = 0;
     m[i++] = x;
     m[i++] = y;

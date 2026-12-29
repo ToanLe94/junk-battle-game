@@ -5,30 +5,40 @@ import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture
 import type { InternalTexture } from '@babylonjs/core/Materials/Textures/internalTexture';
 import { Vector2, Vector3, type Matrix } from '@babylonjs/core/Maths/math.vector';
 import type { Scene } from '@babylonjs/core/scene';
+import type { ArenaTone } from './arenaTones';
 import { SUN } from './toon';
 
-// The look of an arena that was built in Blender: three flat steps of light, shadows with hard edges and lines of ink.
-// The numbers are those of tools/arena/kit.py, so the game looks like the pictures it was approved from. What the
-// attributes of a corner mean is written in tools/arena/pack.py.
+// The look of an arena that was built in Blender: three or four flat steps of light, shadows with hard edges and lines of ink.
+// The colours of the light are those of the arena: see arenaTones.ts. What the attributes of a corner mean is written in
+// tools/arena/pack.py, and for an arena in the clouds in tools/arena/jupiter/build.py. The sky, the clouds, lightning and fences
+// of energy are in arenaAir.ts.
 
-/** How bright a colour is in the shade, in the light, and where the sun shines straight on it. */
-const SHADE = 'vec3(0.762, 0.762, 0.872)';
-const MID = 'vec3(0.924, 0.929, 0.968)';
-const BRIGHT = 'vec3(1.022, 1.018, 1.0045)';
-const INK = 'vec3(0.09, 0.10, 0.15)';
-
-/** Most things an arena can have, and nothing at all as number 0. */
-export const MOST_THINGS = 64;
+/** Most things an arena can have: a graphics card may have no room for the numbers of more. */
+export const MOST_THINGS = 200;
 /** The picture of the ground covers this many metres. Dust and pebbles are drawn finer, on a tile this big. */
 export const GROUND_SIZE = 132;
 const DUST_SIZE = 12;
+/** Metres covered by the tile of the floor plates, and by the one with the dirt on all that is built: tools/arena/jupiter/floors.py. */
+const PLATES = 'vec2(14.8, 10.4)';
+const GRIME_SIZE = 4;
 /** Texels across the two pictures of where the sun shines: as seen from the sun, and as it falls on the ground. */
 export const DEPTH_SIZE = 4096;
 export const GROUND_LIGHT_SIZE = 2048;
 
+/** Only in an arena with `AIR`: what is far away takes on its colour, and what is deep below the floors that of the abyss. */
+export const IN_THE_AIR = `
+#ifdef AIR
+uniform vec3 cameraPosition;
+vec3 airy(vec3 color, vec3 place) {
+  color = mix(color, AIR, 0.55 * clamp((distance(cameraPosition, place) - 85.0) / 335.0, 0.0, 1.0));
+  return mix(color, DEEP, 0.62 * (1.0 - smoothstep(-19.0, -3.0, place.y)));
+}
+#endif`;
+
 /**
  * Everything that stands in the arena or around it. `INK` pushes the faces out to draw the line, whose thickness is
  * about a pixel far away and a little more up close. `GLOW` leaves nothing but the light of lamps and neon tubes.
+ * `FOOT` is for what stands outside, in the clouds: it dissolves in them, 15 metres deep.
  */
 const THING_VERTEX = `
 precision highp float;
@@ -41,12 +51,16 @@ uniform mat4 world;
 uniform mat4 viewProjection;
 uniform mat4 uSunView;
 uniform vec3 cameraPosition;
-uniform float uSeen[${MOST_THINGS}];
+uniform float uSeen[THINGS];
 varying vec3 vNormal;
 varying vec3 vColor;
 varying vec2 vUV;
 varying vec3 vSun;
 varying float vSeen;
+#ifdef AIR
+varying vec3 vPlace;
+varying float vFoot;
+#endif
 void main(void) {
   vec4 place = world * vec4(position, 1.0);
 #ifdef DEPTH
@@ -56,7 +70,18 @@ void main(void) {
   vNormal = normal;
   vColor = color.rgb;
   vUV = uv;
+#ifdef FOOT
+  vSeen = 1.0; // it never fades, and the number says something else
+#else
   vSeen = uSeen[int(color.a * 255.0 + 0.5)];
+#endif
+#ifdef AIR
+  vPlace = place.xyz;
+  vFoot = 0.0;
+#ifdef FOOT
+  vFoot = color.a * 255.0 / 8.0;
+#endif
+#endif
 #ifdef INK
   place.xyz += extra.xyz * (2.0 * extra.w * vSeen * clamp(distance(cameraPosition, place.xyz) * 0.0011, 0.008, 0.16));
 #endif
@@ -99,19 +124,35 @@ precision highp float;
 uniform vec3 uSun;
 uniform vec2 uSteps;
 uniform sampler2D uPicture;
+uniform sampler2D uDust;
 varying vec3 vNormal;
 varying vec3 vColor;
 varying vec2 vUV;
 varying vec3 vSun;
 varying float vSeen;
+#ifdef AIR
+varying vec3 vPlace;
+varying float vFoot;
+#endif
 ${SUNLIGHT}
+${IN_THE_AIR}
 void main(void) {
+  float gone = 0.0;
+#ifdef FOOT
+  float torn = 1.7 * (sin(vPlace.x * 0.9 + vPlace.y * 0.35) + sin(vPlace.z * 1.1 - vPlace.y * 0.25));
+  gone = vFoot > 0.0 ? 1.0 - smoothstep(-vFoot - 15.0, -vFoot, vPlace.y + torn) : 0.0;
+  if (gone > 0.97) discard;
+#endif
 #if defined(DEPTH)
   gl_FragColor = vec4(1.0);
 #elif defined(GLOW)
-  gl_FragColor = vec4(vColor, 1.0);
+  gl_FragColor = vec4(vColor * (1.0 - gone), 1.0);
 #elif defined(INK)
-  gl_FragColor = vec4(${INK}, vSeen);
+  vec3 color = LINE;
+#ifdef AIR
+  color = mix(airy(color, vPlace), HAZE, gone);
+#endif
+  gl_FragColor = vec4(color, vSeen);
 #else
   vec3 color = vColor;
 #ifdef PICTURE
@@ -121,21 +162,45 @@ void main(void) {
   float soft = fwidth(turn) + 0.002;
   float texels = ${DEPTH_SIZE}.0 * max(length(dFdx(vSun.xy)), length(dFdy(vSun.xy)));
   if (dot(vNormal, vNormal) < 0.1) {
-    color = min(color * 1.238, 1.0); // a lamp or a tube: it needs no sun
+    color = min(color * LAMP, 1.0); // a lamp or a tube: it needs no sun
   } else {
     vec2 light = vec2(0.0);
     if (turn > uSteps.x - soft) light = smoothstep(-soft, soft, turn - uSteps) * crisp(vec2(sunlight(vSun)), texels).x;
-    color *= mix(mix(${SHADE}, ${MID}, light.x), ${BRIGHT}, light.y);
+    vec3 shade = SHADE;
+#ifdef SOFT
+    shade = mix(shade, SOFT, smoothstep(0.40, 0.55, dot(normalize(vNormal), FILL)));
+#endif
+#ifdef GRIME
+    // Dirt runs down the walls. It is laid on from the side that a face looks to most.
+    vec3 looks = abs(vNormal);
+    vec2 at = looks.y > max(looks.x, looks.z) ? vPlace.xz : looks.x > looks.z ? vPlace.zy : vPlace.xy;
+    color *= 2.0 * texture2D(uDust, at / ${GRIME_SIZE}.0).rgb; // half grey changes nothing
+#endif
+    color *= mix(mix(shade, MID, light.x), BRIGHT, light.y);
   }
+#ifdef AIR
+  color = mix(airy(color, vPlace), HAZE, gone);
+#endif
   gl_FragColor = vec4(color, vSeen);
 #endif
 }`;
 
-/** The ground. Where the sun reaches it is worked out once (`BAKE`), into a picture of its own. */
+/**
+ * The ground. Where the sun reaches it is worked out once (`BAKE`), into a picture of its own. `DECKS` is for floors that are
+ * built: every corner has a colour, and in the last part of it what the floor is made of, from 0 to 3: steel plates, a grate,
+ * paint, or something else.
+ */
 const GROUND_VERTEX = `
 precision highp float;
 attribute vec3 position;
 attribute vec3 normal;
+#ifdef DECKS
+attribute vec4 color;
+attribute vec2 uv;
+varying vec4 vColor;
+varying vec2 vMetres;
+varying vec3 vPlace;
+#endif
 uniform mat4 world;
 uniform mat4 viewProjection;
 uniform mat4 uSunView;
@@ -145,6 +210,11 @@ varying vec3 vSun;
 void main(void) {
   vec4 place = world * vec4(position, 1.0);
   vAt = place.xz / ${GROUND_SIZE}.0 + 0.5;
+#ifdef DECKS
+  vColor = color;
+  vMetres = uv;
+  vPlace = place.xyz;
+#endif
 #ifdef BAKE
   vNormal = normal;
   vSun = (uSunView * vec4(place.xyz + normal * 0.12, 1.0)).xyz * 0.5 + 0.5;
@@ -160,11 +230,26 @@ uniform vec3 uSun;
 uniform vec2 uSteps;
 uniform sampler2D uPicture;
 uniform sampler2D uDust;
+uniform sampler2D uStains;
 uniform sampler2D uLight;
 varying vec2 vAt;
 varying vec3 vNormal;
 varying vec3 vSun;
+#ifdef DECKS
+varying vec4 vColor;
+varying vec2 vMetres;
+varying vec3 vPlace;
+/** The wires of a grate, 34 by 24 centimetres from one to the next, in the shape of diamonds. 1 is wire, 0 a hole. */
+float wires(vec2 at) {
+  vec2 cell = at / vec2(0.34, 0.24);
+  vec2 way = vec2(cell.x + cell.y, cell.x - cell.y);
+  vec2 off = abs(fract(way) - 0.5);
+  float w = max(fwidth(way.x), fwidth(way.y));
+  return mix(smoothstep(0.38 - 0.03 - w, 0.38 + 0.03 + w, max(off.x, off.y)), 0.42, clamp(1.6 * w - 0.4, 0.0, 1.0));
+}
+#endif
 ${SUNLIGHT}
+${IN_THE_AIR}
 void main(void) {
 #ifdef BAKE
   float turn = dot(normalize(vNormal), uSun);
@@ -176,13 +261,26 @@ void main(void) {
   gl_FragColor = vec4(smoothstep(-soft, soft, turn - uSteps) * free / 16.0, 0.0, 1.0);
 #else
   vec2 spot = vec2(vAt.x, 1.0 - vAt.y);
+#ifdef DECKS
+  float kind = vColor.a * 3.0;
+  // The plates or the dirt on what is not steel, and the stains of the whole arena. In all of them half grey changes nothing.
+  vec3 worn = mix(texture2D(uDust, vMetres / ${GRIME_SIZE}.0).rgb, texture2D(uPicture, vMetres / ${PLATES}).rgb, step(kind, 0.5));
+  vec3 color = vColor.rgb * 4.0 * worn * texture2D(uStains, spot).rgb;
+  float grate = step(0.5, kind) * step(kind, 1.5);
+  color *= mix(vec3(1.0), mix(vec3(0.46, 0.43, 0.41), vec3(1.0), wires(vMetres)), grate);
+#else
   vec3 color = texture2D(uPicture, spot).rgb;
+#endif
 #ifdef DUST
   color *= 2.0 * texture2D(uDust, spot * ${GROUND_SIZE / DUST_SIZE}.0).r; // half grey changes nothing
 #endif
   float texels = ${GROUND_LIGHT_SIZE}.0 * max(length(dFdx(vAt)), length(dFdy(vAt)));
   vec2 light = crisp(texture2D(uLight, vAt).rg, texels);
-  gl_FragColor = vec4(color * mix(mix(${SHADE}, ${MID}, light.x), ${BRIGHT}, light.y), 1.0);
+  color *= mix(mix(SHADE, MID, light.x), BRIGHT, light.y);
+#ifdef DECKS
+  color = airy(color, vPlace);
+#endif
+  gl_FragColor = vec4(color, 1.0);
 #endif
 }`;
 
@@ -232,19 +330,19 @@ ShaderStore.ShadersStore.junkFlatFragmentShader = FLAT_FRAGMENT;
 
 /** Towards the sun, 1 m long. */
 export const TO_SUN = new Vector3(...SUN).normalize();
-/** Where the light on a surface goes one step up, as the cosine of its angle to the sun. */
-const STEPS = { thing: [0.12, 0.72], ground: [0.12, 0.78], plain: [0.12, 0.6] } as const;
 
 export interface ArenaMaterialOptions {
   /** Which of its variants, by the names in the shader. */
   defines?: string[];
   picture?: BaseTexture;
-  /** What lies on the ground, too small for its own picture: a tile that repeats. */
+  /** What lies on the ground, too small for its own picture: a tile that repeats. In an arena that is built: the dirt on everything. */
   dust?: BaseTexture;
+  /** Broad stains on built floors, for all of the arena. */
+  stains?: BaseTexture;
   /** Where the sun sees everything from, and what it sees. */
   sunView?: Matrix;
   depth?: InternalTexture;
-  steps?: keyof typeof STEPS;
+  steps?: keyof ArenaTone['steps'];
   /** The light on the ground, once it is worked out. */
   light?: BaseTexture;
   /** How well each thing is to be seen, by its number: 1 is solid. The list is read again for every picture. */
@@ -252,25 +350,29 @@ export interface ArenaMaterialOptions {
   blend?: boolean;
 }
 
+export type ArenaShader = 'junkThing' | 'junkGround' | 'junkFlat' | 'junkSheer' | 'junkCloud' | 'junkBolt';
+
 export function createArenaMaterial(
-  scene: Scene, name: string, shader: 'junkThing' | 'junkGround' | 'junkFlat',
-  { defines = [], picture, dust, sunView, depth, steps, light, seen, blend = false }: ArenaMaterialOptions = {},
+  scene: Scene, name: string, shader: ArenaShader, tone: ArenaTone,
+  { defines = [], picture, dust, stains, sunView, depth, steps, light, seen, blend = false }: ArenaMaterialOptions = {},
 ): ShaderMaterial {
+  const all = [...defines, ...Object.entries(tone.defines).map(([key, value]) => `${key} ${value}`), `THINGS ${seen?.length ?? 1}`];
   const material = new ShaderMaterial(name, scene, shader, {
     attributes: ['position', 'normal', 'color', 'extra', 'uv'],
-    uniforms: ['world', 'viewProjection', 'cameraPosition', 'uSunView', 'uSun', 'uSteps', 'uSeen'],
-    samplers: ['uPicture', 'uDust', 'uDepth', 'uLight'],
-    defines: defines.map((d) => `#define ${d}`),
+    uniforms: ['world', 'viewProjection', 'cameraPosition', 'uSunView', 'uSun', 'uSteps', 'uSeen', 'uTime', 'uStill'],
+    samplers: ['uPicture', 'uDust', 'uStains', 'uDepth', 'uLight'],
+    defines: all.map((d) => `#define ${d}`),
     needAlphaBlending: blend,
   });
   if (picture) material.setTexture('uPicture', picture);
   if (dust) material.setTexture('uDust', dust);
+  if (stains) material.setTexture('uStains', stains);
   if (light) material.setTexture('uLight', light);
   if (depth) material.setInternalTexture('uDepth', depth);
   if (sunView) material.setMatrix('uSunView', sunView);
   if (steps) {
     material.setVector3('uSun', TO_SUN);
-    material.setVector2('uSteps', new Vector2(...STEPS[steps]));
+    material.setVector2('uSteps', new Vector2(...tone.steps[steps]));
   }
   if (seen) material.setFloats('uSeen', seen);
   if (blend) material.transparencyMode = Material.MATERIAL_ALPHABLEND;

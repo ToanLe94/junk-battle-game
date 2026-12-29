@@ -28,6 +28,32 @@ test('starts in the menu, and the bots wait until the player has read it @boot',
   await page.waitForFunction(() => window.game!.state.tick > 10);
 });
 
+test.describe('when a frame goes wrong', () => {
+  test.use({ failing: /out of paint/ });
+
+  test('that is said once, and the match goes on', async ({ page }) => {
+    const said: string[] = [];
+    page.on('console', (m) => m.type() === 'error' && said.push(m.text()));
+    await openMenu(page);
+    await page.getByRole('button', { name: 'Bấm để chơi' }).click();
+    await page.evaluate(() => {
+      const { prototype } = WebGL2RenderingContext;
+      const { drawElementsInstanced } = prototype;
+      let tubes = 3;
+      prototype.drawElementsInstanced = function (...how) {
+        if (tubes-- > 0) throw new Error('out of paint');
+        prototype.drawElementsInstanced = drawElementsInstanced;
+        drawElementsInstanced.apply(this, how);
+      };
+    });
+    const tick = () => page.evaluate(() => window.game!.state.tick);
+    await expect.poll(() => said.length).toBe(1);
+    const then = await tick();
+    await expect.poll(tick).toBeGreaterThan(then + 30);
+    expect(said).toHaveLength(1);
+  });
+});
+
 test('the same seed and the same keys give the same match', async ({ page }) => {
   const play = async (seed: number) => {
     await openStepped(page, 'bots=9', seed);

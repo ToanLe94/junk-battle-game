@@ -1,0 +1,23 @@
+{
+  "source": "Tripo Studio, Smart Mesh Nexus-v1.0-20260214, model 01a2b7de-6586-788d-8daa-ae7a3ac11ab9",
+  "front": "+x",
+  "fix": [
+    { "why": "the right unit of the crane has a ragged hole, and its tong is shorter than the left one", "box": [[-0.162, 0.79, 0.065], [0.11, 0.855, 0.16]], "drop": true },
+    { "why": "the image of the left unit takes its place, as in the design", "box": [[-0.172, 0.79, -0.11], [0.153, 0.855, -0.07]], "copy": { "mirror": { "z": 0 } } },
+    { "why": "turned to the side, an arm of the crane went through the helmet of the driver: the crane goes up", "box": [[-0.33, 0.68, -0.2], [0.33, 0.9, 0.2]], "move": [0, 0.06, 0] },
+    { "why": "and the top of its column with it", "box": [[-0.17, 0.55, -0.005], [-0.16, 0.565, 0.005]], "cut": [[-0.3, 0.6, -0.1], [0, 0.7, 0.1]], "move": [0, 0.06, 0] },
+    { "why": "more of the same tube fills the gap", "box": [[-0.17, 0.525, -0.005], [-0.16, 0.54, 0.005]], "cut": [[-0.3, 0.54, -0.1], [0, 0.6, 0.1]], "copy": {}, "move": [0, 0.06, 0] },
+    { "why": "the front of the tyre that is drawn for all four is a blur: no picture shows it", "box": [[-0.195, 0.09, -0.258], [-0.175, 0.106, -0.238]], "cut": [[-0.1836, -0.01, -0.32], [-0.05, 0.21, -0.18]], "snap": 0.005, "drop": true },
+    { "why": "the image of its back takes that place", "box": [[-0.24, 0.09, -0.258], [-0.225, 0.106, -0.238]], "copy": { "mirror": { "x": -0.1836 } } },
+    { "why": "the springs over the wheels are missing on the left", "box": [[-0.19, 0.2, 0.21], [0.16, 0.22, 0.235]], "copy": { "mirror": { "z": 0 } } }
+  ],
+  "parts": [
+    { "name": "wheel.rl", "box": [[-0.24, 0.09, -0.258], [-0.13, 0.106, -0.238]] },
+    { "name": "wheel.rr", "box": [[-0.195, 0.09, 0.238], [-0.175, 0.106, 0.258]], "like": "wheel.rl" },
+    { "name": "wheel.fl", "box": [[0.143, 0.09, -0.258], [0.163, 0.106, -0.238]], "like": "wheel.rl" },
+    { "name": "wheel.fr", "box": [[0.143, 0.09, 0.238], [0.163, 0.106, 0.258]], "like": "wheel.rl" },
+    { "name": "turret", "box": [[-0.17, 0.74, -0.2], [-0.15, 0.752, 0.2]], "origin": [-0.166, 0.7465, 0] },
+    { "name": "gun", "parent": "turret", "box": [[-0.29, 0.78, -0.2], [0.21, 0.94, 0.2]], "origin": [-0.158, 0.7465, 0], "level": 9, "extras": { "floor": [[34, -17], [57, -40]], "kick": 10 } },
+    { "name": "muzzle.0", "parent": "gun", "origin": [0.317, 0.93, 0] }
+  ]
+}

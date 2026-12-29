@@ -5,15 +5,15 @@ import { collideCars, stepPairs, type RamPair } from '../../src/game/collide';
 import { control, give, has, slow, stepEffects } from '../../src/game/effects';
 import type { SimEvent } from '../../src/game/events';
 import { MINE_HEIGHT } from '../../src/game/mines';
-import { dash, impulse, launch, settleDash, swapCars } from '../../src/game/moves';
+import { impulse, launch, swapCars } from '../../src/game/moves';
 import { DEFENSE, MOVE, TRAP, type GunSkill, type MineSkill, type SprintSkill, type WardSkill } from '../../src/game/tuning';
 import { createWorld, stepWorld } from '../../src/game/world';
-import { ALL_CARS, Stage, aimAt, aimTo, atTopSpeed, count, drive, flat, lay, moon, newCar, openField, random, spec, step, ticksUntil, timeUntil, track, tuning } from './helpers';
+import { ALL_CARS, Stage, aimAt, aimTo, atTopSpeed, count, drive, early, flat, lay, moon, newCar, openField, random, spec, step, timeUntil, track, tuning } from './helpers';
 
 // [9] and [10] are criteria in design/systems/car-handling.md, section 11. [S1] and so on are in design/systems/skills.md, section 9.
 
 const model = (id: string) => tuning.cars.findIndex((c) => c.id === id);
-const [TOILET, LAVABO, PAN, FRIDGE] = ['toilet', 'lavabo', 'pan', 'refrigerator'].map(model);
+const [TOILET, LAVABO, PAN, FRIDGE, WASHER] = ['toilet', 'lavabo', 'pan', 'refrigerator', 'washingMachine'].map(model);
 const [, mine, ward, sprint] = tuning.cars[TOILET].kit as unknown as [GunSkill, MineSkill, WardSkill, SprintSkill];
 const { rules, handling: h } = tuning;
 
@@ -56,15 +56,6 @@ describe('ramming', () => {
         expect(worst.b).toBeLessThanOrEqual(20);
       }
     }
-  });
-
-  it('[9] a dash hurts no more than driving flat out', () => {
-    const top = crash(LAVABO, PAN, 20, 0);
-    const dashing = crash(LAVABO, PAN, h.dashSpeed, 0, (a) => dash(a, 10, tuning));
-    expect(dashing.b).toBeCloseTo(top.b, 9);
-    expect(dashing.a).toBeCloseTo(top.a, 9);
-    expect(dashing.b).toBeCloseTo(7.5, 1);
-    expect(crash(LAVABO, PAN, h.dashSpeed, 0).b).toBe(20); // without that rule
   });
 
   it('[9] the same two cars hurt each other at most once a second', () => {
@@ -110,7 +101,7 @@ describe('effects', () => {
     for (const m of ALL_CARS) {
       const c = atTopSpeed(m);
       const from = c.z;
-      expect(control(c, 'root', 90)).toBe(true);
+      expect(control(c, 'root', 90, 1)).toBe(true);
       const time = timeUntil(() => groundSpeed(c) === 0, () => { step(c, { throttle: 1 }); stepEffects(c, rules); });
       expect(time).toBeLessThanOrEqual(0.2);
       expect(c.z - from).toBeLessThan(1.6);
@@ -125,7 +116,7 @@ describe('effects', () => {
   it('[10] only the strongest slow counts, and never below 40% of the top speed', () => {
     const top = (...amounts: number[]) => {
       const c = newCar(TOILET);
-      for (const a of amounts) slow(c, a, 1e9);
+      for (const a of amounts) slow(c, a, 1e9, 1);
       return groundSpeed(drive(c, { throttle: 1 }, 8)) / spec(c).topSpeed;
     };
     expect(top(0.45)).toBeCloseTo(0.55, 3);
@@ -136,8 +127,8 @@ describe('effects', () => {
 
   it('a strong slow that ends leaves the weaker one behind it', () => {
     const c = atTopSpeed(TOILET);
-    slow(c, 0.2, 300);
-    slow(c, 0.5, 60);
+    slow(c, 0.2, 300, 1);
+    slow(c, 0.5, 60, 1);
     coast(c, { throttle: 1 }, 1);
     expect(groundSpeed(c)).toBeLessThan(0.55 * 18);
     coast(c, { throttle: 1 }, 2);
@@ -147,7 +138,7 @@ describe('effects', () => {
   it('a speed skill and a slow multiply', () => {
     const c = newCar(TOILET);
     give(c, 'speed', 1e9, 1.7);
-    slow(c, 0.45, 1e9);
+    slow(c, 0.45, 1e9, 1);
     expect(groundSpeed(drive(c, { throttle: 1 }, 8)) / 18).toBeCloseTo(1.7 * 0.55, 3);
   });
 
@@ -155,65 +146,30 @@ describe('effects', () => {
     const field = openField([], gravity);
     for (const m of ALL_CARS) {
       const c = newCar(m);
-      expect(launch(c, 1.2, field, tuning)).toBe(true);
+      expect(launch(c, 1.2, 1, field, tuning)).toBe(true);
       const air = timeUntil(() => c.grounded, () => step(c, {}, field));
       expect(Math.abs(air - 1.2)).toBeLessThanOrEqual(0.05);
     }
   });
 
-  it('inverted controls swap gas and steering, but not the aim', () => {
-    const c = newCar(TOILET);
-    control(c, 'invert', 600);
-    coast(c, { throttle: 1, aimYaw: 1 }, 0.5);
-    expect(c.vz).toBeLessThan(-3);
-    expect(c.aimYaw).toBe(1);
-    const d = atTopSpeed(TOILET);
-    control(d, 'invert', 600);
-    coast(d, { steer: 1 }, 0.3);
-    expect(d.yaw).toBeLessThan(-0.2); // to the left
-  });
-
   it('[S6] a car cannot be controlled again until 2.5 s after the last control', () => {
     const c = newCar(TOILET);
-    expect(control(c, 'root', 60)).toBe(true);
-    expect(control(c, 'invert', 60)).toBe(false); // not on top of each other
+    expect(control(c, 'root', 60, 1)).toBe(true);
+    expect(control(c, 'spin', 60, 1)).toBe(false); // not on top of each other
     const refused: number[] = [];
     let worked = -1;
     for (let i = 1; i <= 400 && worked < 0; i++) {
       stepEffects(c, rules);
-      if (control(c, 'silence', 30)) worked = i;
+      if (control(c, 'freeze', 30, 1)) worked = i;
       else refused.push(i);
     }
     expect(worked).toBe(60 + 150);
     // Slows and shoves are no controls.
     const d = newCar(TOILET);
     give(d, 'steady', 100);
-    expect(slow(d, 0.3, 60)).toBe(true);
+    expect(slow(d, 0.3, 60, 1)).toBe(true);
     impulse(d, 10, 0, 0, 20, tuning);
     expect(d.vx).toBe(10);
-  });
-
-  it('a dash covers its distance, then leaves at the top speed, and ends early against a wall', () => {
-    const c = newCar(LAVABO);
-    dash(c, 10, tuning);
-    const used = ticksUntil(() => c.dashTime <= 0, () => {
-      step(c, { throttle: -1, steer: 1 });
-      settleDash(c, tuning);
-    });
-    expect(used).toBe(15);
-    expect(Math.abs(c.z - 10)).toBeLessThan(0.1);
-    expect(c.x).toBeCloseTo(0, 5);
-    expect(groundSpeed(c)).toBeCloseTo(20, 5);
-
-    const wall = openField([{ kind: 'box', x: 0, z: 6, width: 40, length: 1, height: 5 }]);
-    const d = newCar(LAVABO);
-    dash(d, 10, tuning);
-    for (let i = 0; i < 15 && d.dashTime > 0; i++) {
-      step(d, {}, wall);
-      settleDash(d, tuning);
-    }
-    expect(d.z).toBeLessThan(5);
-    expect(d.dashTime).toBe(0);
   });
 
   it('two drivers can trade cars, and a button one of them holds stays theirs', () => {
@@ -221,7 +177,7 @@ describe('effects', () => {
     const b = { ...newCar(FRIDGE, 20, 0), id: 1 };
     a.hp = 30;
     Object.assign(a.slots[TRAP], { wait: 400, down: true });
-    slow(a, 0.3, 100);
+    slow(a, 0.3, 100, 1);
     swapCars(a, b, tuning);
     expect(a).toMatchObject({ id: 0, model: FRIDGE, hp: 135, x: 0, effects: [] });
     expect(b).toMatchObject({ id: 1, model: TOILET, hp: 30, x: 20 });
@@ -231,7 +187,7 @@ describe('effects', () => {
   });
 });
 
-// --- Súng Ray Đôi ---
+// --- Súng Ray ---
 
 describe('the attack slot: a gun', () => {
   it('[S1] fires two shots 5 ticks apart once a second for as long as the button is held', () => {
@@ -344,13 +300,13 @@ describe('the attack slot: a gun', () => {
   });
 
   it('works in the air, while rooted and while driving, but not for a car without skills', () => {
-    const s = new Stage([[TOILET, 0, 0], [LAVABO, 30, 0]]);
-    launch(s.car(0), 1.2, flat, tuning);
+    const s = new Stage([[TOILET, 0, 0], [WASHER, 30, 0]], flat, early);
+    launch(s.car(0), 1.2, 1, flat, tuning);
     expect(count(s.run(10, { attack: true }, { attack: true }), 'shot')).toBe(2);
-    control(s.car(1), 'root', 100);
+    control(s.car(1), 'root', 100, 0);
     expect(count(s.run(60, {}, { attack: true, trap: true, defense: true, move: true }), 'shot')).toBe(0);
     const t = new Stage([[TOILET, 0, 0]]);
-    control(t.car(0), 'root', 100);
+    control(t.car(0), 'root', 100, 0);
     expect(count(t.run(10, { attack: true }), 'shot')).toBe(2);
   });
 });
@@ -376,10 +332,10 @@ describe('pressing a skill', () => {
     expect(count(s.events, 'mineThrown')).toBe(1);
   });
 
-  it('[S3] silence stops every skill, and a salvo in the middle', () => {
+  it('[S3] ice stops every skill, and a salvo in the middle', () => {
     const s = new Stage([[TOILET, 0, 0]]);
     s.run(1, { attack: true });
-    control(s.car(0), 'silence', 60);
+    control(s.car(0), 'freeze', 60, 0);
     s.run(59, { attack: true, trap: true, defense: true, move: true });
     expect(count(s.events, 'shot')).toBe(1);
     expect(s.events.filter((e) => e.type === 'mineThrown' || e.type === 'skill')).toEqual([]);
@@ -416,14 +372,14 @@ describe('the trap slot: a mine that is thrown', () => {
       const s = new Stage([[TOILET, 0, 0]]);
       aimTo(s, 0, x, 0, z);
       s.tap(0, 'trap');
-      expect(s.events).toEqual([{ type: 'mineThrown', car: 0, mine: 1 }]);
+      expect(s.events).toEqual([{ type: 'mineThrown', car: 0, mine: s.world.mines[0].id }]);
       expect(s.car(0).slots[TRAP].wait).toBe(mine.cooldown - 1);
       const time = land(s) + 1;
       const [m] = s.world.mines;
       expect(Math.hypot(m.x - x, m.z - z), `${x}, ${z}`).toBeLessThan(0.02);
       expect(m).toMatchObject({ owner: 0, y: 0, flying: false, vx: 0, vy: 0, vz: 0 });
       expect(time).toBe(Math.ceil((Math.hypot(x, z) / mine.speed) * 60 - 1e-9));
-      expect(s.events.at(-1)).toMatchObject({ type: 'mineSet', owner: 0, mine: 1, x: m.x, z: m.z });
+      expect(s.events.at(-1)).toMatchObject({ type: 'mineSet', owner: 0, mine: m.id, x: m.x, z: m.z });
     }
   });
 
@@ -610,28 +566,23 @@ describe('the trap slot: a mine that is thrown', () => {
     for (let i = 0; i < 3; i++) {
       s.car(0).slots[TRAP].wait = 0;
       s.tap(0, 'trap');
-      ids.push(s.world.nextId - 1);
+      ids.push(s.world.mines.at(-1)!.id);
     }
     expect(s.world.mines.every((m) => m.flying)).toBe(true);
     expect(s.world.mines.filter((m) => m.owner === 0).map((m) => m.id)).toEqual(ids.slice(1));
     expect(s.world.mines.filter((m) => m.owner === 1)).toHaveLength(1);
   });
 
-  it('[S4] goes off when anybody shoots it, but only breaks before it is armed', () => {
-    for (const armed of [true, false]) {
-      const s = new Stage([[TOILET, 0, -12], [PAN, 2.6, 0]]);
-      const m = lay(s, { arm: armed ? 0 : 1000, reach: 0.5 }); // the pan is too far to set it off itself
+  it('[S4] a shot breaks it, whether it is armed or not, and nobody nearby is any the worse for that', () => {
+    for (const arm of [0, 1000]) {
+      const s = new Stage([[TOILET, 0, -12], [PAN, 2.9, 0]]); // too far away to set it off
+      lay(s, { arm });
       aimTo(s, 0, 0, 0.6, 0);
-      m.reach = armed ? 0.5 : 5;
-      s.run(1);
-      if (armed) m.reach = 5; // from here on it would catch the pan
-      m.arm = armed ? 2 : 1000;
       s.run(2, { attack: true });
-      m.arm = armed ? 0 : 1000;
-      for (let i = 0; i < 20 && s.world.mines.length; i++) s.run(1);
-      const burst = s.events.find((e) => e.type === 'mineBurst');
-      expect(burst).toMatchObject({ owner: 0, caught: armed ? 1 : 0 });
-      expect(s.car(1).hp).toBe(armed ? 105 - 8 : 105);
+      expect(s.world.mines).toHaveLength(1);
+      s.until(() => s.world.mines.length === 0);
+      expect(s.events.find((e) => e.type === 'mineBurst')).toMatchObject({ owner: 0, caught: 0 });
+      expect(s.car(1).hp).toBe(105);
     }
   });
 
@@ -681,8 +632,8 @@ describe('the defense slot: a lid', () => {
     expect(me.hp).toBe(100);
     expect(fridge.hp).toBeLessThan(135); // the one who rams still pays
     expect(me.z).toBeGreaterThan(20.5);
-    expect(control(me, 'root', 60)).toBe(false);
-    expect(slow(me, 0.5, 60)).toBe(false);
+    expect(control(me, 'root', 60, 1)).toBe(false);
+    expect(slow(me, 0.5, 60, 1)).toBe(false);
   });
 
   it('[S5] cools down for 16 s, counted from the moment it opens', () => {
@@ -760,7 +711,7 @@ describe('the move slot: a sprint', () => {
 
   it('[S7] a rooted car cannot start it', () => {
     const s = new Stage([[TOILET, 0, 0]]);
-    control(s.car(0), 'root', 60);
+    control(s.car(0), 'root', 60, 0);
     s.tap(0, 'move');
     expect(has(s.car(0), 'speed')).toBe(false);
     s.run(1, { trap: true, defense: true });
@@ -825,7 +776,7 @@ describe('knockouts', () => {
     const [a, b] = world.cars;
     Object.assign(a, { x: 0, z: 40, hp: 0 });
     Object.assign(b, { x: 0, z: 30 });
-    slow(a, 0.5, 1e6);
+    slow(a, 0.5, 1e6, 1);
     a.slots[MOVE].wait = 999;
     const teleports = a.teleports;
     stepWorld(world, [], track, tuning);

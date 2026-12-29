@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vật phẩm rơi và mười món đồ khổng lồ</title>
+<style>
+  body { margin: 0; background: var(--background, #fff); color: var(--foreground, #171717); font: 14px/1.45 var(--font-sans, system-ui, sans-serif); }
+  h2 { margin: 22px 0 8px; font-size: 15px; font-weight: 600; }
+  h2:first-child { margin-top: 0; }
+  figure { margin: 0; }
+  img, .hit { display: block; width: 100%; border-radius: var(--radius, 8px); background-color: var(--muted, #eee); }
+  img { height: auto; }
+  figcaption { margin-top: 5px; color: var(--muted-foreground, #666); }
+  b { color: var(--foreground, #171717); font-weight: 600; }
+  .hits { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px 10px; }
+  @media (max-width: 620px) { .hits { grid-template-columns: repeat(2, 1fr); } }
+  .hit { aspect-ratio: 1; background-size: 420%; background-position: 50% 27%; }
+  .three { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+</style>
+</head>
+<body>
+<h2>Bốn vật phẩm rơi xuống: ớt, bẫy chuột, vung nồi, lon tăng lực</h2>
+<img src="images/jb-item-fall.jpg" alt="Bốn cột sáng đỏ, tím, vàng, xanh, mỗi cột có một món đồ đang rơi và nhãn ghi phím skill">
+<h2>Nhặt được ớt là nộ: mỗi xe ném món đồ của chính nó</h2>
+<img src="images/jb-item-things.jpg" alt="Mười món đồ: bồn cầu, lavabo, chảo, bồn rửa, tủ lạnh, máy giặt, lò vi sóng, lò nướng, nồi cơm, máy xay">
+<h2>Trúng thì mỗi món một kiểu</h2>
+<div class="hits">
+  <figure><div class="hit" role="img" aria-label="Bồn Cầu khổng lồ trúng một chiếc xe" style="background-image:url('images/jb-item-hit-toilet.jpg')"></div><figcaption><b>Bồn Cầu:</b> nước xối văng mọi xe gần đó</figcaption></figure>
+  <figure><div class="hit" role="img" aria-label="Lavabo khổng lồ trúng một chiếc xe" style="background-image:url('images/jb-item-hit-lavabo.jpg')"></div><figcaption><b>Lavabo:</b> trượt bánh, mất lái 2 giây</figcaption></figure>
+  <figure><div class="hit" role="img" aria-label="Chảo khổng lồ trúng một chiếc xe" style="background-image:url('images/jb-item-hit-pan.jpg')"></div><figcaption><b>Chảo:</b> văng thật xa</figcaption></figure>
+  <figure><div class="hit" role="img" aria-label="Bồn Rửa khổng lồ trúng một chiếc xe" style="background-image:url('images/jb-item-hit-sink.jpg')"></div><figcaption><b>Bồn Rửa:</b> ngập bọt, chậm 40%</figcaption></figure>
+  <figure><div class="hit" role="img" aria-label="Tủ Lạnh khổng lồ trúng một chiếc xe" style="background-image:url('images/jb-item-hit-refrigerator.jpg')"></div><figcaption><b>Tủ Lạnh:</b> đóng băng 1,2 giây</figcaption></figure>
+  <figure><div class="hit" role="img" aria-label="Máy Giặt khổng lồ trúng một chiếc xe" style="background-image:url('images/jb-item-hit-washingMachine.jpg')"></div><figcaption><b>Máy Giặt:</b> đảo lái 3 giây</figcaption></figure>
+  <figure><div class="hit" role="img" aria-label="Lò Vi Sóng khổng lồ trúng một chiếc xe" style="background-image:url('images/jb-item-hit-microwave.jpg')"></div><figcaption><b>Lò Vi Sóng:</b> khóa skill 3 giây</figcaption></figure>
+  <figure><div class="hit" role="img" aria-label="Lò Nướng khổng lồ trúng một chiếc xe" style="background-image:url('images/jb-item-hit-toaster.jpg')"></div><figcaption><b>Lò Nướng:</b> nổ lan 6 m</figcaption></figure>
+  <figure><div class="hit" role="img" aria-label="Nồi Cơm khổng lồ trúng một chiếc xe" style="background-image:url('images/jb-item-hit-riceCooker.jpg')"></div><figcaption><b>Nồi Cơm:</b> hất tung lên trời</figcaption></figure>
+  <figure><div class="hit" role="img" aria-label="Máy Xay khổng lồ trúng một chiếc xe" style="background-image:url('images/jb-item-hit-blender.jpg')"></div><figcaption><b>Máy Xay:</b> hút máu về cho mình</figcaption></figure>
+</div>
+<h2>Trap, phòng thủ, và khi bot nộ</h2>
+<div class="three">
+  <figure><img src="images/jb-item-mine.jpg" alt="Một quả mìn nhỏ và một quả to gấp đôi với vòng nổ rộng"><figcaption><b>Trap Khổng Lồ</b> đứng cạnh trap thường</figcaption></figure>
+  <figure><img src="images/jb-item-shield.jpg" alt="Xe mình trong quả cầu vàng"><figcaption><b>Khiên Vàng:</b> bất tử 3 giây, bật đạn về kẻ bắn</figcaption></figure>
+  <figure><img src="images/jb-item-victim.jpg" alt="Một cái bồn cầu khổng lồ đang bay về phía người chơi"><figcaption><b>Bot cũng nhặt được.</b> Bồn cầu đang bay vào mặt bạn</figcaption></figure>
+</div>
+</body>
+</html>

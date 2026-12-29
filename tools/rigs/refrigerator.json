@@ -1,0 +1,38 @@
+{
+  "source": "Tripo Studio, Smart Mesh Nexus-v1.0-20260214, model 01a2b85a-df09-7aaf-b4bc-1217469a7526",
+  "front": "+x",
+  "fix": [
+    { "why": "the front of the tyre that is drawn for all four is a blur: no picture shows it", "box": [[-0.289, 0.128, -0.255], [-0.281, 0.136, -0.247]], "cut": [[-0.285, -0.01, -0.35], [-0.1, 0.28, -0.15]], "snap": 0.004, "drop": true },
+    { "why": "the image of its back takes that place", "box": [[-0.38, 0.11, -0.27], [-0.3, 0.16, -0.23]], "copy": { "mirror": { "x": -0.285 } } },
+    { "why": "the ice tank at the back is missing on the left", "box": [[-0.45, 0.27, 0.21], [-0.41, 0.55, 0.23]], "copy": { "mirror": { "z": 0 } } },
+    { "why": "the note on the door has a hole where its face should be: a plate fills it", "box": [[-0.235, 0.322, 0.282], [-0.227, 0.33, 0.29]], "copy": { "size": [2.05, 2.4, 0.13] }, "move": [-0.046, 0.235, -0.5595], "paint": [0.9712, 0.9585] },
+    { "why": "the thin pipe behind the cannon comes off the roof as soon as it turns", "box": [[-0.084, 0.767, -0.012], [-0.076, 0.775, -0.004]], "drop": true },
+    { "why": "the clip in the middle of the roof stands higher than the two at the back, and the cannon would hit it", "box": [[-0.115, 0.762, -0.008], [-0.107, 0.77, 0]], "move": [0, -0.024, 0] },
+    { "why": "the hose under the barrel would dip into the roof with it: it hugs the barrel", "box": [[0.172, 0.755, -0.009], [0.18, 0.763, -0.001]], "copy": { "size": [1, 0.55, 1] }, "move": [0, 0.019, 0] },
+    { "why": "the long one it was copied from", "box": [[0.174, 0.757, -0.007], [0.178, 0.761, -0.003]], "drop": true },
+    { "why": "ragged ice on the left corner, with ice painted under it", "box": [[-0.333, 0.673, -0.24], [-0.325, 0.681, -0.232]], "drop": true },
+    { "why": "and on the right", "box": [[-0.314, 0.666, 0.226], [-0.306, 0.674, 0.234]], "drop": true },
+    { "why": "the design shows the driver through the window on the right: the wall is opened there", "box": [[0.007, 0.4, -0.004], [0.015, 0.408, 0.004]], "cut": [[0.023, 0.358, 0.1], [0.147, 0.593, 0.3]], "drop": true },
+    { "why": "a little more above and below, so that its corners are not square", "box": [[0.007, 0.4, -0.004], [0.015, 0.408, 0.004]], "cut": [[0.0265, 0.3505, 0.1], [0.1435, 0.6005, 0.3]], "drop": true },
+    { "why": "and a little more again", "box": [[0.007, 0.4, -0.004], [0.015, 0.408, 0.004]], "cut": [[0.034, 0.347, 0.1], [0.136, 0.604, 0.3]], "drop": true },
+    { "why": "a dark lump on the back of the helmet, that no picture has", "box": [[0.018, 0.46, -0.019], [0.026, 0.468, -0.011]], "drop": true },
+    { "why": "the steering wheel stood 13 cm in front of the windscreen, which only a painted plate could hide: with its column it goes back into the cab, into the hands of the driver", "box": [[0.2, 0.36, -0.02], [0.215, 0.375, -0.005]], "move": [-0.05, 0, 0] },
+    { "why": "and where the column went through the cowl is a well that the wheel used to hide: a lid on it, in the colour of the cowl", "box": [[-0.235, 0.322, 0.282], [-0.227, 0.33, 0.29]], "copy": { "size": [3.183, 0.174, 4.158], "turn": [0, 0, 3.1] }, "move": [0.4869, 0.0382, -0.285], "paint": [0.7417, 0.229] },
+    { "why": "the windscreen is a plate with the driver painted on it, and the driver himself sits behind it. All of it but its very edge is dark, like a seal", "box": [[0.007, 0.4, -0.004], [0.015, 0.408, 0.004]], "cut": [[0.17, 0.37, -0.23], [0.225, 0.6, 0.23]], "outline": { "x": [[0.379, -0.2148], [0.379, 0.2148], [0.5849, 0.1714], [0.5849, -0.1714]] }, "paint": [0.1118, 0.6392] },
+    { "why": "and out of that comes the pane, which is real glass: slanted like the posts beside it, with blunt corners", "box": [[0.19, 0.478, -0.006], [0.204, 0.49, 0.006]], "cut": [[0.17, 0.37, -0.23], [0.225, 0.6, 0.23]], "outline": { "x": [[0.39, -0.1875], [0.39, 0.1875], [0.404, 0.1986], [0.5599, 0.1657], [0.5739, 0.1487], [0.5739, -0.1487], [0.5599, -0.1657], [0.404, -0.1986]] }, "part": "glass" },
+    { "why": "the face of the driver is bare, his eyes were on the plate: the right one", "box": [[0.105, 0.435, -0.018], [0.113, 0.443, -0.01]], "cut": [[0.135, 0.44, -0.08], [0.19, 0.5, 0.06]], "outline": { "x": [[0.463, 0.0015], [0.463, 0.0075], [0.468, 0.011], [0.48, 0.011], [0.485, 0.0075], [0.485, 0.0015], [0.48, -0.002], [0.468, -0.002]] }, "paint": [0.2202, 0.4487] },
+    { "why": "and the left one", "box": [[0.105, 0.435, -0.018], [0.113, 0.443, -0.01]], "cut": [[0.135, 0.44, -0.08], [0.19, 0.5, 0.06]], "outline": { "x": [[0.463, -0.0365], [0.463, -0.0305], [0.468, -0.027], [0.48, -0.027], [0.485, -0.0305], [0.485, -0.0365], [0.48, -0.04], [0.468, -0.04]] }, "paint": [0.2202, 0.4487] }
+  ],
+  "parts": [
+    { "name": "wheel.rl", "box": [[-0.38, 0.11, -0.27], [-0.19, 0.16, -0.23]] },
+    { "name": "wheel.rr", "box": [[-0.291, 0.125, 0.244], [-0.279, 0.137, 0.256]], "like": "wheel.rl" },
+    { "name": "wheel.fl", "box": [[0.239, 0.135, -0.257], [0.251, 0.147, -0.245]], "like": "wheel.rl" },
+    { "name": "wheel.fr", "box": [[0.239, 0.135, 0.244], [0.251, 0.147, 0.256]], "like": "wheel.rl" },
+    { "name": "turret", "box": [[0.04, 0.75, -0.11], [0.06, 0.78, 0.1]], "origin": [0.052, 0.72, -0.004] },
+    { "name": "gun", "parent": "turret", "box": [[-0.06, 0.755, -0.06], [0.24, 0.94, 0.07]], "origin": [0.052, 0.8, -0.004], "level": 9.6, "extras": { "floor": [[0, -8], [30, -5.5], [80, -4], [110, -4], [130, 8.5], [170, 16]] } },
+    { "name": "muzzle.0", "parent": "gun", "origin": [0.325, 0.865, 0] },
+    { "name": "glass" },
+    { "name": "vent.l", "origin": [-0.4, 0.4236, -0.312] },
+    { "name": "vent.r", "origin": [-0.4, 0.4236, 0.312] }
+  ]
+}

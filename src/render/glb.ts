@@ -8,6 +8,22 @@ export interface GlbMesh {
   normals: Float32Array;
   uvs: Float32Array;
   indices: Uint32Array;
+  /** Fewer triangles over the same corners, for a car that is far away. Wheels have none. */
+  far?: Uint32Array;
+}
+
+/** What the file says about a part on top of its shape. Angles in degrees. Where each comes from: design/systems/car-models.md, 4.8. */
+export interface Extras {
+  /** Of a wheel, metres. */
+  radius?: number;
+  /** How far a lid turns to close. */
+  swing?: number;
+  /** How far a gun tips up when it fires, instead of jumping back. */
+  kick?: number;
+  /** How low a gun may point: how far up it has to stay when it is turned this far. See `liftOf` in rig.ts. */
+  floor?: [turned: number, least: number][];
+  /** From where to where a turret can turn, to the right of the nose. Without it, all the way round. See `turnOf` in rig.ts. */
+  reach?: [from: number, to: number];
 }
 
 /** A named piece of a model. Without a mesh it only marks a spot, like the end of a barrel. */
@@ -24,8 +40,7 @@ export interface GlbPart {
   scale: number;
   /** Place in `meshes`, or -1. Several parts may share one mesh. */
   mesh: number;
-  /** Numbers the file gives about this part, like the radius of a wheel. */
-  extras: Record<string, number>;
+  extras: Extras;
 }
 
 export interface Glb {
@@ -50,7 +65,7 @@ interface Node {
   rotation?: number[];
   scale?: number[];
   matrix?: number[];
-  extras?: Record<string, number>;
+  extras?: Extras;
 }
 interface Gltf {
   asset?: { extras?: Record<string, unknown> };
@@ -58,7 +73,11 @@ interface Gltf {
   scene?: number;
   scenes: { nodes: number[] }[];
   nodes: Node[];
-  meshes: { name?: string; primitives: { attributes: Record<string, number>; indices: number; mode?: number }[]; extras?: Record<string, number> }[];
+  meshes: {
+    name?: string;
+    primitives: { attributes: Record<string, number>; indices: number; mode?: number; extras?: { far?: number } }[];
+    extras?: Record<string, number>;
+  }[];
   accessors: { bufferView: number; byteOffset?: number; componentType: number; count: number; type: string; normalized?: boolean }[];
   bufferViews: { byteOffset?: number; byteLength: number; byteStride?: number }[];
   images?: { name?: string; bufferView: number; mimeType: string }[];
@@ -110,9 +129,10 @@ export function readGlb(file: Uint8Array): Glb {
   const meshes = gltf.meshes.map(({ primitives }, i): GlbMesh => {
     const [p] = primitives;
     if (primitives.length !== 1 || (p.mode ?? 4) !== 4) throw new Error(`mesh ${i}: expected one list of triangles`);
+    const far = p.extras?.far;
     const mesh = {
       positions: floats(p.attributes.POSITION, 3), normals: floats(p.attributes.NORMAL, 3), uvs: floats(p.attributes.TEXCOORD_0, 2),
-      indices: indices(p.indices),
+      indices: indices(p.indices), ...(far === undefined ? {} : { far: indices(far) }),
     };
     // In glTF, x is to the left of something that faces +z. In the game it is to the right.
     for (const list of [mesh.positions, mesh.normals]) for (let k = 0; k < list.length; k += 3) list[k] = -list[k];

@@ -22,6 +22,15 @@ const CROWD = 0.03;
 const SEAM = 0.09;
 /** Quieter than this is silence: cut from both ends of a file. */
 const QUIET = 0.004;
+/** What every file is brought to: the loudest moment of a sound that is heard once, the average of one that goes on. */
+const PEAK = 0.9;
+const AVERAGE = 0.085;
+
+/** What brings a file to the same level as every other. `average`: only for one that goes on. */
+export function levelOf(peak: number, average?: number): number {
+  if (average === undefined) return peak > 0.02 ? Math.min(4, PEAK / peak) : 1;
+  return average > 0 ? Math.min(PEAK / peak, AVERAGE / average) : 1;
+}
 
 /** How loud something `distance` metres away is, from 0 to 1, and it is gone at `range`. */
 export function loudness(distance: number, range: number): number {
@@ -45,7 +54,7 @@ interface Clip {
   buffer: AudioBuffer;
   /** Seconds of silence at its start, which are skipped. */
   lead: number;
-  /** What makes its loudest moment as loud as that of every other file. */
+  /** What makes it as loud as every other file. */
   gain: number;
 }
 
@@ -221,7 +230,7 @@ export class SoundPlayer {
   }
 }
 
-/** Find where a file really begins and how loud it gets. A loop also loses its silent ends and gets its end folded over its start. */
+/** Find where a file really begins and how loud it is. A loop also loses its silent ends and gets its end folded over its start. */
 function prepare(buffer: AudioBuffer, loop: boolean): Clip {
   const channels = Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c));
   const loud = (i: number) => channels.some((data) => Math.abs(data[i]) > QUIET);
@@ -230,9 +239,15 @@ function prepare(buffer: AudioBuffer, loop: boolean): Clip {
   while (first < last && !loud(first)) first++;
   while (last > first && !loud(last)) last--;
   let peak = 0;
-  for (const data of channels) for (let i = first; i <= last; i++) peak = Math.max(peak, Math.abs(data[i]));
-  const gain = peak > 0.02 ? Math.min(4, 0.9 / peak) : 1;
-  if (!loop) return { buffer, lead: first / buffer.sampleRate, gain };
+  let squares = 0;
+  for (const data of channels) {
+    for (let i = first; i <= last; i++) {
+      peak = Math.max(peak, Math.abs(data[i]));
+      squares += data[i] ** 2;
+    }
+  }
+  if (!loop) return { buffer, lead: first / buffer.sampleRate, gain: levelOf(peak) };
+  const gain = levelOf(peak, Math.sqrt(squares / (channels.length * (last - first + 1))));
 
   const seam = Math.min(Math.floor(SEAM * buffer.sampleRate), Math.floor((last - first + 1) / 4));
   const length = last - first + 1 - seam;

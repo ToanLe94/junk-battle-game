@@ -1,0 +1,63 @@
+Bồn Cầu: what its skills sound like, written by soundTable.test.ts. How often a sound begins, its volume/rate; ~ hums on; (away): not at the own car.
+Its engine: engine
+
+Súng Ray
+  begins: shot 1/1
+  on a car: shot 1/1, splat (away) 2× 1/1
+  on a wall: shot 1/1, splatWall (away) 2× 1/1
+  into the air: shot 1/1
+  on a strong shield like its own: mirror (away) 2× 1/1, shot 1/1, splat 2× 1/1
+
+Bồn Cầu Khổng Lồ
+  is hurled: hurl 1/1
+  breaks: smash (away) 1/1
+
+Nộ Chùm
+  begins: shot 1.5/0.75
+  on a car: splat (away) 2× 1/1, splatWall (away) 4× 1/1
+
+Phao Thông Cống
+  begins: toss 1/1
+  its shot ends: mineArmed 1/1, mineSet 1/1
+  has somebody in it: mineCatch (away) 1/1
+  lets go: mineRelease (away) 1/1
+
+Trap Khổng Lồ
+  begins: toss 1/0.75
+  its shot ends: mineArmed 1/1, mineSet 1/1
+  has somebody in it: mineCatch (away) 1/0.85
+  lets go: mineRelease (away) 1/1
+
+Đậy Nắp
+  begins: lidShut 1/1
+  goes on: nothing
+  is hit: deflect 1/1
+  until it is over: lidOpen 1/1
+  after that: nothing
+
+Khiên Vàng
+  begins: lidShut 1.15/0.85
+  goes on: nothing
+  is hit: iceHit (away) 1/1, mirror 1/1
+  until it is over: lidOpen 1/1
+  after that: nothing
+
+Xả Nước
+  begins: flush 1/1, ~water 1/1
+  goes on: ~water 1/1
+  meets somebody: ~water 1/1
+  until it is over: ~water 1/1
+  after that: nothing
+
+Siêu Tốc
+  begins: geyser 1/1, ~water 1.15/0.85
+  goes on: ~water 1.15/0.85
+  meets somebody: ~water 1.15/0.85
+  until it is over: ~water 1.15/0.85
+  after that: nothing
+
+What it does to others, and its end
+  root for half a second: mineRelease 1/1
+  freeze for half a second: freeze 1/1, thaw 1/1
+  spin for half a second: nothing
+  is out: wreck 1/1

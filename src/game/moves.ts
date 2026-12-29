@@ -1,13 +1,10 @@
-import { groundAt, march, overlap, type Arena } from './arena';
+import type { Arena } from './arena';
 import { calm, groundSpeed, type CarState } from './car';
 import { control } from './effects';
-import { DT, toTicks } from './math';
+import { DT, approach, toTicks } from './math';
 import type { Tuning } from './tuning';
 
 // The ways a skill may move a car (car-handling.md, 3.10). Skills never touch position or speed themselves.
-
-/** Below this share of the dash speed, something was in the way. */
-const DASH_BLOCKED = 0.9;
 
 function lift(c: CarState, up: number, tuning: Tuning): void {
   c.vy = Math.max(c.vy, 0) + up;
@@ -23,74 +20,52 @@ export function impulse(c: CarState, dvx: number, dvy: number, dvz: number, slip
   c.slipTime = Math.max(c.slipTime, slipTicks);
   c.drifting = false;
   c.charge = 0;
-  c.dashTime = 0;
 }
 
-/** Throw a car straight up so that it stays in the air for exactly this long, whatever the gravity. */
-export function launch(c: CarState, seconds: number, arena: Arena, tuning: Tuning): boolean {
-  if (!control(c, 'launch', toTicks(seconds))) return false;
+/** Push a car a little, without disturbing its driver: the tyres keep their grip, and a drift goes on. */
+export function nudge(c: CarState, dvx: number, dvz: number): void {
+  c.vx += dvx;
+  c.vz += dvz;
+}
+
+/** Throw a car straight up so that it stays in the air for exactly this long, whatever the gravity. `by` is the car that did it. */
+export function launch(c: CarState, seconds: number, by: number, arena: Arena, tuning: Tuning): boolean {
+  if (!control(c, 'launch', toTicks(seconds), by)) return false;
   lift(c, (arena.gravity * seconds) / 2, tuning);
   return true;
 }
 
-/** Hop this high and this far along the nose, whatever the gravity and the speed before. */
-export function jump(c: CarState, height: number, distance: number, arena: Arena, tuning: Tuning): void {
-  const seconds = 2 * Math.sqrt((2 * height) / arena.gravity);
-  c.vx = (Math.sin(c.yaw) * distance) / seconds;
-  c.vz = (Math.cos(c.yaw) * distance) / seconds;
+/** How long a hop of this height takes, whatever the gravity. */
+const airtime = (height: number, arena: Arena): number => 2 * Math.sqrt((2 * height) / arena.gravity);
+
+/**
+ * Hop this high and this far along the nose, whatever the gravity and the speed before. `least`: a speed along the nose that
+ * it does not fall below, which takes it further.
+ */
+export function jump(c: CarState, height: number, distance: number, arena: Arena, tuning: Tuning, least = 0): void {
+  const seconds = airtime(height, arena);
+  const speed = Math.max(distance / seconds, least);
+  c.vx = Math.sin(c.yaw) * speed;
+  c.vz = Math.cos(c.yaw) * speed;
   c.vy = 0;
   c.drifting = false;
   c.charge = 0;
   lift(c, (arena.gravity * seconds) / 2, tuning);
 }
 
-/** Shoot forward along the nose. */
-export function dash(c: CarState, distance: number, tuning: Tuning): void {
-  calm(c, tuning);
-  c.dashTime = toTicks(distance / tuning.handling.dashSpeed);
-  c.dashYaw = c.yaw;
-}
+/** It gets its speed back at this rate (m/s²) after it has run into something in the air. */
+const PUSH_ON = 45;
 
-/** Call after the cars have met: a dash ends early against a wall or a car, and leaves at the top speed at most. */
-export function settleDash(c: CarState, tuning: Tuning): void {
-  if (c.dashTime === 0) return;
-  const speed = groundSpeed(c);
-  c.dashTime = speed < tuning.handling.dashSpeed * DASH_BLOCKED ? 0 : c.dashTime - 1;
-  if (c.dashTime > 0 || speed === 0) return;
-  const k = Math.min(1, tuning.cars[c.model].topSpeed / speed);
-  c.vx *= k;
-  c.vz *= k;
-}
-
-/** Be somewhere else at once, straight ahead. Passes cars and thin fences; other things stop it. Returns the distance. */
-export function blink(c: CarState, distance: number, cars: CarState[], arena: Arena, tuning: Tuning): number {
-  const { stepUpHeight, bodyHeight } = tuning.handling;
-  const { radius } = tuning.cars[c.model];
-  const yaw = groundSpeed(c) > 1 ? Math.atan2(c.vx, c.vz) : c.yaw;
-  const stride = 0.25;
-  let at = { x: c.x, y: c.y, z: c.z };
-  let best = null;
-  for (let done = stride; done <= distance + 1e-9; done += stride) {
-    const next = march(arena, at, yaw, stride, radius, stepUpHeight, bodyHeight, stride, true);
-    if (next.distance < stride - 1e-9) break;
-    at = next;
-    // It may pass through a thin fence or a car, but not stop inside one.
-    if (overlap(arena, at.x, at.z, at.y, radius, stepUpHeight, bodyHeight) > 0) continue;
-    const taken = cars.some((o) =>
-      o !== c && o.alive && Math.abs(o.y - at.y) < bodyHeight && Math.hypot(o.x - at.x, o.z - at.z) < radius + tuning.cars[o.model].radius);
-    if (!taken) best = { ...at, distance: done };
-  }
-  if (!best) return 0;
-  c.x = best.x;
-  c.y = best.y;
-  c.z = best.z;
-  c.teleports++;
-  if (best.y - groundAt(arena, best.x, best.z, best.y, stepUpHeight).y > stepUpHeight) {
-    c.grounded = false;
-    c.vy = 0;
-    c.airTime = tuning.ticks.coyote;
-  }
-  return best.distance;
+/**
+ * In the middle of a leap the driver still has a say: the car flies where its nose points. If something in its way has stopped
+ * it, it goes on pushing, and is over that as soon as it is high enough. Nobody steers while they are being pushed.
+ */
+export function steerLeap(c: CarState, height: number, distance: number, arena: Arena): void {
+  if (c.grounded || c.slipTime > 0) return;
+  const now = groundSpeed(c);
+  const speed = Math.max(now, approach(now, distance / airtime(height, arena), PUSH_ON * DT));
+  c.vx = Math.sin(c.yaw) * speed;
+  c.vz = Math.cos(c.yaw) * speed;
 }
 
 /** Carry a car along at this speed (m/s) for one tick without changing its own speed. */

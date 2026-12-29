@@ -43,7 +43,8 @@
       "launchMargin": { "value": 0.3, "min": 0, "max": 1, "step": 0.1, "label": "Ngưỡng bay khỏi đỉnh dốc (m/s)" },
       "stepUpHeight": { "value": 0.35, "min": 0.1, "max": 0.6, "step": 0.05, "label": "Bậc cao nhất xe leo được (m)" },
       "slopePull": { "value": 0.5, "min": 0, "max": 1, "step": 0.1, "label": "Dốc kéo xe, so với trọng lực" },
-      "bodyHeight": { "value": 3, "min": 2, "max": 4, "step": 0.1, "label": "Chiều cao va chạm (m)" }
+      "bodyHeight": { "value": 3, "min": 2, "max": 4, "step": 0.1, "label": "Chiều cao va chạm (m)" },
+      "fallDepth": { "value": 14, "min": 5, "max": 40, "step": 1, "label": "Rơi khỏi sân sâu tới mức này thì bị loại (m)" }
     }
   },
   "wall": {
@@ -76,8 +77,7 @@
       "slipSteer": { "value": 0.6, "min": 0, "max": 1, "step": 0.1, "label": "Lái còn lại khi trượt bánh" },
       "minSpeedMultiplier": { "value": 0.4, "min": 0.2, "max": 0.6, "step": 0.05, "label": "Làm chậm không xuống dưới mức này" },
       "skillAccel": { "value": 4, "min": 1, "max": 6, "step": 0.5, "label": "Nhân gia tốc khi có skill tăng tốc" },
-      "rootDecel": { "value": 90, "min": 40, "max": 200, "step": 10, "label": "Hãm khi bị trói (m/s²)" },
-      "dashSpeed": { "value": 40, "min": 25, "max": 45, "step": 1, "label": "Tốc độ lướt (m/s)" }
+      "rootDecel": { "value": 90, "min": 40, "max": 200, "step": 10, "label": "Hãm khi bị trói (m/s²)" }
     }
   },
   "unstick": {

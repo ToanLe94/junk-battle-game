@@ -52,7 +52,7 @@ test('[20] losing the window lets go of every key and opens the menu', async ({ 
   await openStepped(page);
   const r = await page.evaluate(() => {
     const game = window.game!;
-    const now = () => ({ speed: Math.hypot(game.state.cars[0].vx, game.state.cars[0].vz), shots: game.state.nextId - 1 });
+    const now = () => ({ speed: Math.hypot(game.state.cars[0].vx, game.state.cars[0].vz), shots: game.state.cars[0].made });
     game.hold('KeyW', true);
     game.hold('Mouse0', true);
     game.step(90, false);

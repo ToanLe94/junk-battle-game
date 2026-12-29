@@ -83,6 +83,19 @@ export class MeshKit {
     );
   }
 
+  /** A slab with this outline, clockwise as seen from above and with no corner that points inwards, from `bottom` up to `top`. */
+  prism(corners: readonly (readonly [x: number, z: number])[], bottom: number, top: number, color: string): this {
+    const size = Math.max(...corners.map(([x, z]) => Math.hypot(x, z)));
+    return this.add(
+      (grow) => {
+        const o = grow * this.outline;
+        return prismData(corners.map(([x, z]) => [x * (1 + o / size), z * (1 + o / size)] as const), bottom - o, top + o);
+      },
+      Matrix.Identity(),
+      color,
+    );
+  }
+
   /** A flat strip lying on a wedge, across the way up, from `from` to `to` metres along it. */
   wedgeStripe(width: number, length: number, height: number, from: number, to: number, color: string): this {
     const y = (z: number) => ((z + length / 2) * height) / length + 0.02;
@@ -99,6 +112,19 @@ export class MeshKit {
   halo(diameter: number, height: number, sides: number, color: string, axis: 'y' | 'z' = 'y'): this {
     const data = CreateCylinderVertexData({ diameter, height, tessellation: sides });
     return this.push(insideOut(axis === 'z' ? data.transform(Matrix.RotationX(Math.PI / 2)) : data), color);
+  }
+
+  /**
+   * Something made elsewhere, with its line and its colours: so many times as big, turned (radians around y, then x, then z) and
+   * moved. What takes the colour of a copy gets this one instead.
+   */
+  shape(data: VertexData, scale: number, at: Vec3 = [0, 0, 0], [yaw, tilt, roll]: Vec3 = [0, 0, 0], color = '#ffffff'): this {
+    const turned = Matrix.RotationY(yaw).multiply(Matrix.RotationX(tilt)).multiply(Matrix.RotationZ(roll));
+    data.transform(Matrix.Scaling(scale, scale, scale).multiply(turned).multiply(Matrix.Translation(...at)));
+    const tint = rgb(color);
+    data.colors = Array.from(data.colors!, (v, i) => (i % 4 < 3 ? v * tint[i % 4] : v));
+    this.parts.push(data);
+    return this;
   }
 
   build(name: string, scene: Scene): Mesh {
@@ -136,6 +162,24 @@ function insideOut(data: VertexData): VertexData {
   return data;
 }
 
+function prismData(corners: readonly (readonly [x: number, z: number])[], bottom: number, top: number): VertexData {
+  const at = (i: number, y: number): Vec3 => [corners[i % corners.length][0], y, corners[i % corners.length][1]];
+  return facets(corners.flatMap((_, i): Vec3[][] => [
+    ...(i > 0 && i < corners.length - 1 ? [[at(0, top), at(i + 1, top), at(i, top)], [at(0, bottom), at(i, bottom), at(i + 1, bottom)]] : []),
+    [at(i, bottom), at(i + 1, top), at(i + 1, bottom)], [at(i, bottom), at(i, top), at(i + 1, top)],
+  ]));
+}
+
+/** Flat triangles that share no corners. */
+function facets(triangles: Vec3[][]): VertexData {
+  const data = new VertexData();
+  data.positions = triangles.flat(2);
+  data.indices = triangles.flatMap((_, i) => [3 * i, 3 * i + 1, 3 * i + 2]);
+  data.normals = [];
+  VertexData.ComputeNormals(data.positions, data.indices, data.normals);
+  return data;
+}
+
 function wedgeData(width: number, length: number, height: number, base: number): VertexData {
   const w = width / 2;
   const l = length / 2;
@@ -146,16 +190,10 @@ function wedgeData(width: number, length: number, height: number, base: number):
   const d: Vec3 = [-w, base, l];
   const e: Vec3 = [-w, height, l];
   const f: Vec3 = [w, height, l];
-  const triangles: Vec3[][] = [
+  return facets([
     [a, f, e], [a, b, f], // the slope
     [d, f, c], [d, e, f], // the high end
     [a, e, d], [b, c, f], // the sides
     [a, c, b], [a, d, c], // the floor
-  ];
-  const data = new VertexData();
-  data.positions = triangles.flat(2);
-  data.indices = triangles.flatMap((_, i) => [3 * i, 3 * i + 1, 3 * i + 2]);
-  data.normals = [];
-  VertexData.ComputeNormals(data.positions, data.indices, data.normals);
-  return data;
+  ]);
 }

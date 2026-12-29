@@ -4,20 +4,20 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { Scene } from '@babylonjs/core/scene';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import arenas from '../../data/arenas.json';
-import { terrainAt, toLocal, topAt, type Solid } from '../../src/game/arena';
+import { BOTTOM, groundAt, levelAt, overlap, toLocal, topAt, type Arena, type Solid } from '../../src/game/arena';
 import { clamp } from '../../src/game/math';
 import { readArena, type ArenaMesh } from '../../src/render/arenaFile';
 import { fade } from '../../src/render/arenaLook';
 import { loadArenaModel } from '../../src/render/arenaModel';
-import { moon, track } from './helpers';
+import { jupiter, moon, random, track, tuning } from './helpers';
 import { byName, unpack } from './unpack';
 
-// The model of the Moon as tools/arena wrote it, against the rules it has to agree with. [R4] to [R6], [R8]:
+// The models of the arenas as tools/arena wrote them, against the rules they have to agree with. [R4] to [R6], [R8]:
 // design/systems/arenas.md, section 7.
 
+const { stepUpHeight, bodyHeight } = tuning.handling;
 const files = unpack(byName(import.meta.glob<string>('../../assets/arenas/*.glb', { query: '?inline', import: 'default', eager: true })));
 const file = files.get('moon')!;
-const model = readArena(file);
 
 type Point = [x: number, y: number, z: number];
 
@@ -57,7 +57,7 @@ function away(s: Solid, [x, y, z]: Point): number {
 }
 
 /** Places around a solid where a car can bump into it, up to 2.5 m above the ground. */
-function sides(s: Solid): Point[] {
+function sides(arena: Arena, s: Solid): Point[] {
   const around = Array.from({ length: 24 }, (_, i): [x: number, z: number] => {
     if (s.kind === 'pillar') return [s.x + s.radius * Math.sin((i * Math.PI) / 12), s.z + s.radius * Math.cos((i * Math.PI) / 12)];
     const [along, side] = [(i % 6) / 5 - 0.5, Math.floor(i / 6)];
@@ -65,25 +65,42 @@ function sides(s: Solid): Point[] {
     return [s.x + lx * s.cos + lz * s.sin, s.z + lz * s.cos - lx * s.sin];
   });
   return around.flatMap(([x, z]) => [0.6, 1.2, 1.8, 2.4]
-    .map((height): Point => [x, terrainAt(moon, x, z).y + height, z])
+    .map((height): Point => [x, below(arena, s, x, z) + height, z])
     .filter((at) => away(s, at) < 1e-6));
 }
 
-describe('the model of the Moon', () => {
+/** Height of the ground there under a thing. One that stands at the edge of a floor sticks out over it a little. */
+const below = (arena: Arena, { x, z }: Solid, px: number, pz: number) => (arena.abyss ? levelAt(arena, x, z) : levelAt(arena, px, pz));
+
+/** What the ground of a model has to show there: the ground itself, or the floor or bridge a car stands on. */
+const shown = (arena: Arena, x: number, y: number, z: number) => (arena.abyss ? groundAt(arena, x, z, y + 0.3, 0).y : levelAt(arena, x, z));
+
+describe.each([
+  {
+    arena: moon, data: arenas.moon, name: arenas.moon.name, stamp: ['radius', 'bowls', 'ridges', 'bank', 'shapes', 'things'],
+    pictures: ['dust', 'earth', 'ground', 'worn'], meshes: ['earth', 'ground', 'outside', 'plain', 'relics', 'sheer', 'sky', 'things'],
+  },
+  {
+    arena: jupiter, data: arenas.jupiter, name: arenas.jupiter.name, stamp: ['floors', 'bridges', 'shapes', 'things'],
+    pictures: ['clouds', 'grime', 'sky', 'stains', 'steel', 'worn'], meshes: ['bolts', 'clouds', 'dome', 'ground', 'outside', 'relics', 'sheer', 'things'],
+  },
+])('the model of $name', ({ arena, data, stamp, pictures, meshes }) => {
+  const packed = files.get(arena.id)!;
+  const model = readArena(packed);
+
   it('[R4] is built from data/arenas.json as it is now: nobody forgot to run Blender', () => {
-    const { radius, bowls, ridges, bank, shapes, things } = arenas.moon;
-    expect(model.layout).toEqual({ radius, bowls, ridges, bank, shapes, things });
+    expect(model.layout).toEqual(Object.fromEntries(Object.entries(data).filter(([name]) => stamp.includes(name))));
   });
 
   it('[R4] stays in budget: 60 000 triangles and 3.5 MB', () => {
     const triangles = Object.values(model.meshes).reduce((sum, m) => sum + m.indices.length / 3, 0);
     expect(triangles).toBeLessThan(60_000);
-    expect(file.length).toBeLessThan(3.5 * 1024 * 1024);
-    expect(Object.keys(model.pictures).sort()).toEqual(['dust', 'earth', 'ground', 'worn']);
+    expect(packed.length).toBeLessThan(3.5 * 1024 * 1024);
+    expect(Object.keys(model.pictures).sort()).toEqual(pictures);
   });
 
   it('[R4] has faces between corners that are there, the ones with ink first', () => {
-    expect(Object.keys(model.meshes).sort()).toEqual(['earth', 'ground', 'outside', 'plain', 'relics', 'sheer', 'sky', 'things']);
+    expect(Object.keys(model.meshes).sort()).toEqual(meshes);
     for (const { name, indices, corners: count, lined, columns } of Object.values(model.meshes)) {
       expect(indices.length % 3, name).toBe(0);
       expect([...indices].every((i) => i < count), name).toBe(true);
@@ -96,30 +113,64 @@ describe('the model of the Moon', () => {
 
   it('[R5] shows the ground where the cars drive on it, to within 4 cm', () => {
     let worst = 0;
+    let out = 0;
     for (const { at: [x, y, z] } of surface(model.meshes.ground, 0.6)) {
-      if (Math.hypot(x, z) < moon.radius) worst = Math.max(worst, Math.abs(y - terrainAt(moon, x, z).y));
+      if (Math.hypot(x, z) >= arena.radius) continue;
+      const ground = shown(arena, x, y, z);
+      if (ground > BOTTOM) worst = Math.max(worst, Math.abs(y - ground));
+      else if (![[0.05, 0], [-0.05, 0], [0, 0.05], [0, -0.05]].some(([dx, dz]) => shown(arena, x + dx, y, z + dz) > BOTTOM)) out++;
     }
-    expect(worst).toBeGreaterThan(0.001); // it did look at something
     expect(worst).toBeLessThan(0.04);
+    expect(out).toBe(0);
+  });
+
+  it('[R5] shows something to drive on wherever a car can stand', () => {
+    // The bar at the end of a bridge has ink around it, so it is not in the mesh of the ground. It is 7 cm high.
+    const faces = [model.meshes.ground, model.meshes.outside].flatMap((mesh) => {
+      const all = corners(mesh);
+      return Array.from({ length: mesh.indices.length / 3 }, (_, t) => [0, 1, 2].map((k) => all[mesh.indices[3 * t + k]]));
+    });
+    /** Twice the area of the triangle that a side makes with this point, less than 0 on its other side. */
+    const side = (a: Point, b: Point, x: number, z: number) => (b[0] - a[0]) * (z - a[2]) - (b[2] - a[2]) * (x - a[0]);
+    const isShown = (x: number, y: number, z: number) => faces.some(([a, b, c]) => {
+      const [u, v, w] = [side(b, c, x, z), side(c, a, x, z), side(a, b, x, z)];
+      const all = u + v + w;
+      return Math.abs(all) > 1e-6 && Math.min(u / all, v / all, w / all) >= 0 && Math.abs((u * a[1] + v * b[1] + w * c[1]) / all - y) < 0.08;
+    });
+    const r = random(9);
+    const bare: string[] = [];
+    for (let looked = 0; looked < 400; ) {
+      const [x, z] = [2 * r() - 1, 2 * r() - 1].map((v) => v * arena.radius);
+      const { y } = groundAt(arena, x, z, levelAt(arena, x, z), stepUpHeight);
+      if (y === BOTTOM || overlap(arena, x, z, y, 1, stepUpHeight, bodyHeight) > 0) continue;
+      looked++;
+      if (!isShown(x, y, z)) bare.push(`${x.toFixed(2)}, ${z.toFixed(2)}`);
+    }
+    expect(bare).toEqual([]);
   });
 
   it('[R5] shows every thing where the cars bump into it, and lets them bump into every thing they see', () => {
     // Every bit of each thing that is as high up as a car, one for every 25 cm. A wheel rolls over what is lower.
-    const seen = arenas.moon.things.map(() => new Map<number, Point>());
+    const seen = data.things.map(() => new Map<number, Point>());
+    const solidsOf = data.things.map((_, i) => arena.solids.filter((s) => s.thing === i));
     for (const mesh of [model.meshes.things, model.meshes.relics]) {
       for (const { at, corner } of surface(mesh, 0.35)) {
         const thing = thingOf(mesh, corner) - 1;
-        const height = at[1] - terrainAt(moon, at[0], at[2]).y;
-        if (thing >= 0 && height > 0.35 && height < 2.6) seen[thing].set(at.reduce((key, v) => key * 512 + Math.round(v * 4) + 256, 0), at);
+        if (thing < 0) continue;
+        const height = at[1] - below(arena, solidsOf[thing][0], at[0], at[2]);
+        if (height > 0.35 && height < 2.6) seen[thing].set(at.reduce((key, v) => key * 512 + Math.round(v * 4) + 256, 0), at);
       }
     }
+    // Between the posts of a fence there is only light, and that is drawn with what one can see through. It bears no numbers.
+    const light = [...surface(model.meshes.sheer, 0.35)].map(({ at }) => at);
+    data.things.forEach(({ look }, i) => look === 'fence' && light.forEach((at, k) => away(solidsOf[i][0], at) < 0.1 && seen[i].set(-k - 1, at)));
     /** All but the worst part of some distances are shorter than this. */
     const most = (distances: number[], part: number) => distances.sort((a, b) => a - b)[Math.ceil(distances.length * part) - 1];
-    arenas.moon.things.forEach(({ look }, i) => {
-      const solids = moon.solids.filter((s) => s.thing === i);
+    data.things.forEach(({ look }, i) => {
+      const solids = solidsOf[i];
       const bits = [...seen[i].values()];
       const sticksOut = bits.map((at) => Math.min(...solids.map((s) => away(s, at))));
-      const empty = solids.flatMap((s) => sides(s).filter((at) => solids.every((o) => o === s || away(o, at) > 0.01)))
+      const empty = solids.flatMap((s) => sides(arena, s).filter((at) => solids.every((o) => o === s || away(o, at) > 0.01)))
         .map((at) => Math.min(...bits.map((p) => Math.hypot(p[0] - at[0], p[1] - at[1], p[2] - at[2]))));
       expect(most(sticksOut, 0.95), `${look} ${i}`).toBeLessThan(0.35);
       expect(most(sticksOut, 1), `${look} ${i}`).toBeLessThan(0.8); // the cable of the fridge

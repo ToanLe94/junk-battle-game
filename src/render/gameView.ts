@@ -92,7 +92,7 @@ export class GameView {
 
     this.materials = createMaterials(this.scene);
     this.parts = { wheel: buildWheel(this.scene, this.materials), shadows: new CarShadows(this.scene, arena) };
-    this.shapes = createShapes(this.scene, this.materials);
+    this.shapes = createShapes(this.scene, this.materials, arena);
     this.particles = new Particles(arena);
     this.battle = new BattleView(arena, this.shapes, this.particles);
     this.instrumentation = new SceneInstrumentation(this.scene);
@@ -112,7 +112,7 @@ export class GameView {
   /** Fetch the models of the arena and of the cars. What has none, or does not arrive, is drawn as simple shapes. */
   async load(): Promise<void> {
     const { arena, scene, materials } = this;
-    const [models, look] = await Promise.all([loadCarModels(scene), loadArenaModel(arena, scene, materials.paint)]);
+    const [models, look] = await Promise.all([loadCarModels(scene, materials), loadArenaModel(arena, scene, materials.paint)]);
     this.models = models;
     this.look = look ?? new ArenaView(arena, scene, materials);
   }
@@ -122,13 +122,18 @@ export class GameView {
     this.look?.setGlow(on);
   }
 
-  /** Start over with this many cars. */
-  setCars(count: number): void {
+  /** Hold still what moves and flickers around the arena by itself. */
+  setCalm(on: boolean): void {
+    this.look?.setCalm(on);
+  }
+
+  /** Start over with the cars of this match. It may be in the middle of a fight. */
+  setCars({ cars }: World, tuning: Tuning): void {
     this.particles = new Particles(this.arena);
     this.battle = new BattleView(this.arena, this.shapes, this.particles);
     this.cars.forEach((c) => c.dispose());
-    this.cars = Array.from({ length: count }, (_, i) =>
-      new CarView(i, PLAYER_COLORS[i % PLAYER_COLORS.length], this.parts, this.scene, this.materials, this.models));
+    this.cars = cars.map(({ model }, i) =>
+      new CarView(i, model, tuning, PLAYER_COLORS[i % PLAYER_COLORS.length], this.parts, this.scene, this.materials, this.models));
   }
 
   /** Call once per tick, with what happened in it. */
@@ -139,15 +144,15 @@ export class GameView {
 
   draw({ before, world, poses, lag, dt, me, rig, aim, roll, tuning }: Frame): void {
     this.cars.forEach((view, i) => {
-      view.update(before[i], world.cars[i], poses[i], dt, this.arena, tuning, i === me ? { aim } : undefined);
+      view.update(before[i], world.cars[i], poses[i], dt, this.arena, tuning, rig, i === me ? { aim } : undefined);
     });
     this.parts.shadows.show();
-    this.battle.draw(world, poses, this.cars, tuning, me, lag);
+    this.battle.draw(world, poses, this.cars, tuning, me, lag, aim);
     this.particles.draw(this.shapes, lag);
     this.clock += dt;
     this.shapes.show(this.clock);
     const cars = world.cars.flatMap((c, i): CarBox[] => (c.alive ? [{ ...poses[i], ...tuning.cars[c.model].size }] : []));
-    this.look?.update(hidesCar(this.arena, rig, poses[me]), cars, dt);
+    this.look?.update(hidesCar(this.arena, rig, poses[me]), cars, dt, rig);
     this.camera.position.set(rig.x, rig.y, rig.z);
     this.camera.rotation.set(-rig.pitch, rig.yaw, roll);
     this.camera.fov = rig.fov;
@@ -181,6 +186,10 @@ export class GameView {
       const hit = first.clone('probe');
       hit.material = white;
       probes.push(first.clone('probe'), first.createInstance('probe'), hit);
+      // A window is made of something else again. Its shader is built with all the others, because the pane that cars copy
+      // is a mesh of the scene: this draws with it once, so the graphics card has used it before a match needs it.
+      const pane = meshes.find((mesh) => mesh.material === this.materials.glass);
+      if (pane) probes.push(pane.clone('probe'));
     }
     // Without a copy Babylon readies the shader for a single wheel. The first copies would be drawn with that until
     // theirs is ready: all wheels in one place, in the middle of the arena.
@@ -201,7 +210,7 @@ export class GameView {
       this.scene.render();
     };
     this.canvas.style.visibility = 'hidden';
-    this.look?.update(new Set(), [{ x: 0, y: -60, z: 0, yaw: 0, width: 0.01, height: 0.01, length: 0.01 }], 0);
+    this.look?.update(new Set(), [{ x: 0, y: -60, z: 0, yaw: 0, width: 0.01, height: 0.01, length: 0.01 }], 0, this.camera.position);
     this.look?.rehearse(true);
     drawAll();
     await this.scene.whenReadyAsync();

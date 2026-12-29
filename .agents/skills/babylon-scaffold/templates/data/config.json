@@ -1,0 +1,13 @@
+{
+  "seed": 1,
+  "car": {
+    "maxSpeed": { "value": 28, "min": 10, "max": 60, "step": 1 },
+    "accel": { "value": 18, "min": 5, "max": 60, "step": 1 },
+    "brake": { "value": 40, "min": 10, "max": 100, "step": 2 },
+    "drag": { "value": 0.6, "min": 0, "max": 3, "step": 0.05 },
+    "turnRate": { "value": 2.4, "min": 0.5, "max": 6, "step": 0.1 }
+  },
+  "arena": {
+    "halfSize": { "value": 60, "min": 20, "max": 200, "step": 5 }
+  }
+}

@@ -1,16 +1,16 @@
-import { MeshKit } from './meshKit';
-import { CAR, WATER } from './palette';
+import { spikeData } from './skillShapes';
+import { appleData, bananaData, eggData, popcornData, riceData, strawberryData } from './foodShapes';
+import { toastData } from './kitShapes';
+import type { MeshKit } from './meshKit';
+import { BUTTER, CAR, CLOTHES, WATER } from './palette';
+import { TURN, type Vec3 } from './sculpt';
+import { bundleData, knifeData, shirtData, skilletData } from './wareShapes';
 
-// Household things out of simple blocks, about as big as a car, with their middle at 0. The front looks along +z.
-// Colours follow the concept pictures of the cars. The Tripo models may replace them in milestone 5.
+// What a car hurls with Nộ Cấp 1: household things and food about as big as a car, with their middle at 0. The front looks along +z.
 
-const WHITE = '#ffffff';
-const { porcelain: PORCELAIN, porcelainShade: SHADE, metal: DARK, metalLight: METAL, copper: BRONZE, glow: CYAN } = CAR;
+const { porcelain: PORCELAIN, porcelainShade: SHADE, metal: DARK, metalLight: METAL } = CAR;
 const CHROME = '#c9cfdf';
-const IRON = '#3d425c';
-const RED = '#e5483d';
-const CREAM = '#f7ecd6';
-const PURPLE = '#8b52d6';
+const WOOD = '#d99a55';
 
 /** From the middle to the edge, roughly. */
 export const THING_RADIUS = 1.2;
@@ -27,116 +27,84 @@ export const THINGS: Record<string, (kit: MeshKit) => MeshKit> = {
     .cylinder({ bottom: 1.5, height: 0.11 }, [0, 0.78, -0.4], PORCELAIN, 'z')
     .box([0.14, 0.12, 0.4], [0.84, 0.72, -0.68], METAL),
 
-  lavabo: (kit) => kit
-    .cylinder({ bottom: 1, top: 0.64, height: 1.3 }, [0, -0.72, -0.1], SHADE)
-    .cylinder({ bottom: 1.1, top: 2.1, height: 0.72 }, [0, 0.24, 0], PORCELAIN)
-    .cylinder({ bottom: 2.26, height: 0.18 }, [0, 0.66, 0], '#4f86e0')
-    .cylinder({ bottom: 1.72, height: 0.04 }, [0, 0.77, 0], WATER[2])
-    .cylinder({ bottom: 0.28, height: 0.62 }, [0, 1.02, -0.88], CHROME)
-    .box([0.24, 0.22, 0.86], [0, 1.32, -0.5], CHROME)
-    .cylinder({ bottom: 0.2, height: 0.24 }, [0, 1.14, -0.18], CHROME)
-    .sphere(0.32, [-0.52, 0.9, -0.84], '#ff5d5d')
-    .sphere(0.32, [0.52, 0.9, -0.84], '#4a90ff'),
-
-  // With breakfast in it
-  pan: (kit) => kit
-    .cylinder({ bottom: 1.75, top: 2.1, height: 0.38, sides: 28 }, [0, 0, 0.5], IRON)
-    .cylinder({ bottom: 1.8, height: 0.04, sides: 28 }, [0, 0.2, 0.5], '#5b6285')
-    .box([0.32, 0.18, 0.95], [0, 0.08, -0.95], IRON)
-    .box([0.4, 0.26, 0.66], [0, 0.08, -1.6], '#ff9b45')
-    .cylinder({ bottom: 1.05, height: 0.08, sides: 11 }, [0.1, 0.27, 0.52], WHITE)
-    .sphere(0.46, [0.16, 0.3, 0.5], '#ffc933'),
-
-  sink: (kit) => {
-    kit
-      .box([2.3, 0.9, 1.6], [0, -0.2, 0], PORCELAIN)
-      .box([2.52, 0.18, 1.82], [0, 0.32, 0], SHADE)
-      .sphere(0.8, [-0.55, 0.45, 0.12], WHITE)
-      .sphere(0.95, [0.12, 0.5, -0.12], WHITE)
-      .sphere(0.7, [0.66, 0.45, 0.16], WHITE)
-      .cylinder({ bottom: 0.24, height: 0.85 }, [0, 0.8, -0.78], BRONZE)
-      .box([0.22, 0.22, 0.75], [0, 1.2, -0.5], BRONZE)
-      .box([0.7, 0.12, 0.12], [0, 0.98, -0.78], BRONZE)
-      .box([1.5, 0.5, 0.08], [0, -0.2, 0.82], '#2fa79c');
-    for (const x of [-0.85, 0.85]) for (const z of [-0.5, 0.5]) kit.cylinder({ bottom: 0.2, top: 0.3, height: 0.4 }, [x, -0.82, z], BRONZE);
+  // A pan full of fried eggs. The fire around it is drawn while it flies (smashes.ts).
+  pan: (kit) => {
+    kit.shape(skilletData(), 2.1, [0, -0.1, 0.25]);
+    for (const [x, z, size, turn] of [[-0.38, 0.55, 0.9, 0], [0.4, 0.46, 0.86, 1.6], [-0.04, -0.14, 0.92, 3.4]]) kit.shape(eggData(), size, [x, 0, z], [turn, 0, 0]);
     return kit;
   },
 
+  // Full to its rim, with a wave on top
+  lavabo: (kit) => {
+    kit
+      .cylinder({ bottom: 1, top: 0.64, height: 1.1 }, [0, -0.72, -0.1], SHADE)
+      .cylinder({ bottom: 1.1, top: 2.1, height: 0.72 }, [0, 0.14, 0], PORCELAIN)
+      .cylinder({ bottom: 2.26, height: 0.18 }, [0, 0.56, 0], '#4f86e0')
+      .ball([1.8, 0.5, 1.8], [0, 0.64, 0], WATER[2])
+      .cylinder({ bottom: 0.28, height: 0.62 }, [0, 0.98, -0.94], CHROME)
+      .box([0.24, 0.22, 0.86], [0, 1.28, -0.56], CHROME)
+      .cylinder({ bottom: 0.2, height: 0.24 }, [0, 1.1, -0.24], CHROME)
+      .sphere(0.32, [-0.52, 0.84, -0.9], '#ff5d5d')
+      .sphere(0.32, [0.52, 0.84, -0.9], '#4a90ff');
+    for (const [x, z, size] of [[0.4, 0.4, 0.5], [-0.35, 0.5, 0.42], [-0.5, -0.1, 0.36]]) kit.sphere(size, [x, 0.84, z], '#ffffff', 4);
+    return kit;
+  },
+
+  // A knife that would fell a tree. Tilted, so that it shows its blade from above and from the side.
+  choppingBoard: (kit) => kit.shape(knifeData(), 3.1, [0, 0, 0], [0, 0, 0.7]),
+
+  // Three scoops, frozen so hard that they have grown crystals
   refrigerator: (kit) => {
     kit
-      .box([1.5, 2.6, 1.25], [0, -0.05, 0], '#9fd3ec')
-      .box([1.38, 0.82, 0.1], [0, 0.72, 0.64], '#dff5ff')
-      .box([1.38, 1.5, 0.1], [0, -0.52, 0.64], '#dff5ff')
-      .box([0.12, 0.42, 0.14], [-0.5, 0.66, 0.74], DARK)
-      .box([0.12, 0.8, 0.14], [-0.5, -0.35, 0.74], DARK)
-      .box([1.64, 0.24, 1.38], [0, 1.32, 0], WHITE)
-      .box([0.24, 0.24, 0.06], [0.28, 0.82, 0.71], '#ff5d5d')
-      .box([0.2, 0.2, 0.06], [0.12, -0.3, 0.71], '#ffc933')
-      .box([0.24, 0.18, 0.06], [0.42, -0.62, 0.71], '#35d07f');
-    for (const [x, long] of [[-0.6, 0.5], [-0.2, 0.34], [0.52, 0.56]]) {
-      kit.cylinder({ bottom: 0, top: 0.24, height: long, sides: 6 }, [x, 1.2 - long / 2, 0.76], WHITE);
-    }
+      .cylinder({ bottom: 0.12, top: 1.16, height: 1.36, sides: 12 }, [0, -0.72, 0], '#e2a659')
+      .cylinder({ bottom: 0.62, height: 0.07, sides: 12 }, [0, -0.62, 0], '#b97a35')
+      .cylinder({ bottom: 0.92, height: 0.07, sides: 12 }, [0, -0.3, 0], '#b97a35')
+      .cylinder({ bottom: 1.24, height: 0.2, sides: 12 }, [0, 0, 0], '#e2a659')
+      .sphere(1.06, [-0.36, 0.4, 0.12], '#ff9cc8')
+      .sphere(1.06, [0.36, 0.4, 0.06], '#8fe3d4')
+      .sphere(1.1, [0, 0.92, 0], '#fff6dc')
+      .ball([0.92, 0.36, 0.92], [0, 1.28, 0], '#a9e6ff')
+      .sphere(0.3, [0.06, 1.5, 0], '#ff3350', 4);
+    for (const [x, y, z, tilt, yaw] of [[0.3, 1.14, 0.1, 0.3, -0.7], [-0.34, 1.1, 0.14, 0.3, 0.8], [0.06, 0.86, 0.4, 1.1, 0], [-0.7, 0.5, 0, 0, 1.2], [0.7, 0.5, 0, 0, -1.2], [0, 0.8, -0.42, -0.9, 0.1]]) kit.shape(spikeData(), 0.6, [x, y, z], [0, tilt, yaw]);
     return kit;
   },
 
-  washingMachine: (kit) => kit
-    .box([1.95, 2.15, 1.7], [0, 0, 0], '#e8edf7')
-    .box([1.97, 0.42, 0.12], [0, 0.84, 0.84], '#8d9cc4')
-    .cylinder({ bottom: 0.32, height: 0.16, sides: 12 }, [0, 0.84, 0.94], WHITE, 'z')
-    .box([0.5, 0.22, 0.08], [0.62, 0.84, 0.92], CYAN)
-    .cylinder({ bottom: 1.42, height: 0.16, sides: 24 }, [0, -0.2, 0.88], METAL, 'z')
-    .cylinder({ bottom: 1.08, height: 0.22, sides: 24 }, [0, -0.2, 0.92], '#2f9fe0', 'z')
-    .box([0.86, 0.16, 0.06], [0, -0.2, 1.05], '#d8f6ff')
-    .box([0.16, 0.86, 0.06], [0, -0.2, 1.05], '#d8f6ff'),
+  // All of the week's washing in one ball
+  washingMachine: (kit) => {
+    kit.shape(bundleData(), 2.1, [0, 0, 0], [0, 0, 0], CLOTHES[2]);
+    const shirts: [Vec3, Vec3][] = [[[0, 0.86, 0.3], [0.4, -1.2, 0]], [[0.9, 0, 0.2], [1.5, 0.2, 0]], [[-0.9, 0.16, 0], [-1.6, 0.1, 0.3]], [[0.1, -0.2, 0.96], [0, 0, 0.5]], [[0, 0.1, -0.96], [3, 0, -0.4]], [[0, -0.9, 0], [1, 1.5, 0]]];
+    shirts.forEach(([at, turn], i) => kit.shape(shirtData(), 1.3, at, turn, [CLOTHES[0], CLOTHES[1], CLOTHES[3], '#ffffff', CLOTHES[4]][i % 5]));
+    return kit;
+  },
 
-  microwave: (kit) => kit
-    .box([2.45, 1.45, 1.5], [0, 0, 0], '#eab93f')
-    .box([1.62, 1.14, 0.1], [-0.32, 0, 0.76], '#2b2f47')
-    .box([1.32, 0.84, 0.06], [-0.32, 0, 0.83], '#ffe99a')
-    .cylinder({ bottom: 0.62, height: 0.06, sides: 12 }, [-0.32, -0.12, 0.88], '#ff9b45', 'z')
-    .box([0.12, 1, 0.16], [0.54, 0, 0.86], METAL)
-    .box([0.44, 1.14, 0.08], [0.92, 0, 0.77], '#b98524')
-    .box([0.34, 0.22, 0.06], [0.92, 0.38, 0.84], CYAN)
-    .cylinder({ bottom: 0.32, height: 0.14, sides: 12 }, [0.92, -0.28, 0.86], METAL, 'z'),
+  microwave: (kit) => kit.shape(popcornData(), 2.7, [0, -0.1, 0]),
 
+  // Lying flat, so that the butter stays on it
   toaster: (kit) => {
     kit
-      .box([2.2, 1.25, 1.3], [0, -0.2, 0], '#ea7d33')
-      .box([2.34, 0.22, 1.42], [0, -0.86, 0], DARK)
-      .box([2.02, 0.18, 1.12], [0, 0.46, 0], CHROME)
-      .box([0.18, 0.62, 0.18], [1.18, -0.1, 0], DARK)
-      .box([0.3, 0.16, 0.4], [1.24, 0.16, 0], '#2b2f47');
-    for (const z of [-0.28, 0.28]) {
-      kit.box([1.4, 1, 0.2], [0, 0.86, z], '#b0702f').box([1.18, 0.78, 0.24], [0, 0.88, z], '#f2c380');
-    }
-    for (const x of [-0.6, -0.2, 0.2]) kit.box([0.12, 0.6, 0.06], [x, -0.2, 0.67], '#ffd36b', 0, 0.4);
+      .shape(toastData(), 2.4, [0, 0, 0], [0, Math.PI / 2, 0])
+      .box([0.82, 0.3, 0.82], [-0.05, 0.44, 0.08], BUTTER[0], 0.06, 0.05)
+      .ball([1.5, 0.22, 1.34], [0, 0.28, 0.05], BUTTER[1]);
+    for (const [x, z, long] of [[0.98, 0.42, 0.5], [-1, -0.1, 0.62], [0.3, 1.12, 0.46], [-0.5, 1.12, 0.6]]) kit.ball([0.3, long, 0.3], [x, 0.16 - long / 4, z], BUTTER[1], 4);
     return kit;
   },
 
-  riceCooker: (kit) => {
+  // Rice with a strip of seaweed around it
+  riceCooker: (kit) => kit.shape(riceData(), 2.4),
+
+  // A bomb of smoothie: juice in a skin of fruit, with a straw for a fuse
+  blender: (kit) => {
     kit
-      .cylinder({ bottom: 1.75, top: 2.05, height: 1.3, sides: 24 }, [0, -0.35, 0], CREAM)
-      .cylinder({ bottom: 1.92, height: 0.24, sides: 24 }, [0, -0.98, 0], RED)
-      .cylinder({ bottom: 2.16, height: 0.18, sides: 24 }, [0, 0.36, 0], RED)
-      .cylinder({ bottom: 2, top: 1.1, height: 0.56, sides: 24 }, [0, 0.7, 0], CREAM)
-      .box([0.8, 0.2, 0.28], [0, 1.08, 0.05], RED)
-      .cylinder({ bottom: 0.24, height: 0.3 }, [0, 1.02, -0.36], METAL)
-      .box([0.92, 0.68, 0.14], [0, -0.36, 0.95], RED)
-      .box([0.56, 0.26, 0.08], [0, -0.24, 1.03], CYAN);
-    for (const x of [-1.08, 1.08]) kit.box([0.24, 0.24, 0.56], [x, 0.1, 0], RED);
+      .sphere(1.86, [0, 0, 0], '#ff6fa8', 8)
+      .cylinder({ bottom: 0.72, height: 0.24, sides: 14 }, [0, 0.96, 0], '#8b52d6')
+      .cylinder({ bottom: 0.14, height: 0.66, sides: 8 }, [0.1, 1.28, 0], '#ffffff')
+      .sphere(0.26, [0.1, 1.62, 0], '#ffe27a', 4);
+    [strawberryData, bananaData, appleData, bananaData, strawberryData, appleData].forEach((fruit, i) => {
+      const a = (i / 6) * TURN;
+      kit.shape(fruit(), 0.86, [0.84 * Math.sin(a), 0.34 * Math.cos(3 * a), 0.84 * Math.cos(a)], [a, 0.3, 0]);
+    });
     return kit;
   },
-
-  blender: (kit) => kit
-    .cylinder({ bottom: 1.6, top: 1.2, height: 0.78, sides: 16 }, [0, -1, 0], PURPLE)
-    .cylinder({ bottom: 0.4, height: 0.14, sides: 12 }, [0, -0.98, 0.72], CYAN, 'z')
-    .cylinder({ bottom: 1, top: 1.24, height: 0.95, sides: 16 }, [0, -0.14, 0], '#ff7db4')
-    .cylinder({ bottom: 1.24, top: 1.44, height: 0.72, sides: 16 }, [0, 0.7, 0], '#c4f5ff')
-    .cylinder({ bottom: 1.56, height: 0.22, sides: 16 }, [0, 1.15, 0], PURPLE)
-    .cylinder({ bottom: 0.55, height: 0.22, sides: 12 }, [0, 1.36, 0], '#5f35a3')
-    .box([0.46, 0.18, 0.24], [0.88, 0.82, 0], PURPLE)
-    .box([0.18, 1, 0.24], [1.06, 0.4, 0], PURPLE)
-    .box([0.46, 0.18, 0.24], [0.82, -0.04, 0], PURPLE),
 };
 
 /** What falls from the sky, one for each place in KINDS, about 1.4 m big. */
@@ -154,7 +122,7 @@ export const PICKUPS: ((kit: MeshKit) => MeshKit)[] = [
   // A mousetrap, cheese included
   (kit) => {
     kit
-      .box([1.1, 1.5, 0.16], [0, 0, 0], '#d99a55')
+      .box([1.1, 1.5, 0.16], [0, 0, 0], WOOD)
       .cylinder({ bottom: 0.2, height: 0.72, sides: 10 }, [0, 0, 0.16], CHROME, 'x')
       .box([0.94, 0.1, 0.1], [0, 0.62, 0.22], CHROME)
       .box([0.42, 0.3, 0.26], [0, -0.42, 0.2], '#ffc933')

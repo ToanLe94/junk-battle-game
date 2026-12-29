@@ -1,0 +1,36 @@
+{
+  "source": "Tripo Studio, Smart Mesh Nexus-v1.0-20260214, model 01a2b9fb-9104-77da-be02-930e5a52e619",
+  "front": "+x",
+  "fix": [
+    { "why": "the front of the tyre that is drawn for all four is a blur: no picture shows it", "box": [[-0.25, 0.112, -0.28], [-0.232, 0.132, -0.262]], "cut": [[-0.2412, -0.02, -0.35], [-0.1, 0.27, -0.19]], "snap": 0.001, "drop": true },
+    { "why": "a blue smear on the side that faces the car", "box": [[-0.32, 0.11, -0.285], [-0.285, 0.134, -0.258]], "cut": [[-0.4, -0.02, -0.214], [-0.2, 0.27, -0.19]], "snap": 0.0003, "paint": [0.2788, 0.6548] },
+    { "why": "the image of the back of the tyre takes the place of its front", "box": [[-0.32, 0.11, -0.285], [-0.285, 0.134, -0.19]], "copy": { "mirror": { "x": -0.2412 } } },
+    { "why": "its rim is broken in two places: the clean rim of the wheel ahead of it, bigger, goes on top", "box": [[0.2, 0.097, -0.27], [0.22, 0.117, -0.25]], "cut": [[0.05, -0.02, -0.35], [0.35, 0.25, -0.3173]], "snap": 0.0003, "copy": { "size": 1.145 }, "move": [-0.4512, 0.0147, -0.0124] },
+    { "why": "the post under the left turbine is missing on the right", "box": [[-0.255, 0.295, -0.27], [-0.24, 0.31, -0.255]], "copy": { "mirror": { "z": 0.0005 } } },
+    { "why": "the plate beside the left seat ends in a long spike: only its foot, so that the plate stays closed", "box": [[-0.1, 0.33, -0.195], [-0.09, 0.34, -0.18]], "cut": [[-0.2, 0.335, -0.3], [0, 0.5, -0.1]], "copy": { "size": [1, 0.15, 1] }, "move": [0, -0.023640625, 0] },
+    { "why": "and that beside the right seat", "box": [[-0.1, 0.33, 0.18], [-0.09, 0.34, 0.195]], "cut": [[-0.2, 0.343, 0.1], [0, 0.5, 0.3]], "copy": { "size": [1, 0.15, 1] }, "move": [0, -0.019410546875, 0] },
+    { "why": "the spikes", "box": [[-0.12, 0.36, -0.22], [-0.085, 0.37, 0.22]], "drop": true },
+    { "why": "a dark block in the glass of the jar, above the helmet", "box": [[0, 0.5, -0.01], [0.05, 0.53, 0.01]], "cut": [[-0.18, 0.6265, -0.06], [-0.09, 0.6835, 0.0595]], "paint": [0.5549, 0.6062] },
+    { "why": "the neck of the gun is stuck in its belly", "box": [[0.27, 0.314, -0.005], [0.279, 0.319, 0.006]], "drop": true },
+    { "why": "turning, the gun cut through the bonnet: up and a little ahead", "box": [[0.26, 0.35, -0.06], [0.34, 0.42, 0.06]], "move": [0.01, 0.0448, 0] },
+    { "why": "the ring it turns on lay on the slope of the bonnet: level", "box": [[0.26, 0.295, -0.005], [0.2685, 0.3005, 0.005]], "copy": { "turn": [0, 0, 17.5] }, "move": [0.016, 0.0161, -0.001] },
+    { "why": "the slanted one", "box": [[0.26, 0.295, -0.005], [0.2685, 0.3005, 0.005]], "drop": true },
+    { "why": "a round post under it: a tyre has that shape", "box": [[-0.25, 0.113, 0.26], [-0.232, 0.133, 0.28]], "cut": [[-0.4, -0.02, 0.2314], [-0.1, 0.27, 0.3115]], "snap": 0.0005, "copy": { "size": [0.49, 0.49, 0.7], "turn": [90, 0, 0] }, "move": [0.5277, 0.155, -0.27245], "paint": [0.521, 0.4067] },
+    { "why": "an arm of the gun, upright and thinner", "box": [[0.26, 0.333, -0.07], [0.27, 0.339, -0.065]], "copy": { "size": [1, 1, 0.5], "turn": [0, 0, 27.2] } },
+    { "why": "the slanted arms", "box": [[0.263, 0.3355, -0.07], [0.2655, 0.3385, 0.07]], "drop": true },
+    { "why": "the upright one, longer, from the ring to the middle of the gun", "box": [[0.2655, 0.337, -0.07], [0.267, 0.3385, -0.067]], "copy": { "size": [1, 1.3, 1] }, "move": [0.0203, 0.0398, 0.0122] },
+    { "why": "the short one", "box": [[0.2655, 0.337, -0.07], [0.267, 0.3385, -0.067]], "drop": true },
+    { "why": "and its image on the other side", "box": [[0.28, 0.37, -0.06], [0.293, 0.384, -0.05]], "copy": { "mirror": { "z": -0.001 } } }
+  ],
+  "parts": [
+    { "name": "wheel.rl", "box": [[-0.32, 0.1, -0.34], [-0.16, 0.14, -0.2]] },
+    { "name": "wheel.rr", "box": [[-0.26, 0.1, 0.2], [-0.22, 0.14, 0.34]], "like": "wheel.rl" },
+    { "name": "wheel.fl", "box": [[0.19, 0.09, -0.34], [0.23, 0.13, -0.2]], "like": "wheel.rl" },
+    { "name": "wheel.fr", "box": [[0.19, 0.09, 0.2], [0.23, 0.13, 0.34]], "like": "wheel.rl" },
+    { "name": "turret", "box": [[0.27, 0.3, -0.08], [0.3, 0.385, 0.08]], "origin": [0.2865, 0.331, -0.001], "extras": { "reach": [-120, 120] } },
+    { "name": "gun", "parent": "turret", "box": [[0.26, 0.39, -0.06], [0.36, 0.48, 0.06]], "origin": [0.2865, 0.406, -0.001], "extras": { "floor": [[-120, -8], [-114, -20], [-106, -25], [106, -25], [114, -20], [120, -8]], "kick": 10 } },
+    { "name": "muzzle.0", "parent": "gun", "origin": [0.4719, 0.4081, -0.001] },
+    { "name": "vent.l", "origin": [-0.4515, 0.3867, -0.2568] },
+    { "name": "vent.r", "origin": [-0.4515, 0.3857, 0.2578] }
+  ]
+}
