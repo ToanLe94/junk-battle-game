@@ -357,11 +357,10 @@
       "prompt": "fast blender whirl for a moment, then a happy slurp through a straw and a bright healing sparkle chime, cartoon, no music, no voice" },
     { "name": "blender-smash", "seconds": 1.5, "influence": 0.6,
       "use": "Máy Xay Khổng Lồ rơi trúng",
-      "prompt": "a giant glass blender crashes to the ground, huge thick glass jar shatter with a big splash of smoothie and metal blades clinking, cartoon, heavy impact, no music, no voice" }
-  ],
-  "menu": [
+      "prompt": "a giant glass blender crashes to the ground, huge thick glass jar shatter with a big splash of smoothie and metal blades clinking, cartoon, heavy impact, no music, no voice" },
     { "name": "ui-click", "seconds": 0.5, "influence": 0.7,
-      "use": "Bấm một nút, ô chọn hay thẻ trong menu và phòng chờ",
+      "use": "Bấm nút trong menu và phòng chờ (đã thay bằng một file không gen, xem effects.md 3.7)",
       "prompt": "short satisfying cartoon UI button click, a light plastic tick with a tiny hollow metal pot tap, crisp clean transient, very short, no tail, no music, no voice" }
-  ]
+  ],
+  "menu": []
 }

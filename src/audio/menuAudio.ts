@@ -2,7 +2,7 @@ import { levelOf } from './soundPlayer';
 
 // What is heard outside a match: the click of a button and the music of the menu. It has an AudioContext of its own, because the
 // one of the match stands still while the menu is open (soundPlayer.ts), and this is exactly when it has to play.
-// The files are in assets/audio/menu (see the `menu` list of tools/sfx.json). One that is not there is simply not heard.
+// The files are in assets/audio/menu (the click was supplied, the music is from Pixabay: design/systems/effects.md 3.7). One that is not there is simply not heard.
 
 const FILES = import.meta.glob<string>('../../assets/audio/menu/*.mp3', { query: '?url', import: 'default', eager: true });
 export const MENU_FILES: Readonly<Record<string, string>> = Object.fromEntries(

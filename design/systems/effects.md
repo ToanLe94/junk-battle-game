@@ -12,7 +12,7 @@ trời, cùm và đồng hồ** của ba vật phẩm mới (mục 3.18), và v�
 cầu của bạn: hình và tiếng của **Bồn Cầu có Nộ** (vòng xoáy, phao to gấp ba, quả cầu nước theo ảnh mẫu, xe tàng hình) và của **khiên có Nộ**
 của Lavabo, Tủ Lạnh, Nồi Cơm Điện, Máy Xay; hơi của Nồi Cơm Điện dày hơn cả khi không có Nộ (mục 3.19). Bản 5.10 cũng theo yêu cầu của bạn:
 **giáp bánh mì có Nộ** là những lát bánh khổng lồ bật ra và nổ, và **lò xo của Chảo** nằm dưới đuôi xe (mục 3.20). Bản 5.11: **Khiên Xoáy
-Nước có Nộ** của Máy Giặt là một cơn lốc nước cuốn theo quần áo (mục 3.21). 14 file âm cũ không còn ai dùng thì nằm ở `assets/audio/unused/`.
+Nước có Nộ** của Máy Giặt là một cơn lốc nước cuốn theo quần áo (mục 3.21). 15 file âm cũ không còn ai dùng thì nằm ở `assets/audio/unused/`.
 Kết quả kiểm ở cuối mục 9.
 
 Đọc kèm `skills.md` (luật của từng skill), `items.md` (vật phẩm, hai cấp nộ) và `car-models.md` (mô hình xe). Tài liệu này không đổi
@@ -264,18 +264,23 @@ còn phun được bao lâu; lúc nén áp suất thì nó đầy dần.
 
 ### 3.7 Âm thanh
 
-Danh sách và câu mô tả dùng để gen nằm trong `tools/sfx.json`: phần `sounds` là 104 file đang dùng, phần `unused` là 14 file cũ không còn
+Danh sách và câu mô tả dùng để gen nằm trong `tools/sfx.json`: phần `sounds` là 104 file đang dùng, phần `unused` là 15 file cũ không còn
 ai dùng, cất ở `assets/audio/unused/`. `npm run sfx` gen những âm chưa có vào `assets/audio/sfx/`; `npm run sfx -- <tên>` gen lại một âm.
 Game không tự gen gì cả, chỉ phát file.
 
 Âm của menu và phòng chờ nằm ở `assets/audio/menu/`, do `src/audio/menuAudio.ts` phát bằng một AudioContext riêng (cái của trận đứng
-yên khi menu mở). Tiếng click gen từ phần `menu` của `tools/sfx.json`. Mục có `"music": true` ở đó sẽ được gen bằng Music API
+yên khi menu mở). Phần `menu` của `tools/sfx.json` hiện trống: mục nào thêm vào đó được gen vào thư mục này. Mục có `"music": true` sẽ được gen bằng Music API
 (`music_v2_5`), nhưng API này cần gói ElevenLabs trả phí (gói hiện tại bị từ chối, HTTP 402), nên nhạc lobby lấy từ Pixabay.
 
 | File | Dài (s) | To (× âm lượng) | Khi nào |
 | --- | --- | --- | --- |
-| `ui-click` | 0.5 | 0.45 | Bấm nút, ô chọn, thẻ trong menu và phòng chờ (không kêu khi kéo thanh trượt hay gõ chữ) |
+| `ui-click` | 0.31 | 0.45 | Bấm nút, ô chọn, thẻ trong menu và phòng chờ (không kêu khi kéo thanh trượt hay gõ chữ) |
 | `lobby` | 162.5, vòng | 0.35 | Nhạc nền khi menu, phòng chờ mở. Vào trận: nhỏ dần trong 0.6 s rồi dừng; quay lại menu: to dần trong 1.2 s, phát tiếp chỗ cũ. Hết bài thì 1.5 s cuối nhỏ dần trong lúc đầu bài to dần lại |
+
+Tiếng click: `Mockup-References/Sound/on_bottom.ogg` do người dùng đưa (2026-12-30), đổi sang mp3 128 kbps, hạ 1.5 dB cho khỏi vỡ
+(file gốc đỉnh +0.5 dB). ffmpeg trên máy này không đọc được Vorbis, nên file được giải mã bằng Chromium (`decodeAudioData`) rồi mã hoá
+bằng lamejs. Game tự bỏ khoảng lặng đầu file (78 ms) và đưa độ to về như mọi âm khác theo đỉnh. Tiếng click gen bằng ElevenLabs trước đó
+nằm ở `assets/audio/unused/ui-click.mp3`, câu mô tả của nó dưới `unused` trong `tools/sfx.json`.
 
 Nhạc lobby: "Let the Games Begin" của Psychronic, [Pixabay](https://pixabay.com/music/electronic-let-the-games-begin-21858/),
 Pixabay Content License (dùng trong game được, không bắt ghi tên). File gốc 256 kbps, −7.3 LUFS, đã đưa về −18 LUFS, 128 kbps:
@@ -1242,7 +1247,7 @@ ElevenLabs tính **40 credit mỗi giây** khi đặt độ dài (trang giá và
 thật chỉ xem được trên trang ElevenLabs. Âm nào phải gen lại là vì phép đo cho thấy không dùng được: quá nhỏ, gần như chỉ có tiếng trầm,
 hoặc im lặng ở đoạn đầu.
 
-Trong 118 file đã gen, 104 file đang dùng (2.4 MB) và 14 file cất ở `assets/audio/unused/` (0.3 MB, không đi theo game). Bẫy rơi (bản 5.7) và
+Trong 118 file đã gen cho trận, 104 file đang dùng (2.4 MB) và 14 file cất (cùng tiếng click cũ của menu) ở `assets/audio/unused/` (0.3 MB, không đi theo game). Bẫy rơi (bản 5.7) và
 ba vật phẩm mới (bản 5.8) không gen file nào.
 
 Một xe mới cần chừng tám tới mười âm (máy nổ, bắn, trúng, bị hạ, món đồ vỡ, và âm cho skill chưa xe nào có), tức 600–700 credit.
