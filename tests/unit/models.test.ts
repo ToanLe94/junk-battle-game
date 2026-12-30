@@ -565,9 +565,12 @@ describe('a gun with something in its way', () => {
   });
 });
 
-describe('a guest: a part that another car has better', () => {
-  // The driver of Tủ Lạnh is the one of Bồn Cầu: see `guest` in its rig, and tools/guest.mjs.
-  const id = 'refrigerator';
+describe.each([
+  // How big he is next to the one in Bồn Cầu, how far down from the top he is the same corner for corner, and of how many corners that is.
+  ['Tủ Lạnh: the driver of Bồn Cầu', 'refrigerator', [0.6, 0.75], 0.42, 300],
+  ['Lò Vi Sóng: his head, on the body it had', 'microwave', [0.7, 0.8], 0.55, 350],
+] as const)('a guest, a part that another car has better: %s', (_, id, [least, most], down, corners) => {
+  // See `guest` in the rig, and tools/guest.mjs.
   const rig = rigs.get(id) as { guest: { size: number; at: Point; triangles: number }; parts: unknown[] };
   const { size } = tuning.cars.find((c) => c.id === id)!;
   /** The car with its guest as a part of its own. */
@@ -579,12 +582,12 @@ describe('a guest: a part that another car has better', () => {
 
   it('[M16] only a car whose rig says so has one, and neither the rig nor the file is without the other', async () => {
     expect([...guests.keys()]).toEqual([...rigs.entries()].filter(([, r]) => (r as typeof rig).guest).map(([name]) => name));
-    expect([...guests.keys()]).toEqual([id]);
+    expect([...guests.keys()].sort()).toEqual(['microwave', 'refrigerator']);
     await expect(bakeCar(sources.get(id)!, rig, size)).rejects.toThrow('there is no file of it');
     await expect(bakeCar(sources.get(id)!, { ...rig, guest: undefined }, size, guests.get(id))).rejects.toThrow('does not say where it sits');
   });
 
-  it('[M16] looks like the driver of Bồn Cầu, only smaller: the whole head, and of the rest what can be seen', async () => {
+  it('[M16] is the one of Bồn Cầu, only smaller: the whole head, and of the rest what can be seen', async () => {
     const { glb } = await apart();
     const mesh = glb.meshes[glb.parts.find((p) => p.name === 'guest')!.mesh];
     const toilet = models.get('toilet')!;
@@ -593,16 +596,17 @@ describe('a guest: a part that another car has better', () => {
     // From a metre to what he measures here: the two cars are not baked at the same scale.
     const [here, there] = [spanOf(pointsOf(mesh)), spanOf(pointsOf(donor))];
     const ratio = here[0] / there[0];
-    expect(ratio).toBeGreaterThan(0.6);
-    expect(ratio).toBeLessThan(0.75);
-    // Upper half: helmet, goggles and face, corner for corner. Both are measured from the top of the helmet.
+    expect(ratio).toBeGreaterThan(least);
+    expect(ratio).toBeLessThan(most);
+    // Helmet, goggles and face, corner for corner. Both are measured from the top of the helmet.
     const head = (m: GlbMesh, by: number) => {
-      const points = pointsOf(m);
-      const [top, middle, front] = [Math.max(...points.map((p) => p[1])), (Math.max(...points.map((p) => p[0])) + Math.min(...points.map((p) => p[0]))) / 2, Math.max(...points.map((p) => p[2]))];
-      return points.map((p): Point => [(p[0] - middle) * by, (p[1] - top) * by, (p[2] - front) * by]).filter((p) => p[1] > -0.42);
+      const top = Math.max(...pointsOf(m).map((p) => p[1]));
+      const points = pointsOf(m).filter((p) => (p[1] - top) * by > -down);
+      const [middle, front] = [(Math.max(...points.map((p) => p[0])) + Math.min(...points.map((p) => p[0]))) / 2, Math.max(...points.map((p) => p[2]))];
+      return points.map((p): Point => [(p[0] - middle) * by, (p[1] - top) * by, (p[2] - front) * by]);
     };
     const [mine, his] = [head(mesh, 1), head(donor, ratio)];
-    expect(mine.length).toBeGreaterThan(300);
+    expect(mine.length).toBeGreaterThan(corners);
     const far = mine.map((p) => Math.min(...his.map((q) => Math.hypot(...p.map((v, k) => v - q[k])))));
     expect(Math.max(...far)).toBeLessThan(0.01);
   });
@@ -635,6 +639,40 @@ describe('a guest: a part that another car has better', () => {
     expect(count(guest)).toBeGreaterThan(10_000);
     expect(count(others)).toBeGreaterThan(300_000);
     expect(count(guest.map((v, i) => v & others[i]))).toBe(0);
+  });
+});
+
+describe('the driver of Lò Vi Sóng', () => {
+  const rig = rigs.get('microwave') as { guest: { at: Point; size: number }; parts: unknown[] };
+  const { size } = tuning.cars.find((c) => c.id === 'microwave')!;
+  const apart = async () => {
+    const glb = readGlb((await bakeCar(sources.get('microwave')!, { ...rig, guest: { ...rig.guest, part: 'guest' }, parts: [...rig.parts, { name: 'guest' }] }, size, guests.get('microwave'))).file);
+    const of = (name: string) => pointsOf(glb.meshes[glb.parts.find((p) => p.name === name)!.mesh]);
+    const { x, y, z } = glb.parts.find((p) => p.name === 'guest')!;
+    return { head: of('guest').map((p): Point => [p[0] + x, p[1] + y, p[2] + z]), rest: of('body') };
+  };
+  const middleOf = (points: Point[]) => [0, 1, 2].map((k) => (Math.max(...points.map((p) => p[k])) + Math.min(...points.map((p) => p[k]))) / 2);
+
+  it('[M16] has a round head: from the front and from behind it reaches about as far in every direction', async () => {
+    const { head } = await apart();
+    const [mx, my] = middleOf(head);
+    // The one that Tripo made reached 22 cm up and 36 cm to the corners of its jaw, 1.67 times as far.
+    const reach = Array.from({ length: 24 }, (_, i) => {
+      const [sin, cos] = [Math.sin((i * Math.PI) / 12), Math.cos((i * Math.PI) / 12)];
+      return Math.max(...head.map(([x, y]) => (x - mx) * cos + (y - my) * sin));
+    });
+    expect(Math.min(...reach)).toBeGreaterThan(0.28);
+    expect(Math.max(...reach) / Math.min(...reach)).toBeLessThan(1.25);
+  });
+
+  it('[M16] has one head: nothing is left of the old one inside it but the neck, and the roof is clear of it', async () => {
+    const { head, rest } = await apart();
+    const [mx, my, mz] = middleOf(head);
+    const [top, low] = [Math.max(...head.map((p) => p[1])), Math.min(...head.map((p) => p[1]))];
+    expect(rest.filter(([x, y, z]) => Math.abs(x - mx) < 0.3 && y > low + 0.07 && y < my + 0.2 && Math.abs(z - mz) < 0.25)).toEqual([]);
+    // The lowest thing that is higher than he is are the straps around the front bar of the roof. The roof itself is 6 cm above those.
+    const roof = Math.min(...rest.filter(([x, y, z]) => Math.abs(x) < 0.8 && y > top && z > -0.4 && z < 0.4).map((p) => p[1]));
+    expect(roof - top).toBeGreaterThan(0.03);
   });
 });
 

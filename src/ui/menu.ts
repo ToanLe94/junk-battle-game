@@ -6,7 +6,7 @@ import { MOST_BOTS, prefersReducedMotion, type Settings } from '../settings';
 import { CarSheet } from './carSheet';
 import { el, setText } from './dom';
 import { powerText } from './effectText';
-import { ITEM_ICONS, svg } from './icons';
+import { ITEM_ICONS, heading, svg } from './icons';
 
 /** The pictures of the arenas, by their id. */
 const PICTURES = Object.fromEntries(
@@ -38,16 +38,18 @@ const HAZARD_KEYS = ['G', 'H', 'J', 'K'];
 /** Radians that the car in the middle turns by for each pixel of dragging. */
 const DRAG = 0.009;
 
-/** The picture of something that falls from the sky. */
-const badge = (kind: number, className = ''): HTMLElement =>
-  el('dt', { className: `badge ${className}`, style: `--slot: ${KIND_COLORS[kind]}` }, svg('0 0 48 48', ITEM_ICONS[kind]));
-/** An item that is not for one skill, and what it does. */
-const powerRow = (kind: number, tuning: Tuning): HTMLElement[] => {
+/** Something that falls from the sky: its picture, its name and what it does. */
+const drop = (kind: number, name: string, text: string): HTMLElement => el(
+  'div', { className: 'drop', style: `--slot: ${KIND_COLORS[kind]}` },
+  el('dt', { className: 'badge' }, svg('0 0 48 48', ITEM_ICONS[kind])), el('dd', {}, el('b', {}, name), `: ${text}`),
+);
+/** An item that is not for one skill. */
+const powerDrop = (kind: number, tuning: Tuning): HTMLElement => {
   const power = powerOf(kind, tuning)!;
-  return [badge(kind), el('dd', {}, el('b', {}, power.name), `: ${powerText(power)}. ${power.text}`)];
+  return drop(kind, power.name, `${powerText(power)}. ${power.text}`);
 };
 const practice = (keys: string[]): HTMLElement =>
-  el('p', { className: 'practice' }, ...keys.map((k) => el('kbd', {}, k)), 'Gọi ngay từng loại, theo thứ tự trên (chỉ có ở bản thử)');
+  el('p', { className: 'practice' }, el('span', {}, ...keys.map((k) => el('kbd', {}, k))), 'Gọi ngay từng loại, theo thứ tự trên (chỉ có ở bản thử)');
 
 /** An arena to play in. */
 export interface Place {
@@ -161,37 +163,33 @@ export class Menu {
 
     // --- the other pages ---
     const guide = el(
-      'section', { className: 'frame drops' },
+      'section', { className: 'board drops' },
       el(
         'div', {},
-        el('h2', {}, 'Vật phẩm rơi'),
+        heading('cube', 'Vật phẩm rơi'),
         el('p', {}, `Rơi xuống chỗ có cột sáng. Lái xe chạm vào là nhặt, một skill mạnh lên trong ${tuning.boostTime / 60} giây.`),
-        el('dl', { className: 'items' }, ...tuning.items.flatMap(({ name }, i) => [
-          badge(i), el('dd', {}, el('b', {}, name), `: ${ITEM_TEXT[KINDS[i]]}`),
-        ]), ...powerRow(RAPID, tuning)),
+        el('dl', { className: 'items' }, ...tuning.items.map(({ name }, i) => drop(i, name, ITEM_TEXT[KINDS[i]])), powerDrop(RAPID, tuning)),
         alone(practice(ITEM_KEYS)),
       ),
       el(
         'div', {},
-        el('h2', {}, 'Vật phẩm cả sân'),
+        heading('radar', 'Vật phẩm cả sân'),
         el('p', {}, `Cột sáng to, khoảng ${tuning.powerRules.every / 60} giây một món. Ai nhặt được thì mọi xe khác lãnh đủ, nên phải giành.`),
-        el('dl', { className: 'powers' }, ...tuning.powers.flatMap((_, i) => (strikesAll(RAPID + i) ? powerRow(RAPID + i, tuning) : []))),
+        el('dl', { className: 'powers' }, ...tuning.powers.flatMap((_, i) => (strikesAll(RAPID + i) ? [powerDrop(RAPID + i, tuning)] : []))),
         alone(practice(POWER_KEYS)),
       ),
       el(
         'div', {},
-        el('h2', {}, 'Bẫy rơi'),
+        heading('spikes', 'Bẫy rơi'),
         el('p', {}, 'Rơi xuống chỗ có vòng đỏ. Không nhặt được: lái tránh ra, hoặc dồn xe khác vào.'),
-        el('dl', { className: 'harms' }, ...tuning.hazards.flatMap(({ name, text, life, root, blast }, i) => [
-          badge(KINDS.length + i, 'trap'),
-          el('dd', {}, el('b', {}, name), `: ${blast ? `nổ sau ${life / 60} giây` : `trói ${root / 60} giây`}. ${text}`),
-        ])),
+        el('dl', { className: 'harms' }, ...tuning.hazards.map(({ name, text, life, root, blast }, i) =>
+          drop(KINDS.length + i, name, `${blast ? `nổ sau ${life / 60} giây` : `trói ${root / 60} giây`}. ${text}`))),
         alone(practice(HAZARD_KEYS.slice(0, HAZARDS.length))),
       ),
     );
     const keys = el(
-      'section', { className: 'frame controls' },
-      el('h2', {}, 'Điều khiển'),
+      'section', { className: 'board controls' },
+      heading('keys', 'Điều khiển'),
       el('dl', {}, ...CONTROLS.flatMap(([names, what]) => [
         el('dt', {}, ...names.map((k) => (k === '…' ? k : el('kbd', {}, k)))),
         el('dd', {}, what),
@@ -202,8 +200,8 @@ export class Menu {
     const percent = (v: number) => `${Math.round(v * 100)}%`;
     const volumeValue = el('output', {}, percent(settings.volume));
     const options = el(
-      'section', { className: 'frame options' },
-      el('h2', {}, 'Cài đặt'),
+      'section', { className: 'board options' },
+      heading('gear', 'Cài đặt'),
       slider('Âm lượng', { min: 0, max: 1, step: 0.05, value: settings.volume }, volumeValue, (v) => {
         setText(volumeValue, percent(v));
         actions.change({ volume: v });
@@ -278,14 +276,16 @@ export class Menu {
   }
 
   show(open: boolean): void {
+    // Once the game has loaded it is shown again: whoever has turned to another page by then stays there.
+    const shown = !this.element.hidden;
     this.element.hidden = !open;
     if (!open) {
       this.begun = true;
       return;
     }
     this.refresh();
-    this.open('home');
-    this.playButton.focus({ preventScroll: true });
+    if (!shown) this.open('home');
+    if (!this.element.contains(document.activeElement)) this.playButton.focus({ preventScroll: true });
   }
 
   /** Show which car is chosen, and describe it. */

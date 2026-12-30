@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+<defs><filter id="g" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.2"/></filter>
+<linearGradient id="p" x2="0" y2="1"><stop stop-color="#06192d"/><stop offset=".6" stop-color="#04111f"/><stop offset="1" stop-color="#072540"/></linearGradient></defs>
+<path d="M12 40L36 12H141L148 19V120L124 148H19L12 141Z" fill="none" stroke="#0e9dff" stroke-width="4.5" stroke-opacity=".8" filter="url(#g)"/>
+<path d="M12 40L36 12H141L148 19V120L124 148H19L12 141Z" fill="url(#p)" fill-opacity=".94"/>
+<path d="M12 40L36 12H141L148 19V120L124 148H19L12 141Z" fill="none" stroke="#2f9fd0" stroke-width="1.6"/>
+<path d="M12 62V40L36 12H64L59 17H38L17 42V57ZM148 98V120L124 148H96L101 143H122L143 118V103Z" fill="#5fe3ff"/>
+<path d="M108 134h9l-4 5h-9zM95 134h9l-4 5h-9z" fill="#4df0ff" fill-opacity=".7"/>
+<path d="M149 132v10l-8 9h-9z" fill="#ffb21e"/>
+</svg>

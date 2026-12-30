@@ -1578,7 +1578,7 @@ Chưa kiểm: trình duyệt khác ngoài Chromium, card tích hợp, loa và ta
    `skillKit.ts`. Chất lỏng tung lên thì gọi `fx.splash` với màu của nó (mục 3.15). Đăng ký ở `kits/index.ts`.
 2. **Mặt đất của bẫy:** thêm một kiểu trong shader của `puddles.ts`.
 3. **Thứ bám trên xe bị dính:** thêm vào `CLOGGED`, `HELD` hay `SPLASHES` trong `harmLooks.ts`. Tên hiện trên HUD của hiệu ứng mới:
-   `src/ui/effectText.ts`. Icon của skill: `src/ui/icons.ts`.
+   `src/ui/effectText.ts`. Icon của skill: `src/ui/skillIcons.ts`.
 4. **Món đồ khổng lồ:** hình ở `things.ts`, cách bay và cách vỡ ở `smashes.ts`.
 5. **Hình khối mới:** dựng trong `foodShapes.ts` hay `wareShapes.ts`, đăng ký trong `shapes.ts` với số bản sao đủ cho mười xe cùng loại.
 6. **Giọng của xe:** các âm vào `SOUNDS` và một mục vào `VOICES` trong `src/audio/sounds.ts`; âm của skill là một mục trong

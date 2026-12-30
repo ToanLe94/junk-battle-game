@@ -1,6 +1,6 @@
 # Mô hình 3D của xe (Car models)
 
-Trạng thái: **đã làm cả 10 xe** (v2.4, 2026-12-30). Mọi xe có mô hình 3D và chạy trong game; khối hộp chỉ còn hiện khi một file tải lỗi.
+Trạng thái: **đã làm cả 10 xe** (v2.5, 2026-12-30). Mọi xe có mô hình 3D và chạy trong game; khối hộp chỉ còn hiện khi một file tải lỗi.
 Mô hình của năm xe cuối và của Tủ Lạnh bản mới **chờ bạn xem và duyệt**. Kết quả kiểm ở cuối mục 9.
 
 | Bản | Có gì mới |
@@ -14,6 +14,7 @@ Mô hình của năm xe cuối và của Tủ Lạnh bản mới **chờ bạn x
 | v2.2 | Theo ba góp ý của bạn sau khi xem trong game. Kính trước của Tủ Lạnh và kính sau của Lò Vi Sóng là kính thật: trong suốt, thấy tài xế ngồi bên trong (mục 3.5). Máy Xay và Lò Vi Sóng to hơn (mục 4.1). Không gen lại xe nào |
 | v2.3 | Tủ Lạnh gen lại theo ảnh thiết kế mới của bạn (`Mockup-References/Cars/RefrigeratorCar.png`): thùng xanh bạc hà, nóc kem, khung gầm xám sẫm, dàn ngưng sau lưng, không còn ánh xanh. Rig viết lại từ đầu (mục 3.2). Bốn ảnh của bản trước nằm ở `Views/old/Refrigerator_v2_*.png` |
 | v2.4 | Tài xế của Tủ Lạnh, bị Tripo nặn móp, được thay bằng tài xế của Bồn Cầu, theo góp ý của bạn (mục 3.2, `guest`). Không gen lại, không tốn credit |
+| v2.5 | Đầu tài xế của Lò Vi Sóng, phẳng và gãy góc, được thay bằng cái đầu tròn của tài xế Bồn Cầu, nhuộm sang màu của xe này, theo góp ý của bạn (mục 3.2, `of`, `dye`, `sharp`). Thân, tay và áo cam giữ nguyên. Không gen lại, không tốn credit |
 
 Brief yêu cầu "thử trên 1 xe trước khi làm hàng loạt", và nêu một rủi ro: không biết tách tháp pháo, bánh xe khỏi mô hình Tripo
 có sạch không. Bản thử này trả lời: **tách sạch được**, nếu gen bằng Smart Mesh (mục 3.1).
@@ -105,6 +106,15 @@ Của Tủ Lạnh bản mới (v2.3):
 | Chiếc lá cạnh quả táo trong phễu | Bỏ | Nó mỏng tới mức bản ít tam giác làm mất nó: ở xa không có lá, lại gần thì có (M13) |
 | Bánh xe | Bánh trước phải làm mẫu cho cả bốn. Không thay nửa nào bằng ảnh gương | Lốp và mặt ngoài của mâm đều nét. Mặt trong của mâm nhòe, nhưng chỉ lộ khi nhìn xuyên gầm xe; sửa thì mỗi bánh tốn thêm khoảng 70 tam giác |
 | Dàn ngưng sau lưng | Giữ như Tripo nặn: một tấm lưới mịn trong khung ống | Thiết kế vẽ ống uốn chữ chi trên lá tản nhiệt. Ở texture 1024 điểm ảnh thì chỉ còn là lưới |
+
+Của tài xế Lò Vi Sóng (v2.5):
+
+| Điểm | Đã chọn | Vì sao |
+| --- | --- | --- |
+| Đầu | Mũ, kính và mặt của tài xế Bồn Cầu, nhỏ bằng 0.7 lần: rộng 65 cm, cao 60 cm. Thân, tay, áo cam và vô lăng vẫn là của xe này | Tripo nặn cái đầu cũ chỉ bằng khoảng 60 tam giác: mặt phẳng, chỏm mũ nhọn và thấp hơn cặp kính. Nắn lại cũng không tròn được. Áo của Bồn Cầu màu trắng, còn thiết kế của xe này vẽ áo cam |
+| Màu mũ | Vàng, có sọc xám chạy dọc giữa mũ, dây kính sẫm | Như thiết kế. Mũ của Bồn Cầu màu trắng và xanh |
+| Cỡ | Chỏm mũ cách trần cabin 9 cm | To hơn nữa thì viền đen của mũ dính vào viền của trần |
+| Tam giác cho cái đầu mới | 572. Hai ống cam trên động cơ nhường lại 242, lệch nhiều nhất 7 mm | Hai ống đó mịn hơn mọi thứ khác trên xe. Xe chỉ được 7 500 tam giác |
 
 ## 1. Tổng quan (Overview)
 
@@ -238,16 +248,17 @@ vệt tối trong cối thủy tinh (một dòng); khẩu súng nâng lên trên
 Thớt có hai mươi dòng: con dao, vòng sáng quanh cán và nửa phải của thân, dựng lại từ những phần còn tốt (chín dòng); chai lọ trên khay
 (bốn dòng); hình con dao phay in lem lên tấm thớt (một dòng); cả chiếc lốp dựng lại từ một phần tư còn nét (sáu dòng).
 
-Lò Vi Sóng có bốn mươi mốt dòng: nửa lốp nhòe (hai dòng); mâm, nan và trục bánh (bảy dòng); tay nắm thừa trên cửa lò (ba dòng); hai cột
+Lò Vi Sóng có bốn mươi lăm dòng: nửa lốp nhòe (hai dòng); mâm, nan và trục bánh (bảy dòng); tay nắm thừa trên cửa lò (ba dòng); hai cột
 kính chắn gió (hai dòng); khẩu súng, vì mỗi mảnh của nó chếch lên một góc khác nhau nên phải đưa từng mảnh về nằm ngang trên một trục rồi
 ráp lại (mười sáu dòng); giá đỡ cao hơn và tấm đế thấp hơn (tám dòng); kính sau: tấm có in hình mũ thành dải gioăng sẫm, ô kính cắt ra
-từ giữa nó, và bỏ vách trong sau lưng tài xế (ba dòng).
+từ giữa nó, và bỏ vách trong sau lưng tài xế (ba dòng); bỏ cái đầu cũ và cặp kính của nó (hai dòng); tỉa hai ống cam (hai dòng).
 
-**Mượn bộ phận của xe khác: `guest`** (không bắt buộc, hiện chỉ Tủ Lạnh có). Một xe chỉ có một texture, nên bộ phận mượn phải mang theo phần
+**Mượn bộ phận của xe khác: `guest`** (không bắt buộc, hiện có Tủ Lạnh và Lò Vi Sóng). Một xe chỉ có một texture, nên bộ phận mượn phải mang theo phần
 texture của nó. `node tools/guest.mjs <xe nhận> <xe cho> <bộ phận>` làm việc đó rồi ghi `assets/models/source/guests/<xe nhận>.glb`:
 
 - Bỏ những tam giác mà từ ngoài xe, qua mọi ô cửa, không hướng nào nhìn thấy. Tỉa phần còn lại xuống còn `triangles`.
-- Chép các mảng texture của nó vào chỗ mà xe nhận không dùng tới, to nhất có thể (tài xế này: 0.64 lần). Texture của Tủ Lạnh mới dùng 40%.
+- Chép các mảng texture của nó vào chỗ mà xe nhận không dùng tới, to nhất có thể (tài xế của Tủ Lạnh: 0.64 lần, mũ
+  của Lò Vi Sóng: 0.48 lần). Texture của Tủ Lạnh mới dùng 40%.
 - Cần Chromium của Playwright để đọc và ghi ảnh JPEG. Chạy lại khi sửa `fix` hay `guest` của xe nhận, hoặc sửa bộ phận đó ở xe cho, rồi
   nướng lại.
 
@@ -258,6 +269,9 @@ texture của nó. `node tools/guest.mjs <xe nhận> <xe cho> <bộ phận>` là
 | `at` | Tâm của nó nằm ở đâu, tọa độ file gốc của xe nhận |
 | `whole` | Mảnh nào có tâm trong hộp này thì không bị tỉa. Tọa độ file gốc của xe cho |
 | `triangles` | Được nhiều nhất bấy nhiêu tam giác |
+| `of` | Không bắt buộc. Chỉ lấy những mảnh có tâm trong hộp này, ví dụ cái đầu mà không lấy thân. Tọa độ file gốc của xe cho |
+| `dye` | Không bắt buộc. Nhuộm các mảnh có tâm trong `box`: chỗ sáng và gần như không màu thành `plain`, chỗ có màu thành `bright`, sáng tối giữ như cũ. Chỗ sẫm để nguyên. `light`: hai độ sáng (0–255) mà ở đó ra đúng `plain` và đúng `bright`. `dark`: dưới số đầu thì để nguyên, trên số sau thì nhuộm hẳn |
+| `sharp` | Không bắt buộc. Mảnh có tâm trong hộp này giữ texture đúng cỡ cũ, dù phần còn lại phải thu nhỏ. Dành cho mặt và kính: con mắt chỉ rộng vài điểm ảnh |
 
 Nó vào xe sau khi mọi dòng `fix` đã xong, nên không hộp nào của `fix` hay `parts` đụng tới nó. Nó thuộc thân xe.
 
@@ -476,7 +490,7 @@ Cột tam giác: lúc ở gần, và lúc ở xa (mục 3.6).
 
 | Bộ phận | Mảnh | Tam giác | Chỗ đặt (x, y, z) | Ghi chú |
 | --- | --- | --- | --- | --- |
-| `body` | 59 | 4 630 → 2 256 | 0, 0, 0 | Cao 2.36 m. Tài xế ngồi trong thân, trước kính sau |
+| `body` | 63 | 4 759 → 2 376 | 0, 0, 0 | Cao 2.36 m. Tài xế ngồi trong thân, trước kính sau |
 | `wheel.*` | 8 (vẽ 4 lần) | 342 | ±0.81, 0.34, 0.56 và ±0.84, 0.37, −0.76 | Bán kính 0.34 m trước, 0.36 m sau |
 | `turret` | 2 | 86 → 64 | 0.02, 2.36, −0.56 | Giá đỡ. Quay đủ vòng |
 | `gun` | 15 | 1 166 → 546 | 0.02, 2.82, −0.66 | Chảo phóng sóng và bốn thanh dẫn |
@@ -495,7 +509,7 @@ Cột tam giác: lúc ở gần, và lúc ở xa (mục 3.6).
 | Nồi Cơm Điện | 7 265 → 3 616 | 14 530 → 7 232 | 614 568 byte | 373 772 |
 | Máy Xay | 7 382 → 3 314 | 14 764 → 6 628 | 635 180 byte | 397 965 |
 | Thớt | 7 100 → 3 952 | 14 200 → 7 904 | 574 164 byte | 365 228 |
-| Lò Vi Sóng | 7 266 → 4 250 | 14 516 → 8 484 | 687 856 byte | 447 536 |
+| Lò Vi Sóng | 7 395 → 4 370 | 14 774 → 8 724 | 684 772 byte | 438 860 |
 
 Kính không có viền, nên cột "tính cả viền" của Tủ Lạnh và Lò Vi Sóng không đúng gấp đôi cột trước. Bản ở xa của một xe to hơn giữ lại
 nhiều tam giác hơn, vì mức được phép lệch tính bằng xăng-ti-mét chứ không theo cỡ xe: Lò Vi Sóng giữ 58%, nhiều nhất trong mười xe.
@@ -779,7 +793,9 @@ máy vẽ cùng một xe có thể lệch nhau vài khung hình ở độ giật
   xa thì kính không đổi; xe đi thì mang kính của nó theo, khuôn giữ lại bản gốc.
 - **M16. Mượn bộ phận.** Xe có `guest` trong rig và file trong `guests/` phải đi đôi, thiếu một bên thì công cụ nướng báo lỗi. Tài xế của Tủ
   Lạnh có đầu trùng từng đỉnh với tài xế của Bồn Cầu (lệch dưới 1 cm), nhỏ bằng 60–75%, không quá số tam giác đã ghi, và không điểm ảnh nào
-  của texture bị dùng chung với phần khác của xe.
+  của texture bị dùng chung với phần khác của xe. Đầu tài xế của Lò Vi Sóng cũng vậy, nhỏ bằng 70–80%. Nhìn từ trước, đầu đó tròn: hướng nó
+  vươn ra xa nhất không quá 1.25 lần hướng gần nhất (đầu cũ: 1.67 lần). Trong đầu mới không còn gì của đầu cũ ngoài phần cổ, và không gì của
+  nóc cabin chạm vào mũ.
 
 ### Playwright (game thật trong trình duyệt)
 
@@ -800,10 +816,14 @@ máy vẽ cùng một xe có thể lệch nhau vài khung hình ở độ giật
 - **M10. Hiệu năng.** 10 xe đánh nhau, cả mười là mô hình: vẫn trong ngân sách của brief.
 - **M11. Giống thiết kế.** Bạn nhìn xe trong game và thấy đúng là xe trong 4 ảnh thiết kế.
 
-### Kết quả (2026-12-28; bản v2.3: 2026-12-29; bản v2.4: 2026-12-30)
+### Kết quả (2026-12-28; bản v2.3: 2026-12-29; bản v2.4 và v2.5: 2026-12-30)
 
 | Tiêu chí | Kết quả |
 | --- | --- |
+| M1–M7, M9, M12–M16, bản v2.5 (2026-12-30) | Đạt trong Vitest (cả bộ 1 757 test; một trong số đó chỉ ghi lại một hốc đã biết trên Mặt Trăng). Năm test mới: ba test của M16 chạy thêm cho Lò Vi Sóng, và hai test riêng cho cái đầu của nó |
+| M2, M8, bản v2.5 | 113 trong 114 test trình duyệt đạt trên bản build có mô hình cuối. Test đỏ là E9 (`effects.md`), về hình trên ô súng của HUD: bộ icon mới đang làm dở lúc đó chưa có ba vòng mà test chờ. Mô hình xe không liên quan. Test M8 về kính sau của Lò Vi Sóng giờ soi mũ vàng ở hai bên và sọc xám ở giữa |
+| Test có bắt được lỗi không, bản v2.5 | Cố tình làm hỏng 9 chỗ, từng chỗ một: đầu quá to, quá nhỏ, lệch sang bên, quá cao, quá thấp; giữ đầu cũ, giữ kính cũ; không tỉa ống; mượn cả thân. Cả 9 đều bị bắt |
+| M11, bản v2.5 | **Chờ bạn xem.** Khác thiết kế: chỏm mũ lộ ra trên cặp kính ít hơn, và gọng kính xanh sẫm như tài xế Bồn Cầu |
 | M1–M7, M9, M12–M16, bản v2.4 (2026-12-30) | Đạt trong Vitest (cả bộ 1 688 test; một trong số đó chỉ ghi lại một hốc đã biết trên Mặt Trăng). Bốn test mới: `thin`, và ba test của M16. Test về tài xế Tủ Lạnh viết lại cho tài xế mới |
 | M2, M8, bản v2.4 | Cả 107 test trình duyệt đạt trên bản build có mô hình cuối |
 | Test có bắt được lỗi không, bản v2.4 | Cố tình làm hỏng 12 chỗ, từng chỗ một: tài xế quá to, quá nhỏ, lệch sang bên, quá thấp, lộn ngược, xuyên qua kính; giữ tài xế cũ hay vô lăng cũ; texture đè lên nhau; `thin` không làm gì hay làm quá tay; thiếu file mà không báo. Cả 12 đều bị bắt |

@@ -6,6 +6,10 @@
 // picture of the host is not used by anything, as large as they fit. What nobody can see of the guest in the place that
 // `guest` in tools/rigs/<host>.json gives it stays behind, and the rest is thinned out until it fits the budget (`triangles`). Pieces with their middle in
 // the box `whole`, in the coordinates of the donor, are not thinned: a face is looked at, a sleeve is not.
+// With a box `of`, only the pieces with their middle in it come along: a head without its body. `dye` gives the pieces in a
+// box other colours, because every driver wears those of his own car: what is light and has no colour of its own becomes
+// `plain`, what has one becomes `bright`, both with the light and shade they had, and what is dark stays as it is. Pieces in
+// the box `sharp` keep their patches as large as they were, however small the rest has to get: eyes are a few pixels wide.
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { MeshoptSimplifier } from 'meshoptimizer';
@@ -33,8 +37,10 @@ async function open(id) {
 const [to, from] = [await open(host), await open(donor)];
 if (!to.rig.guest) throw new Error(`tools/rigs/${host}.json has no "guest" that says where it sits`);
 if (to.rig.front !== from.rig.front) throw new Error('the two cars look along different axes of their files');
-const { triangles: budget, whole: untouched } = to.rig.guest;
-const part = from.parts.find((p) => p.name === name);
+const { triangles: budget, whole: untouched, of, dye, sharp } = to.rig.guest;
+const all = from.parts.find((p) => p.name === name);
+const part = { ...all, pieces: all.pieces.filter((piece) => !of || inside(piece.centre, of)) };
+if (part.pieces.length === 0) throw new Error(`no piece of "${name}" has its centre in the box "of"`);
 const whole = cutOut(from.source, part, (p) => p, (n) => n);
 
 // --- what can be seen of it from outside, where it sits ---
@@ -90,9 +96,15 @@ const kept = whole.indices.filter((_, i) => seen[Math.floor(i / 3)]);
 
 const count = whole.positions.length / 3;
 const locked = new Uint8Array(count);
+const dyed = new Uint8Array(count);
+const fine = new Uint8Array(count);
 part.pieces.reduce((first, piece) => {
   const next = first + 3 * piece.triangles.length;
-  if (untouched && inside(piece.centre, untouched)) for (const i of whole.indices.slice(first, next)) locked[i] = 1;
+  for (const i of whole.indices.slice(first, next)) {
+    if (untouched && inside(piece.centre, untouched)) locked[i] = 1;
+    if (dye && inside(piece.centre, dye.box)) dyed[i] = 1;
+    if (sharp && inside(piece.centre, sharp)) fine[i] = 1;
+  }
   return next;
 }, 0);
 const details = detailsOf(whole);
@@ -100,6 +112,7 @@ const [left, off] = MeshoptSimplifier.simplifyWithAttributes(
   Uint32Array.from(kept), Float32Array.from(whole.positions), 3, details, 5, THIN_WEIGHTS, locked, Math.min(kept.length, 3 * budget), 0.02, ['ErrorAbsolute'],
 );
 const mesh = { positions: [], normals: [], uvs: [], indices: [] };
+const [toDye, toKeep] = [[], []];
 const renumber = new Map();
 for (const i of left) {
   if (!renumber.has(i)) {
@@ -107,6 +120,8 @@ for (const i of left) {
     mesh.positions.push(...corner(whole, i));
     mesh.normals.push(...whole.normals.slice(3 * i, 3 * i + 3));
     mesh.uvs.push(...whole.uvs.slice(2 * i, 2 * i + 2));
+    toDye.push(dyed[i]);
+    toKeep.push(fine[i]);
   }
   mesh.indices.push(renumber.get(i));
 }
@@ -159,10 +174,14 @@ function patchesOf({ uvs, indices }) {
 
 const inUse = used(to.parts.filter((p) => p.pieces.length).map((p) => cutOut(to.source, p, (v) => v, (n) => n)), RIM);
 
+/** Which triangles have corners in this list. All of a patch have to be, or none. */
+const picked = (list, wanted) => mesh.indices.filter((_, i) => list[mesh.indices[3 * Math.floor(i / 3)]] === wanted);
+
 /** Room for every patch of the picture when it is drawn this much smaller, or null. */
 function fit(scale) {
   const taken = inUse.slice();
-  const patches = patchesOf({ uvs: mesh.uvs.map((v) => v * scale), indices: mesh.indices });
+  const patches = [[1, 1], [0, scale]].flatMap(([wanted, scale]) =>
+    patchesOf({ uvs: mesh.uvs.map((v) => v * scale), indices: picked(toKeep, wanted) }).map((patch) => ({ ...patch, scale })));
   for (const patch of patches) {
     const range = (k) => patch.pixels.reduce(([low, high], p) => [Math.min(low, p[k]), Math.max(high, p[k])], [SIDE, 0]);
     const [[x0, x1], [y0, y1]] = [range(0), range(1)];
@@ -185,30 +204,58 @@ while (!patches) {
   if (scale < 0.4) throw new Error(`the picture of ${host} has no room for this guest`);
   patches = fit(scale);
 }
-mesh.uvs = mesh.uvs.map((v) => v * scale);
-for (const { corners, place } of patches) for (const i of corners) for (const k of [0, 1]) mesh.uvs[2 * i + k] += place[k] / SIDE;
+for (const patch of patches) {
+  const corners = [...patch.corners];
+  for (const i of corners) for (const k of [0, 1]) mesh.uvs[2 * i + k] = mesh.uvs[2 * i + k] * patch.scale + patch.place[k] / SIDE;
+  patch.dyed = corners.some((i) => toDye[i]);
+  if (patch.dyed && !corners.every((i) => toDye[i])) throw new Error('something in the box of "dye" shares its patch of the picture with something that is not');
+}
 
 // --- both pictures in one: a browser reads and writes JPEG ---
 
 const browser = await chromium.launch();
 const page = await browser.newPage();
-const bytes = await page.evaluate(async ({ images, moves, side, scale }) => {
-  const [into, out] = await Promise.all(images.map(async (data, i) => {
+const bytes = await page.evaluate(async ({ images, moves, side, dye }) => {
+  const [into, ...sizes] = await Promise.all(images.map(async ({ data, scale }) => {
     const picture = await createImageBitmap(await (await fetch(`data:image/jpeg;base64,${data}`)).blob());
     const canvas = Object.assign(document.createElement('canvas'), { width: side, height: side });
     const pen = canvas.getContext('2d', { willReadFrequently: true });
     pen.imageSmoothingQuality = 'high';
-    pen.drawImage(picture, 0, 0, ...(i ? [side * scale, side * scale] : [side, side]));
-    return { canvas, pen, data: pen.getImageData(0, 0, side, side) };
+    pen.drawImage(picture, 0, 0, side * scale, side * scale);
+    return { canvas, pen, scale, data: pen.getImageData(0, 0, side, side) };
   }));
-  for (const { pixels, place: [dx, dy] } of moves) for (const [x, y] of pixels) {
-    const [a, b] = [4 * (y * side + x), 4 * ((y + dy) * side + x + dx)];
-    for (let k = 0; k < 3; k++) into.data.data[b + k] = out.data.data[a + k];
+  /** From 0 to 1 while a value goes from one number to another, without a corner at either end. */
+  const ramp = (from, to, v) => {
+    const t = Math.min(1, Math.max(0, (v - from) / (to - from)));
+    return t * t * (3 - 2 * t);
+  };
+  const lightOf = ([r, g, b]) => 0.299 * r + 0.587 * g + 0.114 * b;
+  const inks = dye && [dye.plain, dye.bright].map((hex) => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16)));
+  const inNewColours = (colour) => {
+    const light = lightOf(colour);
+    const [low, high] = [Math.min(...colour), Math.max(...colour)];
+    const bright = ramp(0.25, 0.42, (high - low) / (high || 1));
+    const strong = Math.max(ramp(...dye.dark, light), bright);
+    return colour.map((v, k) => {
+      const [plain, other] = [(inks[0][k] * light) / dye.light[0], (inks[1][k] * light) / dye.light[1]];
+      return v + strong * (plain + bright * (other - plain) - v);
+    });
+  };
+  for (const { pixels, place: [dx, dy], scale, dyed } of moves) {
+    const out = sizes.find((picture) => picture.scale === scale);
+    for (const [x, y] of pixels) {
+      const [a, b] = [4 * (y * side + x), 4 * ((y + dy) * side + x + dx)];
+      const colour = [...out.data.data.slice(a, a + 3)];
+      (dyed ? inNewColours(colour) : colour).forEach((v, k) => (into.data.data[b + k] = v));
+    }
   }
   into.pen.putImageData(into.data, 0, 0);
   const blob = await new Promise((done) => into.canvas.toBlob(done, 'image/jpeg', 0.95));
   return [...new Uint8Array(await blob.arrayBuffer())];
-}, { images: [to, from].map((car) => Buffer.from(car.source.image.bytes).toString('base64')), moves: patches.map(({ pixels, place }) => ({ pixels, place })), side: SIDE, scale });
+}, {
+  images: [[to, 1], ...[...new Set(patches.map((patch) => patch.scale))].map((scale) => [from, scale])].map(([car, scale]) => ({ data: Buffer.from(car.source.image.bytes).toString('base64'), scale })),
+  moves: patches.map(({ pixels, place, scale, dyed }) => ({ pixels, place, scale, dyed })), side: SIDE, dye,
+});
 await browser.close();
 
 const file = writeGlb(

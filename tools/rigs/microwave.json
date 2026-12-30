@@ -42,8 +42,23 @@
     { "why": "a shadow of the bracket is painted on it, that would stay behind when the gun turns: plain gold", "box": [[-0.16, 0.635, 0], [-0.15, 0.655, 0.01]], "cut": [[-0.3, 0.6551, -0.15], [0, 0.7, 0.15]], "snap": 0.001, "paint": [0.6631, 0.5264] },
     { "why": "the back window is a plate with a helmet painted on it, and the driver himself sits in front of it. The plate, corner for corner, is dark like a seal", "box": [[-0.007, 0.35, -0.002], [0.001, 0.358, 0.006]], "cut": [[-0.285, 0.37, -0.14], [-0.262, 0.6, 0.14]], "outline": { "x": [[0.380859375, -0.1064453125], [0.380859375, 0.1103515625], [0.3984375, 0.1259765625], [0.560546875, 0.1259765625], [0.578125, 0.1103515625], [0.578125, -0.1064453125], [0.560546875, -0.1220703125], [0.3984375, -0.1220703125]] }, "paint": [0.4868, 0.1499] },
     { "why": "and out of that comes the pane, which is real glass", "box": [[-0.277, 0.474, -0.004], [-0.264, 0.485, 0.008]], "cut": [[-0.285, 0.37, -0.14], [-0.262, 0.6, 0.14]], "outline": { "x": [[0.3899, -0.1024], [0.3899, 0.1063], [0.4019, 0.117], [0.5571, 0.117], [0.5691, 0.1063], [0.5691, -0.1024], [0.5571, -0.1131], [0.4019, -0.1131]] }, "part": "glass" },
-    { "why": "the back of the cab is a hollow box, and its inner wall stood between the driver and the window, with a second helmet painted on it. It goes, down to the shelf behind the seat", "box": [[-0.007, 0.35, -0.002], [0.001, 0.358, 0.006]], "cut": [[-0.105, 0.3935, -0.1435546875], [-0.095, 0.5859375, 0.1474609375]], "drop": true }
+    { "why": "the back of the cab is a hollow box, and its inner wall stood between the driver and the window, with a second helmet painted on it. It goes, down to the shelf behind the seat", "box": [[-0.007, 0.35, -0.002], [0.001, 0.358, 0.006]], "cut": [[-0.105, 0.3935, -0.1435546875], [-0.095, 0.5859375, 0.1474609375]], "drop": true },
+    { "why": "the head of the driver has a flat face and a roof with a point, on sixty triangles: a round one takes its place, see `guest`. It comes off above the collar", "box": [[0.026, 0.407, -0.002], [0.034, 0.415, 0.006]], "cut": [[-0.1, 0.416, -0.1], [0.1, 0.6, 0.1]], "snap": 0.0045, "drop": true },
+    { "why": "and its goggles", "box": [[0.062, 0.52, -0.002], [0.07, 0.528, 0.006]], "drop": true },
+    { "why": "the new head has more triangles than the old one. The two orange hoses, finer than anything else on the car, pay for them. The left one", "box": [[-0.25, 0.48, -0.236], [-0.246, 0.485, -0.232]], "thin": 0.002 },
+    { "why": "and the right one", "box": [[-0.245, 0.493, 0.232], [-0.241, 0.497, 0.236]], "thin": 0.002 }
   ],
+  "guest": {
+    "why": "the head of the driver of Bồn Cầu, in the gold of this car, with the grey stripe of the design",
+    "from": "toilet, driver",
+    "of": [[-1, 0.55, -1], [1, 1, 1]],
+    "dye": { "box": [[0.05, 0.62, -0.005], [0.06, 0.64, 0.007]], "plain": "#e6bc68", "bright": "#a3a6ad", "light": [235, 158], "dark": [95, 150] },
+    "sharp": [[0.08, 0.55, -1], [1, 0.7, 0.1]],
+    "size": 0.7,
+    "at": [0.014, 0.482, 0.002],
+    "whole": [[-1, 0.55, -1], [1, 1, 1]],
+    "triangles": 640
+  },
   "parts": [
     { "name": "wheel.rl", "box": [[-0.217, 0.099, -0.238], [-0.205, 0.111, -0.226]], "like": "wheel.rr" },
     { "name": "wheel.rr", "box": [[-0.3, 0.09, 0.22], [-0.12, 0.11, 0.28]] },

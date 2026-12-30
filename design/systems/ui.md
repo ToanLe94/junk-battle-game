@@ -6,7 +6,16 @@ robot) chỉ cho cách sắp xếp chung của thể loại: nhân vật ở gi�
 
 ## 1. Phong cách
 
-- Bảng kính tối, góc vát, hai góc sáng. Khung là một hình SVG cắt chín phần (`--frame` trong `src/ui/style.css`) nên vừa mọi kích thước.
+- Bảng kính xanh đậm, góc vát, viền sáng như đèn neon, theo ảnh mẫu trang Vật phẩm bạn gửi (2026-12-30). Khung là hình SVG trong `assets/ui/`,
+  cắt chín phần (`border-image`) nên vừa mọi kích thước. `board` cho trang lớn (Vật phẩm, Điều khiển, Cài đặt), `frame` cho bảng trong sảnh,
+  `card` cho thẻ xe, `hud` và `hot` cho HUD, `row` và `button` cho hàng và nút, `heading` là tên lớp của tiêu đề (hình `plate`).
+- **Mười hai icon vật phẩm** (`ITEM_ICONS` trong `src/ui/icons.ts`) vẽ ba sắc độ: màu của món, nửa màu đó, và `--lit` cho chỗ sáng. Cùng một
+  hình dùng trong bảng, trong miêu tả xe, trên nhãn ở sân và trên đồng hồ hồi chiêu. Màu lấy từ `KIND_COLORS`, không theo ảnh mẫu: ở ảnh đó
+  Kẹo Cao Su (bẫy, phải tránh) có cùng màu tím với Trap Khổng Lồ (món nên nhặt).
+- **Năm mươi hình skill** (`src/ui/skillIcons.ts`) cùng ba sắc độ đó. Nhìn dáng là biết loại: khiên viền đôi có thứ làm ra nó ở giữa, bẫy nằm trong
+  vũng, tăng tốc có mũi tên chỉ sang phải. Ô đang chạy hay được cường hóa chỉ còn một màu, nên chỗ sáng nào nằm trên hình khác phải có khe hở
+  hoặc viền khoét quanh nó.
+- `--tile`, `--edge`, `--lit` phải là màu đơn: icon tô bằng chính các màu đó, và SVG không nhận gradient của CSS.
 - **Xanh** là thứ đang chọn hoặc của mình. **Cam** là thứ để bấm, và thứ gây đau. Màu của vật phẩm và của người chơi giữ như cũ.
 - Chữ: Chakra Petch (giấy phép OFL, có đủ dấu tiếng Việt), nằm sẵn trong `assets/fonts/`, không tải từ ngoài.
 

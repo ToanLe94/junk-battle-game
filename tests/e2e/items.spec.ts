@@ -78,7 +78,7 @@ test('[I12] with the chili, the left button throws a giant toilet: it breaks int
   await expect(page.locator('.toast')).toHaveText('Nộ Cấp 1!');
   await expect(page.locator('.tip')).toContainText('Bồn Cầu Khổng Lồ. Vỡ ra thành vòng xoáy: hút mọi xe gần đó vào, cuốn lên rồi hất văng ra');
   await expect(tile(page, 0)).toHaveClass(/boosted/);
-  await expect(tile(page, 0).locator('.face')).toHaveCSS('outline-color', RED);
+  await expect(tile(page, 0).locator('.face')).toHaveCSS('background-color', RED);
 
   await aimAtCar(page, 1);
   await page.mouse.move(640, 360);
@@ -135,7 +135,7 @@ test('[I17] with the three chilies one click is six heaps in a cone, and the cro
   await expect(page.locator('.toast')).toHaveText('Nộ Cấp 2!');
   await expect(page.locator('.tip')).toContainText('Nộ Chùm. Mỗi phát ra cả chùm');
   await expect(tile(page, 0)).toHaveClass(/boosted/);
-  await expect(tile(page, 0).locator('.face')).toHaveCSS('outline-color', ORANGE);
+  await expect(tile(page, 0).locator('.face')).toHaveCSS('background-color', ORANGE);
   await expect(crosshair).toHaveClass(/spreading/);
 
   // The arcs end where the outermost shots will be when they get as far as what the player aims at. Near by and far off.

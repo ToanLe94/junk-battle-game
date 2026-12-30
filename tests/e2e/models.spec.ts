@@ -109,11 +109,13 @@ test('[M8] the back window of Lò Vi Sóng is glass: the car ahead of it shows t
     return game.state.cars[0];
   });
   // From behind. The pane is a metre behind the middle of the car, and his helmet fills the middle of it.
-  const [helmet, lower, ...through] = await pixels(page, [
-    [x, y + 1.85, z - 0.975], [x, y + 1.75, z - 0.975],
+  const [stripe, above, right, below, left, ...through] = await pixels(page, [
+    [x, y + 1.95, z - 0.975], [x - 0.16, y + 1.9, z - 0.975], [x + 0.16, y + 1.9, z - 0.975], [x - 0.2, y + 1.7, z - 0.975], [x + 0.2, y + 1.7, z - 0.975],
     [x - 0.33, y + 1.75, z - 0.975], [x + 0.33, y + 1.75, z - 0.975], [x - 0.36, y + 1.6, z - 0.975], [x + 0.36, y + 1.6, z - 0.975],
   ]);
-  for (const gold of [helmet, lower]) expect(gold[0], `his helmet: ${gold}`).toBeGreaterThan(gold[2] + 30);
+  // The helmet comes from Bồn Cầu, where it is white and blue: here it has the colours of the design, gold with a grey stripe over the middle.
+  for (const gold of [above, right, below, left]) expect(gold[0], `his helmet: ${gold}`).toBeGreaterThan(gold[2] + 30);
+  expect(Math.max(...stripe) - Math.min(...stripe), `the stripe on it: ${stripe}`).toBeLessThan(40);
   // A plate with a helmet painted on it was dark there, and so was the inner wall of the cab behind it.
   for (const spot of through) expect(spot[2], `the blue car ahead: ${spot}`).toBeGreaterThan(spot[0] + 60);
 });
