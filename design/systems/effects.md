@@ -268,6 +268,23 @@ Danh sách và câu mô tả dùng để gen nằm trong `tools/sfx.json`: phầ
 ai dùng, cất ở `assets/audio/unused/`. `npm run sfx` gen những âm chưa có vào `assets/audio/sfx/`; `npm run sfx -- <tên>` gen lại một âm.
 Game không tự gen gì cả, chỉ phát file.
 
+Âm của menu và phòng chờ nằm ở `assets/audio/menu/`, do `src/audio/menuAudio.ts` phát bằng một AudioContext riêng (cái của trận đứng
+yên khi menu mở). Tiếng click gen từ phần `menu` của `tools/sfx.json`. Mục có `"music": true` ở đó sẽ được gen bằng Music API
+(`music_v2_5`), nhưng API này cần gói ElevenLabs trả phí (gói hiện tại bị từ chối, HTTP 402), nên nhạc lobby lấy từ Pixabay.
+
+| File | Dài (s) | To (× âm lượng) | Khi nào |
+| --- | --- | --- | --- |
+| `ui-click` | 0.5 | 0.45 | Bấm nút, ô chọn, thẻ trong menu và phòng chờ (không kêu khi kéo thanh trượt hay gõ chữ) |
+| `lobby` | 162.5, vòng | 0.35 | Nhạc nền khi menu, phòng chờ mở. Vào trận: nhỏ dần trong 0.6 s rồi dừng; quay lại menu: to dần trong 1.2 s, phát tiếp chỗ cũ. Hết bài thì 1.5 s cuối nhỏ dần trong lúc đầu bài to dần lại |
+
+Nhạc lobby: "Let the Games Begin" của Psychronic, [Pixabay](https://pixabay.com/music/electronic-let-the-games-begin-21858/),
+Pixabay Content License (dùng trong game được, không bắt ghi tên). File gốc 256 kbps, −7.3 LUFS, đã đưa về −18 LUFS, 128 kbps:
+`ffmpeg -i goc.mp3 -af loudnorm=I=-18:TP=-1.5:LRA=11 -b:a 128k -map_metadata -1 lobby.mp3`. Bài dài nên được phát kiểu stream
+(hai thẻ `<audio>` thay phiên nhau), không giải nén cả bài vào bộ nhớ (khoảng 57 MB); vì vậy game không tự đo độ to của nó, đổi bài thì
+đưa về −18 LUFS như trên.
+
+Trình duyệt chỉ cho phát tiếng sau cú click hay phím đầu tiên, nên nhạc bắt đầu từ đó. File nào không có thì menu im, game vẫn chạy.
+
 Tên âm trong game không trùng tên file, vì nhiều âm dùng chung một file ở cao độ khác. Cột "Dài" là độ dài đã gen, chưa tính cao độ; âm
 chạy vòng ghi "vòng". Cột "Cao độ" trống nghĩa là phát đúng như file.
 

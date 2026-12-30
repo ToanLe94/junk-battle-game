@@ -572,6 +572,25 @@ test('[A7] sound stands still in the menu even if the player goes back there bef
   expect(state).toBe('suspended');
 });
 
+test('[A7] buttons of the menu click, and its music plays in the menu but not in the match', async ({ page }) => {
+  await openMenu(page);
+  const menuSounds = () => page.evaluate(() => window.game!.menuSounds);
+  expect(await menuSounds()).toMatchObject({ clicks: 0, music: true, state: 'off' }); // asked for, but nobody has clicked yet
+  await turnTo(page, 'Cài đặt');
+  await expect.poll(menuSounds).toMatchObject({ clicks: 1, music: true, state: 'running', playing: true });
+  await expect.poll(async () => (await menuSounds()).time).toBeGreaterThan(0.3); // the file streams and goes on
+  await turnTo(page, 'Sảnh');
+  await page.getByRole('button', { name: 'Vào trận' }).click();
+  await expect.poll(async () => (await menuSounds()).music).toBe(false);
+  expect((await menuSounds()).clicks).toBe(3);
+  await expect.poll(async () => (await menuSounds()).playing).toBe(false); // once it has faded out
+  const stopped = (await menuSounds()).time;
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Chơi tiếp' })).toBeVisible();
+  await expect.poll(async () => (await menuSounds()).music).toBe(true);
+  await expect.poll(async () => (await menuSounds()).time).toBeGreaterThan(stopped + 0.3); // on from where it was
+});
+
 test('[A8] how loud the game is can be set in the menu, and is still set after a reload', async ({ page }) => {
   await openMenu(page);
   await turnTo(page, 'Cài đặt');

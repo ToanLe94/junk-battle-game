@@ -1,6 +1,6 @@
 // The game-state hook that checks read and drive. Players never see it.
 //
-//   window.game         scene, state, me, room, view, sounds, press(code), hold(code, on), step(n, draw), look(yaw, pitch), ...
+//   window.game         scene, state, me, room, view, sounds, menuSounds, press(code), hold(code, on), step(n, draw), look(yaw, pitch), ...
 //   window.GAME_CLOCK   a clock a check may inject before the game starts
 //   ?manual=1           the render loop does not advance the simulation; only step() does. Starts without the menu
 //   ?seed=<n>           the gameplay seed
@@ -54,6 +54,8 @@ export interface GameHook {
    * loud the player has set the game, from 0 to 1.
    */
   readonly sounds: { ready: number; missing: string[]; heard: string[]; state: string; volume: number };
+  /** The click of buttons and the music of the menu: how many clicks were asked for, whether the music is, and the state of their sound. */
+  readonly menuSounds: { clicks: number; music: boolean; state: string; playing: boolean; time: number };
 }
 
 export interface Clock {

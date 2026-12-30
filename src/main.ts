@@ -4,6 +4,7 @@ import handlingJson from '../data/handling.json';
 import itemsJson from '../data/items.json';
 import skillsJson from '../data/skills.json';
 import { BattleSounds } from './audio/battleSounds';
+import { MenuAudio } from './audio/menuAudio';
 import { SoundPlayer, type Ear } from './audio/soundPlayer';
 import { Controls } from './controls';
 import { muzzleHeight } from './game/aim';
@@ -171,6 +172,10 @@ const sounds = new SoundPlayer();
 sounds.setVolume(settings.volume);
 // Not waited for: the game can start without its sounds, and a file that never arrives must not keep it from starting.
 void sounds.load();
+/** The click of buttons and the music of the menu, which play while the sound of the match stands still. */
+const menuAudio = new MenuAudio();
+menuAudio.setVolume(settings.volume);
+void menuAudio.load();
 let battleSounds = new BattleSounds();
 const lobby = isArena(arenaId) ? new Lobby(arenaId, settings.name, {
   rename: (name) => change({ name }),
@@ -206,6 +211,7 @@ ui.append(impact.element, hud.element, netSign.element, menu.element);
 function showLobby(on: boolean): void {
   const show = on && !manual;
   hud.element.hidden = show;
+  menuAudio.setMusic(show);
   if (show === inShowroom || !view) return;
   inShowroom = show;
   owed = 0;
@@ -240,10 +246,23 @@ function wake(): void {
 /** Sound waits while the match stands still, and in a tab nobody looks at: no picture is drawn there, so a hum would never change. */
 function hush(): void {
   sounds.setPaused(!running() || document.hidden);
+  menuAudio.setHidden(document.hidden);
 }
 document.addEventListener('visibilitychange', hush);
 // A game started with a gamepad has not had that click yet: the first key or button after it does it.
-for (const type of ['pointerdown', 'keydown'] as const) window.addEventListener(type, () => running() && wake());
+for (const type of ['pointerdown', 'keydown'] as const) {
+  window.addEventListener(type, () => {
+    if (running()) wake();
+    if (!manual) menuAudio.unlock(); // the music of the menu starts with the first click or key on the page
+  });
+}
+/** What makes a click when it is pressed. A label is left out: it passes its click on to its own box, which clicks once. */
+const PRESSABLE = 'button, select, summary, a[href], [role="button"], [role="tab"], input[type="checkbox"], input[type="radio"]';
+ui.addEventListener('click', (e) => {
+  if (manual || !(e.target instanceof Element) || !e.target.closest(PRESSABLE)) return;
+  menuAudio.unlock();
+  menuAudio.tap();
+}, true);
 
 let view!: GameView;
 try {
@@ -277,6 +296,7 @@ function change(next: Partial<Settings>): void {
   Object.assign(settings, next);
   reducedMotion = prefersReducedMotion(settings);
   sounds.setVolume(settings.volume);
+  menuAudio.setVolume(settings.volume);
   view.setGlow(settings.glow);
   view.setCalm(reducedMotion);
   if (next.car) {
@@ -579,4 +599,5 @@ install({
   setCar: (id) => change({ car: id }),
   setReducedMotion: (on) => change({ reducedMotion: on }),
   get sounds() { return { ready: sounds.ready, missing: [...sounds.missing], heard: [...sounds.heard], state: sounds.state, volume: sounds.loudness }; },
+  get menuSounds() { return { clicks: menuAudio.clicks, music: menuAudio.musicOn, state: menuAudio.state, ...menuAudio.musicAt }; },
 });

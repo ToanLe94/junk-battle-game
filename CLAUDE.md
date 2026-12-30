@@ -102,6 +102,9 @@ Notes:
 - Sounds are made with ElevenLabs from the list in `tools/sfx.json`. `npm run sfx` makes those that have no file
   yet in `assets/audio/sfx/`, `npm run sfx -- <name>` makes one again, `npm run sfx -- --list` sends nothing.
   Use this tool, not the Python script of `threejs-audio-generator`; that skill is for planning and prompts.
+- The `menu` list in `tools/sfx.json` (button click) goes to `assets/audio/menu/` and is played by `src/audio/menuAudio.ts`.
+  An entry with `"music": true` would use the ElevenLabs Music API, which the current (free) plan refuses with HTTP 402. The lobby
+  music `assets/audio/menu/lobby.mp3` is a Pixabay track instead (source and how it was levelled: `design/systems/effects.md` 3.7).
 - Sounds that nothing plays any more lie in `assets/audio/unused/`, and their prompts under `unused` in `tools/sfx.json`. Look there
   before making a new one: they have been paid for.
 - `ELEVENLABS_API_KEY` is a Windows user variable. A shell that was opened before it was set does not have it,
