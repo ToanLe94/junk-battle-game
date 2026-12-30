@@ -8,6 +8,10 @@
 // The list has two parts. What is under `unused` was made and paid for, but nothing plays it any more: those files are in
 // assets/audio/unused, where the game does not look. To use one again, move its entry back to `sounds` and its file back to sfx.
 //
+// What is under `menu` is heard in the menu and the lobby: the click of a button, and the music. Those files are in
+// assets/audio/menu, which only src/audio/menuAudio.ts reads. An entry with `music` is made by the music model of ElevenLabs
+// (MUSIC_MODEL), which is paid for in another way than sounds are.
+//
 // Each sound that is made costs ElevenLabs credits, by the second. A sound that has a file is never made again unless it
 // is named. The key comes from ELEVENLABS_API_KEY: of this shell, or on Windows of the user's own environment. It is
 // never printed and never written anywhere. Settings and prices: design/systems/effects.md, section 3.7.
@@ -17,14 +21,17 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 
 const root = new URL('../', import.meta.url);
 const folder = new URL('assets/audio/sfx/', root);
-const { model, format, sounds, unused } = JSON.parse(readFileSync(new URL('tools/sfx.json', root), 'utf8'));
+const menuFolder = new URL('assets/audio/menu/', root);
+const { model, format, sounds, unused, menu = [] } = JSON.parse(readFileSync(new URL('tools/sfx.json', root), 'utf8'));
+const MUSIC_MODEL = 'music_v2_5';
 const args = process.argv.slice(2);
 const named = args.filter((a) => !a.startsWith('--'));
-const file = (name) => new URL(`${name}.mp3`, folder);
+const all = [...sounds, ...menu];
+const file = (name) => new URL(`${name}.mp3`, menu.some((s) => s.name === name) ? menuFolder : folder);
 
-const unknown = named.filter((name) => !sounds.some((s) => s.name === name));
+const unknown = named.filter((name) => !all.some((s) => s.name === name));
 if (unknown.length) {
-  console.error(`Not under \`sounds\` in tools/sfx.json: ${unknown.join(', ')}`);
+  console.error(`Not under \`sounds\` or \`menu\` in tools/sfx.json: ${unknown.join(', ')}`);
   process.exit(1);
 }
 
@@ -44,6 +51,9 @@ td,th{border-top:1px solid #8884;padding:8px 10px;vertical-align:top;text-align:
 <p>File trong <code>assets/audio/sfx/</code>, gen từ <code>tools/sfx.json</code>. Âm nào chưa đúng: sửa câu mô tả rồi chạy
 <code>npm run sfx -- &lt;tên&gt;</code>. Trang này do <code>tools/gen-sfx.mjs</code> viết ra, đừng sửa tay.</p>
 ${table(sounds, 'assets/audio/sfx/', 'Dùng cho')}
+<h2>Menu</h2>
+<p>File trong <code>assets/audio/menu/</code>: tiếng bấm nút và nhạc nền của menu, phòng chờ.</p>
+${table(menu, 'assets/audio/menu/', 'Dùng cho')}
 <h2>Không dùng nữa</h2>
 <p>Game không phát và không tải các file này. Chúng nằm trong <code>assets/audio/unused/</code>, giữ lại để dùng cho skill khác.</p>
 ${table(unused, 'assets/audio/unused/', 'Từng dùng cho')}
@@ -58,11 +68,11 @@ if (args.includes('--board')) {
 }
 
 if (args.includes('--list')) {
-  for (const s of sounds) console.log(`${existsSync(file(s.name)) ? 'there  ' : 'MISSING'}  ${s.name.padEnd(16)} ${s.seconds} s${s.loop ? ', loop' : ''}`);
+  for (const s of all) console.log(`${existsSync(file(s.name)) ? 'there  ' : 'MISSING'}  ${s.name.padEnd(16)} ${s.seconds} s${s.loop ? ', loop' : ''}${s.music ? ', music' : ''}`);
   process.exit(0);
 }
 
-const wanted = sounds.filter((s) => (named.length ? named.includes(s.name) : !existsSync(file(s.name))));
+const wanted = all.filter((s) => (named.length ? named.includes(s.name) : !existsSync(file(s.name))));
 if (wanted.length === 0) {
   console.log('Every sound in tools/sfx.json has its file. Name one to make it again.');
   process.exit(0);
@@ -84,15 +94,18 @@ function key() {
 }
 
 mkdirSync(folder, { recursive: true });
+mkdirSync(menuFolder, { recursive: true });
 const secret = key();
 let seconds = 0;
 let failed = 0;
 // One after the other: the plan allows only a few requests at a time.
 for (const s of wanted) {
-  const response = await fetch(`https://api.elevenlabs.io/v1/sound-generation?output_format=${format}`, {
+  const response = await fetch(`https://api.elevenlabs.io/v1/${s.music ? 'music' : 'sound-generation'}?output_format=${format}`, {
     method: 'POST',
     headers: { 'xi-api-key': secret, 'content-type': 'application/json', accept: 'audio/mpeg' },
-    body: JSON.stringify({ text: s.prompt, model_id: model, duration_seconds: s.seconds, prompt_influence: s.influence ?? 0.6, loop: !!s.loop }),
+    body: JSON.stringify(s.music
+      ? { prompt: s.prompt, model_id: MUSIC_MODEL, music_length_ms: Math.round(s.seconds * 1000), force_instrumental: true }
+      : { text: s.prompt, model_id: model, duration_seconds: s.seconds, prompt_influence: s.influence ?? 0.6, loop: !!s.loop }),
   });
   if (!response.ok) {
     failed++;
