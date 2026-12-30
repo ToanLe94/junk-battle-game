@@ -130,9 +130,10 @@ export function riceData(): VertexData {
 /** A pat of butter that has begun to melt, lying flat. */
 export function butterData(): VertexData {
   const s = new Sculpt();
-  pebble(s, [0.72, 0.4, 0.94], 0.22, BUTTER[0], [0, 0.06, 0], 12, 5);
-  pebble(s, [0.94, 0.16, 1.1], 0.8, BUTTER[1], [0, -0.14, 0], 14, 4);
-  for (const [x, z] of [[0.3, 0.42], [-0.34, 0.3], [0.36, -0.3]]) pebble(s, [0.2, 0.34, 0.2], 1, BUTTER[1], [x, -0.12, z], 6, 4);
+  // Dozens of them lie in a trap with an item, and nobody looks at one from close by: no more corners than the eye can tell apart.
+  pebble(s, [0.72, 0.4, 0.94], 0.22, BUTTER[0], [0, 0.06, 0], 8, 3);
+  pebble(s, [0.94, 0.16, 1.1], 0.8, BUTTER[1], [0, -0.14, 0], 10, 3);
+  pebble(s, [0.26, 0.36, 0.26], 1, BUTTER[1], [0.32, -0.12, 0.4], 5, 3);
   s.line(0.035, '#8a5a10');
   return s.data();
 }

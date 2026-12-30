@@ -29,27 +29,52 @@ and up to nine bots that stand still, drive around or hit back, or up to ten peo
 | Nồi Cơm Điện (rice cooker) | Balls of rice | Sticky rice that slows down a lot | Steam that turns shots aside | Steam |
 | Máy Xay (blender) | Fruit, faster than any other gun | Whirl that pulls cars in | Turning blades that stop shots | Its motor |
 
-Items fall where a column of light stands. Each one is rage for one skill, for ten seconds. For the attack there are two: rage 1 throws
-a household thing far too big, rage 2 is the ultimate of the car.
+Items fall where a column of light stands, and there are always a few of them around. Each one is rage for one skill, for ten seconds. For
+the attack there are two: rage 1 throws a household thing far too big, rage 2 is the ultimate of the car.
 
 | Car | Rage 1 | Rage 2 | Trap | Defense | Move |
 | --- | --- | --- | --- | --- | --- |
-| Bồn Cầu | Giant toilet | Six heaps in a cone | Twice the size | Twice as long, and sends shots back | Faster still |
-| Lavabo | Giant washbasin | Cone of water that shoves everybody away | Wider, holds longer | Also takes 60% off everything else | Flies on a column of water |
-| Chảo | Giant burning pan | Storm of eggs | Wider, slower, slippery | Sends shots back the way they came | Bounces along over everything |
+| Bồn Cầu | Giant toilet: breaks into a whirl that sucks cars in, lifts them and throws them out | Six heaps in a cone | Three times the size | Ball of water: twice as long, sends shots back, draws cars in and throws them off | Faster still, and nobody sees the car |
+| Lavabo | Giant washbasin | Cone of water that shoves everybody away | Wider, holds longer | Also takes 60% off everything else. Pots and plates fly out of it at the end and shove cars away | Flies on a column of water |
+| Chảo | Giant burning pan | Storm of eggs | Wider, slower, slippery | Sends shots back the way they came | A spring under its tail: one press, one leap, high enough to get onto roofs |
 | Thớt | Giant chef's knife | Storm of knives | Its knives jump again and again | Boards with knives that cut whoever is near | Turns into a knife and rams |
-| Tủ Lạnh | Giant ice cream | Blizzard that freezes | Wider, more slippery | Block of ice that stops everything, then bursts | Leaves a trail of ice |
-| Máy Giặt | Giant ball of laundry | Tornado that pulls cars together | Bubbles that lock a car in | Whirl that turns shots aside and pushes cars away | Rolls up into a ball and rams |
+| Tủ Lạnh | Giant ice cream | Blizzard that freezes | Wider, more slippery | Block of ice that stops everything, freezes the wheels of whoever touches it, then bursts | Leaves a trail of ice |
+| Máy Giặt | Giant ball of laundry | Tornado that pulls cars together | Bubbles that lock a car in | Whirl of water and laundry that turns shots aside, sucks cars in and throws them out | Rolls up into a ball and rams |
 | Lò Vi Sóng | Exploding popcorn | Charged blast that blows up on the first thing it meets | Blows up and throws cars into the air | Dome that swallows shots, and gives half of them back | Leaves a trail of fire |
-| Lò Nướng Bánh | Giant buttered toast | Machine gun of toast | Wider, turns cars around longer | Sends shots back to whoever fired them | Leaps, again and again |
-| Nồi Cơm Điện | Giant sticky ball of rice | Pressure let go at once: throws everybody back | Strings of rice hold a car | Lets off steam when it is hit | Flies on a column of steam |
-| Máy Xay | Giant fruit bomb | Fruit hurricane | Pulls harder, then blows up | Storm that grinds shots up and pushes cars away | Turns into a whirl and rams |
+| Lò Nướng Bánh | Giant buttered toast | Machine gun of toast | Wider, turns cars around longer | Giant slices go round it and send shots back. The one that is shot or touched jumps out and goes off: cars around it are pushed away and slowed down | Leaps, one after the other |
+| Nồi Cơm Điện | Giant sticky ball of rice | Pressure let go at once: throws everybody back | Strings of rice hold a car | Cloud that lets off steam when it is hit, and bursts at the end | Flies on a column of steam |
+| Máy Xay | Giant fruit bomb | Fruit hurricane | Pulls harder, then blows up | Storm that grinds shots up, draws cars in and throws them far away | Turns into a whirl and rams |
 
-There are two arenas to choose from in the menu:
+The alarm clock (Hồi Chiêu Liên Tục) is for all four: for ten seconds every skill is ready again half a second after it was used.
+
+Now and then the column of light is wide, and shows from all over the arena. Whoever gets there first is spared. On everybody else it comes
+down 0.8 seconds later:
+
+| Item | Everybody else |
+| --- | --- |
+| Sét Đánh (lightning) | 20 damage, and a car that drives almost stops. A shield that is up by then takes it |
+| Trói Chân Tất Cả (irons) | A ball and chain at every wheel for 4 seconds. Whoever flies or cannot be hurt is safe |
+
+Not everything that falls is good. Where red dashes close in, a trap comes down on open ground: nobody can pick it up, it belongs to nobody,
+and whoever touches it sets it off.
+
+| Trap | Touch it | Leave it alone |
+| --- | --- | --- |
+| Bom Hẹn Giờ (time bomb) | It goes off at once: 30 damage for every car within 8 m, and away they fly | It goes off after 30 seconds |
+| Kẹo Cao Su (chewing gum) | Your wheels stick to the ground for 3 seconds | Gone after 30 seconds |
+| Dây Thừng (rope) | It ties you up for 4 seconds | Gone after 30 seconds |
+| Xích Sắt (iron chain) | It locks you up for 5 seconds | Gone after 30 seconds |
+
+A car that is tied up can still shoot, throw its trap and raise its shield.
+
+There are three arenas to choose from in the menu:
 
 - **Mặt Trăng** (the Moon): a bowl full of household scrap, with a fence around it. Nobody can fall off.
 - **Sao Mộc** (Jupiter): seven decks in the clouds with bridges between them. Whoever falls off is out, and whoever pushed them last
   gets the credit.
+- **Đảo Dung Nham** (the lava island): moon dust, red sand and ice on one big rock in space, with rivers of lava through it. Whoever
+  falls into the lava can still drive and shoot, but loses a tenth of their health every second until they find one of the nine places
+  where the bank slopes down. Beyond the edge of the rock there is nothing.
 
 The plain test track of the first milestones is at `?arena=testTrack`. If the game is slow, switch off the glow around the
 neon lights in the menu.
@@ -69,7 +94,9 @@ ground under a car is the colour of its player. Every effect is drawn with a too
 | `Shift` | Y | Move, with guns and skills as usual |
 | `R` | D-pad down | Unstick a car that stands still |
 | `1` to `0` | | Switch to another car |
-| `T` `Y` `U` `I` `O` | | Bring an item at once: rage 1, trap, defense, move, rage 2 |
+| `T` `Y` `U` `I` `O` `P` | | Bring an item at once: rage 1, trap, defense, move, rage 2, all skills ready again in half a second |
+| `N` `M` | | Bring an item that strikes everybody else: lightning, irons |
+| `G` `H` `J` `K` | | Bring a trap at once: bomb, gum, rope, chain |
 | `Esc` | Start | Open the menu. It pauses the match, unless you are playing online |
 
 ## Play with others
@@ -78,7 +105,7 @@ ground under a car is the colour of its player. Every effect is drawn with a too
 there: friends on the same network open the one that starts with `http://192.168.` or the like. Windows asks once whether
 Node may be reached from outside.
 
-In the menu, "Chơi nhanh" leads into any open match in the arena you have chosen, and "Tạo phòng" makes a private one with a code and a
+In the lobby choose "Chơi mạng": then "Chơi nhanh" leads into any open match in the arena you have chosen, and "Tạo phòng" makes a private one with a code and a
 link for friends. Both take them to the right arena.
 The match runs on the server; every page works out the next moments by itself and is corrected twenty times a second.
 `design/systems/network.md` explains how, with the numbers measured at a ping of 150 ms and 2% packet loss.
@@ -103,6 +130,7 @@ A car with a file in `assets/models/` is drawn from it. That file is baked from 
 ```bash
 node tools/bake-car.mjs toilet --pieces   # list the loose pieces of assets/models/source/toilet.glb
 npm run bake toilet                       # source + tools/rigs/toilet.json -> assets/models/toilet.glb
+node tools/guest.mjs refrigerator toilet driver   # Tủ Lạnh borrows the driver of Bồn Cầu; bake it again afterwards
 ```
 
 The rig says which pieces make which part (wheels, turret, guns, lid, driver), and the names of the parts tell the game how
@@ -118,10 +146,11 @@ few minutes, for its pictures of the sky and the clouds):
 ```bash
 blender --background --factory-startup --python tools/arena/build.py -- moon --views none    # the Moon, Blender 4.5
 blender --background --factory-startup --python tools/arena/jupiter/build.py                 # Sao Mộc, Blender 5.3
+blender --background --factory-startup --python tools/arena/mix/build.py                     # Đảo Dung Nham, Blender 5.3, about a minute
 ```
 
 That writes `assets/arenas/<id>.glb` for the game. For the Moon there is also `moon.blend` to look at in Blender, and without
-`--views none` pictures from four sides; for Sao Mộc `tools/arena/jupiter/render.py` makes both. An arena without a file is
+`--views none` pictures from four sides; for the other two `render.py` in the folder of their scripts makes both. An arena without a file is
 drawn as the simple shapes that cars bump into, so a new one can be driven before it is modelled. The unit tests fail when the
 model is out of date or does not match those shapes. `design/systems/arenas.md` has the rules for a layout, the budget and the
 steps for a new arena.
@@ -148,13 +177,15 @@ them one by one, open `tools/soundboard.html` in a browser. The unit tests fail 
 | `data/` | Every tuning number, as `{ value, min, max, step, label }` |
 | `assets/models/` | Car models the game loads (`.glb`), and in `source/` the files they are baked from |
 | `assets/arenas/` | Arena models the game loads (`.glb`), their pictures in the menu (`.jpg`), and the same in Blender's own format |
+| `assets/fonts/` | The letters of the interface: Chakra Petch, with its licence |
 | `assets/audio/sfx/` | The sounds the game plays (`.mp3`). `assets/audio/unused/` has those it does not play any more |
-| `tools/` | `bake-car.mjs` and one rig for each car model; `arena/`, which builds arenas in Blender; `gen-sfx.mjs` and the list of sounds it makes |
+| `tools/` | `bake-car.mjs` and one rig for each car model; `guest.mjs`, which gives a car a part of another one; `arena/`, which builds arenas in Blender; `gen-sfx.mjs` and the list of sounds it makes |
 | `src/game/` | The simulation: plain TypeScript, no Babylon, same seed and input give the same result |
 | `src/net/` | The same match on a server and on every page: messages, prediction, correction. No Colyseus, no browser |
 | `server/` | The Colyseus room around it, and the program that `npm run host` starts |
 | `src/render/`, `src/ui/`, `src/audio/` | Drawing, camera, HUD, menu and sound. They read the simulation and never change it |
 | `src/match.ts`, `src/onlineMatch.ts` | A match as the page sees it, on this computer or on a server |
+| `src/showroom.ts` | The car in the middle of the lobby, which shows its skills by the real rules (`design/systems/ui.md`) |
 | `tests/` | Vitest (`unit/`) and Playwright (`e2e/`, which drives the game through `window.game`, see `src/hook.ts`) |
 
 To tune by feel, open the tuning panel from the menu, move the sliders, then press "Chép các số đã đổi" to copy the

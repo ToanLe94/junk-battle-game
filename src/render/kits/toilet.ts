@@ -1,11 +1,13 @@
+import type { ShieldSkill } from '../../game/tuning';
 import { pop } from '../ease';
 import type { Fx } from '../fx';
 import { facing } from '../ground';
-import { FOAM, GOLD, POO, SHIELD, SPARK, WATER, rgb, type Rgb } from '../palette';
-import type { Pen } from '../pen';
+import { packLife, packStill } from '../liquid';
+import { OWN_ORB } from '../orb';
+import { FOAM, POO, SHIELD, SPARK, WATER, rgb, type Rgb } from '../palette';
 import { rings, swell, type ShotLook } from '../shotKit';
-import { PLAIN, backOf, drawRim, flickers, middleOf, over, sprint, tailOf, wideOf, type SkillLook, type Stand } from '../skillKit';
-import type { MineLook } from '../trapKit';
+import { PLAIN, TURN, backOf, comes, drawPull, drawRim, flickers, middleOf, over, shieldIn, sprint, tailOf, wideOf, type SkillLook, type Stand } from '../skillKit';
+import type { MineLook, WhirlLook } from '../trapKit';
 import type { KitLook } from './kit';
 
 // Bồn Cầu: poo, a plunger, a lid and a lot of water.
@@ -128,19 +130,8 @@ const plunger: MineLook = {
   },
 };
 
-/** Mirrors going round: this one sends shots back. */
-function drawMirrors({ shapes }: Pen, { pose, spec, now }: Stand): void {
-  for (let i = 0; i < 4; i++) {
-    const a = now * 2.2 + (i * Math.PI) / 2;
-    const r = 0.66 * wideOf(spec) + 0.25;
-    shapes.scrap.add(
-      pose.x + r * Math.sin(a), pose.y + spec.size.height * (0.45 + 0.16 * Math.sin(now * 3 + i)), pose.z + r * Math.cos(a), 0.6, 0.85, 0.09, rgb(GOLD), 1, a, 0.25,
-    );
-  }
-}
-
-/** Đậy Nắp: a bubble jumps up around the car when the lid shuts, and bursts when it opens. With Khiên Vàng it is made of gold, and bigger. */
-const ward = (color: string, big: number, mirrors: boolean): SkillLook => ({
+/** Đậy Nắp: a bubble jumps up around the car when the lid shuts, and bursts when it opens. */
+const ward = (color: string, big: number): SkillLook => ({
   begins(fx, s) {
     const wide = 0.6 * wideOf(s.spec);
     fx.hoop(over(s.pose, 0.08), wide * 1.5, '#ffffff', 0.25);
@@ -161,8 +152,7 @@ const ward = (color: string, big: number, mirrors: boolean): SkillLook => ({
     const breath = (big + 0.025 * Math.sin(now * 9) + (hit ? 0.06 : 0)) * pop(since / 0.2);
     const wide = wideOf(spec) * breath;
     pen.shapes.shell.add(pose.x, pose.y + spec.size.height * 0.48, pose.z, wide, spec.size.height * breath * 1.06, wide, tint, flickers(left) ? 0.55 : hit ? 0.45 : 0, pose.yaw);
-    drawRim(pen, s, wide / 2, tint, mirrors ? 0.9 : 0.5);
-    if (mirrors) drawMirrors(pen, s);
+    drawRim(pen, s, wide / 2, tint, 0.5);
   },
   hit(fx, _, at, way) {
     fx.flash(at, 2.4, color, 0.1);
@@ -170,6 +160,70 @@ const ward = (color: string, big: number, mirrors: boolean): SkillLook => ({
     fx.glints(at, 5, [color, '#ffffff'], { reach: 1.6, size: 0.9, life: 0.35 });
   },
 });
+
+/** How far the ball of water reaches from the middle of the car, and how far out it throws cars: metres. */
+const orbOf = ({ spec }: Stand): number => 0.66 * wideOf(spec);
+const thrownAt = (s: Stand): number => s.spec.radius + ((shieldIn(s) as ShieldSkill).near ?? 0);
+
+/**
+ * Khiên Cầu Nước, the lid with an item: a ball of water spins around the car, streaks fly around it, and under it a disc of torn rings
+ * turns on the ground, as far out as it throws whoever comes close, with wind around that as far as it draws them in. Its driver sees through
+ * the middle of it.
+ */
+const orb: SkillLook = {
+  begins(fx, s) {
+    const r = orbOf(s);
+    fx.flash(middleOf(s), 2.4, '#ffffff', 0.07);
+    fx.splash(s.pose, 1.15 * r, 2.6, WATER[1], 0.5);
+    fx.swirl(s.pose, thrownAt(s), 0.7, false);
+    fx.hoop(over(s.pose, 0.08), 1.2 * thrownAt(s), '#ffffff', 0.3);
+    fx.burst('drop', middleOf(s), 10, WATER, { speed: 8, up: 6, size: 0.45, life: 0.6, stain: 0.34 });
+  },
+  // It bursts.
+  ends(fx, s) {
+    const r = orbOf(s);
+    fx.splash(s.pose, r, 1.9, WATER[1], 0.45);
+    fx.hoop(over(s.pose, 0.08), thrownAt(s), WATER[1], 0.35);
+    fx.burst('drop', middleOf(s), 14, WATER, { speed: 9, up: 4, size: 0.45, life: 0.6, stain: 0.34 });
+    fx.glints(middleOf(s), 5, ['#ffffff', WATER[1]], { reach: r, size: 0.8, life: 0.3 });
+  },
+  // Drops fly off it the way it turns.
+  runs(fx, { c, pose, spec }, turn) {
+    if (turn % 3) return;
+    const a = fx.random(0, TURN);
+    const r = 0.62 * wideOf(spec);
+    fx.add('drop', {
+      x: pose.x + r * Math.sin(a), y: pose.y + fx.random(0.3, 0.8) * spec.size.height, z: pose.z + r * Math.cos(a),
+      vx: c.vx * 0.8 + 6 * Math.cos(a), vy: fx.random(0.5, 2.5), vz: c.vz * 0.8 - 6 * Math.sin(a), size: fx.random(0.2, 0.38), life: 0.45, color: fx.pick(WATER),
+    });
+  },
+  draw(pen, s, course) {
+    const { pose, spec, c, now, own } = s;
+    const grown = comes(course, 0.22, 0.14);
+    if (grown <= 0) return;
+    const hit = course.lit?.glow ?? 0;
+    const r = orbOf(s) * grown * (1 + 0.04 * hit);
+    // Whole for as long as it lasts. In its last moment holes are torn into it, now more and now fewer.
+    const torn = flickers(course.left) ? 0.72 : course.left < 0.12 ? 0.85 : 0.08;
+    pen.ring(pen.shapes.orb, pose, r, 1.14 * spec.size.height * grown, rgb(WATER[2]), packStill(torn, (own ? OWN_ORB : 0) + (c.id % OWN_ORB)));
+    for (let i = 0; i < 4; i++) {
+      // Light on the water, now here and now there.
+      const turn = Math.floor(now * 2.5 + i * 0.37) * 0.618 + i / 4;
+      const beat = (now * 2.5 + i * 0.37) % 1;
+      const size = 0.9 * Math.sin(Math.PI * beat) * grown;
+      const at = { x: pose.x + 1.02 * r * Math.sin(turn * TURN), y: pose.y + (0.15 + 0.38 * ((turn * 7) % 1)) * spec.size.height, z: pose.z + 1.02 * r * Math.cos(turn * TURN) };
+      pen.shapes.glint.add(at.x, at.y, at.z, size, size, size, PLAIN, 1, now * 2);
+    }
+    drawRim(pen, s, thrownAt(s) * grown, rgb(WATER[1]), 0.35, course.left);
+    drawPull(pen, s, (shieldIn(s) as ShieldSkill).reach ?? 0, rgb(WATER[1]), grown, course.left);
+  },
+  hit(fx, _, at, way) {
+    fx.flash(at, 2.4, WATER[1], 0.1);
+    fx.hoop(at, 2, '#ffffff', 0.25, way);
+    fx.spray('drop', at, way, 8, WATER, { speed: 9, up: 4, size: 0.42, life: 0.5 });
+    fx.glints(at, 4, [WATER[1], '#ffffff'], { reach: 1.6, size: 0.9, life: 0.35 });
+  },
+};
 
 /** Xả Nước: water shoots out of the tail in two jets, as if the car were a rocket. It leaves the ground wet. */
 const flush = (power: number): SkillLook => {
@@ -208,9 +262,82 @@ const flush = (power: number): SkillLook => {
   };
 };
 
+/**
+ * Xả Nước Tàng Hình, the flush with an item: the car bursts into water and is gone. Its driver still sees it, as a ghost with its jets
+ * (carView.ts). Everybody else sees the water it went up in, the rings it leaves on the ground, and the water it comes back out of.
+ */
+const vanish: SkillLook = (() => {
+  const run = flush(1.35);
+  const poof = (fx: Fx, s: Stand, big: number): void => {
+    const { radius, size } = s.spec;
+    fx.flash(middleOf(s), 2.6 * big, '#ffffff', 0.07);
+    fx.splash(s.pose, 1.5 * radius * big, 0.8 * size.height * big, WATER[1], 0.55);
+    fx.hoop(over(s.pose, 0.08), 3.2 * radius * big, '#ffffff', 0.3);
+    fx.burst('drop', middleOf(s), 12 * big, WATER, { speed: 8, up: 7, size: 0.5, life: 0.7, stain: 0.4 });
+    fx.burst('smoke', middleOf(s), 6, FOAM, { speed: 5, up: 2, size: 1.1, life: 0.4 });
+  };
+  return {
+    begins(fx, s) {
+      poof(fx, s, 1);
+      fx.swirl(s.pose, s.spec.radius * 2.6, 0.7, true);
+      if (s.own) run.begins(fx, s);
+    },
+    ends: (fx, s) => poof(fx, s, 0.8),
+    runs(fx, s, turn) {
+      if (s.own) return run.runs!(fx, s, turn);
+      if (turn % 9 === 0 && s.c.grounded) fx.hoop({ x: s.c.x, y: s.c.y + 0.06, z: s.c.z }, 1.5, WATER[1], 0.45);
+    },
+    draw(pen, s, course) {
+      if (s.own) run.draw(pen, s, course);
+    },
+  };
+})();
+
+/** How high the tornado of a whirl stands, metres, and how far it is through its own life when the whirl lets go: thin, and about to break at its waist. */
+const TWISTER = { high: 10, ends: 0.8 };
+
+/** The whirl that stands where the giant toilet has broken: a tornado of water, a splash around its foot, and water that turns on the ground as far as it has hold of the cars. */
+const whirl: WhirlLook = {
+  opens(fx, at, reach) {
+    fx.splash(at, 0.5 * reach, 3.2, WATER[1], 0.75);
+    fx.hoop(over(at, 0.06), 1.1 * reach, '#ffffff', 0.35);
+  },
+  draw(pen, at, reach, done, color, now) {
+    const { shapes } = pen;
+    shapes.tornado.add(at.x, at.y, at.z, 1.05 * reach, TWISTER.high, 1.05 * reach, rgb(WATER[2]), packLife(TWISTER.ends * done, at.id));
+    // Water winds in towards its middle, and dashes in the colour of its owner show how far out it takes hold.
+    const there = Math.min(1, (1 - done) / 0.15);
+    pen.ring(shapes.whirl, at, reach, 0.7, rgb(WATER[1]), 0.5 * there, now * 7);
+    pen.ring(shapes.whirl, at, 0.7 * reach, 1.1, rgb('#ffffff'), 0.45 * there, now * 10 + 1);
+    pen.ring(shapes.swirl, over(at, 0.05), 0.55 * reach, 1, PLAIN, there, now * 9);
+    pen.ring(shapes.dashes, over(at, 0.09), reach + 0.28, 1, color, 0.9 * there, now * 3);
+  },
+};
+
 export const toilet: KitLook = {
   shot: poo,
   mine: plunger,
-  defense: [ward(SHIELD, 1.18, false), ward(GOLD, 1.32, true)],
-  move: [flush(1), flush(1.35)],
+  whirl,
+  defense: [ward(SHIELD, 1.18), orb],
+  move: [flush(1), vanish],
+  // The ball of water throws somebody out.
+  tosses(fx, at, way) {
+    fx.flash(at, 3.2, '#ffffff', 0.08);
+    fx.hoop(at, 2.6, '#ffffff', 0.25, way);
+    fx.hoop(at, 1.9, WATER[1], 0.38, way);
+    fx.splash({ ...at, y: fx.floor(at) }, 1.3, 2.2, WATER[1], 0.45);
+    fx.spray('drop', at, way, 10, WATER, { speed: 13, up: 6, size: 0.5, life: 0.7, stain: 0.4 });
+  },
+  blasts: {
+    // The whirl lets go: the water in it flies out with everybody it had.
+    attack(fx, at, reach) {
+      const ground = { x: at.x, y: fx.floor(at), z: at.z };
+      fx.flash(over(ground, 2), 0.9 * reach, '#ffffff', 0.1);
+      fx.splash(ground, 0.7 * reach, 4, WATER[1], 0.7);
+      fx.hoop(over(ground, 0.08), 1.3 * reach, '#ffffff', 0.32);
+      fx.hoop(over(ground, 0.1), reach, WATER[2], 0.5);
+      fx.ring(ground, reach, WATER[1], 2, 0.4);
+      fx.burst('drop', over(ground, 1), 16, WATER, { speed: 2.2 * reach, up: 9, size: 0.7, life: 0.9, stain: 0.5 });
+    },
+  },
 };

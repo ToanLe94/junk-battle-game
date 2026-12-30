@@ -1,8 +1,9 @@
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import { BOTTOM, groundAt, type Arena } from '../game/arena';
 import type { CarState } from '../game/car';
-import { has, strongest } from '../game/effects';
+import { has, hides, strongest } from '../game/effects';
 import { pressureOf } from '../game/kit';
 import { DEG, DT, clamp, lerp } from '../game/math';
 import { ATTACK, GIANT, MOVE, type CarSpec, type Tuning } from '../game/tuning';
@@ -20,6 +21,8 @@ const MAX_LEAN = 6 * DEG;
 const MAX_DIVE = 4 * DEG;
 /** Seconds. */
 const FLASH = 0.09;
+/** A car that hides shows for so many seconds when something hits it. */
+const SHOWN = 0.25;
 /** How strong the light under a car is, 0..1. */
 const GLOW = 0.6;
 /** A car this many metres from the camera is drawn with fewer triangles, until it is this much closer again. */
@@ -108,6 +111,8 @@ export class CarView {
   private recoil = 0;
   private toss = 0;
   private flash = 0;
+  /** Seconds for which a hit goes on showing a car that hides. */
+  private shown = 0;
   private far = false;
   /** How far it has spun around itself, and its drum: radians. */
   private turned = 0;
@@ -149,6 +154,11 @@ export class CarView {
     this.front = this.body.mouth ?? plainMouth(spec);
   }
 
+  /** Everything of it that is drawn. */
+  get meshes(): AbstractMesh[] {
+    return this.root.getChildMeshes();
+  }
+
   /** Height of whatever is above the middle of the car, in metres. */
   get roof(): number {
     return this.body.roof;
@@ -171,9 +181,10 @@ export class CarView {
     this.squashSpeed -= press;
   }
 
-  /** Something hit the car. */
+  /** Something hit the car. One that hides shows for a moment. */
   hit(): void {
     this.flash = FLASH;
+    this.shown = SHOWN;
   }
 
   /** The car is out because it has fallen off the arena: it goes on falling. */
@@ -234,6 +245,11 @@ export class CarView {
     return this.spot(pose, this.front);
   }
 
+  /** Where its wheels stand, and how big they are: front left, front right, back left, back right. */
+  feet(pose: Pose): (Point & { r: number })[] {
+    return this.body.feet.map(({ x, z, r }) => ({ ...this.spot(pose, [x, 0, z]), r }));
+  }
+
   /** `eye` is where the camera is. `own` is set for the player's own car: it turns its guns at once. */
   update(before: CarState, now: CarState, pose: Pose, dt: number, arena: Arena, tuning: Tuning, eye: Point, own?: OwnView): void {
     const spec = tuning.cars[now.model];
@@ -279,7 +295,11 @@ export class CarView {
     const stance = this.stance(pose);
     this.sinking = now.alive ? Infinity : this.sinking + dt;
     const sinks = this.sinking < SINKS + CLOSING;
-    this.root.setEnabled((now.alive || sinks) && rushing !== 'gone');
+    // A car that hides is not there for anybody else, but for the moment after a hit, when all of it lights up.
+    const cloaked = now.alive && has(now, 'cloak');
+    this.shown = Math.max(0, this.shown - dt);
+    const unseen = hides(now, !!own) && this.shown === 0;
+    this.root.setEnabled((now.alive || sinks) && rushing !== 'gone' && !unseen);
     const foot = this.spot(pose, [0, 0, 0]);
     this.root.position.set(foot.x, foot.y - (sinks ? sunk(arena, tuning, this.sinking) : 0), foot.z);
     // The slope is known along its real nose and across it.
@@ -301,13 +321,13 @@ export class CarView {
       aimYaw: (own?.aim.yaw ?? now.aimYaw) - stance.yaw, aimPitch: own?.aim.pitch ?? now.aimPitch,
       recoil: this.recoil, toss: this.toss, closed: this.closed, drum: this.drum, blade: ARC * this.side * cutAt(this.cutting),
       far: this.far, dt,
-      look: this.flash > 0 ? 'white' : 'paint',
+      look: this.flash > 0 || (cloaked && !own) ? 'white' : cloaked ? 'ghost' : 'paint',
       armed: boost === 0 || kind !== GIANT, // a giant thing takes the place of the guns
     });
 
     // The shadow stays on the ground and shrinks as the car goes up: that is how a jump reads from above.
     // Around it lies light in the colour of the player, which tells two cars of the same kind apart.
-    if (!now.alive || ground.y <= BOTTOM) return;
+    if (!now.alive || ground.y <= BOTTOM || unseen) return;
     const drop = Math.max(0, stance.y - ground.y);
     const size = clamp(1 - drop * 0.09, 0.45, 1);
     this.parts.shadows.add({

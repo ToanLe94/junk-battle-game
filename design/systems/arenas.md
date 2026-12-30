@@ -1,7 +1,7 @@
 # Arena: map và cách đưa map vào game (Arenas)
 
-Trạng thái: **Mặt Trăng và Sao Mộc đã vào game** (v2.0, 2026-12-29). Người chơi chọn sân trong menu; ai chưa chọn thì vào Mặt Trăng.
-Sân thử cũ vẫn còn ở `?arena=testTrack`. Ba arena còn lại trong brief chưa làm. Kết quả kiểm ở cuối mục 7.
+Trạng thái: **Mặt Trăng, Sao Mộc và Đảo Dung Nham đã vào game** (v3.0, 2026-12-30). Người chơi chọn sân trong menu; ai chưa chọn thì vào
+Mặt Trăng. Sân thử cũ vẫn còn ở `?arena=testTrack`. Ba arena còn lại trong brief chưa làm. Kết quả kiểm ở cuối mục 7.
 
 Đọc kèm `car-handling.md` (mục 3.11: các khối xe đụng được, mục 4.3: va chạm) và `effects.md` (bóng và vòng nằm trên dốc).
 
@@ -31,15 +31,36 @@ Riêng cho **Sao Mộc**, sân treo trên trời:
 | Đẩy nhẹ không mất máu | Vẫn tính công, nhưng chỉ trên sân hở | Ủi từ từ ra mép là cách chơi hay của sân này |
 | Cổng phía nam | Đóng bằng tường năng lượng màu cam | Trong ảnh là đường vào sân, bên ngoài chỉ có một con dốc cụt |
 | Bố cục | Sàn, cầu, cột và rào năng lượng đúng như ảnh Blender bạn đã duyệt. 41 trong 126 món nhỏ (thùng, rào bê tông, thùng phuy) dời đi, đa số dưới 3 m, xa nhất 11 m | Đứng ở chỗ cũ thì giữa chúng có những khe giữ xe lại, hoặc chắn lối lên cầu |
+| Lan can cầu và rào ở mép sàn | Bỏ hết lan can của 12 cầu, và 31 rào bê tông ở mép sàn giữa các cầu | Bạn yêu cầu, để sân nguy hiểm hơn: 20 chỗ bạn gạch đỏ trên ảnh. Rào nằm giữa sàn, thùng, rào năng lượng phía ngoài và lan can quanh cổng nam giữ nguyên |
 | Điểm xuất phát | Cách tâm 42 m, mỗi xe xoay về phía có đường trống | 46 m như Mặt Trăng thì đứng sát mép; nhìn thẳng vào tâm thì trước mặt là khoảng không |
 | Tiếng rơi vào mây | Dùng lại tiếng hơi nước đã có, hạ giọng | Không tốn credit. Muốn tiếng riêng thì gen sau |
 
+Riêng cho **Đảo Dung Nham**, sân gộp Mặt Trăng, Sao Hỏa, băng và dung nham trên một tảng đá (`mix`). Bạn đã duyệt hình, bảo chỉ bỏ lan can
+cầu, và "xe rơi xuống dung nham thì bị mất máu dần":
+
+| Điểm | Đã chọn | Vì sao |
+| --- | --- | --- |
+| Mất máu bao nhiêu | 10% máu đầy mỗi giây, xe nào cũng vậy | Xe to không lợi hơn xe nhỏ. Đủ 10 giây để tìm đường lên, mà lội qua một lần vẫn đau |
+| Trong dung nham lái thế nào | Vẫn lái, bắn và dùng skill. Tốc độ tối đa còn 70% | Rơi xuống là bị phạt chứ không phải hết lượt |
+| Ra bằng đường nào | Chín bờ thoải, mỗi bờ rộng từ 5 m. Bờ khác là vách đứng cao 2 m. Bay hoặc nhảy qua vách cũng được | Có đường lên thì mới là "mất máu dần", không thì là án tử chậm |
+| Bị đẩy xuống rồi cháy hết máu | Người đẩy được tính hạ, dù xe đó cháy bao lâu. Tự lái xuống thì không ai được điểm | Như rơi khỏi Sao Mộc |
+| Khiên và bất tử | Bất tử thì không cháy. Khiên thì đỡ được như đỡ lửa | Dung nham là lửa. Chỉ vực thẳm mới không gì cứu được |
+| Mép ngoài của tảng đá | Rơi ra là bị hạ, y như Sao Mộc | Hình là một hòn đảo giữa không gian, không có gì đỡ ở dưới |
+| Lan can | Bỏ ở ba cầu. Rào bê tông trên đất giữ nguyên | Bạn chọn vậy. Dốc cụt phía tây cũng không có lan can, cho cùng kiểu |
+| Mặt băng | Bám đường như đất | Bạn chưa yêu cầu trơn. Muốn trơn thì xem mục 8 |
+| Cầu | Thấp hơn ảnh một chút: mặt cầu 2.6 m, dốc 24° | Ảnh dốc hơn mức 25° mà mọi sân phải theo |
+| Bố cục | Đúng như ảnh đã duyệt. Khoảng một chục món dời 1–2 m, đoạn đường gãy cao thêm 0.35 m | Chỗ cũ có khe giữ xe lại |
+| Trời | Trái Đất, mặt trời, hành tinh có vành và các mặt trăng nằm rải quanh trời. Không có cột khói, vệ tinh và tàn lửa bay của ảnh | Trong ảnh chúng chen vào một góc nhìn. Trong game người chơi quay đủ vòng |
+| Tiếng cháy trong dung nham | Dùng lại tiếng lửa đã có | Không tốn credit |
+
 ## 1. Tổng quan (Overview)
 
-Một arena rộng khoảng 120 m, thuộc một trong hai kiểu:
+Một arena rộng 120–165 m, thuộc một trong ba kiểu:
 
 - **Có đất** (Mặt Trăng, sân thử): lòng chảo có tường ngoài, địa hình, và những món đồ đứng trên đó.
 - **Hở** (Sao Mộc): những sàn treo trên trời, nối nhau bằng cầu. Ngoài sàn và cầu không có gì cả (mục 3.8).
+- **Có bờ** (Đảo Dung Nham): một mảnh đất hình gì cũng được, có địa hình như kiểu đầu, có sông dung nham chảy qua, và ngoài mép là vực
+  như kiểu thứ hai (mục 3.10 và 3.11).
 
 Kiểu nào cũng gồm hai nửa:
 
@@ -69,6 +90,13 @@ Sao Mộc:
 - Cầu là cổ chai: qua cầu là lộ mặt, nhưng không có đường nào khác.
 - Lạc đường thì nhìn ba cột sét ở bắc, nam và đông nam; sàn giữa cao hơn sáu sàn kia.
 
+Đảo Dung Nham:
+
+- Bốn vùng đất vá lại thành một hòn đảo trôi giữa không gian: nhìn màu đất dưới bánh là biết mình đang ở đâu.
+- Dung nham là chỗ để ủi người khác xuống, và cũng là đường tắt cho ai chịu mất máu.
+- Ba cây cầu là chỗ ai cũng phải qua. Đứng chờ ở đầu cầu thì có lợi, nhưng sau lưng là dung nham.
+- Sân rộng nhất: có chỗ để chạy trốn, và mười xe không giẫm lên nhau.
+
 ## 3. Luật (Rules)
 
 ### 3.1 Mặt Trăng có gì
@@ -94,10 +122,13 @@ Mọi arena, kể cả sân thử, phải theo. Test kiểm hết (mục 7). Sâ
 - Mặt chạy được dốc tối đa 25°. Chỗ dốc nhất của Mặt Trăng là 24.9°, ở lưng vành đá.
 - Dưới cầu có ít nhất 4 m. Ống thì 3.75 m: vừa đủ cho xe cao nhất chui qua.
 - Chân dốc nằm trên mặt đất, đầu dốc nối đúng mặt cầu. Mọi xe qua được mọi cầu từ đứng yên, cả hai chiều, không vấp.
-- Mỗi điểm xuất phát trống, có 8 m đường thẳng phía trước, cách điểm bên cạnh hơn 20 m.
+- Mỗi điểm xuất phát trống, có 8 m đường thẳng phía trước, cách điểm bên cạnh hơn 20 m. Đất ở đó phẳng nên xe không tự trôi, và sau lưng đủ
+  trống để camera lùi hết cỡ.
 - Quanh mỗi bệ rơi đồ trống 3 m.
 - **Không có chỗ kẹt.** Xe rơi vào bất cứ đâu cũng tự chạy ra được, không cần bấm `R`. Hai mặt phẳng song song thì hoặc chạm nhau,
-  hoặc cách nhau từ 3.2 m: hẹp hơn thì xe rơi ngang vào khe là mắc lại.
+  hoặc cách nhau từ 3.2 m: hẹp hơn thì xe rơi ngang vào khe là mắc lại. Trên Đảo Dung Nham có vài kẽ đá mà xe không ngang bằng vẫn nằm
+  gọn: ở đó `R` phải đưa ra được.
+- Xe xuất phát quay lệch khỏi tâm tối đa 66°.
 - Dưới 200 món đồ. Hơn thì phải tăng `MOST_THINGS` trong `src/render/arenaToon.ts`; mỗi món tốn một chỗ trong bộ nhớ của shader.
 
 Địa hình (hố, gờ, vành, bờ) và các loại khối: `car-handling.md` mục 3.11.
@@ -106,7 +137,8 @@ Mọi arena, kể cả sân thử, phải theo. Test kiểm hết (mục 7). Sâ
 
 - Mặt đất nhìn thấy lệch mặt đất xe chạy dưới 4 cm.
 - Món đồ: 95% bề mặt trong tầm xe lệch khối va chạm dưới 0.35 m, chỗ lệch nhất dưới 0.8 m (dây điện của tủ lạnh). Ngược lại,
-  chỗ nào xe đụng được thì phải có thứ để thấy ở gần đó.
+  chỗ nào xe đụng được thì phải có thứ để thấy ở gần đó: 90% chỗ dưới 0.65 m, chỗ xa nhất dưới 0.95 m. Đảo Dung Nham được nới tới 0.8 và
+  1.15 m, vì đá và cột đèn của nó thon dần lên trên.
 - Khối của ba món to phải bọc hình tới tận nóc. Xe không lên tới đó, nhưng camera bay ở tầm ấy và chỉ biết tránh khối.
 - Bề rộng của một hàng rào năng lượng (`wide`) tính cả hai cột của nó.
 - Thứ không có trong luật thì không được cản đường: sỏi, tia lửa điện của tủ lạnh, đá và cột đèn ngoài rào.
@@ -142,15 +174,15 @@ Trăng; Sao Mộc khác ở đâu thì xem mục 3.7.
 
 ### 3.7 Sao Mộc có gì
 
-Con số từng món nằm trong `data/arenas.json`, mục `jupiter`: 7 sàn, 12 cầu, 126 món đồ.
+Con số từng món nằm trong `data/arenas.json`, mục `jupiter`: 7 sàn, 12 cầu, 95 món đồ.
 
 | Phần | Chi tiết |
 | --- | --- |
-| Sàn giữa | Đa giác rộng 26 m, cao 1.36 m, có 9 rào bê tông và 2 bệ rơi đồ |
+| Sàn giữa | Đa giác rộng 26 m, cao 1.36 m, có 3 rào bê tông ở giữa và 2 bệ rơi đồ. Mép để hở cả vòng |
 | Sáu sàn ngoài | Mỗi sàn rộng 33 m, tâm cách giữa sân 43.5 m, mặt sàn ở độ cao 0. Xa nhất cách tâm 60 m |
-| Cầu | Rộng 8.6 m, lan can 1.05 m. Sáu cầu từ sàn giữa ra (thoải, lên 1.36 m), sáu cầu nối các sàn ngoài thành vòng |
+| Cầu | Rộng 8.6 m, không lan can (`rails` 0). Sáu cầu từ sàn giữa ra (thoải, lên 1.36 m), sáu cầu nối các sàn ngoài thành vòng |
 | Rào năng lượng | 19 tấm cao 4.8 m ở phía ngoài. Tấm màu cam chắn cổng phía nam. Phía trong và cạnh các cầu để hở |
-| Chỗ nấp | 43 chồng thùng từ một tới ba tầng, 51 rào bê tông, 4 thùng phuy, một đống sắt vụn |
+| Chỗ nấp | 43 chồng thùng từ một tới ba tầng, 20 rào bê tông, 4 thùng phuy, một đống sắt vụn |
 | Cột sét | Ba cột cao 14 m: bắc, nam, đông nam |
 | Bệ rơi đồ | 8 bệ: 2 ở sàn giữa, 6 sàn ngoài mỗi sàn một bệ |
 | Xuất phát | 10 điểm cách tâm 42 m, trên sáu sàn ngoài, mỗi xe xoay về phía có đường trống |
@@ -189,15 +221,67 @@ Con số từng món nằm trong `data/arenas.json`, mục `jupiter`: 7 sàn, 12
 - Bảng tin ghi "… rơi khỏi sân", hoặc "… hạ …" nếu có người được tính.
 
 **Bot.** Đi từ sàn này sang sàn kia theo đường cầu ngắn nhất. Tới gần mép thì phanh lại, không drift, và không nhảy nếu chỗ đáp không có
-sàn. Bị đẩy mạnh thì vẫn rơi, và đang rơi mà có chiêu bay hoặc nhảy thì dùng.
+sàn. Đi chậm mà sắp ra mép thì dừng rồi lùi lại, vì không còn gì chặn xe. Bị đẩy mạnh thì vẫn rơi, và đang rơi mà có chiêu bay hoặc nhảy thì dùng.
 
 ### 3.9 Chọn sân
 
-- Menu có hai ô ảnh dưới nút chơi. Bấm ô kia thì trang tải lại ở sân đó, và lần sau mở game vẫn vào sân đó.
+- Menu có một ô ảnh cho mỗi sân, dưới nút chơi. Bấm ô nào thì trang tải lại ở sân đó, và lần sau mở game vẫn vào sân đó. Số sân lẻ thì ô cuối
+  nằm ngang hết hàng.
 - `?arena=<id>` trong địa chỉ thắng lựa chọn đã lưu, nên gửi link là gửi luôn cả sân.
 - **Chơi mạng:** phòng thuộc về sân lúc nó được tạo. "Chơi nhanh" chỉ ghép với người cùng sân. Nhập mã của phòng ở sân khác thì trang tự
   mở sân đó, bấm vào phòng là xong.
 - Sân thử không có trong menu và không chơi mạng được.
+
+### 3.10 Đảo Dung Nham có gì
+
+Con số từng món nằm trong `data/arenas.json`, mục `mix`: 133 món đồ, 243 khối va chạm và 704 đoạn vách bờ. Đất rộng 14 700 m², dung nham
+1 400 m² (Mặt Trăng rộng 11 300 m²).
+
+| Phần | Chi tiết |
+| --- | --- |
+| Tảng đá | Hình méo, nơi xa nhất cách tâm 83 m. Ngoài mép là vực |
+| Bốn vùng | Đất xám Mặt Trăng phía tây, đất đỏ Sao Hỏa ở bắc, tây nam và đông nam, băng ở giữa, nam và đông bắc. Chỉ khác màu |
+| Sông dung nham | Một sông chính chạy từ bắc xuống nam qua giữa sân, một sông phía tây, một sông phía đông. Mặt dung nham thấp hơn đất 2 m. Vài chỗ chảy qua mép đảo thành thác |
+| Cầu | Ba cầu qua sông chính, rộng 7 m, mặt cầu cao 2.6 m, không lan can |
+| Đường trên cao | Một dốc cụt phía tây, một vòm và một đoạn đường gãy phía đông |
+| Bờ thoải | Chín chỗ dốc từ dung nham lên đất |
+| Món to | Tủ lạnh, lò nướng, máy giặt, hai ống lớn, bốn cụm tinh thể băng, ba mỏm đá, ba dàn đèn, chảo ăng-ten |
+| Chỗ nấp | 32 rào bê tông, 22 tảng đá, thùng hàng và đồ lặt vặt |
+| Địa hình | 7 hố, có gờ; 14 gò thấp ở rìa, dốc nhất 24.7° |
+| Bệ rơi đồ | 8 bệ, rải cả bốn vùng |
+| Xuất phát | 10 điểm cách tâm 45 m, đều trên đất phẳng |
+
+**Vẽ.** Ba bậc sáng, bóng đổ tính một lần và viền đen như hai sân kia. Khác ở chỗ:
+
+- **Dung nham** chảy theo dòng sông, có vỏ nguội trôi và kẽ sáng (`lavaToon.ts`). Bật "Giảm chuyển động" thì nó đứng yên.
+- Vách bờ ngả đỏ ở chỗ gần dung nham, và mặt đất sát bờ hắt ánh cam.
+- Mặt đất là một ảnh chụp từ trên xuống, 3072 × 3072.
+
+### 3.11 Bờ, vực và dung nham
+
+**Bờ.** `coast` trong JSON là hai đường viền: của đất (`shore`) và của cả tảng đá (`rim`). Trong đất là đất, trong đá mà ngoài đất là dung
+nham, ngoài đá là vực. Mỗi đoạn viền là một vách: chặn xe ở dưới, không là gì cả với xe ở trên. Đạn và mắt bay qua sông được, và dừng ở
+vách hay mặt dung nham.
+
+**Trong dung nham** (`burn`, `slow`, chỉnh được trong bảng chỉnh số):
+
+- Xe chạy trên mặt dung nham, mất **10% máu đầy mỗi giây**, tốc độ tối đa còn 70%. Lên bờ thì còn cháy và chậm thêm 0.6 giây.
+- Chạy trên cầu hay bay ngang phía trên thì không sao. Bất tử thì không cháy.
+- Đang bị người khác đốt mà rơi xuống thì cháy theo cái mạnh hơn, không cộng dồn.
+- **Tính hạ gục:** ai đẩy hoặc bắn trúng xe đó trong 5 giây trước khi nó xuống thì được tính, dù nó cháy lâu bao nhiêu. Lên được bờ quá một
+  giây thì thôi. Không ai đẩy thì bảng tin ghi "… cháy trong dung nham", và không ai được điểm.
+- Mìn, vật phẩm và bẫy rơi xuống dung nham thì mất. Bẫy phun ra mà chạm dung nham thì không mở.
+- `R` không kéo xe lên khỏi dung nham: nó chỉ dời xe sang chỗ khác dưới đó. Nếu không thì bấm `R` là đường lên nhanh nhất.
+- Màn hình ghi "Dung nham đốt xe! Tìm bờ thoải để lên".
+
+**Ra khỏi mép đảo** thì theo luật rơi của mục 3.8. Theo dòng dung nham trôi qua mép cũng vậy.
+
+**`R` trên dải đất hẹp.** Giữa rào và dung nham có những dải không đủ 1.5 m đất quanh xe. Ở đó `R` tìm lần hai với đòi hỏi thấp hơn (0.2 m
+tới mép, 48 hướng, xa tới 16 m, sang bờ kia cũng được), rồi lần ba xuyên qua cả vật cản, cho xe nằm trong kẽ kín.
+
+**Bot** biết đất được chia thành những mảnh không lõm (`areas`), nên đi vòng quanh sông và qua cầu. Rơi xuống dung nham thì nó theo dòng tới
+bờ thoải đáng đi nhất, phanh lại, chỉnh thẳng rồi mới lên. Bị ép giữa rào và dung nham, sau lưng không còn 2.5 m để quay đầu, thì nó chịu
+bỏng mà lội qua. Trước một đỉnh dốc mà với tốc độ đang có nó sẽ bay ra khỏi đảo thì nó phanh, và không bấm skill lao về phía đó.
 
 ## 4. Con số (Formulas)
 
@@ -210,25 +294,32 @@ sàn. Bị đẩy mạnh thì vẫn rơi, và đang rơi mà có chiêu bay ho�
 | Hố bán kính `R`, sâu `D` | `−D/2 · (1 + cos(π·d/R))` | `π·D/(2R)` |
 | Vành hoặc gờ cao `h` ở bán kính `R`, chân rộng `w` | `h · (1 − t²)²` với `t = (d − R)/w` | `1.54 · h/w` |
 | Bờ cao `h`, từ `a` tới `b` | `h · t² · (3 − 2t)` với `t = (d − a)/(b − a)` | `1.5 · h/(b − a)` |
+| Hố có đáy phẳng bán kính `f` | `−D/2 · (1 + cos(π·t))` với `t = max(0, d − f)/(R − f)` | `π·D/(2(R − f))` |
+| Gò cao `h`, nửa rộng `w`, nửa dài `l` | `h · (1 − a² − b²)²` với `a` = ngang/`w`, `b` = dọc/`l` | `1.54 · h/w` |
 
 Ví dụ: vành đá cao 2.2, chân rộng 7.3: `1.54 × 2.2 / 7.3 = 0.464`, tức 24.9°.
 
-`src/game/arena.ts` và `tools/arena/moon.py` tính cùng công thức này. Sửa một bên thì phải sửa cả hai; test so hai bên.
+`src/game/arena.ts`, `tools/arena/moon.py` và `tools/arena/mix/relief.py` tính cùng công thức này. Sửa một bên thì phải sửa cả ba; test so hình
+với luật.
 
 Sân hở không có địa hình: ngoài sàn và cầu, đất tính là sâu 100 m (`BOTTOM`), tức sâu hơn mọi thứ rơi được trước khi biến mất. Bị hạ sau
 `√(2 × 14 / 20) = 1.18` giây kể từ lúc rời mép.
 
 ### 4.2 Ngân sách
 
-| | Mặt Trăng | Sao Mộc | Mức cho phép |
-| --- | --- | --- | --- |
-| Tam giác trong file | 59 152 | 36 174 | 60 000 |
-| Dung lượng file | 2.97 MB, trong đó ảnh 0.85 MB | 2.61 MB, trong đó ảnh 1.14 MB | 3.5 MB |
-| Draw call, map và một xe | 29 | 28–32 | |
-| Draw call, 10 xe đánh nhau, lúc nặng nhất | 99 | 103 | 150 (brief) |
-| Tam giác, 10 xe đều là mô hình, đủ mười kit, lúc nặng nhất | 278 nghìn | 285 nghìn | 300 nghìn (brief) |
+| | Mặt Trăng | Sao Mộc | Đảo Dung Nham | Mức cho phép |
+| --- | --- | --- | --- | --- |
+| Tam giác trong file | 59 152 | 32 584 | 43 071 | 60 000 |
+| Dung lượng file | 2.97 MB, trong đó ảnh 0.85 MB | 2.45 MB, trong đó ảnh 1.14 MB | 2.76 MB, trong đó ảnh 0.99 MB | 3.5 MB |
+| Draw call, map và một xe | 29 | 28–32 | 25–31 | |
+| Draw call, 10 xe đánh nhau, lúc nặng nhất | 99 | 103 | 125 | 150 (brief) |
+| Tam giác, 10 xe đều là mô hình, đủ mười kit, lúc nặng nhất | 278 nghìn | 272 nghìn | 291–345 nghìn | 300 nghìn (brief) |
 
-Đo trong trận thật: Mặt Trăng ngày 2026-12-28, Sao Mộc ngày 2026-12-29. Riêng Mặt Trăng chiếm khoảng 97 nghìn tam giác, Sao Mộc khoảng 87
+**Đo lại cả ba sân ngày 2026-12-30** (mỗi trận 2 phút, 720 khung hình, mười xe, có vật phẩm): trung vị Mặt Trăng 254 nghìn tam giác, Sao Mộc
+201 nghìn, Đảo Dung Nham 235–244 nghìn. **Vượt 300 nghìn:** Mặt Trăng 3.6% khung hình (nặng nhất 349 nghìn), Đảo Dung Nham 0–2.4%, Sao Mộc
+không. Các hiệu ứng thêm từ ngày 28 đã ăn hết phần dư của Mặt Trăng. Card đồ họa vẫn thừa sức (R10), nên chưa cắt gì.
+
+Số cũ trong bảng đo trong trận thật: Mặt Trăng ngày 2026-12-28, Sao Mộc ngày 2026-12-29. Riêng Mặt Trăng chiếm khoảng 97 nghìn tam giác, Sao Mộc khoảng 76
 nghìn. Rủi ro ghi ở bản trước đã xảy ra: mười xe đều là mô hình thì có 5–9% khung hình vượt 300 nghìn. Vì vậy xe ở xa giờ được vẽ bằng
 khoảng nửa số tam giác (`car-models.md` mục 3.6), và không khung hình nào vượt nữa. Dồn cả mười xe cùng 700 hạt vào một khung hình bằng tay
 thì Mặt Trăng có một chỗ phía nam còn tới 324 nghìn; trong trận thật chưa gặp.
@@ -249,6 +340,11 @@ thì Mặt Trăng có một chỗ phía nam còn tới 324 nghìn; trong trận 
 | Bay từ dưới lên, ngay dưới một cây cầu | Nóc xe chạm gầm cầu thì dừng ở đó. Phải lái ra ngoài hông cầu mới lên được |
 | Đang rơi thì hết giờ bay, hay bị trói | Rơi tiếp như thường |
 | Bánh xe thò ra ngoài mép | Xe đứng vững chừng nào tâm xe còn trên sàn |
+| Xe trong dung nham mà bay hay nhảy | Lên được bờ như thường, còn cháy thêm 0.6 giây |
+| Xe chui dưới cầu bằng đường dung nham | Được: gầm cầu cách mặt dung nham 4 m |
+| Đang trong dung nham thì bị trói, đóng băng | Vẫn cháy. Hết trói mới lái ra được |
+| Trôi theo dung nham qua mép đảo | Rơi, và bị hạ như rơi khỏi mép |
+| Hồi sinh | Luôn trên đất, không bao giờ trong dung nham |
 | Địa chỉ có `?arena=` lạ | Mở sân đã chọn lần trước |
 | Đổi kích thước cửa sổ | Quầng sáng tính lại cỡ, không nháy |
 | Sửa `data/arenas.json` mà chưa dựng lại map | Game vẫn chạy với luật mới, hình cũ. Test báo đỏ |
@@ -261,49 +357,77 @@ thì Mặt Trăng có một chỗ phía nam còn tới 324 nghìn; trong trận 
 - **Chỉ server nói xe nào đã rơi.** Máy người chơi thấy xe rơi ngay, nhưng không tự loại ai: gói tin tới sau có thể nói xe đó đã kịp lên lại.
 - `design/game-brief.md`: ngân sách, các arena. `car-handling.md`: khối va chạm, độ dốc. `items.md`: bệ rơi đồ. `effects.md`: hình và tiếng
   lúc rơi.
-- Blender 4.5 LTS dựng Mặt Trăng, Blender 5.3 dựng Sao Mộc. Game và test không cần Blender.
-- Code phần luật: `src/game/arena.ts` (đất, sàn, cầu, tia), `roads.ts` (đường đi giữa các sàn cho bot), `damage.ts` (bị hạ vì rơi).
+- Blender 4.5 LTS dựng Mặt Trăng, Blender 5.3 dựng Sao Mộc và Đảo Dung Nham. Game và test không cần Blender.
+- Code phần luật: `src/game/arena.ts` (đất, sàn, cầu, vách bờ, tia), `coast.ts` (chỗ nào là đất, dung nham hay vực), `roads.ts` (đường đi giữa
+  các sàn cho bot), `trails.ts` (đường đi quanh sông và ra khỏi dung nham cho bot), `damage.ts` (bị hạ vì rơi, cháy trong dung nham).
 - Code phần hình: `src/render/arenaFile.ts` (đọc file), `arenaModel.ts` (dựng và làm mờ), `arenaTones.ts` (ánh sáng của từng sân),
-  `arenaToon.ts` (shader), `arenaAir.ts` (bầu trời, mây, rào năng lượng, sét), `sunlight.ts` (bóng), `neonGlow.ts` (quầng sáng),
+  `arenaToon.ts` (shader), `lavaToon.ts` (dung nham), `arenaAir.ts` (bầu trời, mây, rào năng lượng, sét), `sunlight.ts` (bóng),
+  `neonGlow.ts` (quầng sáng),
   `ground.ts` (đặt đồ nằm theo dốc), `sinking.ts` (xe chìm vào mây), `arenaView.ts` (vẽ khối khi không có hình).
 
 ## 7. Tiêu chí nghiệm thu (Acceptance criteria)
 
 ### Vitest
 
-- **R1. Bố cục.** Mục 3.2, cho cả ba sân, và phần bố cục của mục 3.8 cho Sao Mộc. Chỗ kẹt: thả xe hẹp nhất và xe rộng nhất vào mọi khe
+- **R1. Bố cục.** Mục 3.2, cho cả bốn sân, và phần bố cục của mục 3.8 cho Sao Mộc. Chỗ kẹt: thả xe hẹp nhất và xe rộng nhất vào mọi khe
   hẹp dưới 3 m, mũi chĩa thẳng vào vật, và vào hơn 1 000 chỗ ngẫu nhiên nằm giữa hai món. Lần nào xe cũng phải tự ra được.
-- **R2. Lên xuống.** Mười xe qua ba cầu của Mặt Trăng và 12 cầu của Sao Mộc, cả hai chiều, từ đứng yên, dưới 8 giây và không chạm gì. Dốc
+- **R2. Lên xuống.** Mười xe qua mọi cầu của ba sân, cả hai chiều, từ đứng yên, dưới 8 giây và không chạm gì. Dốc
   15°, 20°, 25° dẫn lên mặt cầu hay hộp đều không vấp. Đâm trên dốc không làm xe nảy lên quá 10 cm. Dốc không giúp leo lên vật đứng cạnh nó.
 - **R3. Tra cứu.** Bảng tra "vật nào ở gần" không bỏ sót vật nào ở 8 000 điểm ngẫu nhiên. Mười xe mỗi nhịp dưới 0.1 ms.
-- **R4. File hình.** Của cả hai sân: dựng từ đúng dữ liệu hiện tại, dưới 60 000 tam giác và 3.5 MB, đủ mesh và ảnh.
-- **R5. Thấy sao đụng vậy.** Mục 3.3, cho cả hai sân. Chỗ nào xe đứng được thì có sàn để thấy.
+- **R4. File hình.** Của cả ba sân: dựng từ đúng dữ liệu hiện tại, dưới 60 000 tam giác và 3.5 MB, đủ mesh và ảnh.
+- **R5. Thấy sao đụng vậy.** Mục 3.3, cho cả ba sân. Chỗ nào xe đứng được thì có đất, sàn hay dung nham để thấy. Ở mép đảo, hình lệch đường viền
+  tối đa 8 cm.
 - **R6** (phần không cần trình duyệt). File thiếu, sai hoặc cụt: không sót mesh nào, không đụng tới xe, console ghi lý do.
 - **R13. Sân hở.** Mục 3.8: ngoài sàn và cầu không có đất; rơi quá 14 m là bị hạ, dù có khiên; ai được tính; mìn, trap và vật phẩm rơi ra
   ngoài thì mất; `R` tránh mép; camera nhìn xuống; hình và tiếng lúc rơi. Bot chạy quanh Sao Mộc mà hầu như không tự rơi. Qua mạng: xe rơi
   tiếp cho tới khi server nói đã bị hạ.
 - **R15. Mây.** Các tấm mây luôn được vẽ từ xa tới gần, đủ mặt, và chỉ gửi lại cho card đồ họa khi thứ tự đổi.
+- **R16. Bờ.** Mục 3.11: ở 20 000 điểm ngẫu nhiên, bảng tra đất, dung nham hay vực cho cùng câu trả lời như đếm cạnh. Vách chặn xe ở dưới, không
+  chặn xe ở trên. Đạn bay qua sông và dừng ở vách.
+- **R17. Dung nham.** Mười xe đều mất 10% máu đầy mỗi giây, đi chậm hơn gần 30%, cháy thêm 0.6 giây sau khi lên. Trên cầu, trên không, bất tử:
+  không sao. Ai được tính. Mìn, vật phẩm, bẫy rơi xuống thì mất. `R` không kéo lên. Camera không ngửa xuống. Dòng nhắc trên màn hình.
+- **R18. Đường ra.** Chín bờ thoải, tâm xe có từ 5 m bề ngang để lên. Từ mọi chỗ tới mọi chỗ trên đất đều có đường. Bot rơi xuống bất cứ đâu
+  cũng lái ra được với phần lớn máu. Bot lao nhanh tới cầu thì phanh trước đỉnh, không bay khỏi đảo.
 
 ### Playwright (game thật trong trình duyệt)
 
 - **R6. Vào sân.** Người chơi không chỉnh gì thì vào Mặt Trăng, có hình đầy đủ. File hỏng thì vẽ khối, xe vẫn là mô hình; Sao Mộc thì vẽ
-  sàn, cầu và đồ đạc, bên dưới để trống.
-- **R7. Ngân sách.** Trên cả hai sân, 10 xe đều là mô hình, đánh nhau có vật phẩm: không quá 150 draw call và 300 nghìn tam giác, không
+  sàn, cầu và đồ đạc, bên dưới để trống; Đảo Dung Nham thì vẽ đất, dung nham màu cam và để trống ngoài mép.
+- **R7. Ngân sách.** Trên cả ba sân, 10 xe đều là mô hình, đánh nhau có vật phẩm: không quá 150 draw call và 300 nghìn tam giác, không
   shader nào biên dịch muộn, kể cả khi cầu mờ đi.
 - **R8. Vật che.** Chui gầm cầu, hay đứng khuất sau lò nướng: lúc đầu xe bị che gần hết, 20 nhịp sau thấy hơn một nửa. Tựa lưng vào tủ
   lạnh, lò nướng, máy giặt, cột rào (12 chỗ): không chỗ nào khung hình bị một màu phủ kín. Cột của sân thử cũng mờ đi như vậy, và shader
   cho việc đó đã có sẵn từ đầu trận.
 - **R9. Bloom.** Bật thì chỗ quanh neon sáng lên, hơn 40% khung hình không đổi, không chỗ nào tối đi. Quầng sáng không xuyên qua tủ
   lạnh.
-- **R12. Viền đen.** Đồ trên cả hai sân có viền: viền chiếm từ 0.4% tới 3% khung hình.
+- **R12. Viền đen.** Đồ trên cả ba sân có viền: viền chiếm từ 0.15% (Sao Mộc) hay 0.4% tới 3% khung hình.
 - **R13. Rơi, từ ghế người lái.** Lao khỏi mép Sao Mộc: thấy xe mình rơi, bị hạ, rồi trở lại trên một sàn.
-- **R14. Chọn sân.** Bấm ảnh sân kia trong menu thì trang mở sân đó, tải lại vẫn còn. Nhập mã phòng ở sân khác thì trang tự mở sân đó, và vào
+- **R17. Dung nham, từ ghế người lái.** Máu tụt, màn hình ghi phải làm gì, dung nham chảy.
+- **R14. Chọn sân.** Bấm ảnh sân khác trong menu thì trang mở sân đó, tải lại vẫn còn. Nhập mã phòng ở sân khác thì trang tự mở sân đó, và vào
   được phòng. Ở `server.test.ts` (Vitest): chơi nhanh chỉ ghép người cùng sân.
 
 ### Trên máy thật và với người thật
 
 - **R10. Hiệu năng.** Như S13 của `skills.md`: 10 xe, 1080p, 95% khung hình dưới 17 ms.
 - **R11. Giống ảnh.** Bạn lái một vòng và thấy đúng là map đã duyệt.
+
+### Kết quả của Đảo Dung Nham (2026-12-30)
+
+| Tiêu chí | Kết quả |
+| --- | --- |
+| R1–R8, R12, R14, R16–R18 | Đạt trong Vitest và Playwright. Playwright cả dự án: 113/113 |
+| Chỗ kẹt (R1) | 35 500 lần thả xe vào các khe, không lần nào mắc. Trước đó có vài khe giữ được xe, nên khoảng một chục món đã dời |
+| Đường ra (R18) | Thả 180 bot xuống khắp các sông: không xe nào cháy hết máu, nửa số xe ra sau 2.7 giây, chín phần mười sau 4.7 giây |
+| `R` | Từ 28 000 chỗ trên đất: chỗ nào cũng tìm được nơi trống. Chỉ với luật cũ thì 172 chỗ không có |
+| Mười bot đánh nhau 2 giờ | 2 599 lần bị hạ: 73 vì dung nham, 68 vì rơi khỏi mép, còn lại vì vũ khí. 124 trong 141 lần đó có người được tính. Xe ở trong dung nham khoảng 1% thời gian |
+| Bot đứng yên | 30 trận 3 phút: không xe nào đứng tại chỗ quá 4 giây mà không bị trói |
+| Đấu tay đôi | 540 trận, trung bình 38 giây. Xe thắng 44–56%, cân hơn Sao Mộc. 10% số trận kết thúc bằng dung nham hoặc cú rơi |
+| Luật cho mười xe | 0.05 ms mỗi nhịp, mức cho phép là 0.1 ms |
+| R10 | Máy dev (RTX 4060 Ti, 1080p), mười xe đánh nhau 25 giây: 99.9% khung hình dưới 17 ms, chậm nhất 50 ms. Card đồ họa mất 2.9 ms mỗi khung (Mặt Trăng 3.0), trang mất 3.0 ms (Mặt Trăng 2.5). **Chưa kiểm** trên card tích hợp |
+| Chơi mạng | Hai trình duyệt thật trong một phòng: một xe lái xuống dung nham, cả hai màn hình thấy cùng số máu tụt 10 mỗi giây, rồi "… cháy trong dung nham" |
+| Ba sân cũ | Cùng một hạt ngẫu nhiên thì trận đấu diễn ra y như trước, từng con số |
+| Test có bắt được lỗi không | Cố tình làm hỏng 27 chỗ, từng chỗ một: 24 bị bắt. Ba chỗ còn lại làm hỏng thì trận đấu gần như không đổi |
+| R11 | **Chờ bạn lái thử** |
 
 ### Kết quả (2026-12-27)
 
@@ -318,7 +442,18 @@ thì Mặt Trăng có một chỗ phía nam còn tới 324 nghìn; trong trận 
 | Shader muộn trên sân thử (2026-12-28) | Lần đầu một cột của sân thử mờ đi, trình duyệt mới dựng shader cho nó. Lỗi này có từ trước, giờ mới lộ ra khi test E10 của `effects.md` cho xe quay sang ngang. Đã sửa trong `src/render/arenaView.ts`. Mặt Trăng không bị |
 | R11 | **Chờ bạn lái thử** |
 
-### Kết quả của Sao Mộc và của việc chọn sân (2026-12-29)
+### Kết quả sau khi bỏ lan can và rào mép sàn (v2.1, 2026-12-29)
+
+| Tiêu chí | Kết quả |
+| --- | --- |
+| R1–R8, R12–R15 | Đạt trong Vitest và Playwright. Test mới: lao ngang qua mép cầu và mép sàn giữa hai cầu thì rơi, không chạm gì |
+| Bot rơi | Mười bot đánh nhau: 0.46 lần mỗi phút-xe (trước là 0.11). 167 lần rơi trong 360 phút-xe: 116 bị đẩy, 47 do phóng nhanh, 4 tự rơi |
+| Đấu tay đôi | 23% số trận kết thúc bằng một cú rơi (trước là 4%), trung bình 21 giây một trận (trước là 26). Xe thắng 41–59% |
+| Chỗ kẹt (R1) | 8 865 lần thả xe vào các khe còn lại, không lần nào mắc |
+| Mặt Trăng, sân thử | Cùng một hạt ngẫu nhiên thì trận đấu diễn ra y như trước |
+| R11 | **Chờ bạn lái thử** |
+
+### Kết quả của Sao Mộc và của việc chọn sân (2026-12-29, trước khi bỏ lan can)
 
 | Tiêu chí | Kết quả |
 | --- | --- |
@@ -334,7 +469,7 @@ thì Mặt Trăng có một chỗ phía nam còn tới 324 nghìn; trong trận 
 | Cân bằng giữa mười xe | Bot đấu tay đôi trên Sao Mộc: xe thắng nhiều nhất 60%, ít nhất 38% (`skills.md` mục 4.5) |
 | R11 | **Chờ bạn lái thử** |
 
-Chưa kiểm ở cả hai sân: trình duyệt khác ngoài Chromium, card tích hợp, người chơi thật.
+Chưa kiểm ở cả ba sân: trình duyệt khác ngoài Chromium, card tích hợp, người chơi thật.
 
 ## 8. Để sau
 
@@ -343,8 +478,11 @@ Chưa kiểm ở cả hai sân: trình duyệt khác ngoài Chromium, card tích
 - **Pod vàng** (mốc 4) theo brief rơi ở giữa arena, nhưng giữa Mặt Trăng là tủ lạnh. Cần chọn chỗ khác, ví dụ trên vành đá. Trên Sao Mộc thì
   giữa sân trống, bán kính 3.7 m.
 - **Vòm thu hẹp** (mốc 4). Trên Sao Mộc, vòm ép mọi người qua sáu cây cầu về sàn giữa: cần chừa đủ giờ để qua cầu.
-- **Âm nền** của hai sân, và tiếng riêng cho cú rơi vào mây. Hỏi trước khi gen.
-- **Ba arena còn lại.** Sân có đất thì dùng lại `tools/arena/` trừ `moon.py`; sân hở thì theo `tools/arena/jupiter/`.
+- **Âm nền** của ba sân, tiếng riêng cho cú rơi vào mây, tiếng dung nham sôi. Hỏi trước khi gen.
+- **Băng trơn** trên Đảo Dung Nham: game có sẵn cách làm trượt bánh, chỉ cần biết chỗ nào là băng. Chưa làm vì bạn chưa yêu cầu.
+- **Vòm thu hẹp trên Đảo Dung Nham** (mốc 4): sông chính chạy qua giữa sân, nên vòm nhỏ nhất phải chừa cả hai bờ và một cây cầu.
+- **Ba arena còn lại.** Sân có đất thì dùng lại `tools/arena/` trừ `moon.py`; sân hở thì theo `tools/arena/jupiter/`; sân có bờ và dung nham thì
+  theo `tools/arena/mix/`.
 - **Một khe hẹp trên Mặt Trăng** (tìm ra ngày 2026-12-28, chưa sửa): giữa bức tường thấp ở (−7.6, −10.8) và cây cột ở (−5.7, −7.7) hẹp hơn
   bề ngang một chiếc xe. Không xe nào lái vào đó được, nhưng xe bị hất rơi vào từ trên cao thì bị hai khối đẩy qua lại tới 0.8 giây mới
   ra. Sửa thì phải đổi bố cục trong `data/arenas.json` và dựng lại mô hình. `tests/unit/world.test.ts` ghi lại lỗi này bằng một test
@@ -352,7 +490,7 @@ Chưa kiểm ở cả hai sân: trình duyệt khác ngoài Chromium, card tích
 
 ## 9. Sửa map hoặc thêm một arena: các bước
 
-1. Sửa `data/arenas.json`: địa hình (hoặc `floors` và `bridges` của sân hở), `shapes` (mỗi loại đồ gồm những khối nào), `things` (món nào
+1. Sửa `data/arenas.json`: địa hình (hoặc `floors` và `bridges` của sân hở, `coast` của sân có bờ), `shapes` (mỗi loại đồ gồm những khối nào), `things` (món nào
    đứng ở đâu; trên sân hở thì `on` cho biết nó thuộc sàn nào, và vị trí tính từ tâm sàn đó). Mở game với `?arena=<id>` khi chưa có file
    hình thì lái thử được ngay trên các khối.
 2. Arena mới thì viết `tools/arena/<id>.py` theo mẫu `moon.py`, hoặc một thư mục như `tools/arena/jupiter/` cho sân hở.
@@ -361,6 +499,8 @@ Chưa kiểm ở cả hai sân: trình duyệt khác ngoài Chromium, card tích
      file `.glb` cho game và `.blend` để mở xem. Bỏ `--views none` thì có thêm ảnh bốn phía; `--views fridge` thì chụp gần một món.
    - Sao Mộc, Blender 5.3: `blender --background --factory-startup --python tools/arena/jupiter/build.py`. Lần đầu mất vài phút để vẽ các
      ảnh, sau đó dưới 15 giây. Những dòng "strokes set empty" không phải lỗi. Ảnh như bạn đã duyệt thì chạy `render.py` ở cùng thư mục.
+   - Đảo Dung Nham, Blender 5.3: `blender --background --factory-startup --python tools/arena/mix/build.py`. Khoảng một phút, vì ảnh mặt đất
+     được chụp lại mỗi khi dữ liệu đổi.
 4. `npm run test:unit`: R1–R6 báo chỗ nào dốc quá, thấp quá, hoặc hình lệch khỏi khối va chạm.
 5. Arena mới còn cần: bộ số ánh sáng trong `src/render/arenaTones.ts`, tên trong `ARENAS` của `src/net/lobby.ts` (để hiện trong menu và
    chơi mạng được), và ảnh cho menu `assets/arenas/<id>.jpg`, 480 × 240.

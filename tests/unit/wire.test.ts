@@ -189,13 +189,14 @@ describe('what the server sends', () => {
       spent: { shot: 101, model: 0, ...at, ...way }, hurt: { car: 1, by: 2, how: 'thing', amount: 12.5, ...at }, blocked: { car: 1, by: -1, ...at },
       mirrored: { car: 1, by: 2, shot: 202, ...at }, glanced: { car: 1, by: 2, shot: 202, ...at }, stopped: { car: 1, by: 2, shot: 202, model: 7, ...at, ...way },
       smash: { shot: 101, thing: 4, by: 1, car: 2, ...at },
-      landed: { kind: 1, ...at }, taken: { car: 1, kind: 3, ...at }, skill: { car: 1, slot: 2, on: false }, mineThrown: { car: 1, mine: 303 },
+      landed: { kind: 1, ...at }, taken: { car: 1, kind: 3, ...at }, boom: { item: 12, kind: 5, car: -1, ...at }, snared: { item: 13, kind: 8, car: 2, held: true, ...at },
+      struck: { kind: 10, car: 1, by: 2, safe: true, ...at }, skill: { car: 1, slot: 2, on: false }, mineThrown: { car: 1, mine: 303 },
       mineSet: { owner: 1, mine: 303, ...at }, mineBurst: { mine: 303, owner: 1, caught: 1, size: 2, ...at }, sown: { car: 1, shot: 504 },
       laid: { car: 1, pool: 404, shot: 504, model: 6, strong: true, ...at },
-      caught: { car: 1, by: 2, pool: 404, ...at }, stab: { pool: 404, owner: 1, ...at }, blast: { car: 1, model: 6, slot: 'defense', reach: 7, ...at },
-      slam: { car: 1, by: 2, ...at }, absorbed: { car: 1, by: 2, left: 140.25, ...at }, knockout: { car: 1, by: -1, ...at }, respawn: { car: 9 },
+      caught: { car: 1, by: 2, pool: 404, ...at }, stab: { pool: 404, owner: 1, ...at }, blast: { car: 1, model: 6, slot: 'defense', reach: 7, pool: 70404, ...at },
+      slam: { car: 1, by: 2, ...at }, tossed: { car: 1, by: 2, ...at }, held: { car: 2, by: 1, ...at }, absorbed: { car: 1, by: 2, left: 140.25, ...at }, knockout: { car: 1, by: -1, ...at }, respawn: { car: 9 },
     };
-    const harms = ['shot', 'mine', 'blast', 'ram', 'burn', 'cone', 'stab', 'grind'] as const;
+    const harms = ['shot', 'mine', 'blast', 'ram', 'burn', 'cone', 'stab', 'grind', 'fall', 'bomb', 'thunder'] as const;
     const events = [...Object.entries(all).map(([type, e]) => ({ type, ...e }) as SimEvent), ...harms.map((how): SimEvent => ({ type: 'hurt', ...all.hurt, how }))];
     expect(events.filter((e) => !travels(e)).map((e) => e.type)).toEqual(['wall', 'land', 'boost', 'landed']);
     const travelling = events.filter(travels);

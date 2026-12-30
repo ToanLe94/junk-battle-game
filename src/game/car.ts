@@ -157,9 +157,11 @@ export function repair(c: CarState, tuning: Tuning): void {
 /** Test track only: a new car of another kind in the same place, at the same speed. Items stay, to compare what they do for each car. */
 export function setModel(c: CarState, model: number, tuning: Tuning): void {
   const items = c.slots.map(({ boost, kind }) => ({ boost, kind }));
+  const rapid = c.effects.filter((e) => e.kind === 'rapid');
   c.model = model;
   repair(c, tuning);
   c.slots.forEach((s, i) => Object.assign(s, items[i]));
+  c.effects = rapid;
 }
 
 export function stepCar(c: CarState, input: CarInput, arena: Arena, tuning: Tuning, events: SimEvent[]): void {

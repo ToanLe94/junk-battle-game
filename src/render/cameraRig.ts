@@ -1,6 +1,7 @@
 import cameraJson from '../../data/camera.json';
 import { castRay, isSolidAt, levelAt, rayToCylinder, solidsNear, toLocal, topAt, type Arena, type Solid } from '../game/arena';
 import type { CarState } from '../game/car';
+import { has } from '../game/effects';
 import { DEG, clamp, wrapAngle } from '../game/math';
 import { flatten, type Tuning } from '../game/tuning';
 
@@ -58,7 +59,7 @@ const WALL_GAP = 0.5;
 const EASE_OUT_TIME = 0.3;
 /** Drifting back behind the car starts gently. */
 const RECENTER_EASE_IN = 0.3;
-/** When the car has fallen this far below an arena, the camera swings up above it, to look down after it. */
+/** When the car has fallen this far below an arena, or below the lava in it, the camera swings up above it, to look down after it. */
 const PLUNGE = { below: -1, pitch: -75 * DEG, time: 0.25 };
 
 export function createRig(target: RigTarget, cam: CameraTuning): CameraRig {
@@ -83,7 +84,7 @@ export function updateRig(
   arena: Arena, cam: CameraTuning, dt: number, reducedMotion: boolean,
 ): void {
   rig.yaw += look.yaw;
-  if (arena.abyss && target.y < PLUNGE.below && !reducedMotion) rig.pitch += (PLUNGE.pitch - rig.pitch) * ease(dt, PLUNGE.time);
+  if (arena.abyss && target.y < (arena.lava?.level ?? 0) + PLUNGE.below && !reducedMotion) rig.pitch += (PLUNGE.pitch - rig.pitch) * ease(dt, PLUNGE.time);
   else if (rig.pitch < cam.pitchMin) rig.pitch = Math.min(cam.pitchMin, rig.pitch + (cam.pitchDefault - rig.pitch) * ease(dt, PLUNGE.time)); // saved: back again
   else rig.pitch = clamp(rig.pitch + look.pitch, cam.pitchMin, cam.pitchMax);
   rig.idle = look.yaw !== 0 || look.pitch !== 0 ? 0 : rig.idle + dt;
@@ -152,7 +153,7 @@ function roomBehind(arena: Arena, rig: CameraRig, dx: number, dy: number, dz: nu
 /** Wheels, body and roof: under a bridge the deck hides the roof while the wheels are still in sight. */
 const CAR_LEVELS = [0.6, 2, 3.4];
 
-/** Everything that hides any part of the car and should fade out. One sees through a lattice, unless the camera is right in it. A floor stays. */
+/** Everything that hides any part of the car and should fade out. One sees through a lattice, unless the camera is right in it. Floors and cliffs stay. */
 export function hidesCar(arena: Arena, rig: CameraRig, target: { x: number; y: number; z: number }): Set<Solid> {
   const found = new Set<Solid>();
   const dx = target.x - rig.x;
@@ -166,7 +167,7 @@ export function hidesCar(arena: Arena, rig: CameraRig, target: { x: number; y: n
       const y = rig.y + dy * t;
       const z = rig.z + dz * t;
       for (const s of solidsNear(arena, x, z)) {
-        if (s.kind !== 'floor' && !(s.open && i > 0) && !found.has(s) && insideGrown(s, x, y, z, 0.2)) found.add(s);
+        if (s.kind !== 'floor' && s.kind !== 'cliff' && !(s.open && i > 0) && !found.has(s) && insideGrown(s, x, y, z, 0.2)) found.add(s);
       }
     }
   }
@@ -184,7 +185,7 @@ export interface AimPoint {
   car: number;
 }
 
-/** The first thing under the crosshair beyond the player's own car. */
+/** The first thing under the crosshair beyond the player's own car. A car that hides is not there to be aimed at. */
 export function aimPoint(rig: CameraRig, self: number, cars: CarState[], arena: Arena, tuning: Tuning): AimPoint {
   const [dx, dy, dz] = viewDirection(rig);
   // The point above the car may be inside something that the car drives under, like a pipe: look on from behind it.
@@ -196,7 +197,7 @@ export function aimPoint(rig: CameraRig, self: number, cars: CarState[], arena: 
   );
   let car = -1;
   for (const c of cars) {
-    if (c.id === self || !c.alive) continue;
+    if (c.id === self || !c.alive || has(c, 'cloak')) continue;
     const { radius, size } = tuning.cars[c.model];
     const d = rayToCylinder(rig.pivotX, rig.pivotY, rig.pivotZ, dx, dy, dz, c.x, c.y, c.z, radius, size.height);
     if (d >= best) continue;

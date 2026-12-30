@@ -3,7 +3,7 @@ import type { CarState } from '../game/car';
 import type { SimEvent } from '../game/events';
 import { DT, clamp, lerp } from '../game/math';
 import { landingOf, type Mine } from '../game/mines';
-import { PIECE, SPREAD, isTrail, sizeOf, sourceOf, type Pool } from '../game/pools';
+import { PIECE, SPREAD, isTrail, isWhirl, sizeOf, sourceOf, type Pool } from '../game/pools';
 import { TRAP, type PoolSkill, type Tuning } from '../game/tuning';
 import type { World } from '../game/world';
 import type { CarView, Pose } from './carView';
@@ -45,8 +45,9 @@ type TrapEvent = Extract<SimEvent, { type: 'mineThrown' | 'mineSet' | 'mineBurst
 export const isTrapEvent = (e: SimEvent): e is TrapEvent => e.type.startsWith('mine') || e.type === 'laid' || e.type === 'stab';
 
 export class Traps {
-  /** The mines that have shown they are armed. */
+  /** The mines that have shown they are armed, and the whirls that have opened. */
   private readonly armed = new Set<number>();
+  private readonly whirls = new Set<number>();
   private readonly tossed = new Map<number, Toss>();
 
   constructor(private readonly pen: Pen, private readonly fx: Fx) {}
@@ -130,8 +131,10 @@ export class Traps {
     const { fx } = this;
     const eye = world.cars[me];
     for (const p of world.pools) {
-      if (!isTrail(p)) this.lookAt(p, tuning)?.simmers(fx, this.spot(p), sizeOf(p, tuning).radius, world.tick + p.id, p.strong);
+      if (isWhirl(p)) this.whirl(p, tuning);
+      else if (!isTrail(p)) this.lookAt(p, tuning)?.simmers(fx, this.spot(p), sizeOf(p, tuning).radius, world.tick + p.id, p.strong);
     }
+    for (const id of this.whirls) if (!world.pools.some((p) => p.id === id)) this.whirls.delete(id);
     const flying = new Set<number>();
     for (const m of world.mines) {
       if (m.flying) {
@@ -148,6 +151,13 @@ export class Traps {
     }
     for (const id of this.tossed.keys()) if (!flying.has(id)) this.tossed.delete(id);
     for (const id of this.armed) if (!world.mines.some((m) => m.id === id)) this.armed.delete(id);
+  }
+
+  /** A whirl is there as soon as it is known, which over the network may be a moment after the thing that left it has broken. */
+  private whirl(p: Pool, tuning: Tuning): void {
+    if (this.whirls.has(p.id)) return;
+    this.whirls.add(p.id);
+    kitOf(tuning.cars[p.model].id).whirl?.opens(this.fx, p, sizeOf(p, tuning).radius);
   }
 
   /** Once it is clear of the car, a mine in the air leaves rings in the colour of its owner behind, as shots do, and drips. */
@@ -169,7 +179,12 @@ export class Traps {
     const metres = trails.reduce((sum, p) => sum + Math.hypot(p.x2 - p.x, p.z2 - p.z), 0);
     const gap = Math.max(FLAMES.gap, metres / FLAMES.most);
     for (const p of trails) this.drawTrail(p, poses[p.owner], rgb(views[p.owner].color), tuning, gap, now, lag);
-    for (const p of world.pools) if (!isTrail(p)) this.drawPool(p, rgb(views[p.owner].color), tuning, now, lag);
+    for (const p of world.pools) {
+      if (isWhirl(p)) {
+        const { radius, life } = sizeOf(p, tuning);
+        kitOf(tuning.cars[p.model].id).whirl?.draw(this.pen, p, radius, clamp((p.age - lag / DT) / life, 0, 1), rgb(views[p.owner].color), now);
+      } else if (!isTrail(p)) this.drawPool(p, rgb(views[p.owner].color), tuning, now, lag);
+    }
   }
 
   /** `seer` is somebody who may not see it from everywhere, `eye` is whoever looks at the screen. */

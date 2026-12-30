@@ -6,7 +6,7 @@ import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { Scene } from '@babylonjs/core/scene';
-import { terrainAt, toLocal, type Arena, type Solid } from '../game/arena';
+import { BOTTOM, terrainAt, toLocal, type Arena, type Solid } from '../game/arena';
 import { fade, type ArenaLook, type CarBox } from './arenaLook';
 import type { Materials } from './materials';
 import { MeshKit } from './meshKit';
@@ -25,11 +25,10 @@ export class ArenaView implements ArenaLook {
 
   constructor(arena: Arena, scene: Scene, private readonly materials: Materials) {
     buildSky(scene, materials);
-    if (!arena.abyss) {
-      buildGround(arena, scene, materials);
-      buildWall(arena, scene, materials);
-    }
-    this.solids = arena.solids.map((solid, i) => {
+    if (!arena.abyss || arena.coast) buildGround(arena, scene, materials);
+    if (!arena.abyss) buildWall(arena, scene, materials);
+    // The ground itself shows where the land ends.
+    this.solids = arena.solids.filter((s) => s.kind !== 'cliff').map((solid, i) => {
       const mesh = buildSolid(solid, `${solid.kind}${i}`, scene);
       mesh.material = materials.paint;
       mesh.position.set(solid.x, solid.foot, solid.z);
@@ -99,7 +98,7 @@ function buildSolid(s: Solid, name: string, scene: Scene): Mesh {
   return kit.build(name, scene);
 }
 
-/** A height map with one vertex per metre: close enough that wheels never visibly sink or float. Its rim follows the wall. */
+/** A height map with one vertex per metre: close enough that wheels never visibly sink or float. Its rim follows the wall. Beyond the edge of the land there is none, and lava has a colour of its own. */
 function buildGround(arena: Arena, scene: Scene, materials: Materials): void {
   const half = Math.ceil(arena.radius) + 1;
   const n = 2 * half + 1;
@@ -110,7 +109,9 @@ function buildGround(arena: Arena, scene: Scene, materials: Materials): void {
   const indices: number[] = [];
   const flat = Color3.FromHexString(TRACK.ground);
   const low = Color3.FromHexString(TRACK.bowl);
+  const lava = Color3.FromHexString(TRACK.lava);
   const deepest = Math.max(1, ...arena.bowls.map((b) => b.depth));
+  const none: boolean[] = [];
   const outside = (x: number, z: number) => Math.hypot(x, z) > arena.radius;
   for (let iz = 0; iz < n; iz++) {
     for (let ix = 0; ix < n; ix++) {
@@ -119,15 +120,17 @@ function buildGround(arena: Arena, scene: Scene, materials: Materials): void {
       const z = (iz - half) * shrink;
       const { y, gx, gz } = terrainAt(arena, x, z);
       const steep = Math.hypot(gx, 1, gz);
+      none.push(y === BOTTOM);
       positions.push(x, y, z);
       normals.push(-gx / steep, 1 / steep, -gz / steep);
       uvs.push(x / TILE, z / TILE);
-      const tint = Color3.Lerp(flat, low, Math.max(0, -y / deepest));
+      const tint = arena.lava && y <= arena.lava.level ? lava : Color3.Lerp(flat, low, Math.max(0, -y / deepest));
       colors.push(tint.r, tint.g, tint.b, 1);
       if (ix === 0 || iz === 0) continue;
       const [cx, cz] = [ix - half, iz - half];
       if (outside(cx, cz) && outside(cx - 1, cz) && outside(cx, cz - 1) && outside(cx - 1, cz - 1)) continue;
       const a = iz * n + ix;
+      if (none[a] || none[a - 1] || none[a - n] || none[a - n - 1]) continue;
       indices.push(a, a - 1, a - n - 1, a, a - n - 1, a - n);
     }
   }

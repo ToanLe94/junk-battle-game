@@ -24,7 +24,13 @@ export type EffectKind =
   /** Sends flying whoever it touches. */
   | 'rush'
   /** High up in the air, over everything. */
-  | 'fly';
+  | 'fly'
+  /** Every skill is ready again in no time. */
+  | 'rapid'
+  /** Nobody else sees the car. */
+  | 'cloak'
+  /** Somebody else has picked up what comes down on this car when the time is over. */
+  | 'doom';
 
 export interface Effect {
   kind: EffectKind;
@@ -32,7 +38,8 @@ export interface Effect {
   time: number;
   /**
    * `slow`: the share of the top speed that is gone. `speed`: the factor on the top speed. `burn`: damage a second.
-   * `spin`: radians a second. `fly`: metres above the ground. `shield`: see shield.ts. Otherwise 0.
+   * `spin`: radians a second. `fly`: metres above the ground. `shield`: see shield.ts. `root`: the kind of what has fallen from the
+   * sky and holds it, if it is that. `doom`: the kind of the item that is to blame. Otherwise 0.
    */
   amount: number;
   /** The car that did it, for whatever harms. It gets the credit, and what it is says how the effect looks. */
@@ -45,6 +52,8 @@ export const has = (c: CarState, kind: EffectKind): boolean => c.effects.some((e
 export const controlled = (c: CarState): boolean => c.effects.some((e) => isControl(e.kind));
 /** The wheels are held, or frozen. */
 export const stuck = (c: CarState): boolean => has(c, 'root') || has(c, 'freeze');
+/** Is this car hidden from whoever looks at a screen? `own`: it is their own car, and they always know where that is. */
+export const hides = (c: CarState, own: boolean): boolean => !own && c.alive && has(c, 'cloak');
 
 /** The strongest effect of a kind is the only one that counts. The others wait behind it. */
 export function strongest(c: CarState, kind: EffectKind): Effect | undefined {
@@ -79,12 +88,12 @@ export const ignite = (c: CarState, amount: number, time: number, by: number): b
 /** With one of these no control takes hold. */
 const IMMUNE: readonly EffectKind[] = ['steady', 'invulnerable'];
 
-/** Take control away. Never works twice in a row: not during another control, nor for a while after it. */
-export function control(c: CarState, kind: ControlKind, time: number, by: number): boolean {
+/** Take control away. Never works twice in a row: not during another control, nor for a while after it. `trap`: the kind of what has fallen from the sky and does it. */
+export function control(c: CarState, kind: ControlKind, time: number, by: number, trap = 0): boolean {
   if (time <= 0 || controlled(c) || IMMUNE.some((e) => has(c, e))) return false;
   // Whoever spins goes round once, and their tyres slide all the while.
   if (kind === 'spin') c.slipTime = Math.max(c.slipTime, time);
-  c.effects.push({ kind, time, amount: kind === 'spin' ? (2 * Math.PI) / (time * DT) : 0, by });
+  c.effects.push({ kind, time, amount: kind === 'spin' ? (2 * Math.PI) / (time * DT) : trap, by });
   c.drifting = false;
   c.charge = 0;
   return true;

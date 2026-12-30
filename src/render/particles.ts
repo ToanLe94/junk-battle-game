@@ -8,7 +8,8 @@ import type { Shapes } from './shapes';
 
 /** What is thrown through the air, tumbles, and bounces once or twice: each is drawn with the shape of the same name. */
 const THROWN = [
-  'toast', 'board', 'egg', 'fish', 'chicken', 'popcorn', 'banana', 'strawberry', 'apple', 'rice', 'butter', 'dish', 'pot', 'cutlery', 'knife', 'shirt', 'bundle', 'plunger',
+  'toast', 'board', 'egg', 'fish', 'chicken', 'popcorn', 'banana', 'strawberry', 'apple', 'rice', 'butter', 'dish', 'pot', 'skillet', 'cutlery', 'knife', 'shirt', 'bundle',
+  'plunger', 'bow', 'lock',
 ] as const;
 
 export type ParticleKind =

@@ -44,9 +44,6 @@ class Arena:
         self.put(f'deck.{name}', lambda p: (decks.hub if name == 'hub' else decks.island)(p, corners, dice), middle, turn)
         for x, y, yaw in layout.MARKS.get(name, []):
             self.put(f'mark.{name}', lambda p: p.plate([(-0.85, -0.2, 0.02), (0.75, -0.2, 0.02), (0.85, 0.2, 0.02), (-0.75, 0.2, 0.02)], color='#e08f36', mat=FLAT, quiet=True), spot(name, x, y), turn + yaw)
-        if name == 'hub':                                          # a mast behind one of its barriers
-            x, y, _ = on_side(name, 270, 1.5, 0.45)
-            self.put('mast', lambda p: p.cyl(0.13, 0.5, at=(0, 0, 0.25), color=props.STEEL_DARK, seg=8).cyl(0.06, 3.0, at=(0, 0, 1.8), color=props.STEEL_DARK, seg=6).cyl(0.03, 1.2, at=(0.3, 0, 1.6), color=props.STEEL_DARK, seg=5), spot(name, x, y))
         if name in layout.RINGS:
             x, y, r = layout.RINGS[name]
             self.put(f'ring.{name}', lambda p: props.floor_ring(p, r, turn=0.5), spot(name, x, y), turn)
@@ -61,7 +58,7 @@ class Arena:
         for n, thing in enumerate(layout.RULES['things']):
             self.number = n + 1
             on, x, y, paint = thing['on'], thing['x'], thing['z'], thing.get('paint', [])
-            yaw, dice = frame(on)[1] + thing.get('yaw', 0), random.Random(f'{self.seed} {n}')
+            yaw, dice = frame(on)[1] + thing.get('yaw', 0), random.Random(f'{self.seed} {on} {x} {y}')
             getattr(self, thing['look'].split('-')[0])(n, thing, on, (x, y), yaw, paint, dice, posts)
         self.number = 0
 
@@ -108,7 +105,7 @@ class Arena:
             number, self.number = self.number, 0                   # it is part of the deck
             self.put(f'balcony.{on}', lambda p: decks.balcony(p), spot(on, *at), frame(on)[1] + degrees(atan2(*at)))
             self.number = number
-        self.put(f'tower.{n}', props.tower, spot(on, *at), yaw + dice.uniform(-14, 10), scale=(size, size, size))      # its red ball to the right, as in the reference
+        self.put(f'tower.{n}', props.tower, spot(on, *at), yaw + layout.TOWERS[on], scale=(size, size, size))      # its red ball to the right, as in the reference
         foot = spot(on, *at)
         for _ in range(4):                                         # sparks that jump along its tube
             a = dice.uniform(0, 2 * pi)
@@ -125,7 +122,8 @@ class Arena:
             flat, dice = hypot(way.x, way.y), random.Random(f'{self.seed} way {n}')
             bearing, slope, long = degrees(atan2(way.x, way.y)), atan2(way.z, flat), way.length + 0.5
             self.put(f'bridge.{n}', lambda p: decks.bridge(p, kind, long, dice), (a + b) / 2, bearing, slope)
-            self.put(f'rails.{n}', lambda p: decks.bridge_rails(p, long), (a + b) / 2, bearing, slope, where=self.slender)
+            if layout.RULES['bridges']['rails']:
+                self.put(f'rails.{n}', lambda p: decks.bridge_rails(p, long), (a + b) / 2, bearing, slope, where=self.slender)
         x, y, looks = on_side('south', layout.GATE, 0, 0.1)
         self.put('gate', lambda p: decks.gate_ramp(p, 24.0, random.Random(self.seed), wide=7.6), spot('south', x, y, -0.05), frame('south')[1] + looks, -radians(6.0))
 

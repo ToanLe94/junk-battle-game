@@ -2,12 +2,105 @@
   "drops": {
     "label": "Vật phẩm rơi",
     "knobs": {
-      "first": { "value": 6, "min": 1, "max": 30, "step": 1, "label": "Đợt đầu báo sau (s)" },
-      "every": { "value": 12, "min": 2, "max": 60, "step": 1, "label": "Mỗi đợt cách nhau (s)" },
+      "first": { "value": 2, "min": 1, "max": 30, "step": 1, "label": "Đợt đầu báo sau (s)" },
+      "every": { "value": 5, "min": 2, "max": 60, "step": 1, "label": "Mỗi đợt cách nhau (s)" },
       "carsPerItem": { "value": 4, "min": 1, "max": 10, "step": 1, "label": "Mỗi đợt rơi 1 món cho mấy xe còn sống" },
+      "least": { "value": 4, "min": 0, "max": 8, "step": 1, "label": "Mỗi đợt rơi thêm cho đủ chừng này món trên sân" },
       "warning": { "value": 3, "min": 1, "max": 6, "step": 0.5, "label": "Cột sáng báo trước (s)" },
       "life": { "value": 20, "min": 5, "max": 60, "step": 5, "label": "Nằm chờ người nhặt (s)" },
       "reach": { "value": 1.5, "min": 0.5, "max": 4, "step": 0.1, "label": "Mép xe cách món đồ chừng này thì nhặt được (m)" }
+    }
+  },
+  "hazards": {
+    "label": "Bẫy rơi",
+    "knobs": {
+      "first": { "value": 12, "min": 1, "max": 60, "step": 1, "label": "Đợt đầu báo sau (s)" },
+      "every": { "value": 12, "min": 2, "max": 60, "step": 1, "label": "Mỗi đợt cách nhau (s)" },
+      "carsPerItem": { "value": 5, "min": 1, "max": 10, "step": 1, "label": "Mỗi đợt rơi 1 bẫy cho mấy xe còn sống" },
+      "reach": { "value": 0.8, "min": 0.2, "max": 3, "step": 0.1, "label": "Mép xe cách bẫy chừng này thì dính (m)" }
+    },
+    "kinds": {
+      "bomb": {
+        "name": "Bom Hẹn Giờ",
+        "word": "BÙM!",
+        "text": "Đếm ngược rồi nổ, đụng vào là nổ ngay. Xe nào trong vòng tròn đều mất máu và văng đi",
+        "knobs": {
+          "share": { "value": 2, "min": 0, "max": 5, "step": 1, "label": "Số món trong mỗi lượt bốc (0: không rơi)" },
+          "life": { "value": 30, "min": 3, "max": 120, "step": 1, "label": "Chạm đất bao lâu thì nổ (s)" }
+        },
+        "blast": {
+          "area": { "value": 8, "min": 1, "max": 20, "step": 0.5, "label": "Nổ tới mép xe cách (m)" },
+          "splash": { "value": 30, "min": 0, "max": 100, "step": 1, "label": "Sát thương" },
+          "push": { "value": 13, "min": 0, "max": 40, "step": 1, "label": "Đẩy văng (m/s, xe vừa)" },
+          "lift": { "value": 5, "min": 0, "max": 15, "step": 0.5, "label": "Hất lên (m/s, xe vừa)" },
+          "slip": { "value": 0.6, "min": 0, "max": 5, "step": 0.1, "label": "Trượt bánh (s)" }
+        }
+      },
+      "gum": {
+        "name": "Kẹo Cao Su",
+        "text": "Dính chặt bốn bánh xuống đất, kéo mãi mới đứt",
+        "knobs": {
+          "share": { "value": 1, "min": 0, "max": 5, "step": 1, "label": "Số món trong mỗi lượt bốc (0: không rơi)" },
+          "life": { "value": 30, "min": 3, "max": 120, "step": 1, "label": "Chạm đất bao lâu thì tự biến mất (s)" },
+          "root": { "value": 3, "min": 0.5, "max": 10, "step": 0.5, "label": "Trói (s)" }
+        }
+      },
+      "rope": {
+        "name": "Dây Thừng",
+        "text": "Quấn quanh xe mấy vòng rồi tự thắt nút",
+        "knobs": {
+          "share": { "value": 1, "min": 0, "max": 5, "step": 1, "label": "Số món trong mỗi lượt bốc (0: không rơi)" },
+          "life": { "value": 30, "min": 3, "max": 120, "step": 1, "label": "Chạm đất bao lâu thì tự biến mất (s)" },
+          "root": { "value": 4, "min": 0.5, "max": 10, "step": 0.5, "label": "Trói (s)" }
+        }
+      },
+      "chain": {
+        "name": "Xích Sắt",
+        "text": "Khóa cả xe lại bằng ổ khóa to, giữ lâu nhất",
+        "knobs": {
+          "share": { "value": 1, "min": 0, "max": 5, "step": 1, "label": "Số món trong mỗi lượt bốc (0: không rơi)" },
+          "life": { "value": 30, "min": 3, "max": 120, "step": 1, "label": "Chạm đất bao lâu thì tự biến mất (s)" },
+          "root": { "value": 5, "min": 0.5, "max": 10, "step": 0.5, "label": "Trói (s)" }
+        }
+      }
+    }
+  },
+  "powers": {
+    "label": "Vật phẩm cả sân",
+    "knobs": {
+      "first": { "value": 10, "min": 1, "max": 60, "step": 1, "label": "Món đầu báo sau (s)" },
+      "every": { "value": 20, "min": 2, "max": 120, "step": 1, "label": "Mỗi món cách nhau (s)" },
+      "delay": { "value": 0.8, "min": 0, "max": 3, "step": 0.1, "label": "Nhặt xong bao lâu thì giáng xuống (s)" }
+    },
+    "kinds": {
+      "rapid": {
+        "name": "Hồi Chiêu Liên Tục",
+        "text": "Cả bốn skill hồi xong ngay, và dùng xong là gần như dùng lại được liền",
+        "knobs": {
+          "share": { "value": 1, "min": 0, "max": 5, "step": 1, "label": "Số món trong mỗi lượt bốc (0: không rơi)" },
+          "duration": { "value": 10, "min": 2, "max": 60, "step": 1, "label": "Hiệu lực (s)" },
+          "cooldown": { "value": 0.5, "min": 0.1, "max": 5, "step": 0.1, "label": "Mỗi skill hồi trong (s)" },
+          "traps": { "value": 5, "min": 1, "max": 8, "step": 1, "label": "Bẫy tối đa của người đó trong lúc này" }
+        }
+      },
+      "thunder": {
+        "name": "Sét Đánh",
+        "word": "ĐOÀNG!",
+        "text": "Sét từ trên trời đánh xuống mọi xe khác, xe nào đang chạy thì gần như khựng lại",
+        "knobs": {
+          "share": { "value": 1, "min": 0, "max": 5, "step": 1, "label": "Số món trong mỗi lượt bốc (0: không rơi)" },
+          "damage": { "value": 20, "min": 0, "max": 100, "step": 1, "label": "Sát thương" },
+          "keep": { "value": 0.4, "min": 0, "max": 1, "step": 0.1, "label": "Xe đang chạy còn lại mấy phần tốc độ" }
+        }
+      },
+      "shackle": {
+        "name": "Trói Chân Tất Cả",
+        "text": "Cùm sắt khóa bốn bánh của mọi xe khác",
+        "knobs": {
+          "share": { "value": 1, "min": 0, "max": 5, "step": 1, "label": "Số món trong mỗi lượt bốc (0: không rơi)" },
+          "root": { "value": 4, "min": 0.5, "max": 10, "step": 0.5, "label": "Trói (s)" }
+        }
+      }
     }
   },
   "boost": {
@@ -37,14 +130,20 @@
     "toilet": {
       "name": "Bồn Cầu Khổng Lồ",
       "word": "ÀO!",
-      "text": "Vỡ ra thì nước xối văng mọi xe gần đó",
+      "text": "Vỡ ra thành vòng xoáy: hút mọi xe gần đó vào, cuốn lên rồi hất văng ra",
       "knobs": {
         "damage": { "value": 22, "min": 0, "max": 60, "step": 1, "label": "Sát thương lên xe trúng thẳng" },
         "area": { "value": 5, "min": 0, "max": 15, "step": 0.5, "label": "Lan tới mép xe cách (m)" },
         "splash": { "value": 8, "min": 0, "max": 60, "step": 1, "label": "Sát thương lan" },
-        "push": { "value": 11, "min": 0, "max": 40, "step": 1, "label": "Đẩy văng (m/s, xe vừa)" },
-        "lift": { "value": 3, "min": 0, "max": 15, "step": 0.5, "label": "Hất lên (m/s, xe vừa)" },
-        "slip": { "value": 0.4, "min": 0, "max": 5, "step": 0.1, "label": "Trượt bánh (s)" }
+        "push": { "value": 16, "min": 0, "max": 40, "step": 1, "label": "Đẩy văng (m/s, xe vừa)" },
+        "lift": { "value": 4, "min": 0, "max": 15, "step": 0.5, "label": "Hất lên (m/s, xe vừa)" },
+        "slip": { "value": 0.8, "min": 0, "max": 5, "step": 0.1, "label": "Trượt bánh (s)" }
+      },
+      "whirl": {
+        "radius": { "value": 6, "min": 2, "max": 12, "step": 0.5, "label": "Vòng xoáy: hút xe có bánh cách tâm tới (m)" },
+        "life": { "value": 0.9, "min": 0.3, "max": 3, "step": 0.1, "label": "Vòng xoáy: giữ xe bao lâu rồi hất ra (s)" },
+        "pull": { "value": 12, "min": 0, "max": 30, "step": 1, "label": "Vòng xoáy: hút vào giữa (m/s)" },
+        "turns": { "value": 0.5, "min": 0, "max": 2, "step": 0.1, "label": "Vòng xoáy: cuốn xe quanh tâm (vòng mỗi giây)" }
       }
     },
     "pan": {

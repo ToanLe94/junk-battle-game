@@ -4,7 +4,7 @@ import type { Tuning } from '../game/tuning';
 
 export const ROOM = 'battle';
 /** The arenas that matches take place in. Somebody new starts in the first one. The test track is for one computer only. */
-export const ARENAS: readonly string[] = ['moon', 'jupiter'];
+export const ARENAS: readonly string[] = ['moon', 'jupiter', 'mix'];
 export const isArena = (id: unknown): id is string => typeof id === 'string' && ARENAS.includes(id);
 /** Places in a match, people and bots together. */
 export const SEATS = 10;

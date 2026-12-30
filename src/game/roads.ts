@@ -18,7 +18,7 @@ interface Bridge {
 export interface Roads {
   floors: Solid[];
   bridges: Bridge[];
-  /** Metres from the middle line of a bridge to the rails along it. */
+  /** Metres from the middle line of a bridge to its edges, or to the rails along them. */
   half: number;
   /** Metres from the middle of one floor to that of another, over the bridges. */
   far: number[][];
@@ -55,7 +55,7 @@ function whereIs({ floors, bridges }: Roads, spot: Point2): { floor: number; bri
 
 /** It aims this far in front of the end of a bridge until it is in line with it, and then this far past it. */
 const LEAD = 4;
-/** It stays so far away from the rails. */
+/** It stays so far away from those. */
 const CLEAR = 0.5;
 
 /** `slack` is how far from its middle line a car may drive onto a bridge. */

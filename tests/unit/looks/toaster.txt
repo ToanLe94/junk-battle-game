@@ -9,7 +9,7 @@ Pháo Bánh Mì Nướng
   on a wall: ball 1×0.6 #fff, drop 7×0.6 #eee, hoop 3×1.0 #f97, scrap 18×0.3 #db7, star 2×0.7 #feb, toast 1×1.1 #fff
   into the air: ball 1×0.7 #eed, drop 4×0.6 #fee, hoop 6×0.9 #f53, scrap 14×0.3 #da7, star 1×0.7 #fea, toast 2×1.1 #fff
   on a shield: ball 1×0.7 #fff, drop 6×0.6 #eed, glint 12×0.7 #fd8, hoop 7×1.9 #eb9, scrap 21×0.2 #db8, skillet 1×3.0 #fff, star 3×0.8 #deb, toast 1×1.1 #fff
-  on a strong shield like its own: ball 2×0.7 #eed, crust 4×4.1 #fff, drop 9×0.6 #fed, glint 1×0.1 #fff, hoop 9×2.8 #ea7, scrap 31×0.4 #db7, star 3×1.2 #fd8, toast 2×1.1 #fff, wall 1×2.5 #fc3
+  on a strong shield like its own: ball 6×1.3 #fed, drop 28×0.8 #fd9, glint 8×0.8 #fb6, hoop 11×6.7 #eb7, scrap 47×0.5 #db7, slab 7×3.1 #fff, splash 1×2.7 #fd4, splat 7×0.4 #fd6, star 5×2.2 #fd9, toast 5×1.1 #fff, wall 1×2.5 #fd4
 
 Bánh Mì Bơ Khổng Lồ
   on the roof: auraSpark 1×3.2 #f33, thing 1×0.4 #fff
@@ -58,13 +58,13 @@ Giáp Vỏ Bánh Mì
   after that: drop 2×0.5 #fff, scrap 14×0.3 #db7, toast 4×1.0 #fff
 
 Giáp Vỏ Bánh Mì (Nộ)
-  begins: auraWind 1×3.2 #fd2, crust 1×1.1 #fff, glint 8×0.0 #fd9, hoop 3×1.0 #fd7, scrap 14×0.4 #db7, star 1×0.5 #fff, wall 1×0.8 #fc3
-  and then: crust 2×3.3 #fff, glint 8×0.9 #fd9, hoop 3×2.3 #fd7, scrap 14×0.4 #db7, star 1×0.9 #fff, wall 1×2.3 #fc3
-  goes on: crust 4×4.0 #fff, glint 8×0.8 #fe9, hoop 3×3.5 #fc5, scrap 14×0.4 #db7, star 1×0.1 #fff, wall 1×2.7 #fc3
-  is hit: ball 2×0.8 #9df, chicken 1×1.3 #fff, crust 4×4.2 #fff, cube 9×0.4 #fff, drop 12×0.6 #cee, flake 1×0.5 #fff, glint 3×0.5 #def, hoop 6×2.5 #ec7, scrap 9×0.3 #db7, splat 1×0.7 #cef, star 2×1.2 #fd9, wall 1×2.5 #fc3
-  until it ends: hoop 1×1.4 #fc3, scrap 20×0.5 #db7
-  is over: hoop 1×2.8 #fc3, scrap 20×0.5 #db7
-  after that: hoop 1×3.1 #fc3, scrap 20×0.5 #db7
+  begins: auraWind 1×3.2 #fd2, drop 6×0.4 #eef, hoop 3×1.0 #fd7, scrap 14×0.4 #db7, slab 1×0.6 #fff, star 2×0.8 #fec, wall 1×0.8 #fd4
+  and then: ball 3×0.8 #eef, drop 6×0.6 #eef, hoop 3×2.3 #fd7, scrap 14×0.4 #db7, slab 4×1.7 #fff, star 2×1.5 #fec, wall 1×2.3 #fd4
+  goes on: ball 4×1.0 #eef, drop 8×0.6 #eec, hoop 3×3.5 #fd6, scrap 14×0.4 #db7, slab 7×2.4 #fff, splat 2×0.3 #fd7, star 2×1.1 #feb, wall 1×2.7 #fd4
+  is hit: ball 9×1.5 #eed, chicken 1×1.3 #fff, cube 9×0.4 #fff, drop 32×1.1 #ed9, flake 1×0.5 #fff, glint 11×0.8 #fb7, hoop 8×6.6 #ed8, scrap 23×0.6 #db7, slab 7×2.5 #fff, splash 1×2.7 #fd4, splat 5×0.6 #ed7, star 4×2.2 #fea, toast 3×1.0 #fff, wall 1×2.5 #fd4
+  until it ends: drop 5×0.5 #feb, hoop 1×1.4 #fd4, scrap 14×0.4 #db7, splat 19×0.2 #fc4, toast 4×1.2 #fff
+  is over: drop 5×0.5 #feb, hoop 1×2.8 #fd4, scrap 14×0.4 #db7, splat 19×0.3 #fc5, toast 4×1.2 #fff
+  after that: drop 3×0.4 #fed, hoop 1×3.1 #fd4, scrap 14×0.4 #da7, splat 19×0.3 #fd5, toast 4×1.2 #fff
 
 Bật Bánh Mì
   begins: drop 8×0.4 #eef, flame 6×0.7 #fb5, hoop 2×1.0 #fec, scrap 8×0.3 #db7, star 2×0.6 #fea
@@ -83,7 +83,7 @@ Bật Bánh Mì (Nộ)
   after that: ball 9×0.9 #bcc, drop 20×0.6 #ccd, hoop 2×3.4 #eda, scrap 15×0.3 #db7
 
 What it does to others
-  slow: drop 12×0.5 #9df
+  slow: drop 12×0.7 #fc5
   slow is over: nothing
   root: dashes 1×1.8 #f53, plunger 1×1.6 #f53, wall 1×1.8 #f53
   root is over: glint 4×0.7 #fa9, hoop 1×1.5 #fff, plunger 1×1.4 #f53

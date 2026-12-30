@@ -63,7 +63,7 @@ Tăng Tốc Băng Giá (Nộ)
   after that: nothing
 
 What it does to others, and its end
-  root for half a second: mineRelease 1/1
+  root for half a second: thaw 1/1
   freeze for half a second: freeze 1/1, thaw 1/1
   spin for half a second: nothing
   is out: fridgeWreck 1/1

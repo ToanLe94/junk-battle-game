@@ -76,6 +76,9 @@ export async function openMenu(page: Page, query = 'bots=0'): Promise<void> {
   await ready(page);
 }
 
+/** Go to one of the pages of the lobby. */
+export const turnTo = (on: Page, name: 'Sảnh' | 'Vật phẩm' | 'Điều khiển' | 'Cài đặt'): Promise<void> => on.locator('nav').getByRole('button', { name }).click();
+
 /**
  * Call it before the game is opened, and `noLateShaders` after the fight. A shader that is only built when it is first
  * needed leaves its effect out of the picture until it is ready, or something else is drawn in its place. So the game

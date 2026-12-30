@@ -25,23 +25,26 @@ export const sideways: Place = ([a, b, c]) => [c, b, a];
  * Every corner of the outline has to be in sight of its `middle`.
  */
 export function cutout(s: Sculpt, outline: Corner[], middle: Corner, thick: number, rim: Paint, faces: [size: number, color: Paint][], place: Place = HERE): void {
-  const at = ([x, y]: Corner, size: number, z: number): Vec3 => place([middle[0] + (x - middle[0]) * size, middle[1] + (y - middle[1]) * size, z]);
-  const heart = at(middle, 1, 0);
-  const away = ([x, y, z]: Vec3): void => {
-    s.outside = () => [x - heart[0], y - heart[1], z - heart[2]];
-  };
+  const at = ([x, y]: Corner, z: number): Vec3 => place([x, y, z]);
+  const heart = at(middle, 0);
   outline.forEach((corner, i) => {
     const next = outline[(i + 1) % outline.length];
-    away(at([(corner[0] + next[0]) / 2, (corner[1] + next[1]) / 2], 1, 0));
-    s.face([at(corner, 1, -thick / 2), at(next, 1, -thick / 2), at(next, 1, thick / 2), at(corner, 1, thick / 2)], rim);
+    const [x, y, z] = at([(corner[0] + next[0]) / 2, (corner[1] + next[1]) / 2], 0);
+    s.outside = () => [x - heart[0], y - heart[1], z - heart[2]];
+    s.face([at(corner, -thick / 2), at(next, -thick / 2), at(next, thick / 2), at(corner, thick / 2)], rim);
   });
-  for (const side of [-1, 1]) {
-    away(at(middle, 1, side));
-    faces.forEach(([size, color], k) => {
-      const z = side * (thick / 2 + 0.004 * k);
-      outline.forEach((corner, i) => s.face([at(middle, 1, z), at(corner, size, z), at(outline[(i + 1) % outline.length], size, z)], color));
-    });
-  }
+  for (const side of [-1, 1]) faces.forEach(([size, color], k) => layer(s, outline, middle, side * (thick / 2 + 0.004 * k), size, color, place));
+}
+
+/**
+ * A flat sheet cut out along the same kind of outline, `size` times as big, `z` in front of the middle and showing to that side. Laid
+ * on something that has its line already, it costs half of what it would cost in there.
+ */
+export function layer(s: Sculpt, outline: Corner[], middle: Corner, z: number, size: number, color: Paint, place: Place = HERE): void {
+  const at = ([x, y]: Corner, size: number): Vec3 => place([middle[0] + (x - middle[0]) * size, middle[1] + (y - middle[1]) * size, z]);
+  const [heart, [x, y, far]] = [at(middle, 1), place([middle[0], middle[1], 0])];
+  s.outside = () => [heart[0] - x, heart[1] - y, heart[2] - far];
+  outline.forEach((corner, i) => s.face([heart, at(corner, size), at(outline[(i + 1) % outline.length], size)], color));
 }
 
 /** A box with soft edges: between a ball (`round` 1) and a box (0). `taper` makes it wider or narrower on its way from -1, the bottom, to 1, the top. */
@@ -103,18 +106,23 @@ export function lathe(s: Sculpt, steps: Step[], columns = 14, [cx, cy, cz]: Vec3
 export function pipe(s: Sculpt, path: [...Vec3, thick: number][], color: Paint | ((i: number) => Paint), sides = 6): void {
   const colorOf = (i: number) => (typeof color === 'function' ? color(i) : color);
   const middle = (i: number): Vec3 => [path[i][0], path[i][1], path[i][2]];
+  let u: Vec3 | null = null;
   const rings = path.map((_, i) => {
     const [a, b] = [middle(Math.max(0, i - 1)), middle(Math.min(path.length - 1, i + 1))];
     const long = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1;
     const way: Vec3 = [(b[0] - a[0]) / long, (b[1] - a[1]) / long, (b[2] - a[2]) / long];
-    // Two directions across it: one level, or along x where it goes straight up.
+    // Two directions across it. The first is level where it begins, or along x if it goes straight up there. From then on it only
+    // bends with the pipe: one that turns back over itself would be wrung like a cloth otherwise.
     const flat = Math.hypot(way[0], way[2]);
-    const u: Vec3 = flat < 1e-3 ? [1, 0, 0] : [way[2] / flat, 0, -way[0] / flat];
+    const [ux, uy, uz]: Vec3 = u ?? (flat < 1e-3 ? [1, 0, 0] : [way[2] / flat, 0, -way[0] / flat]);
+    const lean = ux * way[0] + uy * way[1] + uz * way[2];
+    const rest = Math.hypot(ux - lean * way[0], uy - lean * way[1], uz - lean * way[2]);
+    u = [(ux - lean * way[0]) / rest, (uy - lean * way[1]) / rest, (uz - lean * way[2]) / rest];
     const v: Vec3 = [way[1] * u[2] - way[2] * u[1], way[2] * u[0] - way[0] * u[2], way[0] * u[1] - way[1] * u[0]];
     const [x, y, z, thick] = path[i];
     return Array.from({ length: sides }, (_, k): Vec3 => {
       const [sin, cos] = [Math.sin((k / sides) * TURN) * thick, Math.cos((k / sides) * TURN) * thick];
-      return [x + u[0] * sin + v[0] * cos, y + u[1] * sin + v[1] * cos, z + u[2] * sin + v[2] * cos];
+      return [x + u![0] * sin + v[0] * cos, y + u![1] * sin + v[1] * cos, z + u![2] * sin + v[2] * cos];
     });
   });
   for (let i = 0; i + 1 < path.length; i++) {

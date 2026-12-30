@@ -1,5 +1,5 @@
 import type { CarState } from '../game/car';
-import { culprit } from '../game/effects';
+import { culprit, hides } from '../game/effects';
 import type { Tuning } from '../game/tuning';
 import type { Pose } from '../render/carView';
 import { el, setText } from './dom';
@@ -14,8 +14,8 @@ const ADD_UP = 0.6;
 
 /** The car whose trap ties up the wheels with dirty dishes. Whoever is in there gets a sign, their driver too. */
 const SNARE = 'lavabo';
-const PADLOCK = `<path fill="none" stroke="#171a2b" stroke-width="8" d="M6.500 14V9.500a5.500 5.500 0 0 1 11 0V14"/><path fill="none" stroke="#dfe7f2" stroke-width="3.600" d="M6.500 15V9.500a5.500 5.500 0 0 1 11 0V15"/>
-  <rect x="1.500" y="13" width="21" height="15.500" rx="3.500" fill="#aab6c9" stroke="#171a2b" stroke-width="2.400"/><path fill="#171a2b" d="M12 17a2.500 2.500 0 0 1 1.300 4.600V25h-2.600v-3.400A2.500 2.500 0 0 1 12 17z"/>`;
+const PADLOCK = `<path fill="none" stroke="currentColor" stroke-width="3.6" d="M6.5 15V9.5a5.5 5.5 0 0 1 11 0V15"/>
+  <path fill="currentColor" fill-rule="evenodd" d="M4 13.5h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2zM12 17a2.5 2.5 0 0 0-1.3 4.6V25h2.6v-3.4A2.5 2.5 0 0 0 12 17z"/>`;
 
 interface Plate {
   element: HTMLElement;
@@ -68,7 +68,7 @@ export class Plates {
       const { size, hp } = tuning.cars[c.model];
       const distance = Math.hypot(x - poses[me].x, z - poses[me].z);
       const rooted = c.alive && tuning.cars[culprit(c, 'root', cars)]?.id === SNARE;
-      const near = c.alive && distance < FAR && (i !== me || rooted);
+      const near = c.alive && distance < FAR && (i !== me || rooted) && !hides(c, i === me);
       const at = near && (i === me || sees(c.x, c.y + size.height * 0.8, c.z)) ? spot(x, y + size.height + 0.5, z) : null;
       plate.element.hidden = !at;
       if (!at) return;

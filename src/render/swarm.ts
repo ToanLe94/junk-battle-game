@@ -2,6 +2,16 @@ import '@babylonjs/core/Meshes/thinInstanceMesh';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Rgb } from './palette';
 
+/** Copies further from the camera than this, metres, are drawn with the lighter mesh, if there is one. Nobody sees the difference from there. */
+export const FAR = 24;
+
+/** Where the camera is. */
+export interface Eye {
+  x: number;
+  y: number;
+  z: number;
+}
+
 /**
  * Many copies of one small mesh in a single draw call.
  * It keeps nothing from one frame to the next: `add` every copy, then `show` them.
@@ -11,7 +21,8 @@ export class Swarm {
   private readonly tints: Float32Array;
   private count = 0;
 
-  constructor(private readonly mesh: Mesh, readonly limit: number) {
+  /** `light` is the same shape with fewer triangles, for what is far from the `eye`: another draw call, and room for as many copies. */
+  constructor(private readonly mesh: Mesh, readonly limit: number, private readonly far?: { light: Swarm; eye: Eye }) {
     this.matrices = new Float32Array(limit * 16);
     this.tints = new Float32Array(limit * 4);
     mesh.alwaysSelectAsActiveMesh = true;
@@ -31,6 +42,10 @@ export class Swarm {
     x: number, y: number, z: number, width: number, height: number, length: number,
     color: Rgb, alpha = 1, yaw = 0, pitch = 0, roll = 0, twist = 0,
   ): void {
+    if (this.far) {
+      const { light, eye } = this.far;
+      if ((x - eye.x) ** 2 + (y - eye.y) ** 2 + (z - eye.z) ** 2 > FAR ** 2) return light.add(x, y, z, width, height, length, color, alpha, yaw, pitch, roll, twist);
+    }
     if (this.count >= this.limit) return;
     const sy = Math.sin(yaw);
     const cy = Math.cos(yaw);
@@ -78,6 +93,7 @@ export class Swarm {
 
   /** Hand everything added since the last call to the graphics card. */
   show(): void {
+    this.far?.light.show();
     this.mesh.isVisible = this.count > 0; // with 0 copies, Babylon would draw the mesh itself at the centre of the arena
     this.mesh.thinInstanceCount = this.count;
     if (this.count > 0) {

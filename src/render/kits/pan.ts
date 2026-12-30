@@ -1,11 +1,12 @@
-import { clamp } from '../../game/math';
+import { clamp, lerp } from '../../game/math';
 import { ahead } from '../carView';
-import { facing, lie } from '../ground';
+import { facing, lie, type Point, type Way } from '../ground';
 import { DUST, EGG, EGG_BITS, FIRE, GOLD, OIL, SHIELD, SMOKE, SOOT, SPARK, STEEL, rgb } from '../palette';
+import type { Pen } from '../pen';
 import { GREASE } from '../puddles';
 import { back, bang, drawResting, drawThrown, ending, rings, swell, type ShotLook } from '../shotKit';
 import {
-  PLAIN, around, backOf, columnUnder, comes, drawRim, flickers, frontOf, middleOf, over, rises, shieldAt, sprint, struck, wideOf, type SkillLook,
+  PLAIN, around, backOf, columnUnder, comes, drawRim, flickers, frontOf, middleOf, over, rises, shieldAt, sprint, struck, wideOf, type SkillLook, type Stand,
 } from '../skillKit';
 import { dice, type PoolLook } from '../trapKit';
 import type { KitLook } from './kit';
@@ -165,18 +166,34 @@ const bigShield: SkillLook = {
   },
 };
 
-/** The coil around the car: how much wider than that, how far up it goes, as a share of the height of the car, and how far it stretches below. */
-const COIL = { wide: 1.02, up: 0.62, least: 0.2, most: 1.7, color: '#ff9b45' };
+/**
+ * The coil under the tail of the car: how wide it is, how far up its upper end and how far ahead of the end of the car, metres. Then
+ * how long it is: pressed together until its driver lets go of it, hanging down in the air, and reaching for the ground on its way
+ * down. When it is let go, its foot stays where it pushes the car off for so many seconds.
+ */
+const COIL = { wide: 1.15, up: 0.52, ahead: 0.3, pressed: 0.4, hangs: 1.35, reaches: 2.6, push: 0.15 };
+/** Where it is fixed to the car, and where its foot stands. */
+const mountOf = ({ pose, spec, view }: Stand): Point => view.spot(pose, [0, COIL.up, COIL.ahead - spec.size.length / 2]);
+const footOf = ({ pose, spec }: Stand): Point => ahead(pose, [0, 0.06, COIL.ahead - spec.size.length / 2]);
 
-/** Tăng Tốc Lò Xo with an item: the car sits in a spring that stretches as it takes off, and is pressed flat as it comes down. */
+/** The coil from the car to its foot, so long and that way. */
+function drawCoil({ shapes }: Pen, { pose }: Stand, top: Point, down: Way, long: number): void {
+  const { yaw, pitch } = facing({ x: -down.x, y: -down.y, z: -down.z });
+  const wide = COIL.wide * clamp(1.12 - 0.09 * long, 0.75, 1); // the longer, the thinner
+  shapes.spring.add(top.x + down.x * long, top.y + down.y * long, top.z + down.z * long, wide, long, wide, PLAIN, 0, yaw, pitch, 0, pose.yaw - yaw);
+}
+
+/** Tăng Tốc Lò Xo with an item: the spring under its tail throws the car up, hangs there and swings, and catches it when it comes down. */
 const spring: SkillLook = {
   begins(fx, s) {
     const { radius } = s.spec;
+    const foot = footOf(s);
     s.view.kick(0, -7);
-    fx.hoop(over(s.pose, 0.08), radius * 3, '#ffffff', 0.3);
-    fx.hoop(over(s.pose, 0.1), radius * 2, SPARK, 0.42);
-    fx.flash(over(s.pose, 0.4), 2.4, SPARK, 0.08);
-    fx.burst('smoke', s.pose, 12, [DUST, SMOKE], { speed: 8, up: 1.5, size: 1.1, life: 0.5, height: 0.15 });
+    fx.hoop(over(foot, 0.02), radius * 3, '#ffffff', 0.3);
+    fx.hoop(over(foot, 0.04), radius * 2, SPARK, 0.42);
+    fx.flash(over(foot, 0.3), 2.8, SPARK, 0.09);
+    fx.burst('smoke', foot, 12, [DUST, SMOKE], { speed: 8, up: 1.5, size: 1.1, life: 0.5, height: 0.1 });
+    fx.glints(over(foot, 0.4), 6, [SPARK, '#ffffff'], { reach: 1.8, size: 0.9, life: 0.3 });
   },
   ends(fx, s) {
     fx.burst('smoke', s.pose, 8, [DUST], { speed: 5, up: 1, size: 0.9, life: 0.4, height: 0.2 });
@@ -185,7 +202,7 @@ const spring: SkillLook = {
   runs(fx, { c, pose }, turn) {
     if (turn % 4 === 0) fx.add('smoke', { ...over(pose, 0.1), vx: c.vx * 0.3, vy: c.vy * 0.2, vz: c.vz * 0.3, size: fx.random(0.4, 0.7), life: 0.35, color: SMOKE });
   },
-  // It comes down with a bang, and is off again.
+  // It comes down with a bang.
   lands(fx, s, speed) {
     const { radius } = s.spec;
     s.view.kick(0, -4);
@@ -197,18 +214,33 @@ const spring: SkillLook = {
     fx.burst('scrap', over(s.pose, 0.1), 5, [DUST, '#8b8fa3'], { speed: 6, up: 7, size: 0.2, life: 0.6 });
   },
   draw(pen, s, { since }) {
-    const { c, pose, spec, now } = s;
+    const { c, spec, now } = s;
     const { ground, high } = columnUnder(pen, s);
-    const stretch = clamp(0.45 + c.vy / 12, 0, 1) + 0.12 * Math.sin(now * 31) * Math.exp(-2 * (since % 0.7));
-    const under = Math.min(high, COIL.least + (COIL.most - COIL.least) * Math.max(0, stretch));
-    const long = COIL.up * spec.size.height + under;
-    const wide = COIL.wide * wideOf(spec) * (1.06 - 0.12 * stretch); // the longer, the thinner
-    pen.shapes.spring.add(pose.x, pose.y - under, pose.z, wide, long, wide, rgb(COIL.color), 0, pose.yaw + now * 1.5);
+    const top = mountOf(s);
+    // Its foot is still where the car took off, as long as it pushes. Then it is drawn up, and swings behind the car.
+    const pushing = Math.min(since, COIL.push);
+    const back = Math.hypot(c.vx, c.vz) * pushing;
+    const climbed = (c.vy + 0.5 * pen.arena.gravity * since) * pushing + COIL.up;
+    const free = clamp((since - COIL.push) / 0.2, 0, 1);
+    const lean = lerp(Math.atan2(back, Math.max(climbed, 0.1)), 0.25, free);
+    const speed = Math.hypot(c.vx, c.vz) || 1;
+    const down = { x: (-c.vx / speed) * Math.sin(lean), y: -Math.cos(lean), z: (-c.vz / speed) * Math.sin(lean) };
+    const calm = COIL.hangs + (COIL.reaches - COIL.hangs) * clamp(-c.vy / 9, 0, 1);
+    const swing = since < COIL.push ? 0 : (Math.hypot(back, climbed) - calm) * Math.exp(-6 * (since - COIL.push)) * Math.cos(19 * (since - COIL.push));
+    const long = since < COIL.push ? Math.hypot(back, climbed) : Math.max(COIL.pressed, calm + swing);
+    // It stands on the ground, not in it, and is pressed together by the car that comes down on it.
+    drawCoil(pen, s, top, down, Math.min(long, Math.max(0.3, (top.y - ground.y) / Math.cos(lean))));
     // Where it is going to come down
     const near = clamp(1.4 - high / 6, 0.4, 1);
     pen.ring(pen.shapes.dashes, over(ground, 0.07), 1.25 * spec.radius, 1, rgb(FIRE[1]), near, now * 2);
   },
 };
+
+/** Before its driver lets go of it: pressed together under the tail, and trembling. After a leap it winds itself up again. */
+function wound(pen: Pen, s: Stand, ready: number): void {
+  const long = lerp(COIL.up, COIL.pressed, ready) + (ready < 1 ? 0 : 0.014 * Math.sin(s.now * 43));
+  drawCoil(pen, s, mountOf(s), { x: 0, y: -1, z: 0 }, long);
+}
 
 export const pan: KitLook = {
   shot: egg,
@@ -229,4 +261,5 @@ export const pan: KitLook = {
     ),
     spring,
   ],
+  loaded: wound,
 };

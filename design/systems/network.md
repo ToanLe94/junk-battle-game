@@ -1,10 +1,12 @@
 # Chơi mạng (Networking)
 
-Trạng thái: **đã code** (v1.5, 2026-12-29), là phần chính của mốc 3. Bản 1.3 theo bộ skill mới của chín xe: luồng phun giữ nút, khiên gạt
-đạn, vệt lửa và vệt băng, húc, bay, bật nhảy. Tường, tia, nhát chém, cú lướt và dịch chuyển của bản cũ không còn. Bản 1.4 theo luật bẫy mới:
-bẫy đi theo một viên đạn và mở ở nơi viên đó chạm (`skills.md` mục 3.6). Kết quả đo ở mục 8; phần về bẫy và phần "mỗi chuyện một lần" đã đo
-lại với luật mới. Bản 1.5: mỗi phòng ở một sân (mục 3.7). Còn thiếu: chơi thử qua Internet với người ở xa. Trận online chưa có round: ai vào
-thì chơi liền như trên sân thử. Round là mốc 4.
+Trạng thái: **đã code** (v1.9, 2026-12-30), là phần chính của mốc 3. Bản 1.3 theo bộ skill mới của chín xe: luồng phun giữ nút, khiên gạt đạn,
+vệt lửa và vệt băng, húc, bay, bật nhảy. Tường, tia, nhát chém, cú lướt và dịch chuyển của bản cũ không còn. Bản 1.4 theo luật bẫy mới: bẫy đi
+theo một viên đạn và mở ở nơi viên đó chạm (`skills.md` mục 3.6). Kết quả đo ở mục 8; phần về bẫy và phần "mỗi chuyện một lần" đã đo lại với
+luật mới. Bản 1.5: mỗi phòng ở một sân (mục 3.7). Bản 1.6: bẫy rơi từ trên trời (mục 3.2, 3.3 và cuối mục 8). Bản 1.7: Hồi Chiêu Liên Tục, và
+sét hay cùm giáng xuống mọi xe khác (cũng ở các mục đó). Bản 1.8: vòng xoáy của Bồn Cầu Khổng Lồ, khiên hất và giữ xe, và xe tàng hình
+(mục 3.2, 3.3, 3.5, 3.6). Bản 1.9: những lát bánh nổ của giáp bánh mì (mục 3.3, 3.5 và 8), không thêm gì vào đường truyền. Còn thiếu: chơi
+thử qua Internet với người ở xa. Trận online chưa có round: ai vào thì chơi liền như trên sân thử. Round là mốc 4.
 
 Đọc kèm `car-handling.md` (luật lái), `skills.md` (skill, đạn, mìn) và `items.md` (vật phẩm rơi).
 
@@ -80,10 +82,18 @@ npm run host      # build game và server, rồi chạy. Mở địa chỉ mà n
   gửi khi đổi.
 - Đạn, mìn, bẫy, vật phẩm gửi một lần lúc xuất hiện hoặc đổi hướng, và một lần lúc mất. Ở giữa thì máy nào cũng tự tính. Đạn là thứ
   nhiều nhất nên viết gọn nhất: khoảng 25 byte một viên.
+- Bẫy rơi (`items.md` mục 10) nằm chung danh sách với vật phẩm: loại, chỗ rơi, bao lâu nữa chạm đất, nằm được bao lâu. Máy nào cũng tự đếm giờ
+  của quả bom từ đó.
+- Ba món ở `items.md` mục 11 cũng nằm trong danh sách đó. Nhặt xong thì chúng đi bằng hiệu ứng trên xe: `rapid` cho Hồi Chiêu Liên Tục, và
+  `doom` cho cái sắp giáng xuống, kèm nó là món nào, ai nhặt và còn mấy tick.
 - Bẫy chỉ mang loại xe đã đặt, có Nộ hay không, chỗ nằm và tuổi. Rộng bao nhiêu, làm gì, nằm bao lâu thì máy nào cũng tra được trong `data/`.
 - Viên đạn mang bẫy là một viên đạn thường thêm hai cờ: nó mang bẫy, và bẫy đó có Nộ hay không. Không tốn thêm byte nào. Bẫy mở ra lấy
   số ngay sau số của viên đạn (số đó được giữ sẵn lúc bắn), nên máy nào cũng đặt cho nó cùng một số, dù xe đã bắn thêm gì trong lúc viên đạn
   bay.
+- Vòng xoáy của Bồn Cầu Khổng Lồ (`items.md` mục 3.4) là một cái bẫy thêm một cờ. Nó lấy số ngay sau số của món đồ, giữ sẵn từ lúc ném,
+  như bẫy của một viên đạn mang bẫy. Nó hút, cuốn và hất ra sao thì máy nào cũng tra được trong `data/`.
+- Tàng hình là hiệu ứng `cloak` trong danh sách hiệu ứng của xe, đi như mọi hiệu ứng khác. Xe đang tàng hình **vẫn được gửi đủ** cho mọi
+  người (mục 3.6).
 - Đạn chạm tường hoặc hết tầm thì server không nói nó kết thúc ở đâu. Máy nào biết viên đạn đó thì tự tính ra.
 - Vệt lửa và vệt băng gồm nhiều đoạn, mỗi đoạn được báo hai lần: lúc bắt đầu và lúc xong. Khi đoạn còn đang dài ra thì đầu xa của nó ở ngay
   chỗ xe. Số của mỗi đoạn tính từ xe và tick, nên máy nào cũng tự rải ra đúng đoạn đó trước khi server báo.
@@ -102,8 +112,14 @@ npm run host      # build game và server, rồi chạy. Mở địa chỉ mà n
 | Đạn chạm khiên thì dừng, bật lại hay trượt đi | Giáp còn đỡ được bao nhiêu, khi nào vỡ |
 | Viên đạn mang bẫy bay tới đâu thì bẫy mở ở đó; phao bay và chạm đất | Ai nhặt được vật phẩm |
 | Xe mình bị bẫy bắt | Xe khác bị bẫy bắt, dao bật lên khi nào |
+| Món đồ của mình vỡ ở đâu thì vòng xoáy mở ở đó; vòng xoáy, quả cầu nước và cơn lốc hút, cuốn, hất xe nào | |
+| Xe mình bị khiên hất, hoặc khiên của mình hất xe khác; bánh xe mình bị băng giữ | Xe khác hất nhau; bánh xe khác bị băng giữ |
+| Lát bánh nào của giáp bánh mì nổ, lúc nào, đẩy ai: giáp của mình cũng như của người khác | |
+| Xe mình chạm vào bẫy rơi; bom nổ vì hết giờ | Xe khác chạm vào bom; bom làm mất bao nhiêu máu |
+| Sét và cùm tới **mọi xe** ở tick nào, khiên có đỡ được không, xe khựng lại hay bị trói | Ai nhặt được món cả sân; sét làm mất bao nhiêu máu |
 
-Đã hạ gục thì không rút lại được, nên máy người chơi không bao giờ tự nói ai bị hạ.
+Đã hạ gục thì không rút lại được, nên máy người chơi không bao giờ tự nói ai bị hạ. Tiếng nổ của quả bom cũng vậy: xe khác có chạm vào nó hay
+không thì chờ server nói.
 
 ### 3.4 Sửa sai
 
@@ -122,11 +138,17 @@ lần đầu tiên. Vì vậy sự kiện nào máy người chơi tự tính ra
   server bắn trễ hơn lúc bấm tới 0.4 giây.
 - Một viên đạn có thể gặp nhiều xe: khiên này gạt đi rồi mới trúng xe kia. Nên lần bị gạt hay bật lại mang cả số viên đạn lẫn số xe, và luật
   phải giữ đúng một lần cho mỗi xe. Xe bị bẫy bắt cũng vậy: số của bẫy và số xe.
-- Skill không có số, nên được đếm lượt thay vì nhìn giờ: Chảo có Nộ bật nhảy liên tục, cú sau ra ngay sau khi cú trước chạm đất, mà lúc chạm
-  đất thì máy người chơi có thể đoán lệch vài tick. Tính lại thì lượt thứ hai vẫn là lượt thứ hai. Server báo một lượt thì lượt đoán cũ nhất
-  coi như xong.
+- Skill không có số, nên được đếm lượt thay vì nhìn giờ: Chảo và Lò Nướng Bánh có Nộ đáp xuống 0.25 giây là bấm nhảy tiếp được, mà lúc đáp
+  xuống thì máy người chơi có thể đoán lệch vài tick. Tính lại thì lượt thứ hai vẫn là lượt thứ hai. Server báo một lượt thì lượt đoán cũ
+  nhất coi như xong.
+- Khiên nổ mang số của xe. Hai lần nổ của cùng một khiên cách nhau dưới 0.5 giây thì bị coi là một, nên `vent` của khiên (số giây ít nhất
+  giữa hai lần nổ) **phải lớn hơn 0.5**: Lò Nướng Bánh 0.6, Nồi Cơm Điện 0.8. Có test giữ điều đó cho mọi xe.
 - Nút mà người lái **đang giữ** là một lần bấm, dù mỗi lần tính lại thì nó "bắt đầu" ở một tick muộn hơn: trong 0.5 giây thì không kể lại.
   Còn thứ vừa bấm ở tick mới nhất thì luôn là chuyện mới.
+- Sét hay cùm tới một chiếc xe (`struck`) mang tên của món đó, người nhặt và chiếc xe.
+- Xe bị khiên hất (`tossed`) và bánh xe bị băng giữ (`held`) mang số của xe có khiên và của xe bị dính. Bị giữ thì 0.5 giây: không gì giữ
+  cùng một xe lại sớm hơn thế. Bị hất thì 0.25 giây: xe bị ép vào tường cứ chạm đất là bị hất lần nữa, và mỗi lần là một chuyện mới.
+- Vòng xoáy tan là một vụ nổ như mọi vụ nổ, mang số của vòng xoáy. Lúc nó mở ra thì đi bằng sự kiện món đồ vỡ, không có sự kiện riêng.
 - `blocked` (bị khiên chặn) không có tên riêng. Nó mang tên của sự kiện ngay trước nó, nên luật phải kể thứ bị chặn trước, rồi mới kể
   `blocked`.
 - Bẫy mở (`laid`) mang số của bẫy. Máy người chơi đoán trước được nó từ viên đạn đang bay, và server luôn kể lại. Riêng lúc đuổi theo
@@ -137,9 +159,12 @@ lần đầu tiên. Vì vậy sự kiện nào máy người chơi tự tính ra
 
 - Hồi chiêu và nút đang bấm của người khác. Trừ nút đang giữ để phun: ai cũng thấy luồng phun ra từ xe đó.
 - Mìn đã nằm xuống từ trước khi mình vào, khi còn ở xa hơn `mineSight` (25 m).
-- Đợt vật phẩm kế tiếp là loại gì, rơi ở đâu.
+- Đợt vật phẩm, đợt bẫy rơi và món cả sân kế tiếp là gì, bao giờ rơi và rơi ở đâu.
 
-Vị trí của mọi xe thì ai cũng biết, vì không còn xe tàng hình. Bẫy của chín xe và các vệt trên đường thì ai cũng thấy, kể cả người mới vào.
+Vị trí của mọi xe thì ai cũng biết. Bản 1.8 có xe tàng hình (Xả Nước có Nộ của Bồn Cầu), nhưng **chỉ phần vẽ che nó đi:** server vẫn gửi
+vị trí, máu và hiệu ứng của nó cho mọi người. Máy nào cũng cần những số đó để tính va chạm, đạn trúng nó, quả cầu nước của nó hất mình, và
+vòng gợn nước dưới bánh nó. Một bản hack vì vậy vẽ lại được xe tàng hình. Muốn chặn thì phải thôi gửi nó, và trả giá bằng những cú va chạm
+không đoán trước được (mục 10). Bẫy của chín xe và các vệt trên đường thì ai cũng thấy, kể cả người mới vào.
 
 ### 3.7 Phòng
 
@@ -192,6 +217,8 @@ Số bot của phòng chung (5) ở `server/battleRoom.ts`. Số chỗ (10), đ�
 | Bẫy của người khác | Viên đạn của họ hiện ra trễ khoảng 0.2 giây ở ping 150 ms: không ai biết trước họ bấm nút. Từ đó máy mình tự tính nó bay tới đâu, nên bẫy mở đúng lúc. Ném ở gần quá thì bẫy tới cùng lúc với tin |
 | Ném bẫy vào xe vừa bật khiên | Máy mình chưa biết khiên đã bật thì tưởng bẫy mở: nó bung ra rồi biến mất khi tin tới, tối đa 0.3 giây sau. Server mới là bên quyết định có bẫy hay không |
 | Khiên của người khác vừa bật, đạn mình tới cùng lúc | Màn hình mình thấy trúng, server nói đã chặn. Tiếng chặn vẫn nghe được, một lần |
+| Xe khác lao vào quả bom | Trên màn hình mình xe đó đã chạm vào bom mà bom nổ trễ khoảng 0.23 giây, ở ping 150 ms. Đó là để không cho nổ nhầm khi người kia kịp lái tránh (mục 8) |
+| Đóng nắp vào phút chót trước khi sét tới | Máy mình thấy đỡ được ngay. Máy khác có thể thấy sét đánh trúng xe đó rồi mới biết nắp đã đóng. Máu thì không ai thấy mất |
 | Tab chạy nền | Xe đứng yên. Quay lại thì nhảy tới hiện tại, chuyện cũ hơn 2 giây không phát lại |
 | Kết nối chết mà không báo đóng (đổi Wi-Fi, rút dây) | Sau 3 giây im lặng thì trang tự nối lại, server bỏ kết nối cũ |
 | Phòng đầy, hoặc mã sai | Trang nói rõ là trường hợp nào |
@@ -199,9 +226,10 @@ Số bot của phòng chung (5) ở `server/battleRoom.ts`. Số chỗ (10), đ�
 | Quá 300 tin một giây | Server đóng kết nối đó |
 | Luật chơi gặp lỗi code giữa trận | Trận đó đóng, lỗi ghi vào cửa sổ server. Các phòng khác chạy tiếp |
 | Bảng chỉnh số đang mở, có số khác `data/` | Trận online dùng số trong `data/`, bảng bị ẩn |
-| `?arena=testTrack` | Không có phần chơi mạng: phòng chỉ có ở Mặt Trăng và Sao Mộc |
+| `?arena=testTrack` | Không có phần chơi mạng: phòng chỉ có ở Mặt Trăng, Sao Mộc và Đảo Dung Nham |
 | Mã phòng của một sân khác | Trang báo "Phòng này ở sân …", tự mở sân đó với mã đã điền sẵn. Link mời đã mang tên sân nên không gặp |
 | Xe rơi khỏi sân hở | Máy mình thấy xe rơi ngay, nhưng chờ server nói mới tính là bị hạ. Tin tới trễ thì xe rơi sâu thêm một chút trong mây |
+| Xe cháy trong dung nham | Bỏng và chậm là hiệu ứng như mọi hiệu ứng khác, người gây là −1 (không ai). Nguyên nhân mới `lava` trong tin `hurt` |
 | Máy chủ khựng một lúc | Chạy bù tối đa 15 tick, phần còn lại bỏ. Máy người chơi tự chậm lại theo |
 
 ## 6. Phụ thuộc (Dependencies)
@@ -234,7 +262,7 @@ Số trong ngoặc vuông của tên test là tiêu chí tương ứng. "Đườ
 
 ## 8. Kết quả đo (2026-12-28)
 
-Mọi tiêu chí đạt, đo lại hết với bộ skill mới. 145 test Vitest (`wire`, `net`, `server`) và 4 test trình duyệt (`online.spec.ts`), trong đó
+Mọi tiêu chí đạt, đo lại hết với bộ skill mới. 155 test Vitest (`wire`, `net`, `server`) và 4 test trình duyệt (`online.spec.ts`), trong đó
 hai trình duyệt chơi chung một phòng trên server thật.
 
 **Xe địch lệch bao nhiêu,** chỉ tính xe chạy nhanh hơn 6 m/s, mét:
@@ -260,7 +288,7 @@ ai biết trước người khác sắp bẻ lái hướng nào, và một gói 
 | Tăng tốc thường của mọi xe | 0.4, 1.4 | 0.1, 0.4 |
 | Húc (Máy Giặt, Máy Xay, Thớt có Nộ) | 0.3, 1.1 | 0.1, 0.3 |
 | Bay (Lavabo, Nồi Cơm có Nộ) | 0.3, 1.3 | 0.1, 0.4 |
-| Bật nhảy (Chảo, Lò Nướng có Nộ) | 1.6, 3.9 | 0.4, 1.8 |
+| Bật nhảy (Chảo, Lò Nướng có Nộ), đo lại ở bản 1.9 | 1.6, 4.2 | 0.4, 2.0 |
 
 **Bẫy và vệt trên đường** (đo lại với bẫy ném): cái nào nằm đó quá 0.8 giây thì giống nhau tới 3 mm trên mọi màn hình trong 99% trường hợp,
 kể cả ở đường xấu. Trong 0.8 giây đầu thì bẫy của chính mình có thể lệch: 1% tệ nhất lệch 0.3–0.4 m, vì máy mình đoán nó rơi trúng một chiếc
@@ -292,6 +320,33 @@ Phép đếm này đã tìm ra hai lỗi thật của **luật**, cả khi chơi
 - Khiên Hơi Nước của Nồi Cơm gạt cùng một viên đạn tới 13 lần liền: gạt ra 0.1 m, xe chạy tới, lại chạm. Viên đạn dính trước mũi xe 0.2 giây.
 - Vòm có Nộ của Tủ Lạnh, Máy Giặt, Lò Vi Sóng và Máy Xay để lọt đạn: xe chạy tới nên giữa hai nhịp mép vòm lướt qua viên đạn, và luật tưởng nó
   được bắn từ bên trong.
+
+**Bẫy rơi** (đo ngày 2026-12-29, đường xấu, 12 trận, bốn màn hình): không cái nào bị bỏ sót. Xe mình chạm vào bẫy và bom hết giờ thì hiện đúng
+nhịp, lệch trung vị 1 tick. Bom nổ vì xe khác, và xe khác bị trói, thì hiện trễ 13–14 tick, khoảng 0.23 giây.
+
+Lần đo đầu lộ ra một lỗi: khoảng 1 170 tiếng nổ người chơi thấy thì 42 tiếng không có thật. Máy người chơi đoán xe khác sẽ chạm vào bom, trong
+khi người lái xe đó đã kịp bẻ lái. Giờ máy người chơi chỉ tự cho nổ quả bom mà **chính nó** chạm vào hoặc đã hết giờ (`Hazard.only` trong
+`guest.ts`). Đo lại: 1 trong khoảng 1 140.
+
+**Sét, cùm và Hồi Chiêu Liên Tục** (đo ngày 2026-12-29, ping 150 ms, ba màn hình):
+
+- Có người nhặt thì 0.8 giây sau mới giáng xuống, nên tin luôn tới trước. Sét và cùm hiện ra trên **mọi màn hình ở đúng tick của server**, mỗi
+  xe một lần. Xe mình khựng lại ở đúng tick đó, chỗ đứng lệch server dưới 2 cm.
+- Số máu mất hiện 5–25 tick sau, khi server báo. Cùm bật ra ở cùng một tick trên mọi màn hình.
+- Người có Hồi Chiêu Liên Tục thấy bẫy, khiên và skill di chuyển ra ở đúng những tick như trên server.
+- Một chỗ lệch nhỏ còn lại, chưa tới 0.2% số lần so sánh: ném cái bẫy thứ sáu thì cái cũ nhất biến mất, và trên máy người ném nó có thể biến
+  mất sớm hơn server vài tick. Không ai thấy thừa hay thiếu bẫy nào khác.
+
+**Lát bánh nổ** (đo ngày 2026-12-30, mô phỏng, bốn người đánh nhau và luôn có Nộ cho khiên, bốn màn hình). Máy người chơi tự cho lát bánh nổ,
+không chờ server:
+
+| Đường truyền | Lần nổ thấy trên các màn hình | Thừa: server không có | Sót | Lệch so với server |
+| --- | --- | --- | --- | --- |
+| Ping 60 ms, mất 0.5% | 3 668 | 8 (0.2%) | 0 | 95% trong 6 tick |
+| Ping 150 ms, mất 2% | 5 449 | 74 (1.4%) | 29 (0.5%) | trung vị 2 tick, 95% trong 14 tick |
+
+Để so: hơi của Nồi Cơm Điện, đã có từ trước, ở đường xấu thừa 0.5% và sót 7%. Chờ server nói thì không thừa lần nào, nhưng khi đó xe chạm vào
+giáp văng ra trước, một ping sau mới thấy lát bánh nổ, nên giữ cách này.
 
 Vì vậy **không cần tua ngược thời gian khi xét trúng đạn**, và **chưa cần WebTransport**.
 
@@ -342,9 +397,10 @@ luôn. Hiệu ứng hỏi ống xả nằm ở đâu, mà chiếc xe chưa đư�
    biết: mọi người, hay chỉ chủ xe. Để ý số lớn nhất: `fix(v, 1000)` chỉ tới 32, `fix(v, 100)` tới 327. Hiệu ứng có `amount` lớn (số máu, số
    nhịp) thì thêm vào `LARGE`. **Mọi thứ luật nhớ từ tick này sang tick khác đều phải gửi,** kể cả khi không ai nhìn thấy (`pairs`, `grow` và
    `rest` của bẫy): máy người chơi bắt đầu tính lại từ snapshot, và quên cái gì thì đoán sai cái đó.
-4. Sự kiện mà máy người chơi tự tính ra được: đặt tên cho nó trong `nameOf` của `desk.ts`, không thì nó bị kể hai lần. Chuyện không có
-   số mà có thể lặp lại ngay thì phải đếm, như `skill`. `blocked` thì phải đi ngay sau sự kiện nói tên thứ bị chặn. Sự kiện giữa hai xe khác,
-   hay tùy vào máu và giáp còn lại, thì để server nói (`mayTell` trong `guest.ts`). Skill phải giữ nút: người khác chỉ biết nút đang giữ khi
+4. Sự kiện mà máy người chơi tự tính ra được: đặt tên cho nó trong `nameOf` của `desk.ts`, không thì nó bị kể hai lần. Chuyện không có số mà
+   có thể lặp lại ngay thì phải đếm, như `skill`. `blocked` thì phải đi ngay sau sự kiện nói tên thứ bị chặn. Sự kiện giữa hai xe khác, hay
+   tùy vào máu và giáp còn lại, thì để server nói (`mayTell` trong `guest.ts`). Sự kiện về một chỗ trên sân chứ không về chiếc xe ở đó (bẫy
+   mở, bom nổ) thì thêm vào `PLACED`, không thì nó bị vẽ ở chỗ chiếc xe đang hiện. Skill phải giữ nút: người khác chỉ biết nút đang giữ khi
    `active > 0`, nên cho `active` chạy ngay từ lúc bắt đầu giữ.
 5. Danh sách mới trong `World`: gửi trong `host.ts` cùng một câu nói khi nào phải báo lại, dọn ở `renew` khi xe đổi người lái, nhận và cho già
    đi trong `guest.ts`.
@@ -357,4 +413,6 @@ luôn. Hiệu ứng hỏi ống xả nằm ở đâu, mà chiếc xe chưa đư�
 - **Chỗ đặt server** và tên miền. Chạy qua `https` thì kết nối tự chuyển sang `wss`.
 - **Đuổi người treo máy**, giới hạn số phòng và số người từ một địa chỉ: khi mở cho người lạ vào.
 - **Gộp hiệu ứng khi ping cao:** trên 250 ms thì cứ 6 phát thấy trúng có 1 phát trượt. Cần hơn thì tua ngược thời gian ở server.
+- **Giấu xe tàng hình với máy khác:** giờ chỉ phần vẽ che nó (mục 3.6). Thôi gửi vị trí của nó thì bản hack không thấy được, nhưng máy khác
+  cũng không đoán trước được lúc đâm phải nó hay lúc đạn trúng nó: mọi chuyện đó phải chờ server, trễ đúng một ping.
 - **Chat, danh sách phòng, mời lại sau trận:** chưa có trong brief.

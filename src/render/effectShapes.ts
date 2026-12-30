@@ -35,23 +35,25 @@ export function buildPoo(kit: MeshKit): MeshKit {
 
 /**
  * What something wet leaves where it lands: a flat blob with fingers and a few drops around it, lying on the ground
- * (y is up) with a dark line around it. About 2 m across.
+ * (y is up) with a dark line around it. About 2 m across. `far` is the same for afar, with fewer triangles.
  */
-export function splatData(): VertexData {
+export function splatData(far = false): VertexData {
   const s = new Sculpt();
   /** Fingers: [turn, how far out, how wide]. Uneven on purpose. */
   const fingers = [[0.02, 0.5, 0.05], [0.16, 0.3, 0.06], [0.29, 0.56, 0.045], [0.45, 0.26, 0.07], [0.6, 0.46, 0.05], [0.74, 0.34, 0.06], [0.88, 0.52, 0.04]];
   const reach = (turn: number): number =>
-    0.5 + fingers.reduce((most, [at, far, wide]) => {
+    0.5 + fingers.reduce((most, [at, long, wide]) => {
       const gap = Math.abs(((turn - at + 1.5) % 1) - 0.5);
-      return Math.max(most, far * Math.exp(-((gap / wide) ** 2)));
+      return Math.max(most, long * Math.exp(-((gap / wide) ** 2)));
     }, 0);
-  /** A flat blob: a line under it, a rim, a shoulder and a top. */
-  const blob = (cx: number, cz: number, size: (turn: number) => number, corners: number, line: number, thick: number) => {
+  const even = (corners: number): number[] => Array.from({ length: corners }, (_, i) => i / corners);
+  /** What it takes to see every finger: its tip, both its sides, and the bay after it. */
+  const few = fingers.flatMap(([at, , wide], i) => [at - 0.9 * wide, at, at + 0.9 * wide, (at + (fingers[i + 1]?.[0] ?? 1 + fingers[0][0])) / 2]);
+  /** A flat blob: a line under it, a rim, a shoulder and a top. `corners` are the turns where it has some. */
+  const blob = (cx: number, cz: number, size: (turn: number) => number, corners: number[], line: number, thick: number) => {
     const top = s.point(cx, thick, cz);
     const under = s.point(cx, 0.004, cz, DARK, 0);
-    const rings = Array.from({ length: corners }, (_, i) => {
-      const turn = i / corners;
+    const rings = corners.map((turn) => {
       const r = size(turn);
       const [sin, cos] = [Math.sin(turn * TURN), Math.cos(turn * TURN)];
       return [
@@ -61,15 +63,15 @@ export function splatData(): VertexData {
       ];
     });
     rings.forEach((ring, i) => {
-      const next = rings[(i + 1) % corners];
+      const next = rings[(i + 1) % rings.length];
       s.tri(under, ring[0], next[0]);
       s.quad(ring[1], next[1], next[2], ring[2]);
       s.tri(top, ring[2], next[2]);
     });
   };
-  blob(0, 0, reach, 56, 0.06, 0.1);
+  blob(0, 0, reach, far ? few : even(56), 0.06, 0.1);
   // Two patches where it shines: flat things show no light of their own.
-  for (const [x, z, long, wide, turn] of [[-0.16, 0.2, 0.2, 0.09, 0.6], [0.06, 0.34, 0.09, 0.055, 0.6]]) {
+  for (const [x, z, long, wide, turn] of far ? [] : [[-0.16, 0.2, 0.2, 0.09, 0.6], [0.06, 0.34, 0.09, 0.055, 0.6]]) {
     const middle = s.point(x, 0.104, z, SHINE);
     const edge = Array.from({ length: 10 }, (_, i) => {
       const a = (i / 10) * TURN;
@@ -78,8 +80,8 @@ export function splatData(): VertexData {
     });
     edge.forEach((corner, i) => s.tri(middle, corner, edge[(i + 1) % 10]));
   }
-  for (const [turn, far, size] of [[0.29, 1.3, 0.11], [0.02, 1.22, 0.08], [0.6, 1.2, 0.1], [0.88, 1.27, 0.07], [0.45, 0.98, 0.07]]) {
-    blob(Math.sin(turn * TURN) * far, Math.cos(turn * TURN) * far, () => size, 8, 0.045, 0.06);
+  for (const [turn, away, size] of [[0.29, 1.3, 0.11], [0.02, 1.22, 0.08], [0.6, 1.2, 0.1], [0.88, 1.27, 0.07], [0.45, 0.98, 0.07]]) {
+    blob(Math.sin(turn * TURN) * away, Math.cos(turn * TURN) * away, () => size, even(far ? 4 : 8), 0.045, 0.06);
   }
   return s.data();
 }

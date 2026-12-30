@@ -165,10 +165,17 @@ interface Steam {
   wide: number;
   /** Turns a second. */
   spin: number;
+  /** With an item: so many bubbles of steam swell around it when its time is nearly over. */
+  bubbles?: number;
 }
+/** They begin to swell so many seconds before the end. */
+const SWELL = 1.1;
 
-/** Khiên Hơi Nước. With an item there is so much of it that the car sits in a cloud. The driver looks over it: it stays lower than the car. */
-const steam = ({ puffs, rings: rows, size, high, wide, spin }: Steam): SkillLook => ({
+/**
+ * Khiên Hơi Nước: rows of puffs, one inside the other. With an item there is so much of it that the car sits in a cloud, which closes over
+ * it for everybody but its driver: they look out over the rows.
+ */
+const steam = ({ puffs, rings: rows, size, high, wide, spin, bubbles = 0 }: Steam): SkillLook => ({
   begins(fx, s) {
     const r = 0.5 * wide * wideOf(s.spec);
     rises(fx, s, r, CLOUD[2], [{ kind: 'smoke', colors: CLOUD, count: 7 * rows, speed: 4 * r, up: 2, size: 1.2, life: 0.5 }]);
@@ -186,22 +193,33 @@ const steam = ({ puffs, rings: rows, size, high, wide, spin }: Steam): SkillLook
     fx.add('smoke', { ...at, vx: c.vx * 0.7 + 5 * Math.sin(way), vy: fx.random(0.5, 2), vz: c.vz * 0.7 + 5 * Math.cos(way), size: fx.random(0.4, 0.8), life: 0.4, color: fx.pick(CLOUD) });
   },
   draw(pen, s, course) {
-    const { pose, spec, now } = s;
+    const { pose, spec, now, own } = s;
     const grown = comes(course, 0.22);
     if (grown <= 0) return;
     const hit = course.lit?.glow ?? 0;
     const r = 0.5 * wide * wideOf(spec) * grown * (1 + 0.05 * hit);
     const thin = flickers(course.left) ? 0.55 : 1;
-    for (let k = 0; k < rows; k++) {
+    /** Puffs that rise between two heights while they go round, each in its own time. */
+    const row = (k: number, count: number, far: number, from: number, to: number, shape: 'ball' | 'drop'): void => {
       const way = k % 2 ? -1 : 1;
-      for (let i = 0; i < puffs; i++) {
+      for (let i = 0; i < count; i++) {
         const t = (now * 0.8 + i * 0.381966 + k / rows) % 1;
         const p = size * (0.35 + 0.65 * Math.sin(Math.PI * t) ** 0.6) * thin * (1 + 0.25 * hit);
-        const at = around(pose, i / puffs + way * spin * now + 0.08 * k, r * (1 - 0.14 * k), 0.25 + (high - 0.25) * t);
-        pen.shapes.ball.add(at.x, at.y, at.z, p, 0.86 * p, p, rgb(CLOUD[(i + k) % 3]), 0);
+        const at = around(pose, i / count + way * spin * now + 0.08 * k, r * far, from + (to - from) * t);
+        pen.shapes[shape].add(at.x, at.y, at.z, p, 0.86 * p, p, rgb(CLOUD[(i + k) % 3]), 0);
       }
+    };
+    // The rows behind the outermost are half hidden: for them the ball with fewer triangles will do.
+    for (let k = 0; k < rows; k++) row(k, puffs, 1 - 0.14 * k, 0.25, high, k ? 'drop' : 'ball');
+    if (bubbles && !own) row(rows, Math.round(0.7 * puffs), 0.66, high, 1.5 * high, 'ball');
+    if (bubbles) pen.ring(pen.shapes.wall, pose, 1.06 * r, 1.5 * high, rgb('#ffffff'), 0.45 + 0.4 * hit);
+    // The steam gathers in bubbles, which swell and tremble until they burst (`blasts`).
+    const ripe = bubbles ? Math.min(1, Math.max(0, 1 - course.left / SWELL)) : 0;
+    for (let i = 0; i < (ripe > 0 ? bubbles : 0); i++) {
+      const at = around(pose, i / bubbles + 0.04 * Math.sin(now * 3 + i), 1.1 * r, 0.6 + 0.5 * (i % 3));
+      const big = (0.4 + 1.2 * ripe) * (0.8 + 0.3 * dice(i + 5)) * (1 + 0.06 * ripe * Math.sin(now * 37 + i * 2));
+      pen.shapes.suds.add(at.x, at.y, at.z, big, big, big, rgb('#ffffff'), 0.2 + 0.5 * ripe);
     }
-    if (rows > 1) pen.ring(pen.shapes.wall, pose, 1.06 * r, 1.5 * high, rgb('#ffffff'), 0.45 + 0.4 * hit);
     drawRim(pen, s, 1.06 * r, rgb('#ffffff'), 0.5, course.left);
   },
   hit(fx, s, at, way) {
@@ -273,8 +291,8 @@ export const riceCooker: KitLook = {
   seed: lump,
   pool: glue,
   defense: [
-    steam({ puffs: 11, rings: 1, size: 0.95, high: 1.05, wide: 1.12, spin: 0.35 }),
-    steam({ puffs: 13, rings: 3, size: 1.2, high: 1.45, wide: 1.36, spin: 0.55 }),
+    steam({ puffs: 13, rings: 3, size: 1.25, high: 1.6, wide: 1.2, spin: 0.35 }),
+    steam({ puffs: 15, rings: 4, size: 1.6, high: 1.85, wide: 1.6, spin: 0.55, bubbles: 8 }),
   ],
   move: [
     {
@@ -290,13 +308,17 @@ export const riceCooker: KitLook = {
     rocket,
   ],
   blasts: {
-    // What it held back comes out on all sides.
-    defense(fx, at, reach) {
+    // What it held back comes out on all sides. When its time is over the bubbles burst, and that is more.
+    defense(fx, at, reach, over) {
       boom(fx, at, reach, '#ffffff', CLOUD[2], [
-        { kind: 'smoke', colors: CLOUD, count: 24, speed: 3.6 * reach, up: 2.5, size: 1.8, life: 0.6 },
+        { kind: 'smoke', colors: CLOUD, count: over ? 28 : 24, speed: 3.6 * reach, up: 2.5, size: over ? 2.4 : 1.8, life: over ? 0.75 : 0.6 },
         { kind: 'glint', colors: ['#ffffff'], count: 6, speed: 14, up: 4, size: 0.9, life: 0.35 },
       ]);
       fx.burst('smoke', { ...at, y: fx.floor(at) }, 8, [DUST, STEAM[1]], { speed: 2.4 * reach, up: 1, size: 1.4, life: 0.5, height: 0.2 });
+      if (!over) return;
+      fx.ring({ ...at, y: fx.floor(at) }, 1.1 * reach, '#ffffff', 2.6, 0.45);
+      fx.burst('suds', at, 10, ['#ffffff'], { speed: 2.2 * reach, up: 6, size: 0.9, life: 0.7 });
+      fx.burst('drop', at, 10, RICE, { speed: 2 * reach, up: 6, size: 0.3, life: 0.7 });
     },
   },
 };

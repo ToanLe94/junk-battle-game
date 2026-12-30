@@ -8,7 +8,11 @@ súng của Bồn Cầu tên là Súng Ray; sáu xe cuối cũng làm trọn, n�
 theo tài liệu của bạn** (`Mockup-References/Cars/Define-Skills-9-Cars.docx`), Bồn Cầu giữ nguyên. Từ bản này brief chỉ tả skill bằng lời, còn
 số nằm ở `design/systems/skills.md` và `data/skills.json`. v0.8 (2026-12-28): theo yêu cầu tiếp theo của bạn, **bẫy của chín xe không mở tại
 chỗ nữa mà mở ở nơi viên đạn của nó chạm**, và Nộ Chùm của Bồn Cầu mạnh lên. v0.9 (2026-12-29): arena thứ hai, **Sao Mộc**, theo yêu cầu
-của bạn.
+của bạn. v0.10 (2026-12-29): theo yêu cầu của bạn, thêm **bẫy rơi**: bom hẹn giờ và ba món trói xe. v0.11 (2026-12-29): theo yêu cầu của bạn,
+**vật phẩm cho skill rơi dày hơn**, và ba món mới: Hồi Chiêu Liên Tục, Sét Đánh, Trói Chân Tất Cả. v0.12 (2026-12-30): theo yêu cầu của
+bạn, **giáp bánh mì có Nộ của Lò Nướng Bánh nổ khi bị chạm**, và **lò xo của Chảo** nằm dưới đuôi xe, bấm một lần nhảy một cú, cao 8 m. v0.13
+(2026-12-30): theo yêu cầu của bạn, **lốc nước có Nộ của Máy Giặt** hút xe ở gần vào rồi hất văng ra xa. v0.14 (2026-12-30): arena thứ ba,
+**Đảo Dung Nham**, theo yêu cầu của bạn: rơi xuống dung nham thì mất máu dần.
 Mọi con số là số khởi điểm, sẽ chỉnh khi chơi thử, và chuyển dần vào `data/*.json` khi code tới.
 Lái xe, va chạm và camera có tài liệu riêng: `design/systems/car-handling.md`.
 Viết tắt: HP = máu, ST = sát thương, CD = hồi chiêu.
@@ -63,6 +67,23 @@ Câu trả lời thêm:
   kèm theo là `Mockup-References/Cars/Define-Skills-9-Cars.docx`. Chỗ nào tài liệu để ngỏ thì đã chọn ra sao: bảng ở đầu
   `design/systems/skills.md`.
 - **Bẫy ném đi, Nộ Chùm mạnh lên (2026-12-28):** "1. Tăng sức cho Nộ Chùm của Bồn Cầu 2. Sửa lại design skill cho skill trap cho tất cả các xe: Bỏ yêu cầu này "2. Bẫy được triển khai ngay tại vị trí hiện tại của xe khi kích hoạt skill." -> Khi skill trap được kích hoạt bằng cách bắn projectile -> khi va chạm mới kích hoạt bẫy chứ không kích hoạt tại chỗ . Sửa theo yêu cầu này cho tất cả các xe"
+- **Bẫy rơi (2026-12-29):** "update item rơi: bổ sung thêm các item bẫy như là:
+  - bơm: sau khi chạm đất bơm sẽ hẹn giờ khoảng 30 giây sẽ phát nổ, những player trong phạm vi bơm nổ sẽ bị trừ máu hoặc player di chuyển chạm vào bơm cũng sẽ kích hoạt bơm nổ
+  - Các item trói: di chuyển va chạm phải item này sẽ bị trói tương ứng khoảng 3-5s. Item nãy sẽ tự biến mất sau 30 giây
+  -> Có thể cho tôi thêm gợi ý item khác để game hấp dẫn và vui nhộn hơn…"
+- **Vật phẩm dày hơn, ba món mới (2026-12-29):** "Update item:
+  - Các item cho skills của người chơi nên rơi dày hơn (hiện tại rất lâu mới xuất hiện)
+  - Thêm item hồi chiêu liên tục (0.5s cho tất cả các skills) trong vòng 10s
+  - Thêm item set đánh: khi người chơi nào lụm được thì các player khác đều bị dính sét đánh (vfx sét đánh từ trên đánh xuống)
+  - Thêm item trói chân tất cả: khi người chơi nào lụm được thì các player khác đều bị trói  chân (3-5s)"
+- **Giáp bánh mì và lò xo (2026-12-30):** "Update skill:
+  - Xe lò nướng bánh - Skill giáp (E): khi có nộ, Nhiều lát bánh mì nướng khổng lồ xuất hiện và xoay quanh xe, tạo thành lớp giáp bảo vệ. Khi
+    đối thủ va chạm hoặc tấn công vào giáp, bánh mì sẽ bật ra và phát nổ -> Vụ nổ bắn ra vụn bánh mì nóng và bơ tan chảy -> Đối thủ trong phạm
+    vi bị đẩy lùi và giảm tốc độ trong thời gian ngắn.
+  - Xe chảo: - Skill chạy nhanh (Shift): Khi có nộ -> update lại hiệu ứng lò xo , nên hiện ở dưới đít xe. Update lại điều khiển cho lò xo, chỉ
+    khi click shift mới nhả. Tăng độ cao khi nhảy lên cao hơn nữa"
+- **Lốc của Máy Giặt (2026-12-30):** "Update Xe máy giặt:
+  - Skill giáp (E): khi có nộ, những player ở gần sẽ bị hút vào và hắt văng ra xa (chỉ có hiệu ứng hút và đẩy không làm mất máu đối phương)"
 
 ## Tên tạm · Pitch
 
@@ -81,7 +102,7 @@ sinh tồn trong các vòm năng lượng.
 | Nền tảng | Web, Babylon.js + TypeScript. Desktop trước: bàn phím + chuột, có gamepad |
 | Camera | Chase cam third-person sau xe, góc rộng |
 | Xe | 10 xe từ đồ toilet, nhà bếp, đồ gia dụng. Mỗi xe 4 skill: tấn công, trap, phòng thủ, di chuyển. Chỉ hồi chiêu, không mana |
-| Item | Rơi từ quỹ đạo: 5 vật phẩm cường hóa skill (10 s), vũ khí nhặt, hồi máu, giáp, Quá Tải (30 s), Bùa Hồi Sinh, Hoán Đổi |
+| Item | Rơi từ quỹ đạo: 5 vật phẩm cường hóa skill (10 s), Hồi Chiêu Liên Tục (10 s), 2 vật phẩm cả sân (sét đánh, trói chân mọi xe khác), 4 bẫy rơi (bom, 3 món trói), vũ khí nhặt, hồi máu, giáp, Quá Tải (30 s), Bùa Hồi Sinh, Hoán Đổi |
 | Hình ảnh | Cartoon, toon/anime shader, arena ngoài hành tinh |
 | Độ dài | Round tối đa ~3 phút 15 giây, trận 3–5 round (thường ~8–15 phút, dài nhất ~17.5 phút) |
 
@@ -193,20 +214,22 @@ của Lavabo chỉ quay ở phía hông của nó: ngắm bên nào thì vòi b�
 ### 1. Bồn Cầu — Đa năng, vừa chạy vừa đánh
 | Skill | Thường | Có Nộ |
 | --- | --- | --- |
-| Tấn công | **Súng Ray**: loạt 2 viên bay rất nhanh, tầm xa | Cấp 1 **Bồn Cầu Khổng Lồ**: nước văng, hất văng. Cấp 2 **Nộ Chùm**: 6 viên một lúc, tỏa hình nón |
-| Trap | **Phao Thông Cống**: bắn tới chỗ đang ngắm, hút dính xe tại chỗ | Phao to gấp đôi, trói lâu hơn |
-| Phòng thủ | **Đậy Nắp**: bất tử, trong lúc đó vẫn đánh được | Lâu gấp đôi, và bật đạn về kẻ bắn |
-| Di chuyển | **Xả Nước**: chạy nhanh, trong lúc đó vẫn bắn và dùng skill khác | Nhanh hơn, gần như không phải chờ hồi |
+| Tấn công | **Súng Ray**: loạt 2 viên bay rất nhanh, tầm xa | Cấp 1 **Bồn Cầu Khổng Lồ**: vỡ thành vòng xoáy, hút xe vào, cuốn lên rồi hất văng. Cấp 2 **Nộ Chùm**: 6 viên một lúc, tỏa hình nón |
+| Trap | **Phao Thông Cống**: bắn tới chỗ đang ngắm, hút dính xe tại chỗ | Phao to gấp ba, bắt xe từ xa hơn, trói lâu hơn |
+| Phòng thủ | **Đậy Nắp**: bất tử, trong lúc đó vẫn đánh được | **Khiên Cầu Nước**: lâu gấp đôi, bật đạn về kẻ bắn, hút ai ở gần vào rồi hất văng |
+| Di chuyển | **Xả Nước**: chạy nhanh, trong lúc đó vẫn bắn và dùng skill khác | Nhanh hơn, và **tàng hình** với người khác. Gần như không phải chờ hồi |
 
-Xả Nước không giấu xe: ai cũng thấy hai luồng nước phụt ra sau đuôi. Đâm bằng tốc độ này đau hơn.
-**Khắc chế:** đang chạy nhanh mà dính trói thì nó vẫn phải đứng lại; chờ nắp mở rồi mới dồn đòn.
+Xả Nước thường không giấu xe: ai cũng thấy hai luồng nước phụt ra sau đuôi. Có Nộ thì xe biến mất, chỉ còn vòng gợn nước dưới bánh. Đâm bằng
+tốc độ này đau hơn.
+**Khắc chế:** đang chạy nhanh mà dính trói thì nó vẫn phải đứng lại; chờ nắp mở rồi mới dồn đòn. Xe tàng hình vẫn trúng đạn và dính bẫy: bắn
+theo vòng gợn nước, trúng là nó lóe trắng lên.
 
 ### 2. Lavabo — Khống chế đám đông, kiểm soát diện rộng
 | Skill | Thường | Có Nộ |
 | --- | --- | --- |
 | Tấn công | **Pháo Nước**: viên nước bắn đều, đẩy nhẹ | Cấp 1 **Lavabo Khổng Lồ**: vỡ thành vụ nổ nước. Cấp 2 **Pháo Nước Hình Nón**: phun liên tục, đẩy lùi cả đám |
 | Trap | **Bẫy Chén Đĩa Bẩn**: chén đĩa quấn bánh xe, trói tại chỗ (ROOTED) | Rộng hơn, trói lâu hơn |
-| Phòng thủ | **Khiên Nước**: chặn đạn từ mọi phía | Dày hơn: bớt thêm mọi sát thương khác |
+| Phòng thủ | **Khiên Nước**: chặn đạn từ mọi phía | Dày hơn: bớt thêm mọi sát thương khác. Hết giờ thì nồi, chảo, chén đĩa văng ra, đẩy xe ở gần |
 | Di chuyển | **Động Cơ Phản Lực Nước**: chạy nhanh | Cột nước nâng xe **bay** qua bẫy và vật cản |
 
 **Khắc chế:** máu mỏng. Bẫy của nó chỉ mở dưới chân nó: đừng bám sát đuôi. Luồng nước ngắn, lách sang bên là thoát.
@@ -217,7 +240,7 @@ Xả Nước không giấu xe: ai cũng thấy hai luồng nước phụt ra sau
 | Tấn công | **Phóng Trứng Ốp La**: 3 quả trứng tỏa ra | Cấp 1 **Chảo Khổng Lồ Bốc Lửa**: nổ lửa. Cấp 2 **Bão Trứng Ốp La**: nhiều chùm trứng liền nhau, tỏa rộng |
 | Trap | **Bẫy Dầu Ăn**: vũng dầu làm chậm | Rộng, lâu và chậm hơn, thêm trượt bánh |
 | Phòng thủ | **Khiên Chảo**: chặn đạn từ trước mũi | Chảo xoay quanh xe, bật đạn ngược lại đúng đường cũ |
-| Di chuyển | **Tăng Tốc Lò Xo**: chạy nhanh | Xe thành lò xo, **nảy liên tục** qua bẫy và vật cản |
+| Di chuyển | **Tăng Tốc Lò Xo**: chạy nhanh | Lò xo dưới đuôi xe, bấm một lần **nhảy một cú thật cao** qua bẫy và vật cản, lên được cả nóc của chúng |
 
 **Khắc chế:** trứng tỏa ra nên ở xa yếu hẳn. Khiên thường chỉ che phía trước: đánh sườn. Thấy chảo quay quanh xe thì ngừng bắn.
 
@@ -236,17 +259,18 @@ Xả Nước không giấu xe: ai cũng thấy hai luồng nước phụt ra sau
 | --- | --- | --- |
 | Tấn công | **Pháo Thực Phẩm Đông Lạnh**: gà, cá đông lạnh, thưa mà nặng | Cấp 1 **Kem Khổng Lồ**: vỡ thành mảnh băng, làm chậm. Cấp 2 **Bão Tuyết**: luồng tuyết làm đóng băng |
 | Trap | **Bẫy Mặt Băng**: trượt bánh | Rộng, lâu và trượt hơn |
-| Phòng thủ | **Khiên Tủ Lạnh**: lớp băng đỡ hộ sát thương | Khối băng chặn mọi thứ bay vào, rồi vỡ tung |
+| Phòng thủ | **Khiên Tủ Lạnh**: lớp băng đỡ hộ sát thương | Khối băng chặn mọi thứ bay vào, đóng băng bánh xe nào chạm vào, rồi vỡ tung |
 | Di chuyển | **Tăng Tốc Băng Giá**: chạy nhanh | Nhanh hơn, để lại **vệt băng** làm trượt |
 
-**Khắc chế:** chậm nhất, bẻ lái kém: vòng ra sau, bào máu từ xa. Khối băng thì áp sát vào trong rồi bắn.
+**Khắc chế:** chậm nhất, bẻ lái kém: vòng ra sau, bào máu từ xa. Khối băng: đứng xa hơn 6 m chờ nó vỡ, hoặc áp sát vào trong rồi bắn, và
+chịu bị băng giữ bánh hơn một giây.
 
 ### 6. Máy Giặt — Kiểm soát diện rộng, phá rối đối thủ
 | Skill | Thường | Có Nộ |
 | --- | --- | --- |
 | Tấn công | **Pháo Quần Áo**: loạt 3 cục quần áo và xà phòng | Cấp 1 **Bóng Quần Áo Khổng Lồ**: bung ra, trượt bánh. Cấp 2 **Lốc Xoáy Máy Giặt**: cuốn cả đám vào giữa |
 | Trap | **Bẫy Bong Bóng Xà Phòng**: chậm và trượt | Rộng hơn, bong bóng to nhốt xe lại |
-| Phòng thủ | **Khiên Xoáy Nước**: bớt mọi sát thương | Vòng xoáy gạt đạn lệch đi và đẩy xe ở gần ra |
+| Phòng thủ | **Khiên Xoáy Nước**: bớt mọi sát thương | Lốc nước gạt đạn lệch đi, hút xe ở gần vào rồi hất văng ra xa |
 | Di chuyển | **Tăng Tốc Xoay**: chạy nhanh | Xe cuộn tròn thành quả bóng, **lao húc** và hất văng |
 
 **Khắc chế:** đạn bay chậm nhất: ở xa mà đổi hướng liên tục thì nó bắn không trúng.
@@ -266,7 +290,7 @@ Xả Nước không giấu xe: ai cũng thấy hai luồng nước phụt ra sau
 | --- | --- | --- |
 | Tấn công | **Pháo Bánh Mì Nướng**: loạt 2 lát, tầm xa nhất, đẩy lùi | Cấp 1 **Bánh Mì Bơ Khổng Lồ**: bơ nóng văng ra, trượt. Cấp 2 **Súng Máy Bánh Mì**: hàng loạt lát bánh hình quạt |
 | Trap | **Bẫy Bơ Trơn Trượt**: xe quay một vòng, mất lái | Rộng hơn, mất lái lâu hơn |
-| Phòng thủ | **Giáp Vỏ Bánh Mì**: đỡ hộ sát thương | Vỏ bánh bật đạn về phía kẻ bắn |
+| Phòng thủ | **Giáp Vỏ Bánh Mì**: đỡ hộ sát thương | Lát bánh khổng lồ xoay quanh xe, bật đạn về phía kẻ bắn. Lát nào bị bắn hay bị chạm thì **bật ra và nổ**: đẩy lùi và làm chậm xe ở gần |
 | Di chuyển | **Bật Bánh Mì**: chạy nhanh | **Nhảy vọt** nhiều cú liền nhau |
 
 **Khắc chế:** áp sát: ở gần thì tầm xa của nó vô ích. Vòng ra chỗ có vật cản che.
@@ -276,7 +300,7 @@ Xả Nước không giấu xe: ai cũng thấy hai luồng nước phụt ra sau
 | --- | --- | --- |
 | Tấn công | **Pháo Cơm**: viên cơm trắng, vừa tầm vừa sức | Cấp 1 **Viên Cơm Dẻo Khổng Lồ**: dính vào xe, làm chậm hẳn. Cấp 2 **Nổ Áp Suất**: dồn rồi phụt, đẩy lùi rất mạnh |
 | Trap | **Bẫy Cơm Dẻo**: dính bánh, chậm | Chậm hơn, sợi cơm giữ xe lại một lúc |
-| Phòng thủ | **Khiên Hơi Nước**: gạt đạn lệch đi | Chặn mọi phía, trúng đòn thì xả hơi đẩy văng |
+| Phòng thủ | **Khiên Hơi Nước**: gạt đạn lệch đi | Đám mây hơi chặn mọi phía, trúng đòn thì xả hơi đẩy văng. Hết giờ thì bong bóng hơi nổ, đẩy văng lần nữa |
 | Di chuyển | **Tên Lửa Hơi Nước**: chạy nhanh | Cột hơi nước nâng xe **bay** |
 
 **Khắc chế:** Nổ Áp Suất phải dồn hơn nửa giây: thấy nắp nồi rung thì lách khỏi trước mũi.
@@ -286,17 +310,17 @@ Xả Nước không giấu xe: ai cũng thấy hai luồng nước phụt ra sau
 | --- | --- | --- |
 | Tấn công | **Pháo Trái Cây**: bắn nhanh nhất, phải lại gần | Cấp 1 **Bom Trái Cây Khổng Lồ**: nổ nước ép. Cấp 2 **Bão Trái Cây**: phun liên tục, rộng và đau |
 | Trap | **Bẫy Lốc Xoáy**: hút xe vào giữa, chậm | Hút mạnh hơn, hết giờ thì **nổ** |
-| Phòng thủ | **Khiên Lưỡi Dao Xoay**: chặn đạn từ mọi phía | Lốc sinh tố nghiền đạn, đẩy và cứa ai lại gần |
+| Phòng thủ | **Khiên Lưỡi Dao Xoay**: chặn đạn từ mọi phía | Lốc sinh tố nghiền đạn, hút ai ở gần vào rồi hất văng ra xa |
 | Di chuyển | **Tăng Tốc Máy Xay**: chạy nhanh | Xe thành cơn lốc, **lao húc**, hất văng sang hai bên |
 
 **Khắc chế:** máu mỏng và phải lại gần: giữ khoảng cách, dồn nó trước. Khiên thường rất ngắn, chờ nó tắt.
 
 ## Luật chung cho skill
 
-- **Chỉ hồi chiêu, không mana.** Skill tấn công hồi nhanh (0.22–1.95 s) và là nguồn sát thương chính. Ba skill còn lại hồi 9–16 s, có Nộ thì từ 5 s trở xuống. Phòng thủ và di chuyển bắt đầu hồi chiêu khi hiệu ứng kết thúc.
+- **Chỉ hồi chiêu, không mana.** Skill tấn công hồi nhanh (0.22–1.95 s) và là nguồn sát thương chính. Ba skill còn lại hồi 9–16 s, có Nộ thì từ 5 s trở xuống. Có Hồi Chiêu Liên Tục thì mọi skill hồi trong 0.5 s. Phòng thủ và di chuyển bắt đầu hồi chiêu khi hiệu ứng kết thúc.
 - **Skill của mình không khóa skill khác của mình.** Đang bất tử hay đang chạy nhanh vẫn bắn và dùng skill khác như thường. Chỉ đối thủ mới khóa được skill của bạn, bằng khống chế.
 - **Bẫy của chín xe** đi theo một viên đạn bay thẳng theo tâm ngắm, xa nhất 28 m, và mở ở nơi viên đó chạm: chân tường, mặt đất, hoặc ngay dưới chiếc xe bị trúng. Khiên chặn được viên đạn thì không có bẫy, khiên phản đạn gửi cả bẫy về. Mỗi bẫy một kiểu mặt đất riêng, mép bẫy có vòng màu của chủ. Tồn tại 3–14 s tùy xe. Không hại chủ. Đang bay hay đang nhảy thì không dính.
-- **Phao của Bồn Cầu** bắn theo tâm ngắm, xa tới 28 m. Nằm xuống 0.7 s thì kích hoạt, sau đó nổ khi mép một xe địch vào trong 1.5 m; đang bay mà trúng xe thì nổ luôn. Tồn tại 20 s, mỗi người tối đa 2 cái. Đối thủ thấy nó từ 25 m, kèm một cột sáng mờ theo màu chủ, vì 8–14 m mặt đường ngay trước mũi xe bị chính xe mình che. Bắn vào thì nó nổ. Không hại chủ.
+- **Phao của Bồn Cầu** bắn theo tâm ngắm, xa tới 28 m. Nằm xuống 0.7 s thì kích hoạt, sau đó nổ khi mép một xe địch vào trong 1.5 m; đang bay mà trúng xe thì nổ luôn. Tồn tại 20 s, mỗi người tối đa 2 cái (5 khi có Hồi Chiêu Liên Tục). Đối thủ thấy nó từ 25 m, kèm một cột sáng mờ theo màu chủ, vì 8–14 m mặt đường ngay trước mũi xe bị chính xe mình che. Bắn vào thì nó nổ. Không hại chủ.
 - **Chống khống chế dây chuyền.** Sau khi hết đóng băng, trói, quay vòng hoặc hất tung, xe được miễn các hiệu ứng này 2.5 s. Làm chậm, trượt bánh và hất lùi không tính là khống chế.
 - **Làm chậm không cộng dồn.** Chỉ cái chậm mạnh nhất có tác dụng, và tốc độ tối đa không bao giờ xuống dưới 40% bình thường.
 - **Đâm xe là một đòn đánh.** Sát thương tính theo tốc độ tương đối và khối lượng, tối đa 20 ST mỗi cú; xe lao vào chịu ít hơn. Ba xe có Nộ thì biến thành thứ khác mà **lao húc**: chạm là đủ, và hất văng. Công thức ở `design/systems/car-handling.md` mục 3.6.
@@ -313,7 +337,8 @@ Cột sáng báo trước 3 giây. Bệ nằm ngoài vòm thì ngừng nhận po
 ### Vật phẩm cường hóa skill (thêm ngày 2026-12-27, đã làm trên sân thử)
 
 Mỗi món làm một skill mạnh lên trong 10 giây. Skill tấn công có hai loại Nộ khác nhau. Món nào làm gì trên từng xe: bảng của từng xe ở trên.
-Luật, số liệu và mười món đồ khổng lồ: `design/systems/items.md`.
+Đợt đầu rơi ở giây 2, rồi mỗi 5 giây một đợt, đợt nào cũng thả cho đủ ít nhất 4 món trên sân. Luật, số liệu và mười món đồ khổng lồ:
+`design/systems/items.md`.
 
 | Item | Skill | Tác dụng | Khắc chế |
 | --- | --- | --- | --- |
@@ -322,8 +347,32 @@ Luật, số liệu và mười món đồ khổng lồ: `design/systems/items.m
 | Trap Khổng Lồ | Trap | Bẫy rộng hơn, mạnh hơn, hồi nhanh gấp ba | Bẫy mở dưới chân nó: đừng bám đuôi. Phao thì to nên dễ bắn nổ từ xa |
 | Khiên Vàng | Phòng thủ | Che mọi phía, và làm thêm một việc: bật đạn, hút đạn, đẩy ra, nổ… | Ngừng bắn, chờ khiên tắt. Vòm thì áp sát vào trong rồi bắn |
 | Siêu Tốc | Di chuyển | Bay, nhảy, lao húc hoặc để lại vệt, tùy xe. Hồi chỉ còn khoảng 2 giây | Đang lao húc thì lách sang bên, đừng chạy cùng đường |
+| Hồi Chiêu Liên Tục | Cả bốn | Skill nào cũng hồi trong 0.5 giây, để được 5 bẫy cùng lúc | Quanh nó đầy bẫy, và khiên bật gần như liên tục: chạy xa 10 giây |
 
 Tỉ lệ rơi so với các món bên dưới sẽ chia lại ở mốc 4, khi có đủ mọi loại item.
+
+### Vật phẩm cả sân (thêm ngày 2026-12-29, đã làm trên sân thử)
+
+Ai nhặt được thì **mọi xe khác** lãnh, 0.8 giây sau. Món đầu báo ở giây 10, rồi mỗi 20 giây một món, dù sân có mấy xe. Cột sáng to thấy từ
+khắp sân, để ai cũng muốn tới trước. Luật và số liệu: `design/systems/items.md` mục 11.
+
+| Item | Mọi xe khác | Khắc chế |
+| --- | --- | --- |
+| Sét Đánh | Sét từ trên trời đánh xuống: mất 20 ST, xe đang chạy gần như khựng lại | Tới trước mà cướp. Bật khiên lúc mây dông kéo tới |
+| Trói Chân Tất Cả | Bốn quả tạ khóa bốn bánh trong 4 giây | Tới trước mà cướp. Bay lên hoặc bất tử thì thoát. Bị khóa thì vẫn bắn, ném bẫy và bật khiên được |
+
+### Bẫy rơi (thêm ngày 2026-12-29, đã làm trên sân thử)
+
+Từ trời không chỉ rơi đồ tốt. Từ giây 12, cứ 12 giây có một bẫy cho mỗi 5 xe, rơi xuống đất trống gần các xe chứ không xuống bệ. Báo trước
+3 giây bằng vòng gạch đỏ. Không nhặt được, không của ai, ai chạm vào cũng dính. Luật, số liệu và gợi ý món mới: `design/systems/items.md`
+mục 10 và 12.
+
+| Bẫy | Chạm vào thì | Không ai chạm | Khắc chế |
+| --- | --- | --- | --- |
+| Bom Hẹn Giờ | Nổ ngay: mọi xe trong 8 m mất 30 ST và văng đi | Nổ sau 30 giây | Nhìn số giây và vòng đỏ mà tránh xa. Bật khiên. Hoặc dồn địch vào |
+| Kẹo Cao Su | Dính 3 giây | Tự mất sau 30 giây | Lái vòng qua. Bị dính thì vẫn bắn, ném bẫy và bật khiên được |
+| Dây Thừng | Bị trói 4 giây | Tự mất sau 30 giây | Như trên |
+| Xích Sắt | Bị khóa 5 giây | Tự mất sau 30 giây | Như trên |
 
 ### Power-up
 
@@ -331,7 +380,7 @@ Tỉ lệ rơi so với các món bên dưới sẽ chia lại ở mốc 4, khi 
 | --- | --- | --- |
 | Hồi máu | +35 HP, dùng ngay khi nhặt | Canh bệ đáp, cướp trước |
 | Giáp phế liệu | +30 giáp, chịu đòn thay máu, không tự hồi | Sát thương theo thời gian (bỏng) vẫn bào được |
-| Quá Tải | 30 s, kích hoạt ngay khi nhặt. Skill tấn công bắn nhanh gấp đôi; trap, phòng thủ, di chuyển giảm 80% hồi chiêu (tối thiểu 1 s). Xe phát sáng, cả phòng được báo. Nếu chơi thử thấy quá mạnh: rút xuống 20 s | Né trong 30 s, khống chế, hoặc Hoán Đổi cướp luôn chiếc xe đang Quá Tải |
+| Quá Tải | 30 s, kích hoạt ngay khi nhặt. Skill tấn công bắn nhanh gấp đôi; trap, phòng thủ, di chuyển giảm 80% hồi chiêu (tối thiểu 1 s). Xe phát sáng, cả phòng được báo. Nếu chơi thử thấy quá mạnh: rút xuống 20 s. **Hồi Chiêu Liên Tục đã làm gần đúng việc này,** nên tới mốc 4 thì bỏ món này hoặc đổi nó thành việc khác | Né trong 30 s, khống chế, hoặc Hoán Đổi cướp luôn chiếc xe đang Quá Tải |
 | Bùa Hồi Sinh | Thêm 1 mạng trong round. Hết máu thì 1.5 s sau xe ráp lại tại chỗ với 50% HP và 2 s bất tử. Giữ tối đa 1 bùa, hết round là mất. Người hạ vẫn được điểm hạ gục | Biểu tượng bùa hiện trên đầu xe; để dành sát thương cho lần hạ thứ hai |
 | Hoán Đổi | Item chủ động (`F`). Giữ tâm ngắm trên một xe địch trong 40 m suốt 1 s, hai xe đổi cho nhau nguyên chiếc tại chỗ: loại xe, máu, giáp, 4 skill kèm hồi chiêu đang chạy, vũ khí nhặt, hiệu ứng đang dính. Giữ nguyên: vị trí, điểm số, tên và màu người chơi, Bùa Hồi Sinh | Mục tiêu thấy tia cảnh báo: nấp sau vật cản, bật bất tử, miễn hiệu ứng. Sau khi đổi, 10 s không bị đổi lần nữa |
 
@@ -350,7 +399,7 @@ nhặt tạm thay súng của xe trên chuột trái cho tới khi hết đạn.
 
 ## Arena
 
-Năm arena từ ảnh mẫu `Mockup-References/Arena_3dEnvironment/`, mỗi arena một nét riêng:
+Sáu arena từ ảnh mẫu `Mockup-References/Arena_3dEnvironment/`, mỗi arena một nét riêng:
 
 1. **Mặt Trăng** (`Environment_Moon_1`) — **làm trước**. Hố thiên thạch làm lòng chảo. Nền xám trung tính làm xe màu nào cũng nổi.
    **Trọng lực:** giai đoạn đầu dùng trọng lực bình thường của game (20 m/s²) để test lái và vật lý. Khi đã có arena thứ 2, mới bật trọng lực
@@ -360,8 +409,12 @@ Năm arena từ ảnh mẫu `Mockup-References/Arena_3dEnvironment/`, mỗi aren
 2. **Sao Hỏa** (`Environment_Mars_2`). Lốc bụi di chuyển, cuốn và hất xe. Vòm đá làm chỗ nấp.
 3. **Hành tinh Lò Nung** (`Environment_3`). Miệng dung nham phun theo chu kỳ, gây sát thương và hất tung. Cầu chéo hai tầng.
 4. **Vệ tinh Băng** (`Environment_4`). Mảng băng trơn làm xe trượt. Tinh thể là vật cản phá được.
-5. **Sao Mộc** (`Environment_5`). Bảy sàn treo trên mây, nối nhau bằng 12 cầu. Rơi khỏi sàn là bị hạ, ai đẩy xuống thì được tính.
+5. **Sao Mộc** (`Environment_5`). Bảy sàn treo trên mây, nối nhau bằng 12 cầu. Cầu không có lan can. Rơi khỏi sàn là bị hạ, ai đẩy xuống thì
+   được tính.
    **Đã vào game (2026-12-29)** theo ảnh Blender bạn đã duyệt: `design/systems/arenas.md`. Người chơi chọn sân trong menu.
+6. **Đảo Dung Nham** (`Environment_Mix_Big`). Đất Mặt Trăng, Sao Hỏa và băng trên một tảng đá trôi giữa không gian, sông dung nham chảy qua. Rơi
+   xuống dung nham thì mất 10% máu mỗi giây cho tới khi tìm được bờ thoải để lên. Rơi khỏi mép đảo là bị hạ.
+   **Đã vào game (2026-12-30)** theo ảnh Blender bạn đã duyệt: `design/systems/arenas.md`.
 
 Quy tắc dựng arena:
 - Hình tròn, đường kính ~120 m, đối xứng xoay. 10 điểm xuất phát cách đều tâm.
@@ -375,6 +428,8 @@ bệ vàng cần chỗ khác. Giờ nghỉ của từng bệ khi vòm co lại t
 
 Sao Mộc cũng theo ảnh mẫu: không có lòng chảo và tường ngoài, 10 điểm xuất phát cách tâm 42 m, 2 bệ thường ở sàn giữa và mỗi sàn ngoài một
 bệ. Vòm co lại thì mọi người phải qua cầu về sàn giữa: tính ở mốc 4.
+
+Đảo Dung Nham rộng hơn, tới 165 m, và không tròn; xuất phát cách tâm 45 m.
 
 ## Hình ảnh (Look)
 
@@ -457,12 +512,13 @@ kill cam. Xe biến dạng khi va chạm. Khán giả tương tác. Arena 2–4 
 | 3. Thử mạng | Server Colyseus chạy chung mô phỏng. 2–4 máy cùng lái, bắn, đâm nhau | Ở ping 150 ms, mất gói 2%: xe địch trên màn hình lệch server có trung vị dưới 0.3 m, 1% tệ nhất dưới 2 m |
 | 4. Vòng round | Loại trực tiếp, vòm thu hẹp, pod item, tính điểm, 3–5 round, HUD, bot biết đánh, phòng theo mã | Chơi trọn một trận 10 xe gồm người và bot, không lỗi, mọi round kết thúc trong 3 phút 30 giây |
 | 5. Đợt xe 1 và hình ảnh | Bồn Cầu, Chảo, Tủ Lạnh hoàn chỉnh. GLB từ Tripo, toon shader, arena Mặt Trăng, hiệu ứng và âm thanh cơ bản | Buổi chơi thử với ít nhất 4 người thật: trung bình từ 4/5 cho câu "muốn chơi thêm round nữa" |
-| 6. Mở rộng | Đợt xe 2 và 3, thêm vũ khí, arena 2–4 (Sao Mộc đã xong). Trọng lực thấp cho Mặt Trăng: chờ bạn quyết. Kiểm cân bằng sau mỗi đợt | Đủ 10 xe, 5 arena, đạt ngân sách hiệu năng ở trên |
+| 6. Mở rộng | Đợt xe 2 và 3, thêm vũ khí, arena 2–4 (Sao Mộc và Đảo Dung Nham đã xong). Trọng lực thấp cho Mặt Trăng: chờ bạn quyết. Kiểm cân bằng sau mỗi đợt | Đủ 10 xe, 5 arena, đạt ngân sách hiệu năng ở trên |
 
-**Tới đâu rồi (2026-12-28):** mốc 1 xong, bạn đã lái và thấy ổn. Mốc 2 đã code và test xanh
-(`design/systems/skills.md`). Theo yêu cầu 1.3, luật skill chung và kit Bồn Cầu đã thiết kế lại và đã vào game: Xả Nước không
-còn tàng hình, bật khiên vẫn đánh được, trap bắn ra bằng chuột phải, hai loại nộ. Chín xe kia có bộ skill mới theo tài liệu của bạn, mỗi
-xe một chiêu cuối riêng. Làm sớm một phần của mốc 4: năm vật phẩm cường hóa skill (`design/systems/items.md`). Tất cả chờ bạn chơi thử.
+**Tới đâu rồi (2026-12-28):** mốc 1 xong, bạn đã lái và thấy ổn. Mốc 2 đã code và test xanh (`design/systems/skills.md`). Theo yêu cầu 1.3,
+luật skill chung và kit Bồn Cầu đã thiết kế lại và đã vào game: Xả Nước không còn tàng hình, bật khiên vẫn đánh được, trap bắn ra bằng chuột
+phải, hai loại nộ. (2026-12-29: theo yêu cầu mới của bạn, **chỉ khi có Nộ** thì Xả Nước lại tàng hình; Bồn Cầu và khiên có Nộ của bốn xe
+khác mạnh lên, `skills.md` bản 5.5.) Chín xe kia có bộ skill mới theo tài liệu của bạn, mỗi xe một chiêu cuối riêng. Làm sớm một phần của
+mốc 4: năm vật phẩm cường hóa skill (`design/systems/items.md`). Tất cả chờ bạn chơi thử.
 
 Làm sớm phần lớn của mốc 5 và phần xe của mốc 6: **cả mười xe đã hoàn chỉnh**. Mỗi xe có mô hình 3D từ Tripo với súng và bánh xe cử động
 (`design/systems/car-models.md`), bốn skill (`design/systems/skills.md`), hiệu ứng với shader toon và âm thanh gen bằng ElevenLabs
@@ -474,8 +530,11 @@ link, bot lấp chỗ trống, rớt mạng vào lại đúng xe. Ở ping 150 m
 bốn xe nào đánh nhau, tức vượt mốc 2 m một chút: bộ skill mới có nhiều xe bay, nhảy và bị hất. "Phòng theo mã" của mốc 4 làm sớm
 ở đây. Chờ bạn chơi thử với người khác.
 
+Làm sớm thêm một phần của mốc 4 (2026-12-29): **bẫy rơi**, gồm bom hẹn giờ và ba món trói xe (`design/systems/items.md` mục 10); **Hồi Chiêu
+Liên Tục**, **Sét Đánh** và **Trói Chân Tất Cả** (`design/systems/items.md` mục 11); vật phẩm cho skill rơi dày hơn. Chờ bạn chơi thử.
+
 Làm sớm một phần của mốc 6 (2026-12-29): arena thứ hai, **Sao Mộc**, đã vào game cùng luật rơi khỏi sân. Menu cho chọn sân, chơi mạng thì
-mỗi phòng ở một sân. Chờ bạn lái thử.
+mỗi phòng ở một sân. Chờ bạn lái thử. (2026-12-30) Arena thứ ba, **Đảo Dung Nham**, cũng đã vào game. Chờ bạn lái thử.
 
 **Tiếp theo:** mốc 4, tức round, vòm thu hẹp, tính điểm, vũ khí nhặt và các power-up còn lại.
 
@@ -484,9 +543,10 @@ mỗi phòng ở một sân. Chờ bạn lái thử.
 - **Khối lượng:** bộ skill của mười xe và netcode đã xong. Còn lại nhiều nhất là luật round, năm vũ khí nhặt và ba arena.
 - **Chết sớm phải ngồi chờ:** giữ round dưới ~3 phút, có camera theo dõi, vào round mới nhanh.
 - **Quá Tải 30 s và hai loại nộ 10 s** có thể định đoạt cả round: đã có luật giới hạn, đo lại khi chơi thử.
-- **Quá nhiều khống chế** gây ức chế: luật miễn khống chế 2.5 s và mìn nhìn thấy được.
+- **Quá nhiều khống chế** gây ức chế: luật miễn khống chế 2.5 s và mìn nhìn thấy được. Bẫy rơi trói tới 5 s; đo với bot thì mỗi xe bị nó trói
+  1–2% thời gian. Trói Chân Tất Cả trói 4 s, và chiếm 3–6% thời gian của mỗi xe.
 - **Cân bằng:** khi bot đấu tay đôi với bot trên Mặt Trăng, xe nào cũng thắng 42–55% số trận (bộ skill cũ: 10–86%). Trên Sao Mộc thì
-  38–60%, Nồi Cơm yếu nhất. Trên sân trống thì 37–65%, Máy Giặt yếu nhất (`design/systems/skills.md` mục 4.5). Bot chỉ biết lượn quanh và
+  41–59%, Nồi Cơm yếu nhất. Trên sân trống thì 37–65%, Máy Giặt yếu nhất (`design/systems/skills.md` mục 4.5). Bot chỉ biết lượn quanh và
   bắn, nên đây mới là điểm bắt đầu: xem lại khi có người chơi thử.
 - **Vật lý xe trên dốc và cầu hai tầng**, lại phải khớp qua mạng: đã kiểm ở mốc 1 và 3.
 - **Mất gói trên TCP:** một gói mất thì các gói sau phải chờ. Đã đo ở mốc 3: máy người chơi tự tính tiếp trong lúc chờ, nên vẫn đạt mục tiêu.

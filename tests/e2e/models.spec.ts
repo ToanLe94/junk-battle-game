@@ -63,6 +63,8 @@ const LOOKS = {
   white: ([r, g, b]: number[]) => Math.min(r, g, b) > 170,
   dark: ([r, g, b]: number[]) => Math.max(r, g, b) < 70,
   icy: ([r, , b]: number[]) => b > r + 60,
+  mint: ([r, g, b]: number[]) => g > r + 30 && b > r + 30 && g > 140,
+  slate: ([r, g, b]: number[]) => Math.max(r, g, b) < 100 && b > r,
   red: ([r, g, b]: number[]) => r > g + 80 && Math.abs(g - b) < 30,
   purple: ([r, g, b]: number[]) => b > g + 40 && r > g + 20,
   steel: ([r, g, b]: number[]) => Math.min(r, g, b) > 130 && Math.max(r, g, b) - Math.min(r, g, b) < 30,
@@ -74,7 +76,7 @@ for (const [car, side, spots] of [
   ['lavabo', 1.6, [[-0.6, 1.4, 'white'], [0.6, 1.4, 'white']]], // the bowl
   ['pan', 1.6, [[-0.2, 1.8, 'dark'], [0.2, 1.8, 'dark']]], // the bottom of the pan
   ['choppingBoard', 1.6, [[-0.5, 2.2, 'white'], [0.5, 2.2, 'white']]], // the steel under its bottles
-  ['refrigerator', 1.6, [[-0.2, 1.8, 'white'], [0.2, 1.8, 'white'], [-1, 1.4, 'icy'], [1, 1.4, 'icy']]], // its back, and the ice around it
+  ['refrigerator', 1.6, [[-0.3, 1.6, 'mint'], [0.3, 1.6, 'mint'], [-0.6, 1.2, 'slate'], [0.6, 1.2, 'slate']]], // the coil on its back, and the ice tanks beside it
   ['washingMachine', 1.6, [[-0.5, 2.2, 'white'], [0.5, 2.2, 'white']]], // its back
   ['microwave', 1.4, [[-0.58, 1.5, 'steel'], [0.58, 1.5, 'steel'], [-0.6, 1.9, 'steel'], [0.6, 1.9, 'steel']]], // the frame around its back window
   ['riceCooker', 1.6, [[-0.6, 2.8, 'white'], [0, 2.8, 'red'], [0.6, 2.8, 'white']]], // the lid
@@ -116,7 +118,7 @@ test('[M8] the back window of Lò Vi Sóng is glass: the car ahead of it shows t
   for (const spot of through) expect(spot[2], `the blue car ahead: ${spot}`).toBeGreaterThan(spot[0] + 60);
 });
 
-test('[M8] the windscreen of Tủ Lạnh is glass: a dark seal around a pane with a streak of light on it, and the driver behind it', async ({ page }) => {
+test('[M8] the windscreen of Tủ Lạnh is glass: a streak of light on it on one side of the driver, the dark of the cab through it on the other, and the driver behind it', async ({ page }) => {
   await openStepped(page, 'bots=0&car=refrigerator');
   const { x, y, z } = await page.evaluate(() => {
     const game = window.game!;
@@ -126,18 +128,18 @@ test('[M8] the windscreen of Tủ Lạnh is glass: a dark seal around a pane wit
     game.step(3);
     return game.state.cars[0];
   });
-  const [seal, left, right, streak, above, plain, beside] = await pixels(page, [
-    [x, y + 1.275, z + 0.71], [x - 0.3, y + 1.275, z + 0.71], [x + 0.3, y + 1.275, z + 0.71],
-    [x - 0.45, y + 1.8, z + 0.62], [x - 0.48, y + 1.85, z + 0.61], [x + 0.4, y + 1.8, z + 0.62], [x + 0.45, y + 1.7, z + 0.64],
-  ]);
-  // The painted plate was a blur of greys down to its lower edge.
-  for (const spot of [seal, left, right]) expect(Math.max(...spot), `the seal: ${spot}`).toBeLessThan(90);
-  // Light lies across the glass on one side of the driver, and the dark of the cab shows through it on the other.
-  for (const spot of [streak, above]) expect(Math.min(...spot), `the streak: ${spot}`).toBeGreaterThan(150);
+  // The pane leans back: the higher a spot of it, the further back it is.
+  const onPane = (dx: number, dy: number): Point => [x + dx, y + dy, z + 0.72 - (dy - 1.53) * 0.35];
+  const [streak, lower, plain, beside] = await pixels(page, [onPane(-0.49, 1.75), onPane(-0.39, 1.68), onPane(0.4, 1.7), onPane(0.45, 1.6)]);
+  // Light lies across the glass on one side of the driver, and the dark of the cab shows through it on the other. Without
+  // a pane both sides were as dark.
+  for (const spot of [streak, lower]) expect(Math.min(...spot), `the streak: ${spot}`).toBeGreaterThan(150);
   for (const spot of [plain, beside]) expect(Math.max(...spot), `clear glass: ${spot}`).toBeLessThan(145);
-  // And there he sits: a face between the helmet and the wheel.
-  const face = await colours(page, [x - 0.2, y + 1.48, z + 0.51], [x + 0.1, y + 1.66, z + 0.51]);
-  expect(face.filter(([r, , b]) => r > 150 && r > b + 40).length, 'skin').toBeGreaterThan(8);
+  // And there he sits, with a face of his own under the blue of his goggles.
+  const face = await colours(page, onPane(-0.15, 1.5), onPane(0.15, 1.64));
+  expect(face.filter(([r, , b]) => r > 150 && r > b + 25).length, 'skin').toBeGreaterThan(30);
+  const goggles = await colours(page, onPane(-0.15, 1.72), onPane(0.15, 1.8));
+  expect(goggles.filter(([r, g, b]) => b > 200 && b > r + 60 && g > r + 40).length, 'goggles').toBeGreaterThan(20);
 });
 
 test('[M8] a car whose model does not load is a box in the colour of its player, with the same light under it', async ({ page }) => {
@@ -226,12 +228,14 @@ test('[M8] glass is ready before the match as well: whoever changes into a car w
   await noLateShaders(page);
 });
 
-test('[M2] [E11] ten cars in a fight stay in the budget of the picture, and a model car costs one draw call for each part', async ({ page }) => {
+test('[M2] [E11] ten cars in a fight among traps from the sky, struck by lightning and tied up, stay in the budget of the picture, and a model car costs one draw call for each part', async ({ page }) => {
   test.slow(); // three matches, drawn without a graphics card
   await openStepped(page, 'bots=9&mode=fight&items=1'); // all ten have a model
   const most = await page.evaluate(() => {
     const game = window.game!;
     const most = { drawCalls: 0, triangles: 0, particles: 0 };
+    // The traps from the sky, or the first would only come after 12 s, and what comes down on all others: 36 balls of iron.
+    for (const key of ['KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyP', 'KeyN', 'KeyM']) game.press(key);
     for (let i = 0; i < 20; i++) {
       game.step(10);
       most.drawCalls = Math.max(most.drawCalls, game.view.drawCalls);

@@ -9,12 +9,14 @@ import type { CarShadows } from './carShadows';
 import type { Materials } from './materials';
 import { MeshKit } from './meshKit';
 import { CAR, mix } from './palette';
-import type { Vec3 } from './rig';
+import type { Foot, Vec3 } from './rig';
 
 // What stands on the wheels of a car. A car with a model in assets/models looks like its design (carModel.ts);
 // the others are boxes of their real size, in the colour of their player, until their models are made.
 
 export const FRONT_WHEEL_ANGLE = 25 * DEG;
+/** How much of a car that hides is left for its own driver to see, from 0 to 1. */
+export const GHOST = 0.36;
 
 /** How a car looks this frame, apart from where it stands and how it leans. */
 export interface BodyFrame {
@@ -34,8 +36,8 @@ export interface BodyFrame {
   /** How far the drum in its front has gone round, and how far its knife is swung to the right. Radians. */
   drum: number;
   blade: number;
-  /** `white` for a moment after a hit. */
-  look: 'paint' | 'white';
+  /** `white` for a moment after a hit. `ghost`: nobody else sees it, and its driver sees through it. */
+  look: 'paint' | 'white' | 'ghost';
   /** Are the guns in their place? Not while something giant waits on the roof. */
   armed: boolean;
   /** So far from the camera that fewer triangles will do. */
@@ -51,6 +53,8 @@ export interface CarBody {
   readonly vents: Vec3[];
   /** The middle of the drum in its front, or null for a car without one. */
   readonly mouth: Vec3 | null;
+  /** Its wheels: front left, front right, back left, back right. */
+  readonly feet: Foot[];
   /**
    * The ends of all barrels that can point where the player aims, at least one, in the order they fire. Metres from
    * where the car stands with its nose along +z; the angles as in `BodyFrame`.
@@ -86,6 +90,7 @@ export class BlockBody implements CarBody {
   readonly roof: number;
   readonly vents: Vec3[] = [];
   readonly mouth = null;
+  readonly feet: Foot[];
   private readonly mesh: Mesh;
   private readonly wheels: InstancedMesh[];
   private readonly radius: number;
@@ -116,10 +121,11 @@ export class BlockBody implements CarBody {
       .cylinder({ bottom: 0.3, height: 0.24, sides: 12 }, [w * 0.2, floor + 0.12, -l * 0.45 - 0.06], CAR.metalLight, 'z')
       .build(`car-${spec.id}`, scene);
     this.mesh.parent = chassis;
-    this.wheels = [0, 1, 2, 3].map((i) => {
+    this.feet = [0, 1, 2, 3].map((i) => ({ x: (i % 2 ? 1 : -1) * (w / 2 - r * 0.42), z: (i < 2 ? 1 : -1) * (l / 2 - r * 1.05), r }));
+    this.wheels = this.feet.map(({ x, z }, i) => {
       const wheel = parts.wheel.createInstance(`wheel${i}`);
       wheel.parent = root;
-      wheel.position.set((i % 2 ? 1 : -1) * (w / 2 - r * 0.42), r, (i < 2 ? 1 : -1) * (l / 2 - r * 1.05));
+      wheel.position.set(x, r, z);
       wheel.scaling.setAll(2 * r);
       return wheel;
     });
@@ -135,9 +141,14 @@ export class BlockBody implements CarBody {
   }
 
   show({ steer, rolled, look }: BodyFrame): void {
-    this.mesh.material = look === 'white' ? this.materials.white : this.materials.paint;
+    const { white, paint, fadedPaint } = this.materials;
+    this.mesh.material = look === 'white' ? white : look === 'ghost' ? fadedPaint : paint;
+    this.mesh.visibility = look === 'ghost' ? GHOST : 1;
     this.spin = (this.spin + rolled / this.radius) % (2 * Math.PI);
-    this.wheels.forEach((wheel, i) => wheel.rotation.set(this.spin, i < 2 ? steer * FRONT_WHEEL_ANGLE : 0, 0));
+    this.wheels.forEach((wheel, i) => {
+      wheel.rotation.set(this.spin, i < 2 ? steer * FRONT_WHEEL_ANGLE : 0, 0);
+      wheel.isVisible = look !== 'ghost'; // all wheels are drawn in one go, so one of them cannot fade
+    });
   }
 
   dispose(): void {

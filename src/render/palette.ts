@@ -17,6 +17,7 @@ export const TRACK = {
   crate: '#4f86a6',
   fence: '#d8689a',
   wall: '#59d5ff',
+  lava: '#f0641f',
 };
 
 export const CAR = {
@@ -94,8 +95,19 @@ export const WAVES = ['#ffd75a', '#ff9a3d', '#ff4b2e'];
 export const STEAM = ['#ffffff', '#eef2fb', '#d5dcee'];
 /** The clouds of Sao Mộc, where a car falls into them. */
 export const CLOUD = ['#f8dcab', '#eab57f', '#c9825a'];
-/** One for each place in KINDS. Everything about an item has it: the item itself, the moment it is picked up and the HUD. The aura that it lights around the car has AURA_TONES. */
-export const KIND_COLORS = ['#ff3b4e', '#c266ff', '#ffc933', '#37e08b', '#ff8a1f'];
+/** Laid rope, and chewing gum, from light to dark. */
+export const ROPE = ['#f0cd92', '#c88f4e', '#8d5a2b'];
+export const GUM = ['#ffd3ec', '#ff8fce', '#f25fa8'];
+/** Whatever does harm to everybody has rings of this colour: the traps from the sky. */
+export const DANGER = '#ff3a24';
+/** Lightning from its core to its edge, and the storm that it comes from. */
+export const BOLT = ['#ffffff', '#c3d8ff', '#5f8bff'];
+export const STORM = ['#7784b8', '#4a5588', '#323a63'];
+/**
+ * One for each place in KINDS, then one for each in HAZARDS, and one for each in POWERS. Everything about an item has it: the item
+ * itself, the moment it is picked up and the HUD. The aura that it lights around the car has AURA_TONES.
+ */
+export const KIND_COLORS = ['#ff3b4e', '#c266ff', '#ffc933', '#37e08b', '#ff8a1f', '#ff4a2e', '#ff86cb', '#e6b873', '#a9bfec', '#2fe0ff', BOLT[2], '#c4f52e'];
 /**
  * The auras around a car with boosted skills, one for each place in KINDS, like KIND_COLORS: the item that made the skill stronger.
  * Each from the dark edge of what glows to its light heart. The green of the move is measured from the video that the auras are made

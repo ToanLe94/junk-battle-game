@@ -28,6 +28,9 @@ const TURN = 0.35;
 /** Ticks after a leap in which its car may still be drawn far from where it is. */
 const LEAP_SHOWN = 15;
 
+/** What happens where something lies, even when a car has a part in it. */
+const PLACED: ReadonlySet<SimEvent['type']> = new Set<SimEvent['type']>(['taken', 'laid', 'boom', 'snared']);
+
 const copyCar = (c: CarState): CarState => ({ ...c, effects: c.effects.map((e) => ({ ...e })), slots: c.slots.map((s) => ({ ...s })) });
 const copies = <T>(list: T[]): T[] => list.map((o) => ({ ...o }));
 
@@ -69,8 +72,12 @@ export class Guest {
   private events: { e: SimEvent; tick: number }[] = [];
   /** The last tick on which each car was in the middle of a leap, as far as the server has said. */
   private leapt: number[] = [];
-  /** The rules for working ahead: nobody picks anything up, and whoever falls goes on falling. */
-  private readonly rules: Tuning;
+  /**
+   * The rules for working ahead: nobody picks anything up, and whoever falls goes on falling. Traps from the sky go off, like any other.
+   * But whether somebody else has run into a bomb is for the server to say: one in twenty times they turn away at the last moment, and
+   * a bang like that nobody can take back.
+   */
+  private rules: Tuning;
 
   /** `send` takes the bytes to the server. */
   constructor(
@@ -138,9 +145,11 @@ export class Guest {
 
   private begin(s: Snapshot): void {
     this.me = s.me;
+    this.rules = { ...this.rules, hazards: this.tuning.hazards.map((h) => (h.blast ? { ...h, only: s.me } : h)) };
     this.sure = {
       tick: s.tick, rngState: 0, cars: [], bots: s.cars.map(() => null), botMode: 'still',
-      projectiles: [], mines: [], pools: [], pairs: [], items: [], dropTime: 0, bag: [], nextItem: 0, domeRadius: this.arena.radius,
+      projectiles: [], mines: [], pools: [], pairs: [], items: [], dropTime: 0, bag: [], hazardTime: 0, hazardBag: [],
+      powerTime: 0, powerBag: [], nextItem: 0, domeRadius: this.arena.radius,
     };
     this.last = null;
     this.next = s.tick + START;
@@ -182,7 +191,7 @@ export class Guest {
   /** The server says where a car was hit. By now it is drawn somewhere else: what happens to it is shown there. */
   private moved(e: SimEvent, s: Snapshot): SimEvent {
     // These are about a place, and not about a car.
-    if (!('x' in e) || e.type === 'taken' || e.type === 'laid' || (e.type === 'blast' && e.slot !== 'defense')) return e;
+    if (!('x' in e) || PLACED.has(e.type) || (e.type === 'blast' && e.slot !== 'defense')) return e;
     const i = e.type === 'bump' ? (e.b === this.me ? e.b : e.a) : 'car' in e ? e.car : -1;
     const car = this.world.cars[i];
     const was = s.cars[i];
@@ -313,9 +322,12 @@ export class Guest {
       case 'respawn': return false;
       case 'wall':
       case 'land': return newest; // they have no name to know them by when a tick is worked out again
-      case 'caught': return e.car === this.me;
+      case 'caught':
+      case 'held':
+      case 'snared': return e.car === this.me;
       case 'bump': return e.a === this.me || e.b === this.me;
-      case 'slam': return e.car === this.me || e.by === this.me;
+      case 'slam':
+      case 'tossed': return e.car === this.me || e.by === this.me;
       default: return true;
     }
   }

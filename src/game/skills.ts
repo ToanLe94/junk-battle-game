@@ -3,12 +3,12 @@ import type { CarInput, CarState, SlotState } from './car';
 import { spray } from './cone';
 import { give, has, strongest } from './effects';
 import type { SimEvent } from './events';
-import { allowed, ready, runningIn, skillIn } from './kit';
+import { allowed, coolDown, ready, runningIn, skillIn } from './kit';
 import { throwMine } from './mines';
 import { jump, steerLeap } from './moves';
 import { PIECE, layTrail } from './pools';
 import { hurl, shoot, sow } from './projectiles';
-import { burst, runShield } from './shield';
+import { burst, keepOff, runShield } from './shield';
 import { ATTACK, SLOTS, type FlySkill, type GunSkill, type LeapSkill, type Skill, type SprintSkill, type Tuning } from './tuning';
 import type { World } from './world';
 
@@ -61,20 +61,20 @@ function begin(use: Use, skill: Skill): void {
   const { world, c, slot, i, arena, tuning, events } = use;
   switch (skill.template) {
     case 'gun':
-      slot.wait = skill.cooldown;
+      slot.wait = coolDown(c, skill, tuning);
       fire(use, skill, 0);
       if (rounds(skill) > 1) slot.active = 1;
       break;
     case 'hurl':
-      slot.wait = skill.cooldown;
+      slot.wait = coolDown(c, skill, tuning);
       hurl(world, c, skill, tuning, events);
       break;
     case 'mine':
-      slot.wait = skill.cooldown;
+      slot.wait = coolDown(c, skill, tuning);
       throwMine(world, c, skill, arena, tuning, events);
       break;
     case 'pool':
-      slot.wait = skill.cooldown;
+      slot.wait = coolDown(c, skill, tuning);
       events.push({ type: 'sown', car: c.id, shot: sow(world, c, slot.strong >= 0, tuning) });
       break;
     default: // these last a while
@@ -87,7 +87,7 @@ function begin(use: Use, skill: Skill): void {
 /** It is over. An item that arrived in the meantime counts for the wait. One that ran out in the meantime still does. */
 function turnOff({ c, slot, i, tuning, events }: Use, skill: Skill, share = 1): void {
   slot.active = 0;
-  slot.wait = Math.ceil(((slot.boost > 0 && skillIn(c, i, tuning)) || skill).cooldown * share);
+  slot.wait = Math.ceil(coolDown(c, (slot.boost > 0 && skillIn(c, i, tuning)) || skill, tuning) * share);
   events.push({ type: 'skill', car: c.id, slot: i, on: false });
 }
 
@@ -118,6 +118,7 @@ function start(use: Use, skill: Lasts): void {
       break;
     case 'sprint':
       give(c, 'speed', skill.duration, skill.speed);
+      if (skill.cloak) give(c, 'cloak', skill.duration);
       trail(use, skill, 0);
       break;
     case 'rush':
@@ -164,7 +165,7 @@ function run(use: Use, skill: Skill, since: number): void {
       flow(use, skill, since);
       break;
     case 'shield':
-      if (since < skill.duration && has(c, 'shield')) runShield(world, c, skill, tuning, events);
+      if (since < skill.duration && has(c, 'shield')) runShield(world, c, skill, arena, tuning, events);
       else drop(use, skill);
       break;
     case 'sprint':
@@ -172,6 +173,9 @@ function run(use: Use, skill: Skill, since: number): void {
       if (since >= skill.duration) turnOff(use, skill);
       break;
     case 'ward':
+      if (since >= skill.duration) turnOff(use, skill);
+      else keepOff(world, c, skill, arena, tuning, events);
+      break;
     case 'rush':
       if (since >= skill.duration) turnOff(use, skill);
       break;
@@ -182,9 +186,8 @@ function run(use: Use, skill: Skill, since: number): void {
       break;
     }
     case 'leap':
-      if (!c.grounded) steerLeap(c, skill.height, skill.distance, arena);
-      else if (since < (skill.duration ?? 0) && allowed(c, i)) hop(use, skill);
-      else turnOff(use, skill);
+      if (c.grounded) turnOff(use, skill);
+      else steerLeap(c, skill.height, skill.distance, arena);
       break;
     default: // over as soon as it has begun
   }
@@ -208,5 +211,5 @@ function drop(use: Use, skill: Of<'shield'>): void {
   const load = skill.gain ? strongest(c, 'shield')?.amount ?? 0 : 0;
   c.effects = c.effects.filter((e) => e.kind !== 'shield' && e.kind !== 'mirror');
   turnOff(use, skill);
-  if (!skill.vent) burst(world, c, skill, load, arena, tuning, events);
+  burst(world, c, skill.vent ? skill.last : skill.blast, load, arena, tuning, events);
 }

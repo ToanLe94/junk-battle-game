@@ -84,8 +84,8 @@ Tăng Tốc Băng Giá (Nộ)
 What it does to others
   slow: ball 1×0.7 #8df, cube 4×0.6 #fff, drop 2×0.6 #8df, spike 8×0.8 #fff
   slow is over: ball 1×0.6 #aef, drop 3×0.6 #9df
-  root: dashes 1×1.8 #f53, plunger 1×1.6 #f53, wall 1×1.8 #f53
-  root is over: glint 4×0.7 #fa9, hoop 1×1.5 #fff, plunger 1×1.4 #f53
+  root: cube 4×1.0 #fff, dashes 1×1.8 #f53, ice 4×1.3 #8df, spike 12×1.0 #fff
+  root is over: cube 14×0.5 #dff, hoop 1×2.4 #8df
   freeze: ice 1×3.9 #8df, spike 9×1.5 #fff
   freeze is over: nothing
   spin: butter 3×0.6 #fff, crescent 2×1.8 #fd6, cube 6×0.4 #fff, drop 8×0.3 #aef, star 3×0.6 #fd7

@@ -1,7 +1,8 @@
 import type { Arena } from '../game/arena';
 import { control } from '../game/effects';
 import type { SimEvent } from '../game/events';
-import { ATTACK, DEFENSE, FAN, GIANT, MOVE, TRAP, type Tuning } from '../game/tuning';
+import { usePower } from '../game/powers';
+import { ATTACK, DEFENSE, FAN, GIANT, KINDS, MOVE, RAPID, SHACKLE, THUNDER, TRAP, type Tuning } from '../game/tuning';
 import { createWorld } from '../game/world';
 import type { Hud } from './hud';
 
@@ -14,7 +15,8 @@ const nextFrame = () => new Promise(requestAnimationFrame);
  */
 export async function rehearse(hud: Hud, arena: Arena, tuning: Tuning, car: number): Promise<void> {
   const armed = tuning.cars[car].kit ? car : tuning.cars.findIndex((c) => c.kit);
-  const { cars, items } = createWorld(arena, tuning, 1, [armed, tuning.cars.findIndex((c) => c.id === 'lavabo')]); // whose trap comes with a sign
+  const world = createWorld(arena, tuning, 1, [armed, tuning.cars.findIndex((c) => c.id === 'lavabo')]); // whose trap comes with a sign
+  const { cars, items } = world;
   const [me, other] = cars;
   const at = { x: 0, y: 0, z: 0 };
   const spot = (x: number, y: number) => (y === 1.2 ? null : { x: 300 + x, y: 300 }); // the point where an item would be is out of the picture
@@ -24,14 +26,18 @@ export async function rehearse(hud: Hud, arena: Arena, tuning: Tuning, car: numb
       set: () => {
         for (const c of cars) control(c, 'root', 60, 1);
         me.hp = other.hp = 20;
+        usePower(world, me, RAPID, tuning);
+        usePower(world, other, THUNDER, tuning);
         me.slots[TRAP].wait = 600;
         me.slots[DEFENSE].active = 30;
         me.slots.forEach((slot, i) => Object.assign(slot, { boost: 300, kind: tuning.items.findIndex((item) => item.slot === i) }));
-        items.push(...tuning.items.map((_, kind) => ({ id: kind + 1, kind, x: me.x, y: 0, z: me.z, fall: 0, life: 600 })));
+        items.push(...[...tuning.items, ...tuning.hazards, ...tuning.powers].map((_, kind) => ({ id: kind + 1, kind, x: me.x, y: 0, z: me.z, fall: 0, life: 600 })));
       },
       events: [
         { type: 'hurt', car: 0, by: 1, how: 'shot', amount: 5, ...at }, { type: 'hurt', car: 1, by: 0, how: 'shot', amount: 5, ...at },
         { type: 'taken', car: 0, kind: GIANT, ...at }, { type: 'smash', shot: 0, thing: 0, by: 0, car: 1, ...at },
+        { type: 'snared', item: 0, kind: KINDS.length + 1, car: 0, held: true, ...at }, { type: 'boom', item: 0, kind: KINDS.length, car: -1, ...at },
+        { type: 'taken', car: 1, kind: SHACKLE, ...at }, { type: 'struck', kind: THUNDER, car: 0, by: 1, safe: false, ...at },
       ],
       aimedAt: 1,
     },
@@ -51,7 +57,7 @@ export async function rehearse(hud: Hud, arena: Arena, tuning: Tuning, car: numb
   for (const { set, events, aimedAt } of acts) {
     set();
     hud.show(events, cars, tuning, spot);
-    hud.update({ items, cars, poses: cars, tuning, dt: 1, stuck: true, viewYaw: 0, aimedAt: { x: 0, y: 1, z: 20, car: aimedAt }, sees: () => true, spot });
+    hud.update({ items, cars, poses: cars, tuning, dt: 1, stuck: true, inLava: false, viewYaw: 0, aimedAt: { x: 0, y: 1, z: 20, car: aimedAt }, sees: () => true, spot });
     await nextFrame();
     await nextFrame();
     items.length = 0;

@@ -2,7 +2,7 @@ import type { SimEvent } from '../game/events';
 
 /** The same thing told twice within this many ticks is one thing: the server may have done it a little later than the client thought. */
 const SAME = 15;
-/** Shots and traps have a number, and shields take long to come back. There it can hardly be another one, however late the server was. Nor can a button its driver still holds down. */
+/** Shots, traps and items have a number, and shields take long to come back. There it can hardly be another one, however late the server was. Nor can a button its driver still holds down. */
 const SURELY_SAME = 30;
 /** A guess may turn out to be wrong by this many ticks: when a leap ends depends on the ground there. */
 const OFF_BY = 8;
@@ -27,9 +27,16 @@ function nameOf(e: SimEvent): [name: string, same: number] | null {
     case 'sown': return [`sown ${e.shot}`, SURELY_SAME];
     case 'laid': return [`laid ${e.pool}`, SURELY_SAME];
     case 'caught': return [`caught ${e.pool} ${e.car}`, SURELY_SAME]; // nothing takes hold of the same car again for longer than this
+    case 'boom': return [`boom ${e.item}`, SURELY_SAME];
+    case 'snared': return [`snared ${e.item} ${e.car}`, SURELY_SAME];
+    case 'struck': return [`struck ${e.kind} ${e.by} ${e.car}`, SURELY_SAME]; // that a car finds two of a kind takes longer
     case 'skill': return [`skill ${e.car} ${e.slot} ${e.on}`, 0]; // these are counted, see `another`
-    case 'blast': return [`blast ${e.car} ${e.slot}`, SURELY_SAME]; // neither of these two can happen again that soon
+    // What lay on the ground goes off once, and two of them may well go off in the same moment: the whirls of a car that throws as
+    // fast as it can. The skill of a car itself cannot go off again that soon.
+    case 'blast': return [e.pool ? `blast ${e.pool}` : `blast ${e.car} ${e.slot}`, SURELY_SAME];
     case 'slam': return [`slam ${e.by} ${e.car}`, SURELY_SAME];
+    case 'tossed': return [`tossed ${e.by} ${e.car}`, SAME]; // a car that cannot get away is thrown again as soon as it is down
+    case 'held': return [`held ${e.by} ${e.car}`, SURELY_SAME];
     case 'bump': return [`bump ${e.a} ${e.b}`, SAME];
     case 'unstick': return [`unstick ${e.car}`, SAME];
     case 'landed': return [`landed ${e.x} ${e.z}`, SAME];

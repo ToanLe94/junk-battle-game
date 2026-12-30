@@ -6,9 +6,11 @@ import { describe, expect, it } from 'vitest';
 import { BattleSounds } from '../../src/audio/battleSounds';
 import { give } from '../../src/game/effects';
 import type { SimEvent } from '../../src/game/events';
+import { dropItem } from '../../src/game/items';
 import { isTrail } from '../../src/game/pools';
 import { SEED } from '../../src/game/projectiles';
-import { DEFENSE, FAN, GIANT, MOVE, TRAP } from '../../src/game/tuning';
+import { usePower } from '../../src/game/powers';
+import { DEFENSE, FAN, GIANT, HAZARDS, KINDS, MOVE, POWERS, RAPID, SHACKLE, THUNDER, TRAP } from '../../src/game/tuning';
 import { createMaterials } from '../../src/render/materials';
 import { createShapes } from '../../src/render/shapes';
 import { Stage, flat, tuning, type Buttons } from './helpers';
@@ -24,15 +26,23 @@ const shapes = createShapes(scene, createMaterials(scene), flat);
 type Swarms = Record<string, { limit: number; mesh: Mesh } | undefined>;
 const swarms = shapes as unknown as Swarms;
 
+/** What falls from the sky besides the items for a skill, in the order of their kinds. */
+const FALLING = [...HAZARDS, ...POWERS];
+
 /** Ten cars on a circle, noses to the middle, `far` metres from it. */
 const ring = (model: (i: number) => number, far: number) =>
   new Stage(Array.from({ length: 10 }, (_, i): [number, number, number, number] => [model(i), far * Math.sin(i * 0.628), far * Math.cos(i * 0.628), i * 0.628 + Math.PI]));
 
-/** Everybody aims at the car across, holds everything, and never runs out of health. `boosted` of them have every item there is, others after a while; Nộ Cấp 1 and 2 take turns. */
-function brawl(show: Show, t: number, boosted: number): SimEvent[] {
+/**
+ * Everybody aims at the car across, holds everything, and never runs out of health. `boosted` of them have every item for a skill, others
+ * after a while; Nộ Cấp 1 and 2 take turns. And `rapid` of these have every skill ready again in no time.
+ */
+function brawl(show: Show, t: number, boosted: number, rapid = 0): SimEvent[] {
   show.world.cars.forEach((c, i) => {
     Object.assign(c, { hp: tuning.cars[c.model].hp, alive: true });
-    if (t % 60 === 0 && (i + 3 * Math.floor(t / 360)) % 10 < boosted) for (const kind of [t % 360 < 180 ? FAN : GIANT, TRAP, DEFENSE, MOVE]) show.give(i, kind);
+    const place = (i + 3 * Math.floor(t / 360)) % 10;
+    if (t % 60 === 0 && place < boosted) for (const kind of [t % 360 < 180 ? FAN : GIANT, TRAP, DEFENSE, MOVE]) show.give(i, kind);
+    if (t % 60 === 0 && place < rapid) usePower(show.world, c, RAPID, tuning);
     const across = show.car((i + 5) % 10);
     Object.assign(c, { aimYaw: Math.atan2(across.x - c.x, across.z - c.z), aimPitch: -0.03 });
   });
@@ -42,13 +52,13 @@ function brawl(show: Show, t: number, boosted: number): SimEvent[] {
 }
 
 describe('ten cars of the same kind', () => {
-  it.each(tuning.cars.map(({ name }, i) => [name, i] as const))('[E8] of %s, four of them with every item there is: no shape runs out of copies', (_, car) => {
+  it.each(tuning.cars.map(({ name }, i) => [name, i] as const))('[E8] of %s, four of them with an item for every skill, and all of these ready again in no time: no shape runs out of copies', (_, car) => {
     const show = new Show(ring(() => car, 22));
     const most = new Map<string, number>();
     /** Drawn with a negative size, it would show its inside, which is black. */
     const inside = new Set<string>();
     for (let t = 0; t < 720; t++) {
-      brawl(show, t, 4);
+      brawl(show, t, 4, 4);
       if (t % 3) continue;
       const now = new Map<string, number>();
       for (const { shape, width, height, length } of show.lasting()) {
@@ -67,11 +77,15 @@ describe('ten cars of the same kind', () => {
 });
 
 describe('ten different cars', () => {
-  it('[E8] that use everything they have whenever they can: the effects take at most half of the triangles of a picture', () => {
+  it('[E8] that use everything they have whenever they can, among as many traps from the sky as there can be: the effects take at most half of the triangles of a picture', () => {
     const show = new Show(ring((i) => i, 14));
     let most = 0;
     for (let t = 0; t < 900; t++) {
-      brawl(show, t, 0);
+      // Two come every 12 s and lie there for 30 s. Whoever drives into one gets another one.
+      for (let n = show.world.items.length; n < 6; n++) {
+        dropItem(show.world, KINDS.length + (show.world.nextItem % HAZARDS.length), { x: 26 * Math.sin(t + n), y: 0, z: 26 * Math.cos(t + n) }, 60, flat, tuning);
+      }
+      brawl(show, t, 1, 1);
       if (t % 3) continue;
       const triangles = show.draw().reduce((sum, { shape }) => sum + (swarms[shape] ? swarms[shape].mesh.getTotalIndices() / 3 : 0), 0);
       most = Math.max(most, triangles);
@@ -93,11 +107,15 @@ describe('ten different cars', () => {
       for (const { thing } of world.projectiles) met.add(thing === SEED ? 'seed' : thing < 0 ? 'shot' : 'thing');
       for (const m of world.mines) met.add(m.flying ? 'mine in the air' : 'mine');
       for (const p of world.pools) met.add(isTrail(p) ? 'trail' : 'trap');
+      for (const { kind, fall } of world.items) met.add(`${FALLING[kind - KINDS.length]} ${fall > 0 ? 'falls' : 'lies there'}`);
       for (let k = 0; k < 4; k++) {
         const t = 4 * guest + k;
         // Every car has some harm now and then, wherever it comes from.
         if (t % 40 === 0) give(show.car((t / 40) % 10), harm[(t / 40) % harm.length], 60, 0.4);
-        const events = brawl(show, t, 4);
+        // And something from the sky, where somebody may drive into it or not
+        if (t % 40 === 0) dropItem(world, KINDS.length + ((t / 40) % FALLING.length), { x: 26 * Math.sin(t), y: 0, z: 26 * Math.cos(t) }, 60, flat, tuning);
+        if (t % 170 === 0) usePower(world, show.car((t / 170) % 10), t % 340 ? THUNDER : SHACKLE, tuning);
+        const events = brawl(show, t, 4, 1);
         for (const { x, y, z, volume } of sounds.tick(world, events, tuning, 0)) expect(x + y + z + volume).not.toBeNaN();
         for (const { x, y, z, volume, rate } of sounds.hums(world, tuning, 0)) expect(x + y + z + volume + rate).not.toBeNaN();
         for (const { shape, x, y, z, width, height, length, yaw, pitch, roll } of show.draw()) expect(x + y + z + width + height + length + yaw + pitch + roll, `${shape} ${[x, y, z, width, height, length, yaw, pitch, roll]} at ${t}`).not.toBeNaN();
@@ -105,6 +123,7 @@ describe('ten different cars', () => {
     }
     expect([...met]).toEqual(expect.arrayContaining([
       'shot', 'seed', 'thing', 'mine in the air', 'mine', 'trap', 'trail', ...harm, 'steady', 'speed', 'invulnerable', 'mirror', 'shield', 'rush', 'fly',
+      'rapid', 'doom', ...FALLING.flatMap((id) => [`${id} falls`, `${id} lies there`]),
     ]));
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groundAt } from '../../src/game/arena';
+import { groundAt, overlap } from '../../src/game/arena';
 import { groundSpeed } from '../../src/game/car';
 import { CONE_BITE } from '../../src/game/cone';
 import { control, give, has, strongest } from '../../src/game/effects';
@@ -468,9 +468,38 @@ describe('shields with rage in them', () => {
     expect(lost(t, 0)).toBe(20); // the ordinary one only stops shots
   });
 
+  it('[S24] Lavabo: when it is over the dishes in the water fly off, and throw away everybody within 8 m without hurting them', () => {
+    const { duration, blast } = shield(LAVABO);
+    expect(blast).toMatchObject({ area: 8, splash: 0, push: 18, lift: 3, slip: 48 });
+    const far = tuning.cars[TOILET].radius + blast!.area;
+    const s = behind(LAVABO, [[TOILET, 60, 60], [TOILET, 4, 0], [FRIDGE, 0, -5], [TOILET, far - 0.1, 0.01], [TOILET, -(far + 0.1), 0]]);
+    s.run(duration - 2);
+    expect(count(s.events, 'blast')).toBe(0);
+    expect(s.world.cars.map(groundSpeed)).toEqual([0, 0, 0, 0, 0, 0]);
+    s.run(2);
+    expect(s.events.filter((e) => e.type === 'blast')).toMatchObject([{ car: 0, model: LAVABO, slot: 'defense', reach: blast!.area }]);
+    expect(has(s.car(0), 'shield')).toBe(false);
+    // Away from the car, the lighter the faster, and off their wheels.
+    expect(s.car(2).vx).toBeCloseTo(blast!.push / spec(s.car(2)).mass, 9);
+    expect(s.car(3).vz).toBeCloseTo(-blast!.push / spec(s.car(3)).mass, 9);
+    expect(groundSpeed(s.car(4))).toBeCloseTo(blast!.push, 9);
+    expect([2, 3, 4].map((i) => s.car(i).grounded)).toEqual([false, false, false]);
+    expect([s.car(5).vx, s.car(0).vx, s.car(0).vz]).toEqual([0, 0, 0]); // out of reach, and never the car itself
+    expect(s.events.some((e) => e.type === 'hurt')).toBe(false);
+    s.run(120);
+    expect(s.car(2).x).toBeGreaterThan(4 + 10);
+    expect(s.world.cars.map((_, i) => lost(s, i))).toEqual([0, 0, 0, 0, 0, 0]);
+    // The ordinary one just ends.
+    const t = new Stage([[LAVABO, 0, 0], [TOILET, 4, 0]]);
+    t.tap(0, 'defense');
+    t.run(own<ShieldSkill>(LAVABO, DEFENSE).duration + 5);
+    expect(count(t.events, 'blast')).toBe(0);
+    expect(groundSpeed(t.car(1))).toBe(0);
+  });
+
   it('[S24] Tủ Lạnh: shots freeze at the edge of the block, and it blows up when it is over', () => {
     const { radius = 0, duration, blast } = shield(FRIDGE);
-    const s = behind(FRIDGE, [[TOILET, 60, 60], [TOILET, 4, 0], [TOILET, 14, 0]]);
+    const s = behind(FRIDGE, [[TOILET, 60, 60], [TOILET, 5.5, 0], [TOILET, 14, 0]]);
     const [stop] = shoot(s, 0).filter((e) => e.type === 'stopped');
     expect(stop?.type === 'stopped' && stop.z).toBeGreaterThan(radius - 0.3);
     expect([lost(s, 0), lost(s, 2)]).toEqual([0, 0]);
@@ -478,7 +507,44 @@ describe('shields with rage in them', () => {
     expect(s.events.filter((e) => e.type === 'blast')).toMatchObject([{ car: 0, model: FRIDGE, slot: 'defense', reach: blast!.area }]);
     expect([lost(s, 2), lost(s, 3)]).toEqual([blast!.splash, 0]);
     expect(has(s.car(2), 'slow')).toBe(true);
-    expect(s.car(2).x).toBeGreaterThan(4.3);
+    expect(s.car(2).x).toBeGreaterThan(5.8);
+    expect(count(s.events, 'held')).toBe(0); // nobody has touched the ice
+  });
+
+  it('[S24] Tủ Lạnh: whoever touches the ice is held by the wheels for 1.2 s, and not again before 2.5 s more are over', () => {
+    const { near = 0, root = 0, radius = 0, duration } = shield(FRIDGE);
+    expect(root).toBe(72);
+    expect(tuning.cars[FRIDGE].radius + near).toBe(radius); // the ice is where the shots stop
+    const touch = radius + tuning.cars[TOILET].radius;
+    const s = behind(FRIDGE, [[TOILET, 60, 60], [TOILET, touch - 0.05, 0], [TOILET, -(touch + 0.05), 0], [LAVABO, 0, 2.9]]);
+    expect(s.events.filter((e) => e.type === 'held')).toMatchObject([{ car: 2, by: 0 }, { car: 4, by: 0 }]);
+    expect([2, 3, 4].map((i) => strongest(s.car(i), 'root')?.time)).toEqual([root, undefined, root]);
+    expect(strongest(s.car(2), 'root')).toMatchObject({ by: 0, amount: 0 });
+    // It cannot drive away, but it can still shoot.
+    s.run(30, {}, {}, { throttle: 1, attack: true });
+    expect(groundSpeed(s.car(2))).toBe(0);
+    expect(s.events.some((e) => e.type === 'shot' && e.car === 2)).toBe(true);
+    expect(30 + s.until(() => !has(s.car(2), 'root'))).toBe(root);
+    // Free, and safe from it for a while although it has not moved. Then the ice has it again.
+    expect(has(s.car(2), 'steady')).toBe(true);
+    expect(s.until(() => has(s.car(2), 'root'))).toBe(tuning.rules.controlImmunity);
+    expect(s.events.filter((e) => e.type === 'held' && e.car === 2)).toHaveLength(2);
+    expect(s.car(0).slots[DEFENSE].active).toBeGreaterThan(0);
+    s.run(duration);
+    expect(s.events.filter((e) => e.type === 'held' && e.car === 2)).toHaveLength(2);
+    expect(count(s.events, 'tossed')).toBe(0);
+    expect(s.events.some((e) => e.type === 'held' && e.car === 3)).toBe(false); // a hand's breadth away from the ice
+    // Not from the floor above or below, nor the ordinary one.
+    const t = stage(FRIDGE, DEFENSE, [[TOILET, 60, 60], [TOILET, touch - 0.5, 0]]);
+    const u = new Stage([[FRIDGE, 0, 0], [TOILET, 60, 60], [TOILET, touch - 0.5, 0]]);
+    for (const [on, high] of [[t, 4], [u, 0]] as const) {
+      for (let k = 0; k < 20; k++) {
+        Object.assign(on.car(2), { y: high, vy: 0, grounded: high === 0 });
+        on.run(1, { defense: k === 0 });
+      }
+      expect(has(on.car(0), 'shield')).toBe(true);
+      expect(count(on.events, 'held')).toBe(0);
+    }
   });
 
   it('[S24] what starts inside the edge of a shield gets through: that is how to fight it', () => {
@@ -495,19 +561,19 @@ describe('shields with rage in them', () => {
     }
   });
 
-  it('[S24] Máy Giặt: the whirl turns shots away at its edge, and pushes whoever comes near', () => {
-    const { radius = 0, shove = 0 } = shield(WASHER);
-    const s = behind(WASHER, [[TOILET, 60, 60], [FRIDGE, 3.6, 0]]);
+  it('[S24] Máy Giặt: the whirl turns shots away at its edge, although it drags in and throws out at the same time', () => {
+    const { radius = 0, near = 0 } = shield(WASHER);
+    const s = behind(WASHER, [[TOILET, 60, 60], [FRIDGE, 9, 0]]);
     const events = shoot(s, 0);
     const [glance] = events.filter((e) => e.type === 'glanced');
     expect(glance?.type === 'glanced' && glance.z).toBeGreaterThan(radius - 0.3);
     expect(lost(s, 0)).toBe(0);
-    expect(s.car(2).x).toBeGreaterThan(3.6 + shove * 0.1);
-    expect(lost(s, 2)).toBe(0);
+    expect(s.car(2).x).toBeLessThan(9); // on its way in
+    s.until(() => count(s.events, 'tossed') > 0);
+    expect(s.car(2).x).toBeCloseTo(2 * tuning.cars[WASHER].radius + near, 0); // both are heavy: they are as wide
     s.run(60);
-    const { x } = s.car(2);
-    s.run(30);
-    expect(s.car(2).x).toBeCloseTo(x, 5); // out of its reach
+    expect(s.car(2).x).toBeGreaterThan(12);
+    expect(s.world.cars.map((_, i) => lost(s, i))).toEqual([0, 0, 0]);
   });
 
   it('[S24] Lò Vi Sóng: the dome turns shots into energy, and lets go of all that at the end', () => {
@@ -529,19 +595,269 @@ describe('shields with rage in them', () => {
     for (const { x } of [empty, some, full]) expect(x).toBeGreaterThan(9); // everybody around is pushed away
   });
 
-  it('[S24] Máy Xay: grinds shots, pushes whoever comes too close, and hurts them a little', () => {
-    const { grind = 0, duration } = shield(BLENDER);
-    const s = behind(BLENDER, [[TOILET, 60, 60], [FRIDGE, 3, 0]]);
-    expect(count(shoot(s), 'stopped')).toBe(1);
-    expect(s.car(2).x).toBeGreaterThan(3.5);
-    // Pressed against a wall it cannot get away.
-    const t = behind(BLENDER, [[TOILET, 60, 60], [FRIDGE, 3, 0]]);
-    for (let i = 0; i < duration - 3; i++) {
-      pin(t, 2, 3, 0);
-      t.run(1);
+  // The tornado of the one and the whirl of the other go by the same rules.
+  describe.each([BLENDER, WASHER].map((car) => ({ car, name: named(car) })))('$name: sucks in and throws out', ({ car }) => {
+    it('[S24] it lets no shot through, drags in whoever is within 8 m, throws them far out again, and hurts nobody', () => {
+      const { near = 0, reach = 0, pull = 0, fling = 0, lift = 0, slip = 0, duration } = shield(car);
+      expect(shield(car)).toMatchObject({ near: car === WASHER ? 2.5 : 2.8, reach: 8, pull: 8, fling: 22, lift: 4, slip: 48 });
+      expect(tuning.cars[car].radius + near).toBe(shield(car).radius); // whoever touches the tornado, where it stops shots
+      expect(shield(car)).not.toHaveProperty('grind');
+      const edges = tuning.cars[car].radius + tuning.cars[FRIDGE].radius;
+      const s = behind(car, [[TOILET, 60, 60], [FRIDGE, edges + reach - 0.1, 0], [FRIDGE, -(edges + reach + 0.1), 0]]);
+      expect(count(shoot(s), car === WASHER ? 'glanced' : 'stopped')).toBe(1);
+      // Car 2 comes closer at 8 m/s without a speed of its own, car 3 is out of reach.
+      const gap = () => s.car(2).x - edges;
+      expect(gap()).toBeCloseTo(reach - 0.1 - pull * 13 * DT, 6);
+      expect([groundSpeed(s.car(2)), s.car(3).x]).toEqual([0, -(edges + reach + 0.1)]);
+      s.until(() => count(s.events, 'tossed') > 0);
+      expect(s.events.find((e) => e.type === 'tossed')).toMatchObject({ car: 2, by: 0 });
+      // Never dragged past the place where it is thrown out: from there it flies away from the car, and slides.
+      expect(gap()).toBeGreaterThan(near - pull * DT - 1e-9);
+      expect(gap()).toBeLessThanOrEqual(near + 1e-9);
+      expect(s.car(2)).toMatchObject({ grounded: false, slipTime: slip, vz: 0 });
+      expect(s.car(2).vx).toBeCloseTo(fling / spec(s.car(2)).mass, 9);
+      expect(s.car(2).vy).toBeCloseTo(lift / spec(s.car(2)).mass, 1);
+      s.run(duration);
+      expect(count(s.events, 'tossed')).toBe(1); // what is on its way out is not dragged back
+      expect(gap()).toBeGreaterThan(reach + 2);
+      expect(s.events.some((e) => e.type === 'hurt')).toBe(false);
+      expect(s.world.cars.map((_, i) => lost(s, i))).toEqual([0, 0, 0, 0]);
+      expect(groundSpeed(s.car(0))).toBe(0);
+
+      // From wherever it stands: a car that does nothing is thrown out as well, and not put down a hair in front of the tornado.
+      for (const m of [LAVABO, TOILET, FRIDGE]) {
+        for (let k = 0; k < 24; k++) {
+          const [angle, from] = [0.3 + (k * Math.PI) / 12, near + 0.2 + ((k * 7) % 24) * ((reach - near - 0.4) / 23)];
+          const far = tuning.cars[car].radius + tuning.cars[m].radius + from;
+          // The tornado does not stand at a round number either.
+          const t = new Stage([[car, -16.3, 41.7], [TOILET, 60, 60], [m, -16.3 + far * Math.sin(angle), 41.7 + far * Math.cos(angle), k]]);
+          boost(t, 0, DEFENSE);
+          t.tap(0, 'defense');
+          t.run(Math.ceil((from - near) / (pull * DT)) + 2);
+          expect(count(t.events, 'tossed'), `${named(m)} ${k}: from ${from.toFixed(2)} m`).toBe(1);
+          t.run(duration);
+          expect(Math.hypot(t.car(2).x - t.car(0).x, t.car(2).z - t.car(0).z), `${named(m)} ${k}`).toBeGreaterThan(reach + 2);
+          expect(lost(t, 2)).toBe(0);
+        }
+      }
+    });
+
+    it('[S24] however fast a car comes, it leaves faster; pressed against a wall it is thrown again only when it is down', () => {
+      const { near = 0, fling = 0, duration } = shield(car);
+      for (const m of [LAVABO, TOILET, FRIDGE]) {
+        const edges = tuning.cars[car].radius + tuning.cars[m].radius;
+        const s = stage(car, DEFENSE, [[m, 40, 0, -Math.PI / 2]]);
+        s.run(140, {}, { throttle: 1 });
+        expect(-s.car(1).vx, named(m)).toBeGreaterThan(spec(s.car(1)).topSpeed - 0.5);
+        s.tap(0, 'defense');
+        let nearest = Infinity;
+        for (let i = 0; i < 120; i++) {
+          s.run(1, {}, { throttle: 1 });
+          nearest = Math.min(nearest, s.car(1).x - edges);
+        }
+        const [toss] = s.events.filter((e) => e.type === 'tossed');
+        expect(toss, named(m)).toBeDefined();
+        expect(nearest, named(m)).toBeGreaterThan(near - 1.2); // a tick or two of its own speed at most
+        expect(count(s.events, 'bump'), named(m)).toBe(0);
+        expect(lost(s, 1), named(m)).toBe(0);
+      }
+      const t = behind(car, [[TOILET, 60, 60], [FRIDGE, 3, 0]]);
+      let air = 0;
+      for (let i = 0; i < duration - 3; i++) {
+        Object.assign(t.car(2), { x: 3, z: 0, vx: 0, vz: 0 });
+        t.run(1);
+        if (!t.car(2).grounded) air++;
+        expect(t.car(2).y).toBeLessThan(1);
+      }
+      const tosses = count(t.events, 'tossed');
+      expect(tosses).toBeGreaterThan(3);
+      expect(tosses).toBeLessThan(duration / 8);
+      expect(air).toBeGreaterThan((duration * 2) / 3);
+      expect(t.car(2).vx).toBeLessThanOrEqual(fling / spec(t.car(2)).mass + 1e-9);
+      expect(lost(t, 2)).toBe(0);
+    });
+
+    it('[S24] it drags nobody who is in the air, nor anybody back whom it has thrown out', () => {
+      const { near = 0, reach = 0 } = shield(car);
+      // A car that hops by, well within its reach.
+      const s = stage(car, DEFENSE, [[TOILET, 60, 60], [TOILET, tuning.cars[car].radius + tuning.cars[TOILET].radius + 0.5 * (near + reach), 0]]);
+      const { x } = Object.assign(s.car(2), { y: 0.9, vy: 2, grounded: false });
+      s.run(1, { defense: true });
+      let air = 0;
+      for (; !s.car(2).grounded; air++) {
+        expect(s.car(2).x).toBe(x);
+        s.run(1);
+      }
+      expect(air).toBeGreaterThan(15);
+      s.run(2);
+      expect(s.car(2).x).toBeLessThan(x); // on its wheels it is on its way in
+      // A thrown car comes down within that reach, the heavy one after 5 m, and slides on as if the tornado were not there any more.
+      for (const m of [LAVABO, TOILET, FRIDGE]) {
+        const [stays, goes] = [false, true].map((gone) => {
+          const t = behind(car, [[TOILET, 60, 60], [m, 5, 0]]);
+          t.until(() => count(t.events, 'tossed') > 0);
+          if (gone) t.car(0).x = -90;
+          t.run(shield(car).duration - 20);
+          expect(count(t.events, 'tossed'), named(m)).toBe(1);
+          return t.car(2).x;
+        });
+        expect(stays, named(m)).toBe(goes);
+        expect(stays, named(m)).toBeGreaterThan(5 + reach);
+      }
+    });
+
+    it('[S24] it drags a car up to a wall between the two and not into it, for as long as it lasts', () => {
+      const walled = openField([{ kind: 'box', x: 5.5, z: 0, width: 1, length: 30, height: 4 }]);
+      const { stepUpHeight, bodyHeight } = tuning.handling;
+      const { radius } = tuning.cars[FRIDGE];
+      const s = stage(car, DEFENSE, [[TOILET, 60, 60], [FRIDGE, 8.5, 0]], walled);
+      s.run(1, { defense: true });
+      let deepest = -Infinity;
+      for (let i = 0; i < shield(car).duration - 2; i++) {
+        s.run(1);
+        deepest = Math.max(deepest, overlap(walled, s.car(2).x, s.car(2).z, s.car(2).y, radius, stepUpHeight, bodyHeight));
+      }
+      expect(s.car(2).x).toBeCloseTo(6 + radius, 0);
+      expect(s.car(2).x).toBeLessThan(8.5 - 0.5); // it has come closer
+      expect(deepest).toBeLessThan(0.02);
+      expect(count(s.events, 'tossed')).toBe(0);
+    });
+  });
+
+  describe('Lò Nướng: giant slices that go off', () => {
+    const { trip = 0, vent = 0, blast, duration } = shield(TOASTER);
+    /** Metres from the middle of the car to the slices, and from there to the middle of another car that touches one. */
+    const rim = tuning.cars[TOASTER].radius + trip;
+    const touching = (m: number) => rim + tuning.cars[m].radius;
+    const pops = (s: Stage) => s.events.flatMap((e) => (e.type === 'blast' && e.car === 0 ? [e] : []));
+    /** One of these with its edge so far outside the slices, straight ahead. */
+    const near = (m: number, gap: number): Others => [[TOILET, 60, 60], [m, 0, touching(m) + gap]];
+
+    it('[S24] a car that touches one sets it off: it is thrown back and slowed down, and nobody is hurt', () => {
+      for (const m of [BLENDER, TOILET, FRIDGE]) {
+        const s = behind(TOASTER, near(m, 0.05));
+        s.run(20);
+        expect(pops(s), named(m)).toEqual([]); // close, but it has not touched them
+        s.car(2).z -= 0.1;
+        const news = s.run(1);
+        expect(news.filter((e) => e.type === 'blast')).toMatchObject([{ car: 0, model: TOASTER, slot: 'defense', reach: blast!.area, x: 0, z: rim }]);
+        const c = s.car(2);
+        expect(c.vz, named(m)).toBeCloseTo(blast!.push / spec(c).mass, 6);
+        expect(c.vx).toBeCloseTo(0, 6);
+        expect(strongest(c, 'slow')).toMatchObject({ amount: blast!.slow, by: 0 });
+        s.run(60);
+        expect(c.z).toBeGreaterThan(touching(m) + 4);
+        expect([lost(s, 0), lost(s, 2), count(s.events, 'hurt')]).toEqual([0, 0, 0]);
+        expect(pops(s)).toHaveLength(1);
+      }
+    });
+
+    it('[S24] however fast they come, they do not get to the car: it stays where it is, and they leave as fast as from a standstill', () => {
+      for (const m of [BLENDER, TOILET, FRIDGE]) {
+        const s = behind(TOASTER, near(m, 6));
+        Object.assign(s.car(2), { yaw: Math.PI, vz: -26 });
+        let least = Infinity;
+        let thrown = 0;
+        for (let i = 0; i < 90; i++) {
+          s.run(1, {}, {}, { throttle: 1 });
+          least = Math.min(least, s.car(2).z - spec(s.car(2)).radius - tuning.cars[TOASTER].radius);
+          if (pops(s).length && !thrown) thrown = s.car(2).vz;
+        }
+        expect(thrown, named(m)).toBeCloseTo(blast!.push / spec(s.car(2)).mass, 6);
+        expect(least, named(m)).toBeGreaterThan(0.6);
+        expect(count(s.events, 'bump')).toBe(0);
+        expect(s.car(0)).toMatchObject({ x: 0, z: 0 });
+      }
+    });
+
+    it('[S24] whatever flies at it comes back, and sets off the slice on that side', () => {
+      // From four sides, each time with the pause in between that a new one needs.
+      const s = behind(TOASTER);
+      for (const from of [0, 1.5, 3, -1.5]) {
+        s.run(vent);
+        const [e] = shoot(s, from).flatMap((o) => (o.type === 'blast' ? [o] : []));
+        expect([e.x, e.z].map((v) => +v.toFixed(6))).toEqual([rim * Math.sin(from), rim * Math.cos(from)].map((v) => +v.toFixed(6)));
+        expect(e.y).toBeCloseTo(1, 9);
+      }
+      expect(count(s.events, 'mirrored')).toBe(4);
+      expect(lost(s, 0)).toBe(0);
+      // Giant things, traps of both kinds and what blows out of a gun do too.
+      const by = (m: number, press: Buttons, ticks = 60, kind = -1) => {
+        const t = behind(TOASTER, [[m, 0, 9, Math.PI]]);
+        if (kind >= 0) boost(t, 1, kind);
+        aimAt(t, 1, 0);
+        t.run(1, {}, press);
+        t.run(ticks, {}, kind === FAN ? press : {});
+        return t;
+      };
+      for (const [what, t] of Object.entries({
+        giant: by(FRIDGE, { attack: true }, 40, GIANT), mine: by(TOILET, { trap: true }, 40), trap: by(LAVABO, { trap: true }, 40), cone: by(FRIDGE, { attack: true }, 90, FAN),
+      })) {
+        expect(pops(t).length, what).toBeGreaterThan(0);
+        expect(pops(t)[0], what).toMatchObject({ x: expect.closeTo(0, 1), z: expect.closeTo(rim, 2) });
+        expect(lost(t, 0), what).toBe(0);
+      }
+    });
+
+    it('[S24] it reaches everybody within so many metres of that slice, and nobody on the far side', () => {
+      const far = blast!.area + tuning.cars[TOILET].radius;
+      /** So far from the slice, off to one side of the way the shot comes. */
+      const beside = (side: number, d: number): [number, number, number] => [TOILET, side * d * Math.sin(0.8), rim + d * Math.cos(0.8)];
+      const s = behind(TOASTER, [[TOILET, 60, -60], beside(-1, far - 0.1), beside(1, far + 0.1), [TOILET, 0, rim - far - 0.1]]);
+      shoot(s, 0);
+      expect(s.car(2).vx).toBeLessThan(-5);
+      expect(s.car(2).vz).toBeGreaterThan(5);
+      expect(strongest(s.car(2), 'slow')?.by).toBe(0);
+      for (const i of [3, 4]) expect(s.car(i), `car ${i}`).toMatchObject({ vz: 0, effects: [] });
+      expect(count(s.events, 'hurt')).toBe(0);
+    });
+
+    it('[S24] one at a time, and never more than there are: the next one needs a moment', () => {
+      expect(vent).toBeGreaterThan(30); // or the news of the second one would be taken for the first one, see desk.ts
+      const s = behind(TOASTER);
+      s.run(2);
+      const ticks: number[] = [];
+      for (let i = 0; i < duration; i++) {
+        pin(s, 1, 0, touching(TOILET) - 0.3);
+        if (s.run(1).some((e) => e.type === 'blast')) ticks.push(i);
+      }
+      expect(ticks.length).toBe(Math.ceil((duration - 2) / vent));
+      ticks.slice(1).forEach((t, i) => expect(t - ticks[i]).toBe(vent));
+      expect(count(s.run(30), 'blast')).toBe(0); // and nothing more when it is over
+    });
+
+    it('[S24] of two who touch it the closest one sets it off; wrecks and whoever is on another level do not', () => {
+      const both: Others = [[TOILET, touching(TOILET) - 0.1, 0], [TOILET, 0, touching(TOILET) - 0.4]];
+      for (const two of [both, [both[1], both[0]]]) expect(pops(behind(TOASTER, [[TOILET, 60, 60], ...two]))).toMatchObject([{ x: 0, z: rim }]);
+      const over = behind(TOASTER, [[TOILET, 60, 60], [TOILET, 0, 40]]);
+      Object.assign(pin(over, 2, 0, 2), { y: 5, grounded: false, vy: 4 });
+      over.run(20);
+      expect(pops(over)).toEqual([]);
+      const wreck = stage(TOASTER, DEFENSE, [[TOILET, 60, 60], [TOILET, 0, touching(TOILET) - 0.4]]);
+      Object.assign(wreck.car(2), { alive: false, hp: 0, respawnTime: 1e6 });
+      wreck.tap(0, 'defense');
+      wreck.run(60);
+      expect(pops(wreck)).toEqual([]);
+    });
+
+    it('[S24] without an item its slices only fall, and the mirror of Chảo goes off for nobody', () => {
+      for (const [m, kind] of [[TOASTER, -1], [PAN, DEFENSE]] as const) {
+        const s = stage(m, kind, [[TOILET, 60, 60], [TOILET, 0, touching(TOILET) - 0.3]]);
+        s.tap(0, 'defense');
+        for (const from of [1.5, 3]) shoot(s, from);
+        s.run(60);
+        expect(count(s.events, 'blast'), named(m)).toBe(0);
+        expect(s.car(2).vz).toBe(0);
+      }
+    });
+  });
+
+  it('[S24] what goes off again and again leaves enough time in between for the news of it to be told apart', () => {
+    // desk.ts takes two that follow each other within half a second for one and the same.
+    for (const { name, boosted } of tuning.cars) {
+      const { vent } = boosted[DEFENSE] as ShieldSkill;
+      if (vent) expect(vent, name).toBeGreaterThan(30);
     }
-    expect(Math.abs(lost(t, 2) - (grind * duration) / 60)).toBeLessThanOrEqual(grind / 2 + 1e-9);
-    expect(t.events.filter((e) => e.type === 'hurt').every((e) => e.type === 'hurt' && e.how === 'grind')).toBe(true);
   });
 
   it('[S24] Nồi Cơm: every time something hits the steam it blasts everybody away, but not again right away', () => {
@@ -559,8 +875,36 @@ describe('shields with rage in them', () => {
     shoot(s);
     expect(count(s.events, 'blast')).toBe(2);
     expect(s.car(2).x).toBeGreaterThan(6);
-    s.run(shield(COOKER).duration);
-    expect(count(s.events, 'blast')).toBe(2); // it does not go off by itself at the end
+    expect(s.events.filter((e) => e.type === 'blast').map((e) => e.type === 'blast' && e.reach)).toEqual([blast!.area, blast!.area]);
+  });
+
+  it('[S24] Nồi Cơm: when it is over the bubbles of steam burst: everybody within 7 m is thrown off, harder than by a vent, and nobody is hurt', () => {
+    const { duration, blast, last } = shield(COOKER);
+    expect(last).toMatchObject({ area: 7, splash: 0, push: 18, lift: 2, slip: 36 });
+    expect(last!.push).toBeGreaterThan(blast!.push);
+    const far = tuning.cars[TOILET].radius + last!.area;
+    const s = behind(COOKER, [[TOILET, 60, 60], [FRIDGE, 4, 0], [TOILET, 0, far - 0.1], [TOILET, 0, -(far + 0.1)]]);
+    s.run(duration - 2);
+    expect(count(s.events, 'blast')).toBe(0); // nothing has hit it
+    s.run(2);
+    expect(s.events.filter((e) => e.type === 'blast')).toMatchObject([{ car: 0, model: COOKER, slot: 'defense', reach: last!.area }]);
+    expect(s.car(0).slots[DEFENSE].active).toBe(0);
+    expect(s.car(2).vx).toBeCloseTo(last!.push / spec(s.car(2)).mass, 9);
+    expect(s.car(3).vz).toBeCloseTo(last!.push, 9);
+    expect([s.car(2).grounded, s.car(3).grounded, s.car(4).vz]).toEqual([false, false, 0]);
+    expect(s.events.some((e) => e.type === 'hurt')).toBe(false);
+    // After vents it still comes, once. The ordinary one has neither.
+    const t = behind(COOKER, [[TOILET, 60, 60], [FRIDGE, 4, 0]]);
+    shoot(t);
+    t.run(duration);
+    expect(t.events.filter((e) => e.type === 'blast').map((e) => e.type === 'blast' && e.reach)).toEqual([blast!.area, last!.area]);
+    expect(lost(t, 2)).toBe(blast!.splash);
+    const u = new Stage([[COOKER, 0, 0], [TOILET, 0, 20, Math.PI], [FRIDGE, 4, 0]]);
+    u.tap(0, 'defense');
+    shoot(u);
+    u.run(own<ShieldSkill>(COOKER, DEFENSE).duration);
+    expect(count(u.events, 'blast')).toBe(0);
+    expect(own<ShieldSkill>(COOKER, DEFENSE)).not.toHaveProperty('last');
   });
 
   it('[S24] Thớt: boards all around stop shots, and their knives cut whoever is close', () => {
@@ -572,7 +916,7 @@ describe('shields with rage in them', () => {
     }
     expect(Math.abs(lost(s, 2) - 2 * grind)).toBeLessThanOrEqual(grind / 2 + 1e-9);
     expect(lost(s, 3)).toBe(0);
-    expect(shield(BOARD).shove).toBeUndefined();
+    expect(count(s.events, 'tossed')).toBe(0);
   });
 
   it('[S24] a car that is not hurt by anything is not pushed off course by ordinary shields', () => {
@@ -591,50 +935,64 @@ describe('moves with rage in them', () => {
     return seen;
   };
 
-  it('[S29] Chảo hops on and on for as long as it lasts, over traps and what stands on the ground', () => {
-    const { height, distance, duration = 0, cooldown } = strong<LeapSkill>(PAN, MOVE);
+  it('[S29] the spring of Chảo lets go only when its driver presses the button: once for every press, and never by itself', () => {
+    const { height, distance } = strong<LeapSkill>(PAN, MOVE);
     const s = stage(PAN, MOVE);
+    run(s, 120, { throttle: 1 }); // it is loaded, and nobody presses
+    expect(s.car(0)).toMatchObject({ y: 0, grounded: true });
+    const from = s.car(0).z;
     s.run(1, { move: true });
-    const seen = run(s, duration + 90, { throttle: 1 });
+    const seen = run(s, 300, { move: true }); // the button stays down
     expect(Math.max(...seen.map((p) => p.y))).toBeCloseTo(height, 0);
-    const hops = count(s.events, 'land');
-    expect(hops).toBeGreaterThanOrEqual(3);
-    expect(s.car(0).z).toBeGreaterThan(hops * distance * 0.9);
-    expect(s.car(0).slots[MOVE].active).toBe(0);
-    expect(s.car(0).slots[MOVE].wait).toBeLessThan(cooldown);
-    // A fence in its way, and a trap behind it.
-    const t = stage(PAN, MOVE, [[TOILET, 60, 60]], openField([{ kind: 'box', x: 0, z: 14, width: 60, length: 1, height: 1.6 }]));
-    pour(t, LAVABO, 0, 18, { owner: 1 });
-    t.run(1, { move: true });
-    run(t, 60, {});
-    expect(count(t.events, 'wall')).toBe(0);
-    expect(count(t.events, 'caught')).toBe(0);
-    expect(t.car(0).z).toBeGreaterThan(22);
+    expect(s.events.filter((e) => e.type === 'skill').map((e) => e.type === 'skill' && e.on)).toEqual([true, false]);
+    expect(count(s.events, 'land')).toBe(1);
+    expect(seen.slice(120).every((p) => p.y === 0 && p.grounded)).toBe(true);
+    expect(s.car(0).z - from).toBeGreaterThan(distance * 0.95);
+    // A new press, and off it goes again.
+    s.run(1);
+    s.run(1, { move: true });
+    expect(s.run(20).some((e) => e.type === 'land')).toBe(false);
+    expect(s.car(0).y).toBeGreaterThan(3);
+  });
+
+  it('[S29] Chảo leaps twice as high as Lò Nướng: over fences, traps and the cars that stand behind them', () => {
+    const [pan, toaster] = [PAN, TOASTER].map((m) => strong<LeapSkill>(m, MOVE));
+    expect(pan.height).toBeGreaterThanOrEqual(2 * toaster.height);
+    expect(pan.distance).toBeGreaterThan(toaster.distance);
+    const s = stage(PAN, MOVE, [[TOILET, 0, 27]], openField([{ kind: 'box', x: 0, z: 14, width: 60, length: 6, height: 5.5 }]));
+    pour(s, LAVABO, 0, 21, { owner: 1 });
+    s.run(1, { move: true });
+    s.until(() => s.car(0).grounded);
+    for (const what of ['wall', 'caught', 'bump'] as const) expect(count(s.events, what), what).toBe(0);
+    expect(s.car(0).z).toBeCloseTo(pan.distance, 0);
   });
 
   it('[S29] whatever stops them in the air, they go on pushing, and over it once they are high enough', () => {
     // Right in front of a box that is nearly as high as they leap: they run into it on the way up.
-    for (const [m, height] of [[PAN, 2.5], [TOASTER, 3.5]] as const) {
+    for (const [m, height] of [[PAN, 7.2], [TOASTER, 3.5]] as const) {
       const s = stage(m, MOVE, [[TOILET, 60, 60]], openField([{ kind: 'box', x: 0, z: 4, width: 60, length: 2, height }]));
       s.run(1, { move: true });
-      const seen = run(s, 60, {});
+      const seen = run(s, 100, {});
       expect(count(s.events, 'wall'), named(m)).toBeLessThanOrEqual(2); // it does not go on banging against it
       expect(Math.max(...seen.map((p) => p.y))).toBeGreaterThan(height);
       expect(s.car(0).z).toBeGreaterThan(8);
     }
   });
 
-  it('[S29] Lò Nướng leaps once for every press, and again as soon as it is down', () => {
-    const { height, distance, cooldown } = strong<LeapSkill>(TOASTER, MOVE);
-    const s = stage(TOASTER, MOVE);
-    s.run(1, { move: true });
-    const ticks = s.until(() => s.car(0).grounded);
-    expect(Math.abs(ticks * DT - 2 * Math.sqrt((2 * height) / 20))).toBeLessThan(0.05);
-    expect(s.car(0).z).toBeCloseTo(distance, 0);
-    expect(s.car(0).slots[MOVE]).toMatchObject({ active: 0, wait: cooldown });
-    let leaps = 1;
-    for (let i = 0; i < 300; i++) leaps += s.run(1, { move: i % 6 < 3 }).filter((e) => e.type === 'skill' && e.on).length;
-    expect(leaps).toBeGreaterThanOrEqual(4);
+  it('[S29] both leap as long and as far as it says, and again as soon as they are down', () => {
+    for (const m of [PAN, TOASTER]) {
+      const { height, distance, cooldown } = strong<LeapSkill>(m, MOVE);
+      const s = stage(m, MOVE);
+      s.run(1, { move: true });
+      const ticks = s.until(() => s.car(0).grounded);
+      const seconds = 2 * Math.sqrt((2 * height) / 20);
+      expect(Math.abs(ticks * DT - seconds), named(m)).toBeLessThan(0.05);
+      expect(s.car(0).z).toBeCloseTo(distance, 0);
+      expect(s.car(0).slots[MOVE]).toMatchObject({ active: 0, wait: cooldown });
+      let leaps = 1;
+      for (let i = 0; i < 600; i++) leaps += s.run(1, { move: i % 6 < 3 }).filter((e) => e.type === 'skill' && e.on).length;
+      expect(leaps, named(m)).toBeGreaterThanOrEqual(Math.floor(10 / (seconds + 0.35)) + 1);
+    }
   });
 
   it('[S29] both can be steered in the air, and a shove in the air still throws them off course', () => {

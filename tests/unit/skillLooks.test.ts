@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { control, ignite, slow } from '../../src/game/effects';
+import { control, has, ignite, slow } from '../../src/game/effects';
 import type { SimEvent } from '../../src/game/events';
 import {
   ATTACK, DEFENSE, GIANT, MOVE, type FlySkill, type HurlSkill, type LeapSkill, type RushSkill, type ShieldSkill, type SprintSkill,
 } from '../../src/game/tuning';
-import { KIND_COLORS, PLAYER_COLORS, WAVES, rgb } from '../../src/render/palette';
+import { ICE, KIND_COLORS, PLAYER_COLORS, WAVES, rgb } from '../../src/render/palette';
 import { WARNING, shieldAt } from '../../src/render/skillKit';
 import { aimAt, flat, ticksUntil, tuning } from './helpers';
 import { BLENDER, BOARD, COOKER, FRIDGE, LAVABO, MICROWAVE, NINE, PAN, TOASTER, TOILET, WASHER, model, skillOf } from './nine';
@@ -159,7 +159,8 @@ describe('shields', () => {
   it('[E27] with an item the ring on the ground is exactly as far out as the shield works', () => {
     let checked = 0;
     for (const [name, car, kind] of SHIELDS) {
-      const { radius } = skillOf<ShieldSkill>(car, DEFENSE, kind);
+      const skill = skillOf<ShieldSkill>(car, DEFENSE, kind);
+      const radius = skill.trip ? tuning.cars[car].radius + skill.trip : skill.radius;
       if (!radius) continue;
       checked++;
       const show = using(DEFENSE, car, kind);
@@ -168,7 +169,183 @@ describe('shields', () => {
       expect(Math.max(...rings) / radius, name).toBeGreaterThan(0.96);
       expect(Math.max(...rings) / radius, name).toBeLessThan(1.04);
     }
-    expect(checked).toBe(4);
+    expect(checked).toBe(5);
+  });
+
+  it('[E27] Lò Nướng (Nộ): giant slices go round it, as many as can go off, and the one that was hit jumps out and is gone', () => {
+    const { duration, vent = 0, trip = 0 } = skillOf<ShieldSkill>(TOASTER, DEFENSE, DEFENSE);
+    const { radius, size } = tuning.cars[TOASTER];
+    const all = Math.ceil(duration / vent);
+    const turnOf = ({ x, z }: { x: number; z: number }) => Math.atan2(x, z);
+    /** From one direction to another, radians. */
+    const between = (a: number, b: number) => Math.abs(((a - b + 5 * Math.PI) % (2 * Math.PI)) - Math.PI);
+    for (const me of [0, 1]) {
+      const show = new Show([[TOASTER, 0, 0], [TOILET, 0, 15, Math.PI]], flat, me);
+      show.give(0, DEFENSE);
+      show.run(1, { defense: true });
+      show.run(24);
+      const slabs = () => show.lasting().filter((d) => d.shape === 'slab');
+      expect(slabs()).toHaveLength(all);
+      for (const d of slabs()) {
+        expect(Math.hypot(d.x, d.z)).toBeCloseTo(radius + trip, 1);
+        expect(between(d.yaw, turnOf(d))).toBeLessThan(0.01); // the butter is on the outside
+        expect(d.height).toBeGreaterThan((me ? 0.7 : 0.55) * size.height); // giant, but its own driver looks over them
+        expect(d.y - 0.5 * d.height).toBeGreaterThan(-0.1);
+      }
+      const [first] = slabs();
+      show.run(20);
+      const turned = between(turnOf(first), turnOf(slabs()[0]));
+      expect(turned).toBeGreaterThan(0.5);
+      expect(turned).toBeLessThan(1.2);
+      // Every shot from in front takes one away, on that side.
+      for (let gone = 1; gone <= 3; gone++) {
+        aimAt(show.stage, 1, 0);
+        const before = () => slabs().map(turnOf).sort((a, b) => between(a, 0) - between(b, 0))[0];
+        let [next, blast]: [number, SimEvent | undefined] = [before(), undefined];
+        ticksUntil(() => !!blast, () => {
+          next = before();
+          blast = show.run(1, {}, { attack: true }).find((e) => e.type === 'blast');
+        });
+        const jumps = slabs().filter((d) => d.color[0] > 1.5);
+        expect(jumps).toHaveLength(1);
+        expect(between(turnOf(jumps[0]), next)).toBeLessThan(0.1);
+        show.run(3);
+        expect(Math.hypot(slabs().find((d) => d.color[0] > 1.5)!.x, slabs().find((d) => d.color[0] > 1.5)!.z)).toBeGreaterThan(Math.hypot(jumps[0].x, jumps[0].z) + 0.3); // out it goes
+        show.run(6);
+        const left = slabs().map(turnOf);
+        expect(left, `${gone}`).toHaveLength(all - gone);
+        // The gap goes round with the others.
+        show.run(vent - 9);
+        for (const turn of left) expect(Math.min(...slabs().map((d) => between(turnOf(d), turn + (turned * (vent - 9)) / 20)))).toBeLessThan(0.1);
+      }
+      // The next time all of them are there again.
+      ticksUntil(() => show.car(0).slots[DEFENSE].active === 0, () => show.run(1));
+      show.run(1);
+      expect(slabs()).toEqual([]);
+      Object.assign(show.car(0).slots[DEFENSE], { wait: 0, boost: 60, kind: DEFENSE });
+      show.run(1, { defense: true });
+      show.run(24);
+      expect(slabs()).toHaveLength(all);
+    }
+  });
+
+  it('[E27] a slice that goes off throws bread and butter away from the car, so its driver still sees', () => {
+    const show = using(DEFENSE, TOASTER, DEFENSE, [[TOILET, 0, 15, Math.PI]]);
+    show.run(70); // the crumbs of the beginning have fallen
+    aimAt(show.stage, 1, 0);
+    let blast: SimEvent | undefined;
+    ticksUntil(() => !!blast, () => (blast = show.run(1, {}, { attack: true }).find((e) => e.type === 'blast')));
+    const at = blast as Extract<SimEvent, { type: 'blast' }>;
+    show.run(9);
+    const bits = show.draw().filter((d) => ['toast', 'scrap', 'drop'].includes(d.shape) && near(d, at, 7) && d.y > 0.1);
+    for (const shape of ['toast', 'scrap', 'drop'] as const) expect(bits.filter((d) => d.shape === shape).length, shape).toBeGreaterThan(shape === 'toast' ? 1 : 6);
+    expect(bits.reduce((sum, d) => sum + d.z, 0) / bits.length).toBeGreaterThan(at.z + 0.4);
+    expect(show.all('splash').some((d) => near(d, at, 0.1))).toBe(true);
+  });
+
+  it('[E27] Lavabo (Nộ): everything from the sink goes round and round with the water, all of it clear of the car', () => {
+    const show = using(DEFENSE, LAVABO, DEFENSE);
+    const { size: { width, length } } = tuning.cars[LAVABO];
+    const ware = () => show.lasting().filter((d) => ['pot', 'dish', 'cutlery', 'skillet'].includes(d.shape));
+    show.run(30);
+    const [before, after] = [0, 30].map((ticks) => {
+      show.run(ticks);
+      const all = ware();
+      for (const d of all) expect(Math.hypot(d.x, d.z), d.shape).toBeGreaterThan(Math.hypot(width, length) / 2 + 0.3);
+      return all;
+    });
+    expect(new Set(before.map((d) => d.shape)).size).toBe(4);
+    const turned = before.map((d, i) => {
+      const [from, to] = [d, after[i]].map(({ x, z }) => Math.atan2(x, z));
+      return (to - from + 4 * Math.PI) % (2 * Math.PI);
+    });
+    for (const angle of turned) {
+      expect(angle).toBeGreaterThan(0.4); // in half a second
+      expect(angle).toBeLessThan(2);
+    }
+  });
+
+  it('[E27] Nồi Cơm (Nộ): in its last second bubbles of steam swell around it until they burst, and its driver still looks over them', () => {
+    const show = using(DEFENSE, COOKER, DEFENSE);
+    const { duration } = skillOf<ShieldSkill>(COOKER, DEFENSE, DEFENSE);
+    const { height } = tuning.cars[COOKER].size;
+    /** How wide they are on average with so many ticks left, or 0. */
+    const wide = (left: number) => {
+      ticksUntil(() => duration - show.car(0).slots[DEFENSE].active <= left, () => show.run(1));
+      const bubbles = lasting(show).filter((d) => d.shape === 'suds');
+      for (const d of bubbles) expect(d.y).toBeLessThan(0.5 * height + 0.1);
+      return bubbles.reduce((sum, d) => sum + d.width, 0) / (bubbles.length || 1);
+    };
+    expect(wide(80)).toBe(0);
+    const widths = [60, 40, 20, 2].map(wide);
+    expect(widths[0]).toBeGreaterThan(0.2);
+    for (let i = 1; i < widths.length; i++) expect(widths[i], `${i}`).toBeGreaterThan(widths[i - 1] + 0.15);
+    expect(widths[3]).toBeGreaterThan(3 * widths[0]);
+  });
+
+  it.each([['Máy Xay', BLENDER], ['Máy Giặt', WASHER]])('[E27] %s (Nộ): for its own driver the tornado is another one, open in the middle and no higher than the car', (_, car) => {
+    const { height } = tuning.cars[car].size;
+    for (const me of [0, 1]) {
+      const show = new Show([[car, 0, 0], [TOILET, 40, 40]], flat, me);
+      show.give(0, DEFENSE);
+      show.run(1, { defense: true });
+      show.run(20);
+      const [tornado, ...more] = show.all('cyclone');
+      expect(more).toEqual([]);
+      expect(tornado.alpha).toBeGreaterThanOrEqual(64); // it stays, and flows by itself
+      expect(Math.floor(tornado.alpha) % 64 >= 32).toBe(me === 0);
+      expect(tornado.height > height).toBe(me === 1);
+      // Torn and whole by turns in its last moment, and never before.
+      const { duration } = skillOf<ShieldSkill>(car, DEFENSE, DEFENSE);
+      const holes: [left: number, torn: boolean][] = [];
+      while (show.car(0).slots[DEFENSE].active > 0) {
+        const [now] = show.all('cyclone');
+        if (now) holes.push([duration - show.car(0).slots[DEFENSE].active, now.alpha % 1 > 0.5]);
+        show.run(1);
+      }
+      expect(holes.some(([left, torn]) => torn && left > WARNING * 60 + 2)).toBe(false);
+      const late = holes.filter(([left]) => left < WARNING * 60 - 1 && left > 8).map(([, torn]) => torn);
+      expect(new Set(late).size).toBe(2);
+    }
+  });
+
+  it('[E27] Máy Giặt (Nộ): laundry comes in from as far as it drags cars, all the way into the whirl', () => {
+    const { radius = 0, reach = 0 } = skillOf<ShieldSkill>(WASHER, DEFENSE, DEFENSE);
+    const from = tuning.cars[WASHER].radius + reach;
+    const show = using(DEFENSE, WASHER, DEFENSE);
+    show.run(30);
+    const laundry = () => lasting(show).filter((d) => d.shape === 'shirt' || d.shape === 'bundle').map((d) => ({ x: d.x, z: d.z, far: Math.hypot(d.x, d.z) }));
+    let [furthest, checked] = [0, 0];
+    for (let i = 0; i < 120; i++) {
+      const before = laundry();
+      show.run(1);
+      const after = laundry();
+      expect(after.some((d) => d.far < 0.9 * radius)).toBe(true);
+      for (const d of before) {
+        furthest = Math.max(furthest, d.far);
+        if (d.far < radius) continue;
+        // The same piece a tick later: it is closer to the car.
+        const [same] = after.map((e) => ({ ...e, off: Math.hypot(e.x - d.x, e.z - d.z) })).sort((p, q) => p.off - q.off);
+        expect(same.off).toBeLessThan(0.6);
+        expect(same.far).toBeLessThan(d.far);
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThan(300);
+    expect(furthest).toBeGreaterThan(0.9 * from);
+    expect(furthest).toBeLessThanOrEqual(from);
+  });
+
+  it('[E27] whoever Máy Giặt (Nộ) throws out leaves in a gush of water with some of its laundry', () => {
+    const show = using(DEFENSE, WASHER, DEFENSE, [[TOILET, 0, 9]]);
+    let toss: SimEvent | undefined;
+    ticksUntil(() => !!toss, () => (toss = show.run(1).find((e) => e.type === 'tossed')));
+    const at = toss as unknown as { x: number; z: number };
+    show.run(1);
+    const there = show.draw().filter((d) => near(d, at, 1));
+    expect(there.some((d) => d.shape === 'splash' && d.width > 1.2)).toBe(true); // more than what a shot that skids off leaves
+    expect(there.filter((d) => d.shape === 'drop').length).toBeGreaterThan(5);
+    expect(there.filter((d) => d.shape === 'shirt').length).toBeGreaterThanOrEqual(3);
   });
 
   it('[E27] the dome of Lò Vi Sóng goes from yellow to red with what it has drunk, and a ball of it grows over the roof', () => {
@@ -187,7 +364,7 @@ describe('shields', () => {
     expect(seen[2].ball).toBeGreaterThan(seen[1].ball + 0.2);
   });
 
-  it.each([['Tủ Lạnh', FRIDGE], ['Lò Vi Sóng', MICROWAVE], ['Nồi Cơm Điện', COOKER]])('[E27] what goes off with the strong shield of %s runs out as far as it hurts', (_, car) => {
+  it.each([['Tủ Lạnh', FRIDGE], ['Lò Vi Sóng', MICROWAVE], ['Nồi Cơm Điện', COOKER], ['Lò Nướng Bánh', TOASTER]])('[E27] what goes off with the strong shield of %s runs out as far as it hurts', (_, car) => {
     const { area } = skillOf<ShieldSkill>(car, DEFENSE, DEFENSE).blast!;
     const show = using(DEFENSE, car, DEFENSE, [[TOILET, 0, 15, Math.PI]]);
     show.run(15);
@@ -198,7 +375,7 @@ describe('shields', () => {
     let widest = 0;
     for (let i = 0; i < 26; i++) {
       show.run(1);
-      widest = Math.max(widest, ...show.all('hoop').filter((d) => near(d, show.car(0), 0.6)).map((d) => d.width));
+      widest = Math.max(widest, ...show.all('hoop').filter((d) => near(d, blast as unknown as { x: number; z: number }, 0.6)).map((d) => d.width));
     }
     expect(widest).toBeGreaterThan(0.9 * area);
     expect(widest).toBeLessThan(1.3 * area);
@@ -330,27 +507,77 @@ describe('moves', () => {
     expect(Math.hypot(show.car(1).vx, show.car(1).vz)).toBeGreaterThan(0.3 * push);
   });
 
-  it('[E29] Chảo sits in a spring that stretches when it takes off, and a ring shows where it comes down', () => {
-    const show = using(MOVE, PAN, MOVE);
-    const { height } = skillOf<LeapSkill>(PAN, MOVE, MOVE);
-    const long: number[] = [];
-    let [top, bangs] = [0, 0];
-    for (let i = 0; i < 90; i++) {
-      show.run(1, { throttle: 1 });
-      const all = lasting(show);
-      const [coil, ...more] = all.filter((d) => d.shape === 'spring');
-      expect(more).toEqual([]);
-      if (!coil) continue;
-      const { y } = show.car(0);
-      top = Math.max(top, y);
-      long.push(coil.height);
-      expect(coil.y).toBeGreaterThan(-y - 0.05); // it never goes into the ground
-      const [mark] = all.filter((d) => d.shape === 'dashes');
-      expect(mark.y).toBeCloseTo(-y + 0.07, 1);
-      bangs += show.stage.events.at(-1)?.type === 'land' ? 1 : 0;
+  /** The spring of Chảo, with the end that is fixed to the car: from the car, like everything in `lasting`. */
+  function coilOf(show: Show): (Drawn & { top: { x: number; y: number; z: number } }) | undefined {
+    const [coil, ...more] = lasting(show).filter((d) => d.shape === 'spring');
+    expect(more).toEqual([]);
+    if (!coil) return undefined;
+    const [x, y, z] = topOf(coil);
+    return { ...coil, top: { x: coil.x + x * coil.height, y: coil.y + y * coil.height, z: coil.z + z * coil.height } };
+  }
+
+  it('[E29] with an item the spring of Chảo waits under its tail, pressed together, until its driver lets go of it', () => {
+    const { size } = tuning.cars[PAN];
+    for (const me of [0, 1]) {
+      const show = new Show([[PAN, 0, 0], [TOILET, 40, 40]], flat, me);
+      show.run(5);
+      expect(coilOf(show)).toBeUndefined();
+      show.give(0, MOVE);
+      for (let i = 0; i < 40; i++) {
+        show.run(1, { throttle: i > 20 ? 1 : 0 });
+        const coil = coilOf(show)!;
+        expect(coil.x).toBeCloseTo(0, 6);
+        expect(coil.z).toBeLessThan(-0.3 * size.length); // under the tail and not around the car
+        expect(coil.width).toBeLessThan(0.6 * size.width);
+        expect(coil.top.y).toBeLessThan(0.25 * size.height);
+        expect(coil.y).toBeGreaterThan(0);
+        expect(coil.height).toBeLessThan(0.5);
+      }
+      // Of a car that hides nobody else sees it.
+      show.car(0).effects.push({ kind: 'cloak', amount: 0, time: 60, by: 0 });
+      expect(coilOf(show) === undefined).toBe(me === 1);
     }
-    expect(top).toBeGreaterThan(0.8 * height);
-    expect(Math.max(...long)).toBeGreaterThan(1.4 * Math.min(...long.slice(5)));
+  });
+
+  it('[E29] let go, the spring pushes Chảo off the ground, hangs under its tail, and catches it when it comes down; a ring shows where', () => {
+    const show = new Show([[PAN, 0, 0], [TOILET, 40, 40]]);
+    const { height, cooldown } = skillOf<LeapSkill>(PAN, MOVE, MOVE);
+    show.give(0, MOVE);
+    show.run(30);
+    const still = coilOf(show)!;
+    show.run(1, { move: true });
+    const from = { x: 0, z: show.car(0).z + still.z };
+    const long: number[] = [];
+    let top = 0;
+    for (let i = 0; !show.car(0).grounded; i++) {
+      const [car, coil] = [show.car(0), coilOf(show)!];
+      top = Math.max(top, car.y);
+      long.push(coil.height);
+      expect(coil.top.y, `tick ${i}`).toBeCloseTo(still.top.y, 6); // it stays where it is fixed to the car
+      expect(coil.top.z, `tick ${i}`).toBeCloseTo(still.top.z, 6);
+      expect(coil.y, `tick ${i}`).toBeGreaterThan(-car.y - 0.1); // and never goes into the ground
+      if (i < 8) { // as long as it pushes, its foot is where the car took off
+        expect(car.y + coil.y, `tick ${i}`).toBeLessThan(0.3);
+        expect(Math.abs(car.z + coil.z - from.z), `tick ${i}`).toBeLessThan(0.75);
+      } else expect(coil.y, `tick ${i}`).toBeLessThan(coil.top.y - 0.3); // always under it
+      const [mark] = lasting(show).filter((d) => d.shape === 'dashes');
+      expect(mark.y).toBeCloseTo(-car.y + 0.07, 1);
+      show.run(1);
+    }
+    expect(top).toBeGreaterThan(0.95 * height);
+    const [pushed, calm] = [Math.max(...long.slice(0, 12)), long.slice(30, 50)];
+    expect(pushed).toBeGreaterThan(3);
+    for (const l of calm) expect(l).toBeLessThan(0.5 * pushed);
+    const caught = Math.max(...long.slice(70));
+    expect(caught).toBeGreaterThan(1.5 * calm.at(-1)!); // it reaches for the ground
+    expect(long.at(-1)).toBeLessThan(0.5 * caught); // and is pressed together again
+    // Back on the ground it winds itself up, and waits.
+    const winding = Array.from({ length: cooldown + 2 }, () => {
+      show.run(1);
+      return coilOf(show)!.height;
+    });
+    expect(winding[0]).toBeGreaterThan(winding.at(-1)! + 0.05);
+    expect(winding.at(-1)).toBeCloseTo(still.height, 1);
   });
 
   it('[E29] at every leap of Lò Nướng two giant slices jump out of its slots, one to each side', () => {
@@ -415,7 +642,7 @@ describe('water that stays at the foot of something', () => {
 describe('a car in trouble', () => {
   /** [what it is, whose work it is, how to do it] */
   const HARM: [string, number, (show: Show) => void][] = [
-    ...[PAN, FRIDGE, WASHER, COOKER, BLENDER, BOARD, TOILET].map((car): [string, number, (show: Show) => void] => ['slow', car, (show) => slow(show.car(1), 0.3, 60, 0)]),
+    ...[PAN, FRIDGE, WASHER, COOKER, BLENDER, BOARD, TOASTER, TOILET].map((car): [string, number, (show: Show) => void] => ['slow', car, (show) => slow(show.car(1), 0.3, 60, 0)]),
     ...[TOILET, LAVABO, WASHER, COOKER].map((car): [string, number, (show: Show) => void] => ['root', car, (show) => control(show.car(1), 'root', 60, 0)]),
     ['freeze', FRIDGE, (show) => control(show.car(1), 'freeze', 60, 0)],
     ['spin', TOASTER, (show) => control(show.car(1), 'spin', 60, 0)],
@@ -438,6 +665,19 @@ describe('a car in trouble', () => {
     expect(new Set(looks).size).toBe(HARM.length);
   });
 
+  it('[E30] butter clings to its wheels once, also when it makes the car slide on top of that', () => {
+    const butter = (...harm: ((show: Show) => void)[]) => {
+      const show = new Show([[TOASTER, 0, 0], [TOILET, 0, 30]]);
+      for (const hurt of harm) hurt(show);
+      show.run(3);
+      return show.lasting().filter((d) => d.shape === 'drop' && near(d, show.car(1), 4)).length; // stars and rings are for a car that slides
+    };
+    const clings = (show: Show) => slow(show.car(1), 0.3, 60, 0);
+    const slides = (show: Show) => control(show.car(1), 'spin', 60, 0);
+    expect(butter(slides)).toBeGreaterThan(0);
+    expect(butter(clings, slides)).toBe(butter(clings));
+  });
+
   it('[E30] a car held by dirty dishes has rings around all four wheels and lightning between them', () => {
     const show = new Show([[LAVABO, 0, 0], [TOILET, 0, 30]]);
     control(show.car(1), 'root', 90, 0);
@@ -456,6 +696,22 @@ describe('a car in trouble', () => {
       arcs += show.all('arc').length;
     }
     expect(arcs).toBeGreaterThan(20);
+  });
+
+  it('[E30] where the block of Tủ Lạnh (Nộ) takes hold of a car, ice shoots up around it, in a ring in the colour of whoever holds it', () => {
+    const show = new Show([[FRIDGE, 0, 0], [TOILET, 0, 4.2]], flat, 1);
+    show.give(0, DEFENSE);
+    const events = show.run(2, { defense: true });
+    expect(events.filter((e) => e.type === 'held')).toMatchObject([{ car: 1, by: 0 }]);
+    const colors = show.all('hoop').filter((d) => near(d, show.car(1), 0.1)).map((d) => d.color);
+    for (const color of ['#ffffff', PLAYER_COLORS[0], ICE[2]]) expect(colors, color).toContain(rgb(color));
+    // Four wheels in ice with three crystals each, and for a moment a ring of them that shoots out of the ground further out.
+    const crystals = () => show.all('spike').filter((d) => near(d, show.car(1), 2)).length;
+    expect(crystals()).toBeGreaterThan(12 + 5);
+    show.run(65);
+    expect(has(show.car(1), 'root')).toBe(true);
+    expect(crystals()).toBeLessThan(12 + 4); // one or two are of the block itself
+    expect(crystals()).toBeGreaterThanOrEqual(12);
   });
 
   it('[E30] burning, the wind of driving bends the flames back, and the car does not blink all the time', () => {
@@ -521,11 +777,14 @@ describe('giant things', () => {
       smash = show.run(1).find((e) => e.type === 'smash');
     });
     expect(biggest).toBeGreaterThan(2.2 * small.width);
-    const { area } = (tuning.cars[car].boosted[GIANT] as HurlSkill).blast;
+    const { blast: { area }, whirl } = tuning.cars[car].boosted[GIANT] as HurlSkill;
+    // One that leaves a whirl shows how far that reaches, around the place where it stands.
+    const [pool] = show.world.pools;
+    expect(!!pool).toBe(!!whirl);
     let [widest, most] = [0, 0];
     for (let i = 0; i < 28; i++) {
       show.run(1);
-      const at = smash as unknown as { x: number; z: number };
+      const at = pool ?? (smash as unknown as { x: number; z: number });
       const bits = show.draw().filter((d) => near(d, at, 12));
       most = Math.max(most, bits.length);
       widest = Math.max(widest, ...bits.filter((d) => d.shape === 'hoop' && near(d, at, 0.1)).map((d) => d.width));
@@ -536,6 +795,29 @@ describe('giant things', () => {
     show.car(0).slots[ATTACK].boost = 0;
     show.run(300);
     expect(show.draw().filter((d) => !isAura(d))).toEqual([]);
+  });
+
+  it('[E35] Bồn Cầu: the tornado of the whirl grows up with it, stands for as long as it has hold of the cars, and is about to break when it lets go', () => {
+    const show = new Show([[TOILET, 0, 0], [PAN, 0, 20]], flat, 1);
+    show.give(0, GIANT);
+    aimAt(show.stage, 0, 1);
+    show.run(1, { attack: true });
+    ticksUntil(() => show.world.pools.length > 0, () => show.run(1));
+    const pictures: Drawn[] = [];
+    while (show.world.pools.length) {
+      const [tornado, ...more] = show.lasting().filter((d) => d.shape === 'tornado');
+      expect(more).toEqual([]);
+      pictures.push(tornado);
+      show.run(1);
+    }
+    expect(show.all('tornado')).toEqual([]);
+    expect(new Set(pictures.map(({ alpha }) => Math.floor(alpha))).size).toBe(1); // one and the same
+    const lives = pictures.map(({ alpha }) => alpha % 1);
+    expect(lives[0]).toBeLessThan(0.05);
+    for (let i = 1; i < lives.length; i++) expect(lives[i]).toBeGreaterThan(lives[i - 1]);
+    // Up there it has a waist that is about to tear (tornado.ts). Further on it would be gone before the cars fly.
+    expect(lives[lives.length - 1]).toBeGreaterThan(0.7);
+    expect(lives[lives.length - 1]).toBeLessThan(0.9);
   });
 
   it('[E31] no two of them break alike', () => {

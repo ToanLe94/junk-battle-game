@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { KIND_COLORS } from '../../src/render/palette';
 import { DEG, aimAtCar, expect, openStepped, pixels, project, step, test, type Point } from './helpers';
 
 // The rules themselves are checked in tests/unit/items.test.ts. Here: can a player see items, pick them up and use them?
@@ -26,16 +27,17 @@ test('[I11] an item falls onto a pad, says which key it is for, and is picked up
   const item = await page.evaluate(() => {
     const game = window.game!;
     while (game.state.items.length === 0) game.step(1, false);
-    const [i] = game.state.items;
+    const i = game.state.items.find(({ kind }) => kind < 5)!;
     // 12 m in front of it, coming from the middle of the arena
     const r = Math.hypot(i.x, i.z);
     game.place(0, i.x * (1 - 12 / r), i.z * (1 - 12 / r), Math.atan2(i.x, i.z));
     game.step(120);
     return i;
   });
-  const tag = page.locator('.tags > .tag');
+  await expect(page.locator('.tags > .tag')).toHaveCount(0); // announced, but still far up
+  // Others came with it, but no two of a kind.
+  const tag = page.locator(`.tags > .tag[style*="${KIND_COLORS[item.kind]}"]`);
   const aside = page.locator('.aside');
-  await expect(tag).toHaveCount(0); // announced, but still far up
   await step(page, 65);
   await expect(tag).toBeVisible();
   await showsKeyOf(tag, item.kind);
@@ -59,12 +61,11 @@ test('[I11] an item falls onto a pad, says which key it is for, and is picked up
   await expect(tile(page, SLOT_OF[item.kind])).toHaveClass(/boosted/);
   await expect(page.locator('.boosted')).toHaveCount(1);
   await expect(tag).toHaveCount(0);
-  await expect(aside).toBeHidden();
   const slots = await page.evaluate(() => window.game!.state.cars[0].slots);
   expect(slots.map((s) => (s.boost > 0 ? s.kind : -1))).toEqual([0, 1, 2, 3].map((i) => (i === SLOT_OF[item.kind] ? item.kind : -1)));
 });
 
-test('[I12] with the chili, the left button throws a giant toilet that throws the other one back', async ({ page }) => {
+test('[I12] with the chili, the left button throws a giant toilet: it breaks into a whirl that lifts the other car and throws it out', async ({ page }) => {
   await openStepped(page, 'bots=1&mode=still');
   await page.evaluate(() => {
     window.game!.place(0, 0, -20);
@@ -75,7 +76,7 @@ test('[I12] with the chili, the left button throws a giant toilet that throws th
   await page.keyboard.press('KeyT');
   await step(page, 31);
   await expect(page.locator('.toast')).toHaveText('Nộ Cấp 1!');
-  await expect(page.locator('.tip')).toContainText('Bồn Cầu Khổng Lồ. Vỡ ra thì nước xối văng mọi xe gần đó');
+  await expect(page.locator('.tip')).toContainText('Bồn Cầu Khổng Lồ. Vỡ ra thành vòng xoáy: hút mọi xe gần đó vào, cuốn lên rồi hất văng ra');
   await expect(tile(page, 0)).toHaveClass(/boosted/);
   await expect(tile(page, 0).locator('.face')).toHaveCSS('outline-color', RED);
 
@@ -88,8 +89,22 @@ test('[I12] with the chili, the left button throws a giant toilet that throws th
   await step(page, 25);
   expect((await bot()).hp).toBe(hp - 22);
   await expect(page.locator('.words b')).toHaveText('ÀO!');
+  // It has broken into a whirl right there, which has the other car: off the ground, and in its middle.
+  const [whirl, ...more] = await page.evaluate(() => window.game!.state.pools.map(({ x, z, slot }) => ({ x, z, slot })));
+  expect(more).toEqual([]);
+  expect(whirl.slot).toBe(0);
+  expect(Math.hypot(whirl.x, whirl.z - z)).toBeLessThan(1);
   await step(page, 20);
-  expect((await bot()).z).toBeGreaterThan(z + 2);
+  const held = await bot();
+  expect(held.grounded).toBe(false);
+  expect(held.effects.map((e) => e.kind)).toEqual(['launch']);
+  expect(Math.hypot(held.x - whirl.x, held.z - whirl.z)).toBeLessThan(2);
+  // Then it lets go, and throws the car out. That costs no health.
+  await step(page, 70);
+  const thrown = await bot();
+  expect(await page.evaluate(() => window.game!.state.pools)).toEqual([]);
+  expect(Math.hypot(thrown.x - whirl.x, thrown.z - whirl.z)).toBeGreaterThan(8);
+  expect(thrown.hp).toBe(hp - 22);
 
   // The one that takes the last bit is named in the feed.
   await page.evaluate(() => {

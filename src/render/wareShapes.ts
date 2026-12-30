@@ -61,6 +61,21 @@ export function potData(): VertexData {
   return s.data();
 }
 
+/**
+ * A plunger as high as a man's belt, standing on its cup with its foot at 0: hollow below, a lip, two ribs and a round end. It is drawn
+ * in the colour of whoever has put it there, so the rubber is white here.
+ */
+export function plungerData(): VertexData {
+  const s = new Sculpt();
+  const [rubber, rib, hollow, wood] = ['#ffffff', '#b3a9ac', '#6d6064', '#c79a63'];
+  lathe(s, [
+    [0, 0.3, hollow], [0.3, 0.2, hollow], [0.4, 0.03, rubber], [0.45, 0, rubber], [0.5, 0.07, rubber], [0.44, 0.12, rib], [0.44, 0.16, rubber],
+    [0.38, 0.32, rubber], [0.21, 0.46, rib], [0.22, 0.5, rubber], [0.15, 0.57, wood], [0.075, 0.58, wood], [0.07, 1.2, wood], [0.13, 1.28, rubber], [0.11, 1.38, rubber], [0, 1.42, rubber],
+  ], 12);
+  s.line(0.035, INK);
+  return s.data();
+}
+
 /** A fork and a spoon, crossed, lying flat. */
 export function cutleryData(): VertexData {
   const s = new Sculpt();
@@ -76,15 +91,15 @@ export function cutleryData(): VertexData {
   return s.data();
 }
 
-/** A kitchen knife lying flat, its point ahead: what Thớt throws. */
-export function knifeData(): VertexData {
+/** A kitchen knife lying flat, its point ahead: what Thớt throws. `far` is the same for afar, with fewer triangles. */
+export function knifeData(far = false): VertexData {
   const s = new Sculpt();
   const flat = lying();
   const blade: Corner[] = [[-0.1, -0.14], [0.11, -0.14], [0.13, 0.12], [0.08, 0.34], [-0.05, 0.5], [-0.1, 0.42]];
   cutout(s, blade, [0, 0.12], 0.05, STEEL[1], [[1, '#ffffff'], [0.8, STEEL[0]]], flat);
-  pebble(s, [0.2, 0.11, 0.09], 0.4, STEEL[2], [0, 0, -0.16], 8, 4);
-  pebble(s, [0.15, 0.12, 0.36], 0.4, '#7a4630', [0, 0, -0.33], 10, 5);
-  for (const z of [-0.26, -0.4]) pebble(s, [0.045, 0.14, 0.045], 1, STEEL[0], [0, 0, z], 5, 4);
+  if (!far) pebble(s, [0.2, 0.11, 0.09], 0.4, STEEL[2], [0, 0, -0.16], 8, 4);
+  pebble(s, [0.15, 0.12, 0.36], 0.4, '#7a4630', [0, 0, -0.33], far ? 6 : 10, far ? 3 : 5);
+  for (const z of far ? [] : [-0.26, -0.4]) pebble(s, [0.045, 0.14, 0.045], 1, STEEL[0], [0, 0, z], 5, 4);
   s.line(0.026, INK);
   return s.data();
 }

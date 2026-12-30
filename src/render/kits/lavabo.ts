@@ -7,7 +7,7 @@ import { GRIME as DIRT } from '../puddles';
 import type { Shapes } from '../shapes';
 import { back, bang, ending, nth, rings, swell, type Mess, type ShotLook } from '../shotKit';
 import {
-  PLAIN, TURN, around, columnUnder, comes, drawRim, flickers, middleOf, over, rises, sprint, struck, wideOf, type SkillLook,
+  PLAIN, TURN, around, boom, columnUnder, comes, drawRim, flickers, middleOf, over, rises, sprint, struck, wideOf, type SkillLook,
 } from '../skillKit';
 import { dice, type PoolLook } from '../trapKit';
 import type { KitLook } from './kit';
@@ -190,8 +190,29 @@ const SPRAY = struck(WATER[1], [
   { kind: 'smoke', colors: FOAM, count: 2, speed: 5, up: 1, size: 0.7, life: 0.3 },
 ], 1.5);
 
-/** Khiên Nước: water all around the car, one skin of it or two thick ones, with drops that go round in it. */
-const waterShield = ({ wide: big, skins, drops, high }: { wide: number; skins: number; drops: number; high: number }): SkillLook => ({
+/** What goes round in the water of the shield with an item, each at a height and with a spin of its own: pots, plates, pans and cutlery. */
+const WARE: ((shapes: Shapes, at: Point, size: number, yaw: number, spin: number) => void)[] = [
+  ({ pot }, { x, y, z }, s, yaw, spin) => pot.add(x, y, z, 0.8 * s, 0.8 * s, 0.8 * s, PLAIN, 0, yaw + spin, 0.5),
+  ({ dish }, { x, y, z }, s, yaw, spin) => dish.add(x, y, z, 0.85 * s, 0.9 * s, 0.85 * s, PLAIN, 0, yaw, 1.1 + 0.4 * Math.sin(spin)),
+  ({ cutlery }, { x, y, z }, s, yaw, spin) => cutlery.add(x, y, z, 0.95 * s, 0.95 * s, 0.95 * s, PLAIN, 0, yaw + spin, 0.9),
+  ({ skillet }, { x, y, z }, s, yaw, spin) => skillet.add(x, y, z, 0.7 * s, 0.9 * s, 0.7 * s, PLAIN, 0, yaw + Math.PI / 2, 0.5 * Math.sin(spin), 0.5),
+  ({ dish }, { x, y, z }, s, yaw, spin) => dish.add(x, y, z, 0.7 * s, 1.9 * s, 0.7 * s, PLAIN, 0, yaw + spin, 0.6),
+  ({ cutlery }, { x, y, z }, s, yaw, spin) => cutlery.add(x, y, z, 0.85 * s, 0.85 * s, 0.85 * s, PLAIN, 0, yaw - spin, 0.4),
+  ({ dish }, { x, y, z }, s, yaw, spin) => dish.add(x, y, z, 0.75 * s, 0.8 * s, 0.75 * s, PLAIN, 0, yaw + 1, 0.9 + 0.4 * Math.sin(spin)),
+];
+/**
+ * They ride on the outside of the water in two rows, one this way around and one the other. The lower one stays below the eyes of the
+ * driver. The upper one is for everybody else. `low` and `high`: shares of the height of the car.
+ */
+const ROWS = [
+  { count: 8, low: 0.16, high: 0.46, spin: 0.3, others: false },
+  { count: 7, low: 0.62, high: 0.88, spin: -0.22, others: true },
+];
+/** And this flies off when the water is gone. */
+const FLUNG = ['dish', 'cutlery', 'pot', 'dish', 'cutlery', 'skillet', 'dish', 'cutlery', 'dish', 'pot', 'cutlery', 'dish'] as const;
+
+/** Khiên Nước: water all around the car, one skin of it or two thick ones, with drops that go round in it, and with an item everything from the sink as well. */
+const waterShield = ({ wide: big, skins, drops, high, ware = false }: { wide: number; skins: number; drops: number; high: number; ware?: boolean }): SkillLook => ({
   begins(fx, s) {
     const wide = 0.5 * big * wideOf(s.spec);
     rises(fx, s, wide, WATER[2], [
@@ -210,7 +231,7 @@ const waterShield = ({ wide: big, skins, drops, high }: { wide: number; skins: n
     fx.add('drop', { ...at, vx: c.vx * 0.8, vy: 0.5, vz: c.vz * 0.8, size: fx.random(0.2, 0.36), life: 0.45, color: fx.pick(WATER), stain: turn % 15 === 0 ? 0.3 : 0 });
   },
   draw(pen, s, course) {
-    const { pose, spec, now } = s;
+    const { pose, spec, now, own } = s;
     const { shapes } = pen;
     const grown = comes(course, 0.2);
     if (grown <= 0) return;
@@ -230,6 +251,14 @@ const waterShield = ({ wide: big, skins, drops, high }: { wide: number; skins: n
       const at = around(pose, t, 0.5 * wide, 0.35 + (0.35 + 0.3 * Math.sin(now * 2.2 + i * 2)) * 0.6 * spec.size.height);
       const s2 = (0.26 + 0.12 * (i % 3)) * grown;
       shapes.drop.add(at.x, at.y, at.z, s2, s2, 1.7 * s2, rgb(WATER[1 + (i % 2)]), 1, pose.yaw + t * TURN + Math.PI / 2);
+    }
+    for (const [k, { count, low, high: top, spin, others }] of ware ? ROWS.entries() : []) {
+      for (let i = 0; i < (others && own ? 0 : count); i++) {
+        const n = i + 10 * k;
+        const t = i / count + now * spin;
+        const up = (low + (top - low) * dice(n + 3) + 0.03 * Math.sin(now * 2.6 + n * 1.9)) * spec.size.height * grown;
+        WARE[(n + k) % WARE.length](shapes, around(pose, t, 0.57 * wide, up), (1.15 + 0.35 * dice(n)) * grown, pose.yaw + t * TURN, now * (2 + 3 * dice(n + 9)) + n);
+      }
     }
     drawRim(pen, s, 0.52 * wide, blue, 0.35, course.left);
   },
@@ -286,7 +315,7 @@ export const lavabo: KitLook = {
   cone: flood,
   seed: bundle,
   pool: snare,
-  defense: [waterShield({ wide: 1.14, skins: 1, drops: 6, high: 0.75 }), waterShield({ wide: 1.36, skins: 2, drops: 12, high: 1.35 })],
+  defense: [waterShield({ wide: 1.14, skins: 1, drops: 6, high: 0.75 }), waterShield({ wide: 1.36, skins: 2, drops: 12, high: 1.35, ware: true })],
   move: [
     sprint(
       { shape: 'jet', thick: 0.36, long: 2.8, out: 0.08, color: PLAIN }, WATER[1],
@@ -302,4 +331,20 @@ export const lavabo: KitLook = {
     ),
     geyser,
   ],
+  blasts: {
+    // The water is gone, and everything that went round in it flies off: each from where it was, straight out, and as far as it throws cars.
+    defense(fx, at, reach) {
+      boom(fx, at, reach, '#ffffff', WATER[2], [{ kind: 'drop', colors: WATER, count: 12, speed: 2.2 * reach, up: 6, size: 0.5, life: 0.7, stain: 0.36 }]);
+      fx.splash({ ...at, y: fx.floor(at) }, 0.4 * reach, 2.2, WATER[1], 0.6);
+      FLUNG.forEach((kind, i) => {
+        const a = ((i + fx.random(-0.3, 0.3)) / FLUNG.length) * TURN;
+        const v = reach * fx.random(1.5, 2);
+        const [sin, cos] = [Math.sin(a), Math.cos(a)];
+        fx.add(kind, {
+          x: at.x + 2 * sin, y: at.y + fx.random(-0.3, 0.9), z: at.z + 2 * cos,
+          vx: v * sin, vy: fx.random(4, 6.5), vz: v * cos, size: fx.random(1.05, 1.35), life: fx.random(0.9, 1.1), color: '#ffffff',
+        });
+      });
+    },
+  },
 };

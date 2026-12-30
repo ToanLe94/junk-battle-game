@@ -46,7 +46,7 @@ Khiên Hơi Nước (Nộ)
   begins: domeUp 1/1, ~steam 1.15/0.85
   goes on: ~steam 1.15/0.85
   is hit: steamStops 1/1, vent 1/1, ~steam 1.15/0.85
-  until it is over: ~steam 1.15/0.85
+  until it is over: valveBurst 1/1, ~steam 1.15/0.85
   after that: nothing
 
 Tên Lửa Hơi Nước

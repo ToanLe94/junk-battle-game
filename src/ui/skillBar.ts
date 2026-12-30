@@ -1,9 +1,10 @@
 import type { CarState, SlotState } from '../game/car';
+import { strongest } from '../game/effects';
 import { allowed, pressureOf, ready, runningIn, skillIn } from '../game/kit';
-import { ATTACK, SLOTS, type Skill, type Tuning } from '../game/tuning';
+import { ATTACK, RAPID, SLOTS, powerOf, type Skill, type Tuning } from '../game/tuning';
 import { KIND_COLORS } from '../render/palette';
 import { el, setText } from './dom';
-import { ICONS, keyCap, svg } from './icons';
+import { ICONS, ITEM_ICONS, keyCap, svg } from './icons';
 
 interface Tile {
   element: HTMLElement;
@@ -24,16 +25,20 @@ interface Tile {
 
 /** How long a skill stays on, in ticks, for those that do. The pressure before it counts as well. */
 const lasting = (skill: Skill): number => (('duration' in skill && skill.duration) || 0) + (('windup' in skill && skill.windup) || 0);
+/** What is left to wait. */
+const inSeconds = (seconds: number): string => (seconds <= 0 ? '' : seconds < 1 ? seconds.toFixed(1) : String(Math.ceil(seconds)));
 
 /** The four skills in the bottom right corner: which key, how long until ready, is it running, and does an item make it stronger. */
 export class SkillBar {
   readonly element = el('div', { className: 'skills' });
   private readonly tiles = SLOTS.map((_, i) => buildTile(i));
   private readonly nothing = el('p', { className: 'none' }, 'Chưa có skill. Nhặt vật phẩm để mượn');
+  /** Next to them while an item makes all four ready again in no time: how long it still does. */
+  private readonly clock = buildClock();
   private model = -1;
 
   constructor() {
-    this.element.append(...this.tiles.map((t) => t.element), this.nothing);
+    this.element.append(this.clock.element, ...this.tiles.map((t) => t.element), this.nothing);
   }
 
   update(car: CarState, tuning: Tuning): void {
@@ -52,6 +57,18 @@ export class SkillBar {
       updateTile(tile, car, slot, skill, i, tuning);
     });
     this.nothing.hidden = shown > 0;
+    this.showRapid(strongest(car, 'rapid')?.time ?? 0, tuning);
+  }
+
+  private showRapid(left: number, tuning: Tuning): void {
+    const { element, cover, seconds, note } = this.clock;
+    this.element.classList.toggle('rapid', left > 0);
+    element.hidden = left === 0;
+    if (left === 0) return;
+    const { duration, cooldown } = powerOf(RAPID, tuning)!;
+    cover.style.transform = `scaleY(${Math.max(0, 1 - left / duration).toFixed(3)})`;
+    setText(seconds, inSeconds(left / 60));
+    setText(note, `hồi ${cooldown / 60}s`);
   }
 }
 
@@ -86,8 +103,7 @@ function updateTile(tile: Tile, car: CarState, slot: SlotState, skill: Skill, i:
   element.classList.toggle('waiting', !running && !usable);
   element.classList.toggle('blocked', !car.alive || (!running && !allowed(car, i)));
   const seconds = running ? (lasts - slot.active) / 60 : usable ? 0 : slot.wait / 60;
-  const number = i === ATTACK || seconds <= 0 ? '' : seconds < 1 ? seconds.toFixed(1) : String(Math.ceil(seconds));
-  setText(tile.seconds, number);
+  setText(tile.seconds, i === ATTACK ? '' : inSeconds(seconds));
 
   // Pressed, but there is nothing to give yet.
   if (slot.down && !tile.down && i !== ATTACK && !usable && slot.wait > tuning.rules.pressBuffer) {
@@ -95,6 +111,12 @@ function updateTile(tile: Tile, car: CarState, slot: SlotState, skill: Skill, i:
   }
   tile.down = slot.down;
   tile.usable = usable;
+}
+
+function buildClock() {
+  const [cover, seconds, note] = [el('i', {}), el('b', {}), el('span', {})];
+  const face = el('div', { className: 'face' }, svg('0 0 48 48', ITEM_ICONS[RAPID]), cover, seconds);
+  return { element: el('div', { className: 'clock', hidden: true, style: `--slot: ${KIND_COLORS[RAPID]}` }, face, note), cover, seconds, note };
 }
 
 function buildTile(i: number): Tile {

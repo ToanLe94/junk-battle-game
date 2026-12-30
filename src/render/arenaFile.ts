@@ -34,6 +34,8 @@ export interface ArenaFile {
   pictures: Record<string, { type: string; bytes: Uint8Array }>;
   /** What it was built from: a part of data/arenas.json. */
   layout: unknown;
+  /** How many metres of ground its picture shows, if it says so. */
+  across?: number;
 }
 
 const NAMES: Record<string, ColumnName> = { POSITION: 'position', NORMAL: 'normal', _EXTRA: 'extra', COLOR_0: 'color', TEXCOORD_0: 'uv' };
@@ -70,5 +72,5 @@ export function readArena(file: Uint8Array): ArenaFile {
     };
   }
   const pictures = Object.fromEntries((gltf.images ?? []).map((p) => [p.name, { type: p.mimeType, bytes: cut(p.bufferView) }]));
-  return { meshes, pictures, layout: gltf.asset?.extras?.layout };
+  return { meshes, pictures, layout: gltf.asset?.extras?.layout, across: gltf.asset?.extras?.ground as number | undefined };
 }

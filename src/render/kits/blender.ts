@@ -5,8 +5,8 @@ import { WHIRL } from '../puddles';
 import type { Shapes } from '../shapes';
 import { bang, drawThrown, ending, nth, rings, swell, type Bits, type ShotLook } from '../shotKit';
 import {
-  PLAIN, TURN, around, boom, comes, drawExhausts, drawRim, flickers, leaves, middleOf, over, powerOf, rises, shieldIn, sprint, struck, wideOf,
-  type Exhaust, type SkillLook, type Wake,
+  PLAIN, TURN, around, boom, comes, drawCyclone, drawExhausts, drawRim, flickers, leaves, middleOf, over, powerOf, rises, shieldIn, sprint, struck,
+  wideOf, type Exhaust, type SkillLook, type Wake,
 } from '../skillKit';
 import { dice, type PoolLook } from '../trapKit';
 import type { KitLook } from './kit';
@@ -167,7 +167,7 @@ const blades: SkillLook = {
   hit: CHOP,
 };
 
-/** With an item a tornado of smoothie. It grinds up whatever flies in, and whoever comes too close. */
+/** With an item a tornado of smoothie stands around the car (cyclone.ts). It grinds up whatever flies in, drags in whoever is near, and throws them out again. */
 const smoothie: SkillLook = {
   begins(fx, s) {
     const r = shieldIn(s).radius ?? 4;
@@ -193,20 +193,14 @@ const smoothie: SkillLook = {
   },
   draw(pen, s, course) {
     const { pose, now } = s;
-    const { shapes } = pen;
-    const r = (shieldIn(s).radius ?? 4) * comes(course, 0.3) * (1 + 0.03 * (course.lit?.glow ?? 0));
-    if (r <= 0) return;
-    const solid = flickers(course.left) ? 0.35 : 0.9;
-    // Low at its edge, where it must not hide the road, and higher close to the car
-    shapes.whirl.add(pose.x, pose.y + 0.05, pose.z, 0.96 * r, 1.2, 0.96 * r, rgb(FRUIT[0]), solid, now * 8);
-    shapes.whirl.add(pose.x, pose.y + 0.1, pose.z, 0.8 * r, 1.6, 0.8 * r, rgb(FRUIT[1]), 0.85 * solid, now * 10 + 1);
-    shapes.whirl.add(pose.x, pose.y + 0.1, pose.z, 0.6 * r, 1.9, 0.6 * r, rgb('#ffffff'), 0.7 * solid, now * 12 + 2);
+    const grown = drawCyclone(pen, s, course, rgb(FRUIT[0]), rgb(FRUIT[1]));
+    if (!grown) return;
+    const r = (shieldIn(s).radius ?? 4) * grown;
     for (let i = 0; i < 6; i++) {
       const turn = now * 1.3 + i / 6;
       const at = around(pose, turn, r * (0.72 + 0.14 * (i % 2)), 0.6 + 0.35 * Math.sin(now * 4 + i * 2));
-      circling(shapes, i, at.x, at.y, at.z, 0.8 * comes(course, 0.3), now + i);
+      circling(pen.shapes, i, at.x, at.y, at.z, 0.8 * grown, now + i);
     }
-    drawRim(pen, s, r, rgb(course.lit && course.lit.glow > 0.4 ? '#ffffff' : FRUIT[0]), 0.6, course.left);
   },
   // Ground up: nothing but juice is left of it.
   hit(fx, s, at, way) {
@@ -303,6 +297,14 @@ export const blender: KitLook = {
       boom(fx, at, reach, FRUIT[0], FRUIT[1], SMOOTHIE);
       fx.splash({ ...at, y: fx.floor(at) }, 0.6 * reach, 3, FRUIT[0], 0.65);
     },
+  },
+  // The tornado throws somebody out, in a gush of juice.
+  tosses(fx, at, way) {
+    fx.flash(at, 3.4, '#ffd9e6', 0.08);
+    fx.hoop(at, 2.7, '#ffffff', 0.25, way);
+    fx.hoop(at, 1.9, FRUIT[0], 0.4, way);
+    fx.splash({ ...at, y: fx.floor(at) }, 1.3, 2.2, FRUIT[0], 0.45);
+    fx.spray('drop', at, way, 10, FRUIT, { speed: 13, up: 6, size: 0.5, life: 0.7, stain: 0.4 });
   },
   slams(fx, at, way) {
     fx.flash(at, 4.2, '#ffd9e6', 0.09);

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { groundAt } from '../../src/game/arena';
 import { DEFENSE, FAN, MOVE } from '../../src/game/tuning';
-import { EGG_BITS, SMOKE, SPARK, rgb } from '../../src/render/palette';
+import { EGG_BITS, FRUIT, SMOKE, SPARK, WATER, rgb } from '../../src/render/palette';
 import { aimTo, flat, openField, ticksUntil, tuning } from './helpers';
-import { BLENDER, BOARD, FRIDGE, LAGS, LAVABO, MICROWAVE, PAN, TOILET, WASHER, apart } from './nine';
+import { BLENDER, BOARD, COOKER, FRIDGE, LAGS, LAVABO, MICROWAVE, PAN, TOILET, WASHER, apart } from './nine';
 import { topOf, type Drawn } from './paper';
-import { Show, near, stuck } from './show';
+import { Show, near, puffs, stuck } from './show';
 
 // The pictures of what happens now and then: a nose to a wall, a gun that points to the ground, a trail up a hill, a car that is
 // knocked out in the middle of it. The numbers in brackets are criteria in design/systems/effects.md, section 9.
@@ -144,7 +144,107 @@ describe('cars', () => {
     expect(show.flashes[1]).toBeLessThan(9);
   });
 
-  it.each([['Máy Xay', BLENDER], ['Thớt', BOARD]])('[E27] sparks fly where the shield of %s grinds a car', (_, car) => {
+  it.each([['Máy Xay', BLENDER, FRUIT], ['Bồn Cầu', TOILET, WATER]] as const)('[E27] where the shield of %s throws a car out it lights up, and what it is made of flies off with the car', (_, car, colors) => {
+    const close = tuning.cars[car].radius + tuning.cars[LAVABO].radius + 1;
+    const show = new Show([[car, 0, 0], [LAVABO, 0, close]]);
+    show.give(0, DEFENSE);
+    const events = [...show.run(1, { defense: true }), ...show.run(1)];
+    const toss = events.find((e) => e.type === 'tossed');
+    if (toss?.type !== 'tossed') throw new Error('Nobody was thrown out');
+    // Rings that face the way it goes, a splash on the ground under it, and drops that fly on ahead of it.
+    const rings = show.all('hoop').filter((d) => apart(d, toss) < 0.05);
+    expect(rings.length).toBeGreaterThan(1);
+    expect(show.all('splash').filter((d) => near(d, toss, 0.05))).toHaveLength(1);
+    show.run(6);
+    const drops = show.all('drop').filter((d) => colors.map((c) => rgb(c)).includes(d.color as never));
+    expect(drops.filter((d) => d.z > toss.z).length).toBeGreaterThan(8);
+    expect(events.some((e) => e.type === 'hurt')).toBe(false);
+  });
+
+  it('[E26] the steam of Nồi Cơm Điện is a closed ring around the car; with an item there is more of it, and it closes over the car for everybody but its driver', () => {
+    const { height } = tuning.cars[COOKER].size;
+    const steam = (me: number, strong: boolean): Drawn[] => {
+      const show = new Show([[COOKER, 0, 0], [TOILET, 0, 40]], flat, me);
+      if (strong) show.give(0, DEFENSE);
+      show.run(1, { defense: true });
+      show.run(40);
+      return puffs(show).filter((d) => d.width > 0.4);
+    };
+    /** The puffs together, metres across. */
+    const thick = (all: Drawn[]) => all.reduce((sum, d) => sum + d.width, 0);
+    for (const strong of [false, true]) {
+      // From above, no two of them leave a gap that one could see the car through.
+      const low = steam(1, strong).filter((d) => d.y < 0.5 * height).map((d) => ({ a: Math.atan2(d.x, d.z), half: d.width / 2 / Math.hypot(d.x, d.z) })).sort((p, q) => p.a - q.a);
+      for (let turn = 0; turn < 36; turn++) {
+        const a = (turn / 36) * 2 * Math.PI - Math.PI;
+        expect(low.some((p) => Math.abs(Math.atan2(Math.sin(p.a - a), Math.cos(p.a - a))) < p.half), `${strong} ${turn}`).toBe(true);
+      }
+    }
+    expect(thick(steam(1, true))).toBeGreaterThan(1.4 * thick(steam(1, false)));
+    const over = (me: number) => steam(me, true).filter((d) => d.y > 0.55 * height && Math.hypot(d.x, d.z) < 2.2);
+    expect(over(1).length).toBeGreaterThan(4);
+    expect(over(0)).toEqual([]);
+  });
+
+  const WARE = ['dish', 'pot', 'skillet', 'cutlery'];
+  /** Car 0, a Lavabo with the item for its shield, as whoever drives car `me` sees it. */
+  const sink = (me: number): Show => {
+    const show = new Show([[LAVABO, 0, 0], [TOILET, 0, 40]], flat, me);
+    show.give(0, DEFENSE);
+    show.run(1, { defense: true });
+    show.run(30);
+    return show;
+  };
+
+  it('[E27] what is in the sink goes round the shield of Lavabo with an item, on all sides and right outside the water; its driver sees over it', () => {
+    const { height } = tuning.cars[LAVABO].size;
+    for (const me of [0, 1]) {
+      const show = sink(me);
+      const water = Math.max(...show.all('shell').map((d) => d.width)) / 2;
+      const ware = show.draw().filter((d) => WARE.includes(d.shape));
+      expect(new Set(ware.map((d) => d.shape)), `${me}`).toEqual(new Set(WARE));
+      expect(ware.length).toBe(me === 0 ? 8 : 15);
+      for (const d of ware) {
+        expect(Math.hypot(d.x, d.z)).toBeGreaterThan(water);
+        expect(Math.hypot(d.x, d.z)).toBeLessThan(water + 0.6);
+        expect(d.y).toBeGreaterThan(0.2);
+        expect(d.y).toBeLessThan((me === 0 ? 0.5 : 0.95) * height);
+      }
+      // Nowhere is there a gap of more than a sixth of the way around.
+      const angles = ware.map((d) => Math.atan2(d.x, d.z)).sort((a, b) => a - b);
+      const gaps = angles.map((a, i) => (i ? a - angles[i - 1] : a - angles[angles.length - 1] + 2 * Math.PI));
+      expect(Math.max(...gaps), `${me}`).toBeLessThan(Math.PI / 3);
+    }
+    // Without an item there is only water.
+    const plain = new Show([[LAVABO, 0, 0]]);
+    plain.run(1, { defense: true });
+    plain.run(30);
+    expect(plain.draw().filter((d) => WARE.includes(d.shape))).toEqual([]);
+  });
+
+  it('[E27] and when the water is gone all of it flies off from where it was, straight out to all sides, and comes down where the shield still throws cars', () => {
+    const show = sink(1);
+    const events = show.run(1);
+    ticksUntil(() => events.some((e) => e.type === 'blast'), () => events.push(...show.run(1)), 260);
+    const flung = () => show.draw().filter((d) => WARE.includes(d.shape));
+    const first = flung();
+    expect(new Set(first.map((d) => d.shape))).toEqual(new Set(WARE)); // a pan among them
+    expect(first).toHaveLength(12);
+    for (const d of first) expect(Math.hypot(d.x, d.z)).toBeGreaterThan(1.8); // outside the car from the start
+    const quarters = new Set(first.map((d) => Math.floor((Math.atan2(d.x, d.z) + Math.PI) / (Math.PI / 2))));
+    expect(quarters.size).toBeGreaterThanOrEqual(4);
+    show.run(24);
+    const later = flung();
+    expect(later).toHaveLength(12);
+    for (const d of later) {
+      expect(Math.hypot(d.x, d.z)).toBeGreaterThan(5);
+      expect(Math.hypot(d.x, d.z)).toBeLessThan(10);
+    }
+    show.run(60);
+    expect(flung()).toEqual([]);
+  });
+
+  it.each([['Thớt', BOARD]])('[E27] sparks fly where the shield of %s grinds a car', (_, car) => {
     const close = tuning.cars[car].radius + tuning.cars[TOILET].radius + 0.1;
     const show = new Show([[car, 0, 0], [TOILET, 0, close]]);
     show.give(0, DEFENSE);

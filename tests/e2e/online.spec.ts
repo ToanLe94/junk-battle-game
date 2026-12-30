@@ -5,6 +5,8 @@ import { expect, ready, test } from './helpers';
 
 test.use({ viewport: { width: 720, height: 480 } });
 
+/** The people in the room, as the lobby lists them. */
+const people = (page: Page) => page.locator('.seats li:not(.free) b').filter({ hasNotText: 'BOT' });
 const room = (page: Page) => page.evaluate(() => window.game!.room);
 
 /**
@@ -21,6 +23,7 @@ async function open(page: Page, name: string, address = '/'): Promise<void> {
   await paintNothing(page);
   await page.goto(address);
   await ready(page);
+  await page.getByRole('button', { name: 'Chơi mạng' }).click();
   await page.getByLabel('Tên của bạn').fill(name);
 }
 
@@ -35,7 +38,7 @@ test('[N9] a friend comes in by the link, both see each other drive, and both na
   await open(page, 'An');
   await page.getByLabel('Số bot trên sân').fill('0');
   await page.getByRole('button', { name: 'Tạo phòng' }).click();
-  await expect(page.getByText('Đang ở trong phòng: An')).toBeVisible();
+  await expect(people(page)).toHaveText(['An']);
   const { code } = (await room(page))!;
   expect(page.url()).toContain(`room=${code}`);
   await expect(page.getByLabel('Link mời')).toHaveValue(page.url());
@@ -46,7 +49,7 @@ test('[N9] a friend comes in by the link, both see each other drive, and both na
   await friend.getByRole('button', { name: `Vào phòng ${code}` }).click();
   await expect(friend.locator('.menu')).toBeHidden();
   await expect(friend.locator('.net')).toContainText(`Phòng ${code}`);
-  await expect(page.getByText('Đang ở trong phòng: An, Bình')).toBeVisible();
+  await expect(people(page)).toHaveText(['An', 'Bình']);
 
   const them = await friend.evaluate(() => window.game!.me);
   const seen = (id: number) => page.evaluate((i) => window.game!.state.cars[i], id);
@@ -100,7 +103,7 @@ test.describe('when something is wrong', () => {
   test('[R14] the code of a room in another arena opens that arena, and from there one goes in', async ({ page, browser, watch }) => {
     await open(page, 'An', '/?arena=jupiter');
     await page.getByRole('button', { name: 'Tạo phòng' }).click();
-    await expect(page.getByText('Đang ở trong phòng: An')).toBeVisible();
+    await expect(people(page)).toHaveText(['An']);
     const { code } = (await room(page))!;
     expect(new URL(page.url()).searchParams.get('arena')).toBe('jupiter');
     await expect(page.getByLabel('Link mời')).toHaveValue(page.url());
@@ -114,7 +117,7 @@ test.describe('when something is wrong', () => {
     await ready(friend);
     await friend.getByRole('button', { name: `Vào phòng ${code}` }).click();
     await expect(friend.locator('.menu')).toBeHidden();
-    await expect(page.getByText('Đang ở trong phòng: An, Bình')).toBeVisible();
+    await expect(people(page)).toHaveText(['An', 'Bình']);
     await friend.context().close();
   });
 
@@ -122,7 +125,8 @@ test.describe('when something is wrong', () => {
     await open(page, 'An', '/?room=QQQQQ');
     await page.getByRole('button', { name: 'Vào phòng QQQQQ' }).click();
     await expect(page.getByText('Không có phòng nào mang mã này')).toBeVisible();
-    await page.getByRole('button', { name: 'Bấm để chơi' }).click();
+    await page.getByRole('button', { name: 'Đấu với bot' }).click();
+    await page.getByRole('button', { name: 'Vào trận' }).click();
     await expect(page.locator('.menu')).toBeHidden();
     expect(await room(page)).toBeNull();
   });

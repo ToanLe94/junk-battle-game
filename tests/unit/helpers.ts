@@ -17,6 +17,8 @@ export const track = buildArena('testTrack');
 export const moon = buildArena('moon');
 /** Seven floors and the bridges between them, over an abyss. */
 export const jupiter = buildArena('jupiter');
+/** One big rock over an abyss, cut into pieces by rivers of lava that a car can drive in, though not for long. */
+export const mix = buildArena('mix');
 /** The same in small: two bare floors 20 m wide with a bridge between them. The one in the north is 2 m higher. */
 export const rafts = buildArena('rafts', {
   name: 'rafts',
@@ -27,6 +29,29 @@ export const rafts = buildArena('rafts', {
     .map(([name, at]) => [name, { x: 0, yaw: 0, ...at, corners: [[-10, 10], [10, 10], [10, -10], [-10, -10]] }])),
   bridges: { width: 7, thick: 0.4, rails: 1, links: [{ from: 'south', to: 'north' }] },
   bowls: [],
+});
+
+const knob = (value: number) => ({ value, min: 0, max: 100, step: 1 });
+/**
+ * Lava in small: land 60 m wide, and from its southern edge a river 8 m wide that ends 10 m north of the middle. One bridge over
+ * it, one beach on its western bank.
+ */
+export const isle = buildArena('isle', {
+  name: 'isle',
+  gravity: { ...knob(20) },
+  radius: 60,
+  spawn: { radius: 20, bearings: [0] },
+  bowls: [{ x: -4, z: -14, radius: 9, depth: 1.8, flat: 2.5 }],
+  coast: {
+    level: -2, burn: knob(10), slow: knob(0.3),
+    lines: {
+      outer: [[-30, -30], [-30, 30], [30, 30], [30, -30], [4, -30]], mouth: [[4, -30], [-4, -30]], bank: [[4, -30], [4, 10], [-4, 10], [-4, -30]], rest: [[-4, -30], [-30, -30]],
+    },
+    shore: ['outer', 'bank', 'rest'],
+    rim: ['outer', 'mouth', 'rest'],
+    areas: [[[-30, 30], [-4, 30], [-4, -30], [-30, -30]], [[4, 30], [30, 30], [30, -30], [4, -30]], [[-30, 30], [30, 30], [30, 10], [-30, 10]]],
+  },
+  solids: [{ kind: 'bridge', x: 0, z: 0, yaw: 90, width: 7, length: 10, height: 2.6, thick: 0.6, rampAngle: 24 }],
 });
 
 /** Endless flat ground, plus whatever obstacles the test needs. */

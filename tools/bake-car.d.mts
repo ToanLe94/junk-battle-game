@@ -1,6 +1,6 @@
 /** The game's GLB file for one car: see bake-car.mjs. */
 export function bakeCar(
-  source: Uint8Array, rig: unknown, size: { length: number; width: number; height: number },
+  source: Uint8Array, rig: unknown, size: { length: number; width: number; height: number }, guest?: Uint8Array,
 ): Promise<{ file: Uint8Array; scale: number; size: number[] }>;
 
 /** Puts the corners of a piece that are closer than `reach` to a side of a box onto that side: see bake-car.mjs. */

@@ -486,13 +486,13 @@ describe('moves', () => {
     expect(uphill).toMatchObject({ drifting: false, charge: 0 });
   });
 
-  it('[S29] ice in the air: Chảo comes down, and that was the last of its hops', () => {
+  it('[S29] ice in the air: Chảo comes down with it, and cannot leap again before it has melted', () => {
     const s = stage(PAN, MOVE);
     s.run(1, { move: true });
     s.run(20);
-    control(s.car(0), 'freeze', 120, 1);
+    control(s.car(0), 'freeze', 160, 1);
     s.until(() => s.car(0).grounded);
-    s.run(30);
+    for (let i = 0; i < 30; i++) s.run(1, { move: i % 6 < 3 });
     expect(s.car(0)).toMatchObject({ grounded: true, y: 0 });
     expect(s.car(0).slots[MOVE].active).toBe(0);
     expect(count(s.events, 'land')).toBe(1);

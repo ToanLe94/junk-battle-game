@@ -1,14 +1,17 @@
 import { aimOf } from '../game/aim';
 import type { Arena } from '../game/arena';
-import type { CarState } from '../game/car';
+import type { CarState, SlotState } from '../game/car';
 import { STEADY } from '../game/damage';
-import { culprit, strongest } from '../game/effects';
+import { culprit, hides, strongest, type Effect } from '../game/effects';
 import type { SimEvent } from '../game/events';
-import { lastIn, pressureOf, runningIn, shieldOf } from '../game/kit';
+import { coolDown, lastIn, pressureOf, runningIn, shieldOf } from '../game/kit';
 import { DT, clamp, wrapAngle } from '../game/math';
 import { inPool, sourceOf } from '../game/pools';
+import { hazardOf } from '../game/items';
 import { isSeed, type Projectile } from '../game/projectiles';
-import { ATTACK, DEFENSE, FAN, GIANT, MOVE, type HurlSkill, type Skill, type Tuning } from '../game/tuning';
+import {
+  ATTACK, DEFENSE, FAN, GIANT, MOVE, SLOTS, TRAP, powerOf, strikesAll, type CarSpec, type HurlSkill, type Skill, type Tuning,
+} from '../game/tuning';
 import type { World } from '../game/world';
 import { AURA_GAPS, AURA_OF, OUTWARDS, packAura } from './aura';
 import { ahead, type CarView, type Pose } from './carView';
@@ -16,11 +19,13 @@ import { Cones, middleOf, tipOf } from './cones';
 import { out, pop } from './ease';
 import { Fx, UP } from './fx';
 import { facing, lie, type Point, type Way } from './ground';
-import { GRIP, cutOpen, drawHarm, letGo, tickHarm, type Harm } from './harmLooks';
+import { GRIP, LAVA, cutOpen, drawHarm, letGo, tickHarm, type Harm } from './harmLooks';
+import { drawItems, explode, lands, snap, tickItems } from './itemLooks';
 import { MINE, kitOf } from './kits';
 import { CAR, CLOUD, DUST, KIND_COLORS, SHIELD, SMOKE, SOOT, SPARK, rgb, type Rgb } from './palette';
 import type { Particles } from './particles';
 import { Pen } from './pen';
+import { Powers } from './powerLooks';
 import type { Shapes } from './shapes';
 import { Shots } from './shots';
 import { SINKS, fell, sunk } from './sinking';
@@ -29,9 +34,9 @@ import { LOOKS } from './smashes';
 import { THING_RADIUS } from './things';
 import { Traps, isTrapEvent } from './traps';
 
-// What there is to see of a fight, read from the simulation: hits, giant things, items, shields and moves, and what shots leave on a
-// car. The rest has files of its own: shots.ts, cones.ts, traps.ts and harmLooks.ts. How the skills of each car look is in
-// kits/*.ts (design/systems/effects.md).
+// What there is to see of a fight, read from the simulation: hits, giant things, shields and moves, and what shots leave on a car.
+// The rest has files of its own: shots.ts, cones.ts, traps.ts, itemLooks.ts, powerLooks.ts and harmLooks.ts. How the skills of each car
+// look is in kits/*.ts (design/systems/effects.md).
 
 const PLAIN: Rgb = [1, 1, 1];
 /** Below this share of its health a car starts to smoke. */
@@ -41,9 +46,6 @@ const LOADED = 0.36;
 const GROWN = 5;
 /** The rings of one that only does something to the car it hits still get this far, metres. */
 const SMASH = 2.6;
-/** An item comes into sight this many ticks before it lands, falling this many metres each tick. */
-const IN_SIGHT = 60;
-const FALL_SPEED = 0.75;
 /** What a shot leaves on a car stays this many seconds, and a car carries no more than this many. */
 const STAIN_LIFE = 1.5;
 const STAINS = 5;
@@ -74,6 +76,12 @@ interface Stain extends Point {
 
 type Of<T extends SimEvent['type']> = Extract<SimEvent, { type: T }>;
 
+/** How big the plunger is that has just taken hold of a car, times the ordinary one: with an item it holds on for longer than that one ever does. */
+function plungerOf({ time }: Effect, holder: CarSpec | undefined): number {
+  const [plain, giant] = [holder?.kit?.[TRAP], holder?.boosted[TRAP]];
+  return plain?.template === 'mine' && giant?.template === 'mine' && time > plain.root ? giant.size ?? 1 : 1;
+}
+
 /** How long the pressure of a skill rises before it lets go, ticks. */
 const windupOf = (skill: Skill | null): number => (skill && 'windup' in skill ? skill.windup ?? 0 : 0);
 
@@ -83,14 +91,17 @@ export class BattleView {
   private readonly shots = new Shots();
   private readonly cones: Cones;
   private readonly traps: Traps;
+  private readonly powers: Powers;
   /** The shots that open a trap, by their id: what ends does not say that it was one. */
   private readonly seeds = new Set<number>();
   /** Where the shield of each car has just stopped something, and how many seconds that stays lit. */
   private readonly lit: { turn: number; up: number; time: number }[] = [];
+  /** On which sides the shield of each car has gone off since it came up, and when, on the clock of this view. */
+  private readonly pops: { turn: number; at: number }[][] = [];
   /** What sticks to each car. */
   private stains: Stain[][] = [];
-  /** What holds the wheels of each car, since the last tick at least. */
-  private readonly held: ({ by: string; color: string } | null)[] = [];
+  /** What holds the wheels of each car, since the last tick at least: the id of a car or of a trap from the sky, and when it got hold of them. */
+  private readonly held: ({ by: string; color: string; at: number; big: number } | null)[] = [];
   /** Whose trap or trail each car slides on. */
   private readonly slick: (string | null)[] = [];
   /** Cars whose pressure rose a tick ago, before they take off. */
@@ -113,6 +124,12 @@ export class BattleView {
     this.pen = new Pen(arena, shapes);
     this.cones = new Cones(this.pen, this.fx, arena);
     this.traps = new Traps(this.pen, this.fx);
+    this.powers = new Powers(this.pen, this.fx);
+  }
+
+  /** Nothing is to flicker. */
+  setCalm(on: boolean): void {
+    this.powers.calm = on;
   }
 
   /** Call once per tick. `cars` belong to `world.cars` with the same index. */
@@ -120,7 +137,7 @@ export class BattleView {
     this.time += DT;
     this.volley = -1;
     for (const l of this.lit) if (l) l.time = Math.max(0, l.time - DT);
-    const standOf = (i: number): Stand => ({ c: world.cars[i], pose: world.cars[i], spec: tuning.cars[world.cars[i].model], view: views[i], now: this.time });
+    const standOf = (i: number): Stand => ({ c: world.cars[i], pose: world.cars[i], spec: tuning.cars[world.cars[i].model], view: views[i], now: this.time, own: i === me });
     for (const c of world.cars) this.trail(c, world, standOf(c.id), tuning);
     for (const p of world.projectiles) {
       if (isSeed(p)) this.seeds.add(p.id);
@@ -132,6 +149,8 @@ export class BattleView {
     for (const id of this.seeds) if (!world.projectiles.some((p) => p.id === id)) this.seeds.delete(id);
     this.cones.tick(world, standOf, tuning, this.time);
     this.traps.tick(world, views, tuning, me, this.time);
+    this.powers.tick(this.time);
+    tickItems(this.fx, world.items, world.cars[me], tuning, this.time, world.tick);
     this.shots.tick(world);
     this.watchGrips(world, views, tuning, standOf);
     this.sinking = this.sinking.filter((at) => {
@@ -150,14 +169,18 @@ export class BattleView {
     this.shots.draw(this.shapes, world, views, tuning, now, lag);
     for (const p of world.projectiles) if (p.thing >= 0) this.drawThing(p, tuning.cars[p.thing].id, lag);
     this.traps.draw(world, poses, views, tuning, me, this.time, lag);
-    this.drawItems(world, poses[me], tuning, lag);
+    drawItems(this.pen, world.items, poses[me], tuning, now, lag);
+    this.powers.draw(now);
     world.cars.forEach((c, i) => {
-      const stand = { c, pose: poses[i], spec: tuning.cars[c.model], view: views[i], now };
+      const stand = { c, pose: poses[i], spec: tuning.cars[c.model], view: views[i], now, own: i === me };
       this.cones.draw(stand, i === me ? aim : undefined);
       if (!c.alive) return;
       this.drawSkills(stand, tuning, lag);
       drawHarm(this.pen, stand, this.harmOf(c, world, tuning));
-      this.drawBoosts(c, poses[i], views[i], tuning, lag, i === me);
+      this.powers.drawOn(stand, tuning, lag);
+      // Of a car that hides, what it does can be seen, and what holds it. What it has and what sticks to it cannot.
+      if (hides(c, i === me)) return;
+      this.drawBoosts(stand, tuning, lag);
       this.drawStains(i, poses[i], views[i], lag);
     });
   }
@@ -182,33 +205,6 @@ export class BattleView {
     );
   }
 
-  private drawItems(world: World, eye: Pose, tuning: Tuning, lag: number): void {
-    const { warning, life, reach } = tuning.drops;
-    const now = this.time - lag;
-    const { wall } = this.shapes;
-    for (const item of world.items) {
-      const { kind, x, y, z, fall, life: left } = item;
-      const color = rgb(KIND_COLORS[kind]);
-      const far = clamp((Math.hypot(x - eye.x, z - eye.z) - 5) / 10, 0, 1);
-      const beat = 0.5 + 0.5 * Math.sin(now * 5);
-      this.pen.ring(wall, item, reach, 0.3, color, 0.5 + 0.3 * beat);
-      const high = fall > 0 ? fall + lag / DT : 0;
-      if (high > 0) {
-        // On its way: a column up to the sky, and a ring that closes until it lands.
-        const r = reach + (high / warning) * 6;
-        this.pen.ring(wall, item, r, 0.4, color, 0.6);
-        wall.add(x, y, z, 0.8, 45, 0.8, color, 0.3 + 0.35 * far);
-        if (high > IN_SIGHT) continue;
-      } else {
-        wall.add(x, y, z, 0.6, 13, 0.6, color, 0.5 * far);
-        if (left < 240 && left % 16 < 6) continue; // about to go
-      }
-      const age = life - left;
-      const hop = high > 0 ? high * FALL_SPEED : 1.6 * Math.abs(Math.sin(age / 9)) * Math.exp(-age / 14) + 0.12 * Math.sin(now * 2.6);
-      this.shapes.pickups[kind].add(x, y + 1.2 + hop, z, 1, 1, 1, PLAIN, 1, now * (high > 0 ? 9 : 2.2));
-    }
-  }
-
   private litOn(car: number): Lit | null {
     const l = this.lit[car];
     return l?.time > 0 ? { turn: l.turn, up: l.up, glow: l.time / LIT } : null;
@@ -224,7 +220,8 @@ export class BattleView {
     const shield = runningIn(c, DEFENSE, tuning);
     const effect = strongest(c, 'shield') ?? strongest(c, 'invulnerable');
     if (shield && effect) {
-      defense[strongIn(DEFENSE)].draw(this.pen, s, { since: since(DEFENSE, shield), left: effect.time * DT + lag, amount: effect.amount, skill: shield, lit: this.litOn(c.id) });
+      const pops = (this.pops[c.id] ?? []).map(({ turn, at }) => ({ turn, ago: now - at }));
+      defense[strongIn(DEFENSE)].draw(this.pen, s, { since: since(DEFENSE, shield), left: effect.time * DT + lag, amount: effect.amount, skill: shield, lit: this.litOn(c.id), pops });
     }
 
     // What a driver builds up before it lets go: at the end of the gun, and at the exhausts
@@ -236,19 +233,22 @@ export class BattleView {
     const age = since(MOVE, skill);
     // A leap lasts until the car is down again, and nobody knows when that is.
     const left = skill.template !== 'leap' && 'duration' in skill ? (skill.duration ?? 0) * DT - age : Infinity;
-    move[strongIn(MOVE)].draw(this.pen, s, { since: age, left, amount: 0, skill, lit: null });
+    move[strongIn(MOVE)].draw(this.pen, s, { since: age, left, amount: 0, skill, lit: null, pops: [] });
   }
 
   /** Who did what to a car. The same harm looks different from every car. */
   private harmOf(c: CarState, world: World, tuning: Tuning): Harm {
     const by = culprit(c, 'slow', world.cars);
     const grip = this.held[c.id];
-    return { root: grip?.by, holder: grip?.color ?? GRIP, slow: tuning.cars[by]?.id, slick: this.slick[c.id] ?? null };
+    return {
+      root: grip?.by, holder: grip?.color ?? GRIP, since: grip ? this.time - grip.at : 0, big: grip?.big,
+      slow: strongest(c, 'burn')?.by === -1 ? LAVA : tuning.cars[by]?.id, slick: this.slick[c.id] ?? null,
+    };
   }
 
-  /** What an item does to a skill can be seen by everybody: the aura of that skill around the car, and over the roof what will be fired next. */
-  private drawBoosts(c: CarState, pose: Pose, view: CarView, tuning: Tuning, lag: number, own: boolean): void {
-    const spec = tuning.cars[c.model];
+  /** What an item does to a skill can be seen by everybody: the aura of that skill around the car, what will be fired next over the roof, and what it moves with. */
+  private drawBoosts(s: Stand, tuning: Tuning, lag: number): void {
+    const { c, pose, view, spec, own } = s;
     if (c.slots.some((s) => s.boost > 0)) {
       const since = this.time - lag - (this.fuelled[c.id] ?? -Infinity);
       const flare = 1 + (AURA.flare - 1) * (1 - out(since / AURA.flareTime));
@@ -268,14 +268,17 @@ export class BattleView {
         );
       }
     }
-    const { boost, kind, wait, active } = c.slots[ATTACK];
+    const readyIn = ({ kind, wait }: SlotState) => 1 - clamp(wait / coolDown(c, spec.boosted[kind], tuning), 0, 1);
+    const move = c.slots[MOVE];
+    if (move.boost > 0 && move.active === 0) kitOf(spec.id).loaded?.(this.pen, s, readyIn(move));
+    const { boost, kind, active } = c.slots[ATTACK];
     if (boost === 0) return;
     const skill = spec.boosted[kind];
-    const ready = 1 - clamp(wait / skill.cooldown, 0, 1);
+    const ready = readyIn(c.slots[ATTACK]);
     if (skill.template === 'hurl') {
-      const s = LOADED * (0.25 + 0.75 * ready) * (ready === 1 ? 1 + 0.06 * Math.sin(this.time * 12) : 1);
-      const over = view.spot(pose, [0, view.roof + 1.25 * s, 0]);
-      this.shapes.things[spec.id].add(over.x, over.y, over.z, s, s, s, PLAIN, 1, c.aimYaw, view.over);
+      const k = LOADED * (0.25 + 0.75 * ready) * (ready === 1 ? 1 + 0.06 * Math.sin(this.time * 12) : 1);
+      const over = view.spot(pose, [0, view.roof + 1.25 * k, 0]);
+      this.shapes.things[spec.id].add(over.x, over.y, over.z, k, k, k, PLAIN, 1, c.aimYaw, view.over);
     } else if (skill.template === 'cone') {
       if (ready === 1 && active === 0) drawPressure(this.pen, [tipOf(view, c, pose)], PRIMED, this.time - lag, '#ffffff', KIND_COLORS[FAN]);
     } else if (skill.template === 'gun') {
@@ -283,13 +286,13 @@ export class BattleView {
       const shots = Math.min(HAND, skill.shots);
       const { rest } = kitOf(spec.id).shot;
       for (let i = 0; i < shots; i++) {
-        const s = pop(clamp(ready * shots - i, 0, 1));
-        if (s === 0) continue;
+        const k = pop(clamp(ready * shots - i, 0, 1));
+        if (k === 0) continue;
         const side = shots > 1 ? (2 * i) / (shots - 1) - 1 : 0;
         const a = c.aimYaw + side * 1.25;
         const hop = ready === 1 ? 0.07 * Math.sin(this.time * 9 - i * 0.9) : 0;
         const way = a - view.heading(pose);
-        rest?.(this.shapes, view.spot(pose, [1.1 * Math.sin(way), view.roof + 0.62 + hop, 1.1 * Math.cos(way)]), 0.42 * s, a, rgb(view.color));
+        rest?.(this.shapes, view.spot(pose, [1.1 * Math.sin(way), view.roof + 0.62 + hop, 1.1 * Math.cos(way)]), 0.42 * k, a, rgb(view.color));
       }
     }
   }
@@ -331,6 +334,8 @@ export class BattleView {
       else this.slick[c.id] ??= tuning.cars[culprit(c, 'spin', world.cars)]?.id ?? '';
     }
     tickHarm(fx, stand, this.harmOf(c, world, tuning), turn);
+    this.powers.tickOn(stand, this.time, turn);
+    if (hides(c, stand.own)) return; // no smoke gives it away
     if (c.grounded && turn % 2 === 0) {
       for (const side of c.drifting ? [-1, 1] : []) {
         fx.add('smoke', {
@@ -385,8 +390,13 @@ export class BattleView {
     for (const c of world.cars) {
       const root = c.alive ? strongest(c, 'root') : undefined;
       const was = this.held[c.id];
-      if (was && !root && c.alive) letGo(this.fx, standOf(c.id), was.by, was.color);
-      this.held[c.id] = root ? { by: tuning.cars[culprit(c, 'root', world.cars)]?.id ?? '', color: views[root.by ?? -1]?.color ?? GRIP } : null;
+      if (was && !root && c.alive) letGo(this.fx, standOf(c.id), was.by, was.color, was.big);
+      const trap = root && (hazardOf(root.amount, tuning) ?? powerOf(root.amount, tuning));
+      const holder = tuning.cars[culprit(c, 'root', world.cars)];
+      const by = trap ? trap.id : holder?.id ?? '';
+      const color = trap ? KIND_COLORS[root.amount] : views[root?.by ?? -1]?.color ?? GRIP;
+      const goesOn = was?.by === by;
+      this.held[c.id] = root ? { by, color, at: goesOn ? was.at : this.time, big: goesOn ? was.big : trap ? 1 : plungerOf(root, holder) } : null;
     }
   }
 
@@ -400,11 +410,11 @@ export class BattleView {
         break;
       case 'land': {
         views[e.car].land(e.speed);
-        // A car that hops comes down with a bang, also on the last tick of that.
+        // A leap ends with a bang.
         const c = cars[e.car];
-        const hops = lastIn(c, MOVE, tuning)?.template === 'leap'
+        const leapt = lastIn(c, MOVE, tuning)?.template === 'leap'
           && (c.slots[MOVE].active > 0 || events.some((o) => o.type === 'skill' && o.car === e.car && o.slot === MOVE && !o.on));
-        if (hops) this.lookIn(c, MOVE, tuning)?.lands?.(fx, standOf(e.car), e.speed);
+        if (leapt) this.lookIn(c, MOVE, tuning)?.lands?.(fx, standOf(e.car), e.speed);
         else if (e.speed > 5) fx.burst('smoke', c, 10, [DUST], { speed: 4, height: 0.2 });
         break;
       }
@@ -465,7 +475,7 @@ export class BattleView {
         if (!STEADY.has(e.how) && shieldOf(cars[e.car], tuning)?.cut) this.ring(e.car, e, standOf, tuning); // it has taken a share of that
         if (e.how === 'shot' && this.struck?.car === e.car) this.land(this.struck, false, world, views, tuning);
         if (e.how === 'stab') cutOpen(fx, e, views[e.car].color);
-        if (e.how !== 'mine' && e.how !== 'blast') break; // the rest is on screen already
+        if (e.how !== 'mine' && e.how !== 'blast' && e.how !== 'bomb') break; // the rest is on screen already
         fx.flash(e, 1.5, '#ff8a5c', 0.12);
         fx.burst('scrap', e, 4, [views[e.car].color, CAR.porcelain, CAR.metalLight], { speed: 5, up: 5, size: 0.2, life: 0.5 });
         break;
@@ -482,8 +492,31 @@ export class BattleView {
         if (this.struck?.car === e.car) this.land(this.struck, true, world, views, tuning);
         this.ring(e.car, e, standOf, tuning);
         break;
-      case 'blast':
-        kitOf(tuning.cars[e.model].id).blasts?.[e.slot]?.(fx, e, e.reach);
+      case 'blast': {
+        const c = cars[e.car];
+        if (e.slot === 'defense') (this.pops[e.car] ??= []).push({ turn: wrapAngle(Math.atan2(e.x - c.x, e.z - c.z) - c.yaw), at: this.time });
+        kitOf(tuning.cars[e.model].id).blasts?.[e.slot]?.(fx, e, e.reach, !runningIn(c, SLOTS.indexOf(e.slot), tuning), this.awayFrom(c, e, tuning));
+        break;
+      }
+      case 'tossed': {
+        // What is around a car has thrown another one out: it lights up on that side, and the car flies off in a spray of what it is made of.
+        const from = cars[e.by];
+        const far = Math.hypot(e.x - from.x, e.z - from.z) || 1;
+        const way = { x: (e.x - from.x) / far, y: 0, z: (e.z - from.z) / far };
+        this.ring(e.by, e, standOf, tuning);
+        const toss = kitOf(tuning.cars[from.model].id).tosses;
+        if (toss) toss(fx, e, way);
+        else {
+          fx.flash(e, 3, '#ffffff', 0.08);
+          fx.hoop(e, 2.4, '#ffffff', 0.25, way);
+        }
+        break;
+      }
+      case 'held':
+        fx.flash({ x: e.x, y: e.y + 0.8, z: e.z }, 2, '#ffffff', 0.08);
+        fx.hoop({ x: e.x, y: e.y + 0.1, z: e.z }, 2.6, '#ffffff', 0.26);
+        fx.hoop({ x: e.x, y: e.y + 0.12, z: e.z }, 2, views[e.by].color, 0.4);
+        kitOf(tuning.cars[cars[e.by].model].id).holds?.(fx, e);
         break;
       case 'caught':
         fx.flash({ x: e.x, y: e.y + 0.8, z: e.z }, 2, '#ffffff', 0.08);
@@ -491,8 +524,13 @@ export class BattleView {
         fx.hoop({ x: e.x, y: e.y + 0.12, z: e.z }, 2, views[e.by].color, 0.4);
         break;
       case 'landed':
-        fx.ring(e, 4, KIND_COLORS[e.kind], 0.9);
-        fx.burst('smoke', e, 14, [DUST, SMOKE], { speed: 6, up: 2, size: 1.1, life: 0.6, height: 0.2 });
+        lands(fx, e, e.kind, tuning);
+        break;
+      case 'boom':
+        explode(fx, e, hazardOf(e.kind, tuning)!.blast!.area);
+        break;
+      case 'snared':
+        snap(fx, e, e.kind, e.held, tuning);
         break;
       case 'taken': {
         const { x, y, z } = cars[e.car];
@@ -505,11 +543,19 @@ export class BattleView {
         fx.hoop({ x, y: y + 0.1, z }, 5, color, 0.5);
         fx.burst('scrap', { x, y: y + 0.2, z }, 8, [DUST, SOOT], { speed: 6, up: 9, size: 0.24, life: 0.7 });
         fx.glints({ x, y: y + 1, z }, 14, [color, '#ffffff'], { reach: 2.6, size: 1, life: 0.5 });
+        if (!strikesAll(e.kind)) break;
+        // It reaches out to everybody else.
+        fx.ring({ x, y, z }, 16, color, 1.4, 0.6);
+        fx.hoop({ x, y: y + 0.12, z }, 20, color, 0.7);
         break;
       }
+      case 'struck':
+        this.powers.struck(e, standOf(e.car), cars[me], this.time);
+        break;
       case 'skill': {
         const c = cars[e.car];
         const look = this.lookIn(c, e.slot, tuning);
+        if (e.slot === DEFENSE && e.on) this.pops[e.car] = [];
         if (!look) break;
         if (!e.on) look.ends(fx, standOf(e.car));
         else if (windupOf(lastIn(c, e.slot, tuning)) === 0) { // otherwise its pressure has to rise first

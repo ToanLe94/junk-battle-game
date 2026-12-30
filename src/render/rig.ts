@@ -92,6 +92,18 @@ export function mouthOf(parts: GlbPart[]): Vec3 | null {
   return i < 0 ? null : placeOf(parts, i, 0, 0);
 }
 
+/** A wheel: metres to the right of the middle of its car, metres ahead of it, and from its middle to the ground. */
+export interface Foot {
+  x: number;
+  z: number;
+  r: number;
+}
+
+/** The wheels: front left, front right, back left, back right. */
+export const feetOf = (parts: GlbPart[]): Foot[] =>
+  parts.filter((part) => roleOf(part) === 'wheel').map(({ x, z, extras }) => ({ x, z, r: extras.radius ?? 0.35 }))
+    .sort((a, b) => Math.sign(b.z) - Math.sign(a.z) || a.x - b.x);
+
 /** The ends of the exhausts, from the left to the right: fire or water comes out of them when the car drives itself on. */
 export const ventsOf = (parts: GlbPart[]): Vec3[] =>
   parts.flatMap((part, i) => (roleOf(part) === 'vent' ? [placeOf(parts, i, 0, 0)] : [])).sort(([a], [b]) => a - b);

@@ -1,9 +1,11 @@
 import type { CarState } from '../game/car';
 import { DEFENSE, type CarSpec, type ShieldSkill, type Skill } from '../game/tuning';
 import { ahead, type CarView, type Pose } from './carView';
+import { OWN_CYCLONE } from './cyclone';
 import { pop } from './ease';
 import type { Fx } from './fx';
 import { facing, type Point, type Way } from './ground';
+import { packStill } from './liquid';
 import { rgb, type Rgb } from './palette';
 import type { ParticleKind } from './particles';
 import type { Pen } from './pen';
@@ -25,6 +27,8 @@ export interface Stand {
   view: CarView;
   /** Seconds, for what moves by itself. */
   now: number;
+  /** Whoever looks at the screen drives it. */
+  own: boolean;
 }
 
 /** A shield has just stopped something there: `turn` radians from the nose of the car, `up` metres above the ground. `glow` goes from 1 to 0. */
@@ -32,6 +36,12 @@ export interface Lit {
   turn: number;
   up: number;
   glow: number;
+}
+
+/** A shield has gone off on this side, `turn` radians from the nose the car had then, so many seconds `ago`. */
+export interface Pop {
+  turn: number;
+  ago: number;
 }
 
 /** How a skill stands this frame. */
@@ -44,6 +54,8 @@ export interface Course {
   /** All its numbers. */
   skill: Skill;
   lit: Lit | null;
+  /** For a shield that goes off again and again: every time since it came up. */
+  pops: readonly Pop[];
 }
 
 /** With an item a skill has another look. */
@@ -123,6 +135,34 @@ export function drawRim(pen: Pen, { pose }: Stand, r: number, color: Rgb, high =
   const dim = flickers(left) ? 0.35 : 1;
   pen.ring(pen.shapes.hoop, over(pose, 0.07), r, 1, color, 0.9 * dim);
   pen.ring(pen.shapes.wall, pose, r, high, color, 0.5 * dim);
+}
+
+/** Wind on the ground that goes round a car as far out as its shield draws others in, `reach` metres from edge to edge. */
+export function drawPull(pen: Pen, { pose, spec, now }: Stand, reach: number, color: Rgb, grown: number, left: number): void {
+  const far = (spec.radius + reach) * grown;
+  const dim = flickers(left) ? 0.3 : 1;
+  pen.ring(pen.shapes.whirl, pose, far, 0.45, color, 0.3 * dim, now * 4);
+  pen.ring(pen.shapes.whirl, pose, 0.72 * far, 0.6, rgb('#ffffff'), 0.28 * dim, now * 6 + 1);
+  pen.ring(pen.shapes.dashes, over(pose, 0.07), far, 1, color, 0.5 * dim, -now * 1.6);
+}
+
+/**
+ * A tornado of liquid that stands around a car (cyclone.ts), as wide as its shield reaches: it throws out whoever gets in there, and drags
+ * them in from as far as the wind on the ground goes. Returns how far it has grown, or 0 while there is none.
+ */
+export function drawCyclone(pen: Pen, s: Stand, course: Course, water: Rgb, wind: Rgb): number {
+  const { pose, spec, c, own } = s;
+  const { radius = 4, reach = 0 } = shieldIn(s);
+  const grown = comes(course, 0.3);
+  const r = radius * grown * (1 + 0.03 * (course.lit?.glow ?? 0));
+  if (r <= 0) return 0;
+  // Whole for as long as it lasts. In its last moment holes are torn into it, now more and now fewer.
+  const torn = flickers(course.left) ? 0.72 : course.left < 0.12 ? 0.85 : 0.08;
+  // Higher than the car from outside. Its driver looks over it, and through it where it faces them.
+  pen.ring(pen.shapes.cyclone, pose, r, (own ? 0.95 : 1.3) * spec.size.height * grown, water, packStill(torn, (own ? OWN_CYCLONE : 0) + (c.id % OWN_CYCLONE)));
+  drawRim(pen, s, r, course.lit && course.lit.glow > 0.4 ? PLAIN : water, 0.6, course.left);
+  drawPull(pen, s, reach, wind, grown, course.left);
+  return grown;
 }
 
 // --- for moving ---

@@ -5,10 +5,11 @@ import { nextThing, type CarState } from './car';
 import { hurt } from './damage';
 import { has, strongest } from './effects';
 import type { SimEvent } from './events';
+import { shieldOf } from './kit';
 import { DT } from './math';
 import { MINE_HEIGHT, MINE_RADIUS, burstMine, type Mine } from './mines';
 import { nudge } from './moves';
-import { openTrap } from './pools';
+import { openTrap, openWhirl } from './pools';
 import { rimAhead, stopping, strain } from './shield';
 import { GIANT, STRAIGHT, type GunSkill, type HurlSkill, type ShieldSkill, type Tuning } from './tuning';
 import type { World } from './world';
@@ -90,9 +91,10 @@ function sendOff(world: World, c: CarState, { range, ...load }: Load, tuning: Tu
   return id;
 }
 
-/** The household thing of a car, far too big. */
-export function hurl(world: World, c: CarState, { speed, range, damage, size: thickness }: HurlSkill, tuning: Tuning, events: SimEvent[]): void {
+/** The household thing of a car, far too big. If it leaves a whirl where it breaks, the number after its own is kept for that, see `openWhirl`. */
+export function hurl(world: World, c: CarState, { speed, range, damage, size: thickness, whirl }: HurlSkill, tuning: Tuning, events: SimEvent[]): void {
   const shot = sendOff(world, c, { speed, range, damage, thickness, thing: c.model }, tuning);
+  if (whirl) nextThing(c);
   events.push({ type: 'shot', car: c.id, barrel: 0, shot, together: 1 });
 }
 
@@ -185,7 +187,7 @@ function fend(world: World, p: Projectile, c: CarState, shield: ShieldSkill, are
     events.push({ type: 'glanced', ...what });
     turnAside(p, c, shield.aside, tuning);
   } else events.push({ type: 'stopped', ...what, model, dx, dy, dz });
-  strain(world, c, shield, p.damage, arena, tuning, events);
+  strain(world, c, shield, { x, z, damage: p.damage }, arena, tuning, events);
   return !!shield.aside;
 }
 
@@ -209,6 +211,8 @@ export function stepProjectiles(world: World, arena: Arena, tuning: Tuning, even
 
     if (car && has(car, 'mirror')) {
       events.push({ type: 'mirrored', car: car.id, by: p.owner, shot: p.id, x: p.x, y: p.y, z: p.z });
+      const shield = shieldOf(car, tuning);
+      if (shield) strain(world, car, shield, p, arena, tuning, events);
       sendBack(p, car, world.cars, tuning);
       return true;
     }
@@ -219,7 +223,7 @@ export function stepProjectiles(world: World, arena: Arena, tuning: Tuning, even
     if (mine) burstMine(world, mine, tuning, events);
     if (giant) {
       smash(world, p, car, !!shield, arena, tuning, events);
-      if (car && shield) strain(world, car, shield, p.damage, arena, tuning, events);
+      if (car && shield) strain(world, car, shield, p, arena, tuning, events);
       return false;
     }
     const end = { shot: p.id, model: p.model, x: p.x, y: p.y, z: p.z, dx: p.dx, dy: p.dy, dz: p.dz };
@@ -244,6 +248,9 @@ function smash(world: World, p: Projectile, car: CarState | null, shielded: bool
   const hit = shielded ? null : car;
   events.push({ type: 'smash', shot: p.id, thing, by, car: hit?.id ?? -1, x, y, z });
   if (car && shielded) events.push({ type: 'blocked', car: car.id, by, x, y, z });
-  const impact = (tuning.cars[thing].boosted[GIANT] as HurlSkill).blast;
-  blast(world, p, by, impact, 'thing', arena, tuning, events, hit && { car: hit, damage, dx, dz }, shielded ? car : null);
+  const { blast: impact, whirl } = tuning.cars[thing].boosted[GIANT] as HurlSkill;
+  // Where a whirl opens nobody is sent off yet: it has them until it is over. Over an abyss there is none.
+  const held = !!whirl && openWhirl(world, { ...p, model: thing }, hit, arena, tuning);
+  const now = held ? { ...impact, push: 0, lift: 0, slip: 0 } : impact;
+  blast(world, p, by, now, 'thing', arena, tuning, events, hit && { car: hit, damage, dx, dz }, shielded ? car : null);
 }

@@ -156,8 +156,15 @@ Object.assign(ShaderStore.ShadersStore, {
 export const CLOUD_ORDER = -90;
 export const BOLT_ORDER = -80;
 
-/** What moves and flickers in the air by itself. */
-export class Air {
+/** What moves and flickers by itself. */
+export interface Moving {
+  /** Let everything hold still. */
+  calm: boolean;
+  update(eye: Eye, dt: number): void;
+}
+
+/** Clouds, lightning and energy. */
+export class Air implements Moving {
   private time = 0;
   private still = false;
 
@@ -166,7 +173,11 @@ export class Air {
     this.update({ x: 0, y: 0, z: 0 }, 0);
   }
 
-  /** Let everything hold still. Some of the bolts are there then, and stay. */
+  get calm(): boolean {
+    return this.still;
+  }
+
+  /** Some of the bolts are there then, and stay. */
   set calm(on: boolean) {
     this.still = on;
     this.bolts.setFloat('uStill', on ? 1 : 0);

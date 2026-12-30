@@ -7,6 +7,8 @@
 // A Smart Mesh model from Tripo is dozens of loose pieces: every wheel, pipe and plate is a mesh of its own. The rig says
 // which of them move together, by naming boxes in the coordinates of the source file. Everything else is the body.
 // What Tripo got wrong is put right on the way, as `fix` in the rig says. The source itself is never edited.
+// A part that another car has better can come from there, as `guest` in the rig says: tools/guest.mjs makes its file,
+// assets/models/source/guests/<id>.glb.
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -22,7 +24,7 @@ const NUMBERS = {
   5125: [4, 'getUint32', 1], 5126: [4, 'getFloat32', 1],
 };
 
-async function readSource(bytes) {
+export async function readSource(bytes) {
   await MeshoptDecoder.ready;
   const file = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const jsonLength = file.readUInt32LE(12);
@@ -70,7 +72,7 @@ function pieceOf({ positions: P, indices: I }, triangles, { by = [0, 0, 0], pain
 }
 
 /** The loose pieces: triangles that hang together. Sorted from the ground up, so the list reads like the car. */
-function findPieces(source) {
+export function findPieces(source) {
   const { positions: P, indices: I } = source;
   const corners = new Map();
   const corner = Array.from({ length: P.length / 3 }, (_, i) => {
@@ -105,7 +107,7 @@ function bounds(points) {
   return { min, max, centre: min.map((v, k) => (v + max[k]) / 2), size: max.map((v, k) => v - min[k]) };
 }
 
-const inside = (p, [min, max]) => p.every((v, k) => v >= min[k] && v <= max[k]);
+export const inside = (p, [min, max]) => p.every((v, k) => v >= min[k] && v <= max[k]);
 
 // --- repairs: what Tripo got wrong, put right before the pieces are sorted ---
 
@@ -125,15 +127,17 @@ const inside = (p, [min, max]) => p.every((v, k) => v >= min[k] && v <= max[k]);
  *   "drop": true              leave it out
  *   "move": [x, y, z]         put it this much further
  *   "paint": [u, v]           give it the one colour that is at this spot of the picture, 0 to 1 from the top left
+ *   "thin": distance         with fewer triangles over the same corners, nowhere further off than this. It pays for
+ *                             triangles that are needed elsewhere. For places that nobody looks at
  *   "part": name              it belongs to this part from now on, whatever the boxes of the parts say. A pane that was cut
  *                             out of a wall has its middle where the rest of that wall has it: no box could tell them apart
  */
-function repair(source, pieces, fixes = []) {
+export function repair(source, pieces, fixes = []) {
   const log = [];
-  for (const { why, box, cut, outline, snap = 0, copy, drop, move, paint, part } of fixes) {
+  for (const { why, box, cut, outline, snap = 0, copy, drop, move, paint, thin, part } of fixes) {
     let picked = pieces.filter((piece) => inside(piece.centre, box));
     if (picked.length === 0) throw new Error(`fix "${why}": no piece has its centre in the box`);
-    if (!cut && !copy && !drop && !move && !paint && !part) throw new Error(`fix "${why}": says neither cut, copy, drop, move, paint nor part`);
+    if (!cut && !copy && !drop && !move && !paint && !thin && !part) throw new Error(`fix "${why}": says neither cut, copy, drop, move, paint, thin nor part`);
     if (outline && !cut) throw new Error(`fix "${why}": an outline needs a cut, whose box says how deep it goes`);
     const rest = pieces.filter((piece) => !picked.includes(piece));
     if (cut) {
@@ -149,9 +153,10 @@ function repair(source, pieces, fixes = []) {
       rest.push(...picked);
       picked = picked.map((piece) => copyOf(source, piece, copy));
     }
+    if (thin) picked = picked.map((piece) => thinned(source, piece, thin));
     if (!drop) rest.push(...picked.map((piece) => pieceOf(source, piece.triangles, { by: piece.by.map((v, k) => v + (move?.[k] ?? 0)), paint: paint ?? piece.paint, part: part ?? piece.part })));
     pieces = rest;
-    const done = [cut && 'cut off', copy && 'copied', drop && 'dropped', move && 'moved', paint && 'painted', part && `made "${part}"`].filter(Boolean).join(' and ');
+    const done = [cut && 'cut off', copy && 'copied', drop && 'dropped', move && 'moved', paint && 'painted', thin && 'thinned out', part && `made "${part}"`].filter(Boolean).join(' and ');
     log.push(`${done}: ${picked.reduce((sum, p) => sum + p.triangles.length, 0)} triangles, ${why}`);
   }
   return { pieces, log };
@@ -191,6 +196,31 @@ function copyOf(source, { triangles, by, paint, part, centre }, { size = 1, turn
   // An image is inside out until its corners run the other way round.
   const order = planes.filter((plane) => plane !== undefined).length % 2 ? [0, 2, 1] : [0, 1, 2];
   return pieceOf(source, triangles.map((t) => I.push(...order.map((k) => twin(I[3 * t + k]))) / 3 - 1), { paint, part });
+}
+
+/** What a corner may not lose when triangles go, next to its place: its normal and its spot of the picture. */
+export function detailsOf({ positions, normals, uvs }) {
+  return Float32Array.from({ length: (positions.length / 3) * 5 }, (_, i) => {
+    const [corner, k] = [Math.floor(i / 5), i % 5];
+    return k < 3 ? normals[3 * corner + k] : uvs[2 * corner + k - 3];
+  });
+}
+
+/** What a whole unit of those counts, against distances in units of the source. */
+export const THIN_WEIGHTS = [0.004, 0.004, 0.004, 0.3, 0.3];
+
+/** A piece with fewer triangles, over some of its corners. */
+function thinned(source, piece, distance) {
+  const shape = cutOut(source, { pieces: [{ ...piece, paint: undefined }] }, (p) => p, (n) => n);
+  const [left] = MeshoptSimplifier.simplifyWithAttributes(
+    Uint32Array.from(shape.indices), Float32Array.from(shape.positions), 3, detailsOf(shape), 5, THIN_WEIGHTS, null, 0, distance, ['ErrorAbsolute'],
+  );
+  const { positions: P, indices: I } = source;
+  // Its corners are numbered in the order in which its triangles meet them.
+  const corners = [...new Set(piece.triangles.flatMap((t) => I.slice(3 * t, 3 * t + 3)))];
+  const first = I.length / 3;
+  for (const i of left) I.push(corners[i]);
+  return { ...piece, ...pieceOf({ positions: P, indices: I }, Array.from({ length: left.length / 3 }, (_, t) => first + t), piece) };
 }
 
 /** Put the corners of a piece that are closer than `reach` to a side of the box onto that side. */
@@ -275,10 +305,28 @@ export function split({ positions: P, normals: N, uvs: U, indices: I }, { triang
   return sides;
 }
 
+// --- a guest: a part that another car has better ---
+
+/** The guest as it sits in this car: `size` times as big as in its own, with its middle `at` this point of the source. */
+export function guestOf(guest, { size, at }) {
+  const corners = Array.from({ length: guest.positions.length / 3 }, (_, i) => guest.positions.slice(3 * i, 3 * i + 3));
+  const { centre } = bounds(corners);
+  return { ...guest, positions: corners.flatMap((p) => p.map((v, k) => (v - centre[k]) * size + at[k])) };
+}
+
+/** Its pieces join those of the car. They come after the repairs: no box of those has to look out for them. The picture it brings has all of the car's own in it. */
+function seat(source, guest, about) {
+  const { positions, normals, uvs, indices } = guestOf(guest, about);
+  const [corners, triangles] = [source.positions.length / 3, source.indices.length / 3];
+  for (const [list, more] of [['positions', positions], ['normals', normals], ['uvs', uvs], ['indices', indices.map((i) => i + corners)]]) for (const v of more) source[list].push(v);
+  source.image = guest.image;
+  return findPieces(guest).map((piece) => pieceOf(source, piece.triangles.map((t) => t + triangles), { part: about.part ?? 'body' }));
+}
+
 // --- the rig: which pieces make which part ---
 
 /** Every piece goes to the first part with a box around its centre. What nobody claims is the body. */
-function sortPieces(pieces, rig) {
+export function sortPieces(pieces, rig) {
   const parts = [{ name: 'body', pieces: [] }, ...rig.parts.map((part) => ({ ...part, pieces: [] }))];
   for (const piece of pieces) {
     const owner = parts.find((part) => (piece.part ? part.name === piece.part : [part.box, ...(part.boxes ?? [])].some((box) => box && inside(piece.centre, box))));
@@ -402,7 +450,7 @@ function bake(source, pieces, rig, size) {
 }
 
 /** The triangles of a part as a mesh of its own. `place` moves a point of the source, `direct` turns a direction. */
-function cutOut(source, part, place, direct) {
+export function cutOut(source, part, place, direct) {
   const { positions: P, normals: N, uvs: U, indices: I } = source;
   const mesh = { positions: [], normals: [], uvs: [], indices: [] };
   for (const piece of part.pieces) {
@@ -432,11 +480,7 @@ const FAR_WEIGHTS = [0.02, 0.02, 0.02, 1, 1];
 
 /** Fewer triangles over the same corners, for a car that is far away. */
 function thin({ positions, normals, uvs, indices }) {
-  const count = positions.length / 3;
-  const details = Float32Array.from({ length: count * 5 }, (_, i) => {
-    const [corner, k] = [Math.floor(i / 5), i % 5];
-    return k < 3 ? normals[3 * corner + k] : uvs[2 * corner + k - 3];
-  });
+  const details = detailsOf({ positions, normals, uvs });
   const [left] = MeshoptSimplifier.simplifyWithAttributes(
     Uint32Array.from(indices), Float32Array.from(positions), 3, details, 5, FAR_WEIGHTS, null, 0, FAR_OFF, ['ErrorAbsolute', 'Prune'],
   );
@@ -446,7 +490,7 @@ function thin({ positions, normals, uvs, indices }) {
 const round = (v) => Math.round(v * 1e5) / 1e5;
 
 /** Put it all into one GLB file. */
-function writeGlb({ nodes, roots, meshes }, source, generator) {
+export function writeGlb({ nodes, roots, meshes }, source, generator) {
   const chunks = [];
   let length = 0;
   const bufferViews = [];
@@ -509,12 +553,17 @@ function writeGlb({ nodes, roots, meshes }, source, generator) {
 
 /**
  * The game's GLB file for one car. `source` is the file from Tripo, `rig` what tools/rigs says about it, and `size` the
- * length, width and height the car may have, from data/cars.json.
+ * length, width and height the car may have, from data/cars.json. `guest` is the file of its guest, if the rig has one.
  */
-export async function bakeCar(source, rig, size) {
+export async function bakeCar(source, rig, size, guest) {
   const model = await readSource(source);
   await MeshoptSimplifier.ready;
   const { pieces, log } = repair(model, findPieces(model), rig.fix);
+  if (!rig.guest !== !guest) throw new Error(rig.guest ? 'the rig has a guest, and there is no file of it' : 'there is a guest, and the rig does not say where it sits');
+  if (guest) {
+    pieces.push(...seat(model, await readSource(guest), rig.guest));
+    log.push(`seated: ${rig.guest.why}`);
+  }
   const baked = bake(model, pieces, rig, size);
   return { ...baked, log, file: writeGlb(baked, model, `Junk Battle tools/bake-car.mjs, from ${rig.source}`) };
 }
@@ -538,7 +587,7 @@ async function run([id, flag]) {
   const rig = JSON.parse(readFileSync(path(`tools/rigs/${id}.json`), 'utf8'));
   const car = JSON.parse(readFileSync(path('data/cars.json'), 'utf8')).cars.find((c) => c.id === id);
   if (!car) throw new Error(`data/cars.json has no car "${id}"`);
-  const baked = await bakeCar(source, rig, car.size);
+  const baked = await bakeCar(source, rig, car.size, rig.guest && readFileSync(path(`assets/models/source/guests/${id}.glb`)));
   const target = path(`assets/models/${id}.glb`);
   if (flag === '--check') {
     const same = existsSync(target) && readFileSync(target).equals(baked.file);

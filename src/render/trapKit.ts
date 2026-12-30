@@ -1,6 +1,7 @@
 import type { Fx } from './fx';
 import type { Point, Way } from './ground';
 import type { Rgb } from './palette';
+import type { Pen } from './pen';
 import type { PuddleKind } from './puddles';
 import type { Shapes } from './shapes';
 
@@ -69,6 +70,17 @@ export interface PoolLook {
   simmers(fx: Fx, spot: Place, reach: number, tick: number, strong: boolean): void;
   /** Its knives jump out at somebody. */
   stabs?(fx: Fx, spot: Place, reach: number): void;
+}
+
+/** A whirl that stands where a giant thing has broken, and holds whoever is in it until it is over. */
+export interface WhirlLook {
+  /** It opens on the ground, `reach` metres wide. */
+  opens(fx: Fx, at: Point, reach: number): void;
+  /**
+   * Every frame while it stands, `reach` metres wide: `done` goes from 0 to 1 until it lets go. Nothing of this is thrown up once
+   * and left alone: a client may have guessed the place wrong for a moment, and what stands there has to move with it.
+   */
+  draw(pen: Pen, at: Point & { id: number }, reach: number, done: number, color: Rgb, now: number): void;
 }
 
 export const over = ({ x, y, z }: Point, up: number): Point => ({ x, y: y + up, z });

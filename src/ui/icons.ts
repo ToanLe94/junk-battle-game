@@ -153,8 +153,42 @@ export const ICONS: Record<string, string> = {
     <path fill="none" stroke="var(--tile)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M25 24h12"/>`,
 };
 
-/** One for each place in KINDS: what the item turns the skill into. */
-export const ITEM_ICONS = [ICONS.giant, ICONS.plunger, ICONS.ward, ICONS.boost, ICONS.fan];
+/** The traps from the sky, in the order of HAZARDS. */
+const HAZARD_ICONS = [
+  `<circle fill="currentColor" cx="21" cy="29" r="17.500"/><path fill="currentColor" d="M25.500 8.500L36.500 15l-4 7-11-6.500z"/>
+    <path fill="none" stroke="currentColor" stroke-width="3.400" stroke-linecap="round" d="M32 11c1.500-4 4-5.500 7-5"/>
+    <path fill="currentColor" d="M42 0l1.200 3.600L47 2.500l-2 3.300 3 2.200-3.700.6.200 3.800-2.800-2.600-2.700 2.600.1-3.800L35.500 8l3-2.200-2-3.300 3.700 1.100z"/>
+    <path fill="none" stroke="var(--tile)" stroke-width="4.200" stroke-linecap="round" stroke-linejoin="round" d="M21 18.500V30l7 4"/>`,
+  `<circle fill="currentColor" cx="25" cy="17" r="15"/>
+    <path fill="currentColor" d="M1.500 41c0-5 5.500-5 8.500-8.500 2.500-3 5-3 7 0 2.500 3.500 11.500 3.500 14 0 2-3 4.500-3 7 0 3 3.500 8.500 3.500 8.500 8.500 0 7-45 7-45 0z"/>
+    <path fill="none" stroke="var(--tile)" stroke-width="3.600" stroke-linecap="round" d="M16 17.500a9.500 9.500 0 0 1 7.500-9"/>
+    <path fill="none" stroke="var(--tile)" stroke-width="2.800" stroke-linecap="round" d="M11 41c4 1.500 8 2 13 2"/>`,
+  `<g fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M24 20C15 4 3 7 4.500 16c1.200 8 11 9 19.500 4C33 4 45 7 43.500 16 42.300 24 32.500 25 24 20zM22 24L11 43M26 24l11 19"/></g>
+    <circle fill="currentColor" stroke="var(--tile)" stroke-width="2.600" cx="24" cy="20.500" r="7"/>
+    <path fill="none" stroke="var(--tile)" stroke-width="2.200" stroke-linecap="round" d="M7 11.500l5.500 1.500M9.500 22l3.500-4.500M41 11.500L35.500 13M38.500 22L35 17.500M13.500 32l5 3M34.500 32l-5 3"/>`,
+  `<path fill="none" stroke="currentColor" stroke-width="6.500" d="M14.500 24v-8.500a9.500 9.500 0 0 1 19 0V24"/>
+    <rect fill="currentColor" x="6" y="21" width="36" height="26" rx="6.500"/><circle fill="var(--tile)" cx="24" cy="31" r="4.400"/>
+    <path fill="var(--tile)" d="M22 32h4l2 9h-8z"/>`,
+];
+
+/** The items that are not for one skill, in the order of POWERS: an alarm clock that starts again and again, a storm, a ball and chain. */
+const POWER_ICONS = [
+  `<path fill="currentColor" d="M3.500 17A10 10 0 0 1 19 5.500zM44.500 17A10 10 0 0 0 29 5.500z"/>
+    <path fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" d="M11 41l-3.500 4.500M37 41l3.500 4.500"/>
+    <circle fill="currentColor" cx="24" cy="27" r="18"/>
+    <path fill="none" stroke="var(--tile)" stroke-width="4.200" stroke-linecap="round" d="M32.500 30.100A9 9 0 1 1 29.300 19.700"/>
+    <path fill="var(--tile)" d="M35.500 25L33.700 14.600l-8.200 9.400z"/>`,
+  `<path fill="currentColor" d="M12 27A9.700 9.700 0 0 1 10.500 7.800 13.500 13.500 0 0 1 35 7.500 9.900 9.900 0 0 1 37 27z"/>
+    <path fill="currentColor" stroke="var(--tile)" stroke-width="2.800" stroke-linejoin="round" d="M23 15L11.500 34h8.800L16 48.500 35.500 28h-9.300L32 15z"/>`,
+  `<circle fill="currentColor" cx="16.500" cy="31.500" r="15.500"/>
+    <path fill="none" stroke="var(--tile)" stroke-width="3.600" stroke-linecap="round" d="M7.500 31a9 9 0 0 1 7-8.500"/>
+    <ellipse fill="none" stroke="currentColor" stroke-width="3.600" cx="29.500" cy="18.500" rx="5.400" ry="3.300" transform="rotate(-45 29.500 18.500)"/>
+    <circle fill="none" stroke="currentColor" stroke-width="5.500" cx="38" cy="10" r="7"/>`,
+];
+
+/** One for each place in KINDS: what the item turns the skill into. Then what falls from the sky as a trap, and the items that are not for one skill. */
+export const ITEM_ICONS = [ICONS.giant, ICONS.plunger, ICONS.ward, ICONS.boost, ICONS.fan, ...HAZARD_ICONS, ...POWER_ICONS];
 
 /** What to press for each skill. A button of the mouse is a picture: its name does not fit on a key. */
 const SKILL_KEYS: Record<SlotName, { key: string } | { name: string; picture: string }> = {

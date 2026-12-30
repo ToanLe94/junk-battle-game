@@ -1,6 +1,7 @@
 # Lái xe (Car handling)
 
-Trạng thái: **đã duyệt**, phần của mốc 1 và mốc 2 **đã code** (v1.6, 2026-12-29). Bạn đã lái sân thử và thấy cách di chuyển ổn.
+Trạng thái: **đã duyệt**, phần của mốc 1 và mốc 2 **đã code** (v1.7, 2026-12-30). Bạn đã lái sân thử và thấy cách di chuyển ổn.
+v1.7 thêm **bờ và dung nham** (3.4, 3.7, 3.11) cho Đảo Dung Nham. Cách lái và ba sân cũ không đổi.
 v1.6 thêm **sân hở** (3.4, 3.11): trên Sao Mộc, rơi khỏi sàn là bị hạ. Cách lái không đổi, và Mặt Trăng chơi y như trước.
 v1.5 đi theo bộ skill mới của chín xe (`skills.md` v5.0): thêm **lao húc** (3.6) và **bay** (3.10), bỏ lướt, dịch chuyển tức thời và đảo
 lái vì không skill nào còn dùng. Cách lái trên bánh giữ nguyên, không số nào đổi. Mọi luật ở đây đều có trong game. Kết quả kiểm ở cuối
@@ -78,6 +79,7 @@ thêm ở tốc độ tối đa và kích thước.
 - Trên không: giữ nguyên tốc độ ngang, không ga, phanh hay drift được, chỉ xoay mũi xe được (40% bình thường).
 - Luôn đáp bằng bánh, không mất máu dù rơi từ đâu. Đáp trúng nóc thùng hàng hay trụ thì đứng và chạy tiếp được trên đó.
 - **Sân hở (Sao Mộc) thì khác:** ngoài sàn và cầu không có đất. Rơi xuống dưới 14 m (`fallDepth`) là bị hạ. Luật đầy đủ: `arenas.md` mục 3.8.
+- **Dung nham (Đảo Dung Nham)** là một mặt phẳng thấp hơn đất 2 m, lái được như đất. Nó đốt xe và làm chậm: `arenas.md` mục 3.11.
 - Lỡ trôi khỏi mép thì vẫn lái được thêm 0.1 giây. Bị hất hoặc bật nhảy thì không có khoảng này.
 - Dốc kéo xe xuống bằng nửa trọng lực. Mọi xe leo được dốc 30° từ đứng yên.
 - Dốc dẫn tới đâu thì xe lên được tới đó, không vấp ở mép mặt cầu. Đâm phải vật cản trên dốc thì xe dừng, không nảy lên.
@@ -127,6 +129,8 @@ Với skill:
 - **Chỗ trống** được tìm theo thứ tự khoảng cách 3, 4.5, 6, 8, 10 m, mỗi khoảng cách 16 hướng, bắt đầu từ hướng về
   tâm arena. Một chỗ hợp lệ khi: đường thẳng tới đó không xuyên vật cản hay rơi khỏi mép, cách vật cản ít nhất
   0.4 m, cách xe khác ít nhất 0.5 m, và nằm trong vòm thu hẹp. Trên sân hở thì quanh xe còn phải có ít nhất 1.5 m sàn.
+- Riêng sân hở và sân có bờ: không có chỗ nào như vậy thì tìm lần hai trên dải đất hẹp, rồi lần ba xuyên qua vật cản (`arenas.md` mục 3.11).
+  Xe đang trong dung nham thì chỗ mới cũng ở dưới đó.
 - Mũi xe quay về hướng gần tâm arena nhất mà phía trước còn trống 6 m.
 - Không có chỗ nào hợp lệ thì `R` không làm gì và không tốn hồi chiêu.
 
@@ -189,9 +193,9 @@ trong ngoặc là kết quả mô phỏng. Khi nào hiệu ứng dính được,
 | `slipTime` | Trượt bánh: gần như mất bám ngang, ga còn 30%, lái còn 60% | Bẫy Mặt Băng, Bơ, Bong Bóng, Dầu Ăn có Nộ; vệt băng; mọi cú hất |
 | `nudge(vận tốc)` | Đẩy một cái mà bánh không trượt, drift vẫn tiếp tục. Lực chia cho khối lượng xe | Pháo Nước, Pháo Bánh Mì Nướng, Súng Máy Bánh Mì |
 | `impulse(vận tốc, nhịp trượt)` | Cộng vận tốc rồi trượt bánh. Cần khoảng 0.35 s trượt mới thấy rõ: hất ngang 10 m/s đẩy khoảng 3.7 m, không trượt thì chỉ 0.8–1.0 m | Lao húc, mọi vụ nổ, chín món đồ khổng lồ (`items.md` mục 3.4), Pháo Nước Hình Nón, Nổ Áp Suất |
-| `jump(cao, xa, ít nhất)` | Bật nhảy đúng độ cao và quãng đường ở mọi trọng lực. `ít nhất` là tốc độ dọc mũi xe không được chậm hơn: xe đang chạy nhanh hơn thì bay xa hơn | Có Nộ: Chảo nảy liên tục, mỗi cú cao 3 m, xa 28 m; Lò Nướng Bánh nhảy cao 4 m, xa 30 m |
+| `jump(cao, xa, ít nhất)` | Bật nhảy đúng độ cao và quãng đường ở mọi trọng lực. `ít nhất` là tốc độ dọc mũi xe không được chậm hơn: xe đang chạy nhanh hơn thì bay xa hơn | Có Nộ, mỗi lần bấm một cú: Chảo cao 8 m, xa 40 m; Lò Nướng Bánh cao 4 m, xa 30 m |
 | `steerLeap(…)` | Giữa cú nhảy xe vẫn bay theo mũi xe. Bị vật cản chặn lại thì cứ đẩy tiếp (45 m/s²), đủ cao là qua. Đang bị đẩy (còn trượt bánh) thì không lái được | Hai xe nhảy ở trên |
-| `drag(vận tốc)` | Kéo trôi vị trí, không đổi vận tốc xe | Bẫy Lốc Xoáy 6 m/s, có Nộ 9: xe đứng ở mép vào tới tâm sau 0.8 s, đạp ga thoát ra từ tâm sau 1.3–2.2 s, có Nộ thì phải chờ nó tan. Lốc Xoáy Máy Giặt 9 m/s. Vòm của Máy Giặt và Máy Xay đẩy ra 8 m/s |
+| `drag(vận tốc)` | Kéo trôi vị trí, không đổi vận tốc xe | Bẫy Lốc Xoáy 6 m/s, có Nộ 9: xe đứng ở mép vào tới tâm sau 0.8 s, đạp ga thoát ra từ tâm sau 1.3–2.2 s, có Nộ thì phải chờ nó tan. Lốc Xoáy Máy Giặt 9 m/s. Khiên có Nộ của Bồn Cầu, Máy Xay và Máy Giặt không dùng cái này: chúng kéo xe bằng `haul`, dừng ở vật cản, rồi hất bằng `impulse` |
 | `swapCars(xe kia)` | Hai người đổi xe cho nhau. Vị trí, hướng và vận tốc giữ theo người chơi. Xóa drift và tăng tốc | Hoán Đổi (mốc 4) |
 
 **Bay lái khác hẳn** (`float` và `rise` trong `src/game/car.ts`), vì xe không còn bánh để bám đường. Hai xe bay được khi có Nộ: Lavabo (cao
@@ -219,6 +223,8 @@ Arena khai báo va chạm bằng các khối sau trong `data/arenas.json`. Mô h
 | Dốc | tâm, hướng, rộng, dài, cao | Thoải từ 0 lên `cao`. Hai bên hông và đầu cao là tường |
 | Mặt cầu | tâm, hướng, rộng, dài, cao, dày | Chạy được cả trên lẫn dưới. Gầm cầu cao ít nhất 4 m |
 | Sàn | tâm, hướng, độ cao, các góc | Chỉ có ở sân hở. Đa giác lồi, đặc xuống vô tận: xe rơi sát vách bị đẩy ra, không chui được xuống dưới |
+| Gò | tâm, hướng, rộng, dài, cao | Một ngọn đồi thoải hình bầu dục. Công thức ở `arenas.md` mục 4.1 |
+| Vách bờ | một đoạn đường viền của đất | Tự sinh ra từ `coast`, không ghi tay. Mỏng bằng không: chặn xe ở dưới, xe ở trên thì đi qua được và rơi xuống. Chỗ bờ thoải thì đoạn ngắn dưới 0.75 m, để vách ôm sát mặt đất cong |
 | Hộp, trụ | tâm, hướng, kích thước, cao, đáy `base` | Vật cản, đứng được trên nóc. Có `base` thì phần dưới để trống, xe thấp chui qua được. Có thể đánh dấu `blocksCamera` (đẩy camera lại gần xe). `thin` chỉ đổi màu của khối trên sân thử, luật không đọc |
 
 `bridge` trong JSON là cách viết gọn: một mặt cầu và hai dốc nối hai đầu, góc dốc là `rampAngle`. `closed` thì đặc tới đất. `rails`
@@ -226,6 +232,9 @@ là lan can cao bấy nhiêu mét: chặn xe, không chặn đạn và mắt. `l
 
 Arena có `floors` là **sân hở**: đất nằm sâu 100 m, tức coi như không có. `bridges` liệt kê sàn nào nối với sàn nào; cầu tự tìm mép của hai
 sàn, và là một dốc nếu hai sàn cao thấp khác nhau. Xe bay từ dưới lên thì dừng ở gầm cầu, không xuyên qua.
+
+Arena có `coast` là **sân có bờ**: `shore` là đường viền của đất, `rim` là đường viền của cả tảng đá. Giữa hai đường là dung nham, cao `level`.
+Ngoài `rim` là vực, như sân hở. Hố có `flat` có đáy phẳng: đặt ở bờ thì thành bờ thoải.
 
 `shapes` đặt tên cho một loại đồ gồm vài khối, `things` liệt kê món nào đứng ở đâu. Độ cao trong `shapes` tính từ mặt đất chỗ món đồ
 đứng, nên đặt dưới hố hay trên vành đều đúng. Cách dựng hình cho chúng: `arenas.md`.
@@ -655,13 +664,13 @@ Dựa vào tài liệu này: `skills.md`, `items.md`, `arenas.md`, `network.md`.
    Hai lần có sát thương của cùng một cặp cách nhau ít nhất 1 giây. Lao húc, bay và nhảy: tiêu chí của `skills.md` mục 9.
 10. (Mốc 2) Hiệu ứng: trói dừng xe trong 0.2 giây; hai cái chậm 45% và 20% cho kết quả như một cái 45%; chậm 80% còn
     40% tốc độ; `launch(1.2)` giữ xe trên không 1.2 giây (±0.05) ở trọng lực 9 và 20.
-11. Gỡ kẹt: từ 5000 vị trí ngẫu nhiên trên mỗi sân (sân thử, Mặt Trăng, Sao Mộc) với 9 xe khác, chỗ mới không bao giờ chạm vật cản hay
+11. Gỡ kẹt: từ 5000 vị trí ngẫu nhiên trên mỗi sân (sân thử, Mặt Trăng, Sao Mộc, Đảo Dung Nham) với 9 xe khác, chỗ mới không bao giờ chạm vật cản hay
     xe khác, và luôn nằm trong vòm. Với vòm 60 m, lúc nào cũng tìm được chỗ.
 12. Cùng seed, cùng input, 10 xe, 60 giây: hai lần chạy cho trạng thái giống hệt nhau.
-13. Trên cả ba sân, mười xe chạy ngẫu nhiên, từ mốc 2 kèm hiệu ứng ngẫu nhiên, 5 seed, mỗi seed 3 phút: không NaN, không ra khỏi sân,
+13. Trên cả bốn sân, mười xe chạy ngẫu nhiên, từ mốc 2 kèm hiệu ứng ngẫu nhiên, 5 seed, mỗi seed 3 phút: không NaN, không ra khỏi sân,
     không chìm quá 0.4 m dưới mặt đất quá 2 nhịp liền, không lún vào vật cản quá 0.3 m lâu hơn 0.5 giây, không kẹt quá
     5 giây.
-14. Mười xe mỗi nhịp hết trung bình dưới 0.1 ms, trên cả ba sân.
+14. Mười xe mỗi nhịp hết trung bình dưới 0.1 ms, trên cả bốn sân.
 
 Lên dốc, qua cầu, đâm trên dốc: tiêu chí R2 của `arenas.md`.
 
@@ -683,11 +692,11 @@ Lên dốc, qua cầu, đâm trên dốc: tiêu chí R2 của `arenas.md`.
     khi mỗi người bấm `R` không quá 1 lần trong 2 phút đó, và trung bình chấm từ 4/5 cho cả hai câu "xe nghe lời tay lái"
     và "muốn lái tiếp". Đây là bản đo được của câu "Lái 2 phút không bực" trong brief v0.1.
 
-### Kết quả tới mốc 2 (2026-12-26, thêm Mặt Trăng 2026-12-27, đủ mười kit 2026-12-28, thêm Sao Mộc 2026-12-29)
+### Kết quả tới mốc 2 (2026-12-26, thêm Mặt Trăng 2026-12-27, đủ mười kit 2026-12-28, thêm Sao Mộc 2026-12-29, thêm Đảo Dung Nham 2026-12-30)
 
 | Tiêu chí | Kết quả |
 | --- | --- |
-| 1–14 | Đạt trong Vitest. 11, 13 và 14 chạy trên cả ba sân. 13 chạy kèm skill và hiệu ứng ngẫu nhiên. 14: 0.02–0.05 ms mỗi nhịp trên máy dev khi 10 xe đánh nhau bằng mười kit mới |
+| 1–14 | Đạt trong Vitest. 11, 13 và 14 chạy trên cả bốn sân. 13 chạy kèm skill và hiệu ứng ngẫu nhiên. 14: 0.02–0.05 ms mỗi nhịp trên máy dev khi 10 xe đánh nhau bằng mười kit mới |
 | 15–20 | Đạt trong Playwright. Mức 70° của 17 kiểm bằng toán trong Vitest |
 | 21 | **Chưa kiểm.** Máy dev không có card tích hợp. Số đo trên máy dev ở `skills.md` mục 9, tiêu chí S13 |
 | 22 | **Chưa kiểm.** Bạn đã lái và thấy ổn. Còn thiếu ba người chưa lái bao giờ |
@@ -702,5 +711,5 @@ Lên dốc, qua cầu, đâm trên dốc: tiêu chí R2 của `arenas.md`.
 
 - **Trọng lực thấp cho Mặt Trăng.** Đã có arena thứ hai nên bật được rồi, nhưng **chưa bật, chờ bạn quyết**. Ở 9 m/s², xe đang Xả Nước bay
   qua dốc 3 m xa tới 91 m, gần hết sân. Lúc bật cần hạ dốc hoặc giới hạn tốc độ lúc rời dốc.
-- **Mặt băng trơn** của arena 4: dùng lại `slipTime` theo vùng, chưa chọn số.
+- **Mặt băng trơn** của arena 4, và phần băng của Đảo Dung Nham nếu bạn muốn: dùng lại `slipTime` theo vùng, chưa chọn số.
 - **Trợ ngắm cho gamepad:** `skills.md` mục 10.

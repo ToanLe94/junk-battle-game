@@ -1,11 +1,12 @@
 import { drawGusts, fling, type ConeLook } from '../coneKit';
 import type { Fx } from '../fx';
+import type { Point } from '../ground';
 import { CLOTHES, FOAM, GOLD, LATHER, SPARK, WATER, rgb } from '../palette';
 import type { Pen } from '../pen';
 import { SOAP } from '../puddles';
 import { bang, drawThrown, ending, nth, rings, swell, type Bits, type ShotLook } from '../shotKit';
 import {
-  PLAIN, TURN, around, comes, drawRim, flickers, middleOf, over, rises, shieldIn, sprint, struck, tailOf, wideOf, type SkillLook, type Stand,
+  PLAIN, TURN, around, comes, drawCyclone, drawRim, flickers, middleOf, over, rises, shieldIn, sprint, struck, tailOf, wideOf, type SkillLook, type Stand,
 } from '../skillKit';
 import { dice, type PoolLook } from '../trapKit';
 import type { KitLook } from './kit';
@@ -179,7 +180,15 @@ const whirl: SkillLook = {
   hit: SPLASH,
 };
 
-/** With an item a whirl of water as big as it reaches: shots skid off it, and nobody gets close. */
+/** Laundry in a whirl, which tumbles as it does behind the door of a washing machine. Now and then it is a whole ball of it. */
+function tumbles({ shapes }: Pen, i: number, { x, y, z }: Point, size: number, now: number): void {
+  const [shape, big] = i % 4 === 3 ? [shapes.bundle, 0.8] : [shapes.shirt, 1];
+  shape.add(x, y, z, big * size, big * size, big * size, rgb(CLOTHES[i % CLOTHES.length]), 0, now * 4 + 2 * i, now * 5 + i);
+}
+
+/** How much laundry goes round and round in the whirl, and how much of it is on its way in. */
+const LOAD = { inside: 6, coming: 7 };
+/** With an item a tornado of water stands around the car (cyclone.ts), and all its laundry is in it. Shots skid off it. It drags in whoever is near, and throws them far out again. */
 const maelstrom: SkillLook = {
   begins(fx, s) {
     const r = shieldIn(s).radius ?? 4;
@@ -194,23 +203,33 @@ const maelstrom: SkillLook = {
     fx.hoop(over(s.pose, 0.08), r, WATER[1], 0.4);
     fx.burst('drop', s.pose, 18, WATER, { speed: 9, up: 4, size: 0.5, life: 0.6, height: 0.6, stain: 0.36 });
     fx.burst('suds', middleOf(s), 6, LATHER, { speed: 6, up: 2, size: 0.6, life: 1 });
+    fx.burst('shirt', middleOf(s), 5, CLOTHES, { speed: 8, up: 5, size: 0.9, life: 0.9 });
   },
   runs(fx, s, turn) {
-    sheds(fx, s, turn, 0.92 * (shieldIn(s).radius ?? 4), 1.4);
-    if (turn % 5 === 0) fx.add('smoke', { ...around(s.pose, fx.random(0, 1), 3, 0.25), vx: s.c.vx * 0.6, vy: 0.5, vz: s.c.vz * 0.6, size: fx.random(0.7, 1.1), life: 0.4, color: fx.pick(FOAM) });
+    const { radius = 4, reach = 0 } = shieldIn(s);
+    sheds(fx, s, turn, 0.92 * radius, 1.4);
+    // Foam that runs in over the ground, to the foot of the whirl.
+    if (turn % 3) return;
+    const life = 0.55;
+    const from = s.spec.radius + reach * fx.random(0.7, 1);
+    const [a, b] = [around(s.pose, 0.07 * turn, from, 0.3), around(s.pose, 0.07 * turn + 0.13, 0.8 * radius, 0.5)];
+    fx.add(turn % 2 ? 'suds' : 'smoke', { ...a, vx: (b.x - a.x) / life, vy: 0.4, vz: (b.z - a.z) / life, size: fx.random(0.4, 0.75), life, color: fx.pick(turn % 2 ? LATHER : FOAM) });
   },
   draw(pen, s, course) {
-    const { pose, now } = s;
-    const r = (shieldIn(s).radius ?? 4) * comes(course, 0.3) * (1 + 0.03 * (course.lit?.glow ?? 0));
-    if (r <= 0) return;
-    // Low at its edge, where it must not hide the road, and higher close to the car
-    const solid = flickers(course.left) ? 0.35 : 0.85;
-    pen.shapes.whirl.add(pose.x, pose.y + 0.05, pose.z, 0.95 * r, 1.25, 0.95 * r, rgb(WATER[1]), solid, now * 7);
-    pen.shapes.whirl.add(pose.x, pose.y + 0.1, pose.z, 0.8 * r, 1.7, 0.8 * r, rgb('#ffffff'), 0.8 * solid, now * 9 + 1);
-    drawWhirl(pen, s, 0.52 * wideOf(s.spec) + 0.2, 0.8 * s.spec.size.height, 1, solid);
-    const y = pen.floor({ x: pose.x, y: pose.y + 0.5, z: pose.z });
-    pen.shapes.swirl.add(pose.x, y + 0.06, pose.z, 0.98 * r, 1, 0.98 * r, PLAIN, 1, now * 8);
-    drawRim(pen, s, r, rgb(course.lit && course.lit.glow > 0.4 ? '#ffffff' : WATER[2]), 0.6, course.left);
+    const { pose, spec, now } = s;
+    const grown = drawCyclone(pen, s, course, rgb(WATER[2]), rgb(WATER[1]));
+    if (!grown) return;
+    const { radius = 4, reach = 0 } = shieldIn(s);
+    for (let i = 0; i < LOAD.inside; i++) tumbles(pen, i, around(pose, now * 1.2 + i / LOAD.inside, radius * grown * (0.74 + 0.12 * (i % 2)), 0.9 + 0.5 * Math.sin(now * 5 + i * 2)), 0.95 * grown, now);
+    // What it sucks in from as far as it drags cars: faster and faster, and round it on the way.
+    for (let i = 0; i < LOAD.coming; i++) {
+      const t = (now * 0.75 + (i * 0.618) % 1) % 1;
+      const far = spec.radius + reach - (spec.radius + reach - 0.85 * radius) * t ** 1.8;
+      const at = around(pose, i / LOAD.coming + now * 0.12 + 0.4 * t ** 2, far, 0);
+      // Over the ground there, but not down the edge of a floor.
+      const y = Math.max(pose.y - 1, pen.floor({ ...at, y: pose.y + 1.5 })) + 0.45 + 0.7 * t ** 2;
+      tumbles(pen, i, { ...at, y }, 0.95 * grown * Math.min(1, 5 * t, 8 * (1 - t)), now + i);
+    }
   },
   hit(fx, s, at, way) {
     SPLASH(fx, s, at, way);
@@ -280,6 +299,16 @@ export const washingMachine: KitLook = {
     ),
     roll,
   ],
+  // The whirl throws somebody out, in a gush of water, with some of its laundry.
+  tosses(fx, at, way) {
+    fx.flash(at, 3.4, '#ffffff', 0.08);
+    fx.hoop(at, 2.7, '#ffffff', 0.25, way);
+    fx.hoop(at, 1.9, WATER[2], 0.4, way);
+    fx.splash({ ...at, y: fx.floor(at) }, 1.3, 2.2, WATER[1], 0.45);
+    fx.spray('drop', at, way, 10, WATER, { speed: 13, up: 6, size: 0.5, life: 0.7, stain: 0.4 });
+    fx.spray('shirt', at, way, 3, CLOTHES, { speed: 14, up: 6, size: 0.9, life: 0.8 });
+    fx.spray('suds', at, way, 4, LATHER, { speed: 7, up: 3, size: 0.55, life: 0.9 });
+  },
   slams(fx, at, way) {
     fx.flash(at, 4.4, '#ffffff', 0.09);
     fx.hoop(at, 3, '#ffffff', 0.25, way);

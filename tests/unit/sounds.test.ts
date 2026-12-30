@@ -29,9 +29,11 @@ describe('the sound files', () => {
 
   it('[A1] are the ones tools/sfx.json knows how to make, and the ones that go round are made to go round', () => {
     expect(sfx.sounds.map((s) => s.name).sort()).toEqual(Object.keys(SOUND_FILES).sort());
-    const [loops, once] = [true, false].map((round) => new Set(Object.values(sounds).filter((s) => !!s.loop === round).flatMap((s) => s.files)));
-    expect(sfx.sounds.filter((s) => 'loop' in s && s.loop).map((s) => s.name).sort()).toEqual([...loops].sort());
-    expect([...loops].filter((file) => once.has(file))).toEqual([]); // it is cut in another way
+    const filesOf = (which: (s: Sound) => unknown) => [...new Set(Object.values(sounds).filter(which).flatMap((s) => s.files))];
+    const loops = filesOf((s) => s.loop);
+    const bits = filesOf((s) => s.part); // one beat out of a sound that goes round
+    expect(sfx.sounds.filter((s) => 'loop' in s && s.loop).map((s) => s.name).sort()).toEqual([...loops, ...bits].sort());
+    expect(filesOf((s) => !s.loop).filter((file) => loops.includes(file))).toEqual([]); // it is cut in another way
     for (const s of sfx.sounds) {
       expect(s.seconds, s.name).toBeGreaterThanOrEqual(0.5); // ElevenLabs makes nothing shorter
       expect(s.prompt, s.name).toMatch(/no music, no voice$/);
@@ -133,18 +135,21 @@ describe('what a fight sounds like', () => {
     expect(cues).not.toContain('deflect');
   });
 
-  it('[A2] Xả Nước: a flush, then the water for as long as it runs, and nothing when it ends', () => {
+  it('[A2] Xả Nước: a flush, then the water for as long as it runs, and nothing when it ends. With an item the car comes back into sight with a splash', () => {
     for (const [item, start] of [[false, 'flush'], [true, 'geyser']] as const) {
       const radio = new Radio([[TOILET, 0, 0], [TOILET, 0, 30]], 1);
       if (item) radio.give(0, MOVE);
       expect(radio.hums().map((h) => h.key).sort()).toEqual(['engine0', 'engine1']);
       expect(names(radio.run(1, { move: true }))).toEqual([start]);
       const water = () => radio.hums().find((h) => h.key === 'rush0');
+      const heard: string[] = [];
       const on = ticksUntil(() => !water(), () => {
         expect(water()).toMatchObject({ sound: 'water', x: 0, z: 0, own: false });
-        expect(names(radio.run(1))).toEqual([]);
+        expect(heard).toEqual([]); // nothing before its last tick
+        heard.push(...names(radio.run(1)));
       });
       expect(on).toBe(sprint.duration);
+      expect(heard).toEqual(item ? ['waterFalls'] : []);
     }
   });
 

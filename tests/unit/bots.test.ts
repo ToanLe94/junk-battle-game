@@ -3,7 +3,7 @@ import type { ArenaData } from '../../src/game/arena';
 import type { BotMode } from '../../src/game/bots';
 import { neutralInput, type CarInput } from '../../src/game/car';
 import { hurt } from '../../src/game/damage';
-import { control, give } from '../../src/game/effects';
+import { control, give, has } from '../../src/game/effects';
 import type { SimEvent } from '../../src/game/events';
 import { wrapAngle } from '../../src/game/math';
 import { ATTACK, DEFENSE, FAN, MOVE, TRAP } from '../../src/game/tuning';
@@ -328,6 +328,30 @@ describe('bots', () => {
     }
     expect(lids).toBeGreaterThan(3);
     expect(runs).toBeGreaterThan(3);
+  });
+
+  it('[S9] cannot see a car that hides: they have no enemy and do not shoot until it shows again', () => {
+    const hidden = (i: number) => i >= 600 && i < 900;
+    let [seen, unseen] = [0, 0];
+    for (const seed of [1, 2, 3]) {
+      const world = createWorld(track, tuning, seed, [TOILET, TOILET], 1, 'fight', false);
+      for (let i = 0; i < 1200; i++) {
+        const [me, bot] = world.cars;
+        me.hp = 100;
+        me.effects = me.effects.filter((e) => e.kind !== 'cloak');
+        if (hidden(i)) give(me, 'cloak', 2);
+        const shots = stepWorld(world, [{ ...neutralInput(me.aimYaw), ...weave(i) }], track, tuning).filter((e) => e.type === 'shot' && e.car === 1).length;
+        // The salvo that was on its way out still leaves. After that there is nothing to shoot at.
+        if (hidden(i) && i > 620) {
+          unseen += shots;
+          expect(world.bots[1]!.enemy).toBe(-1);
+        } else if (!hidden(i)) seen += shots;
+        expect(has(bot, 'cloak')).toBe(false);
+      }
+      expect(world.bots[1]!.enemy).toBe(0); // and it has found it again
+    }
+    expect(unseen).toBe(0);
+    expect(seen).toBeGreaterThan(20);
   });
 
   it('do nothing when they are targets, and never shoot when they only drive around', () => {

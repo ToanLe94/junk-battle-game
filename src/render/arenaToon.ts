@@ -15,7 +15,7 @@ import { SUN } from './toon';
 
 /** Most things an arena can have: a graphics card may have no room for the numbers of more. */
 export const MOST_THINGS = 200;
-/** The picture of the ground covers this many metres. Dust and pebbles are drawn finer, on a tile this big. */
+/** The picture of the ground covers this many metres, if the file does not say otherwise. Dust and pebbles are drawn finer, on a tile this big. */
 export const GROUND_SIZE = 132;
 const DUST_SIZE = 12;
 /** Metres covered by the tile of the floor plates, and by the one with the dirt on all that is built: tools/arena/jupiter/floors.py. */
@@ -119,8 +119,13 @@ vec2 crisp(vec2 light, float texels) {
   return smoothstep(vec2(0.5 - w), vec2(0.5 + w), light);
 }`;
 
+/**
+ * What nature carved is `STONE`. Light catches in some of its edges, and the lava below heats it: `vUV` has how far an edge is
+ * from here, in 2 metres, and how near the lava. The numbers are those of tools/arena/mix/look.py.
+ */
 const THING_FRAGMENT = `
 precision highp float;
+uniform float uTime;
 uniform vec3 uSun;
 uniform vec2 uSteps;
 uniform sampler2D uPicture;
@@ -149,6 +154,9 @@ void main(void) {
   gl_FragColor = vec4(vColor * (1.0 - gone), 1.0);
 #elif defined(INK)
   vec3 color = LINE;
+#ifdef STONE
+  color = mix(LINE, vColor * 0.55, 0.65); // a paler pen
+#endif
 #ifdef AIR
   color = mix(airy(color, vPlace), HAZE, gone);
 #endif
@@ -174,9 +182,23 @@ void main(void) {
     // Dirt runs down the walls. It is laid on from the side that a face looks to most.
     vec3 looks = abs(vNormal);
     vec2 at = looks.y > max(looks.x, looks.z) ? vPlace.xz : looks.x > looks.z ? vPlace.zy : vPlace.xy;
-    color *= 2.0 * texture2D(uDust, at / ${GRIME_SIZE}.0).rgb; // half grey changes nothing
+    vec3 dirt = 2.0 * texture2D(uDust, at / ${GRIME_SIZE}.0).rgb; // half grey changes nothing
+#ifdef STONE
+    dirt = mix(vec3(1.0), dirt, 0.5);
+#endif
+    color *= dirt;
+#endif
+#ifdef STONE
+    float rim = 2.0 * vUV.x + 0.03 * sin(vPlace.x * 3.1 + vPlace.y * 2.3) * sin(vPlace.z * 2.7 - vPlace.y * 1.9);
+    color = mix(color, vec3(0.93, 0.98, 1.0), 0.8 * (1.0 - smoothstep(0.045, 0.095 + fwidth(rim), rim)));
 #endif
     color *= mix(mix(shade, MID, light.x), BRIGHT, light.y);
+#ifdef STONE
+    float warm = vUV.y * (0.88 + 0.12 * sin(uTime * 1.7 + vPlace.x * 0.6) * sin(uTime * 1.1 + vPlace.z * 0.7));
+    color = mix(color, color * vec3(0.98, 0.68, 0.56), 0.75 * smoothstep(0.02, 0.40, warm));
+    color = mix(color, vec3(0.722, 0.263, 0.110), 0.72 * smoothstep(0.25, 0.85, warm));
+    color = mix(color, vec3(0.957, 0.478, 0.133), 0.75 * smoothstep(0.70, 1.0, warm));
+#endif
   }
 #ifdef AIR
   color = mix(airy(color, vPlace), HAZE, gone);
@@ -188,7 +210,7 @@ void main(void) {
 /**
  * The ground. Where the sun reaches it is worked out once (`BAKE`), into a picture of its own. `DECKS` is for floors that are
  * built: every corner has a colour, and in the last part of it what the floor is made of, from 0 to 3: steel plates, a grate,
- * paint, or something else.
+ * paint, or something else. On a `ROCK` a corner knows what the shade there leaves of a colour, and how much light of lava it gets.
  */
 const GROUND_VERTEX = `
 precision highp float;
@@ -201,6 +223,11 @@ varying vec4 vColor;
 varying vec2 vMetres;
 varying vec3 vPlace;
 #endif
+#ifdef ROCK
+attribute vec4 color;
+varying vec4 vColor;
+varying vec3 vPlace;
+#endif
 uniform mat4 world;
 uniform mat4 viewProjection;
 uniform mat4 uSunView;
@@ -209,10 +236,14 @@ varying vec3 vNormal;
 varying vec3 vSun;
 void main(void) {
   vec4 place = world * vec4(position, 1.0);
-  vAt = place.xz / ${GROUND_SIZE}.0 + 0.5;
+  vAt = place.xz / ACROSS + 0.5;
 #ifdef DECKS
   vColor = color;
   vMetres = uv;
+  vPlace = place.xyz;
+#endif
+#ifdef ROCK
+  vColor = color;
   vPlace = place.xyz;
 #endif
 #ifdef BAKE
@@ -248,6 +279,10 @@ float wires(vec2 at) {
   return mix(smoothstep(0.38 - 0.03 - w, 0.38 + 0.03 + w, max(off.x, off.y)), 0.42, clamp(1.6 * w - 0.4, 0.0, 1.0));
 }
 #endif
+#ifdef ROCK
+varying vec4 vColor;
+varying vec3 vPlace;
+#endif
 ${SUNLIGHT}
 ${IN_THE_AIR}
 void main(void) {
@@ -272,12 +307,17 @@ void main(void) {
   vec3 color = texture2D(uPicture, spot).rgb;
 #endif
 #ifdef DUST
-  color *= 2.0 * texture2D(uDust, spot * ${GROUND_SIZE / DUST_SIZE}.0).r; // half grey changes nothing
+  color *= 2.0 * texture2D(uDust, spot * ACROSS / ${DUST_SIZE}.0).r; // half grey changes nothing
 #endif
   float texels = ${GROUND_LIGHT_SIZE}.0 * max(length(dFdx(vAt)), length(dFdy(vAt)));
   vec2 light = crisp(texture2D(uLight, vAt).rg, texels);
+#ifdef ROCK
+  color *= mix(mix(vColor.rgb, MID, light.x), BRIGHT, light.y);
+  color = mix(color, color * vec3(1.12, 0.80, 0.62) + vec3(0.10, 0.02, 0.0), 0.75 * vColor.a);
+#else
   color *= mix(mix(SHADE, MID, light.x), BRIGHT, light.y);
-#ifdef DECKS
+#endif
+#if defined(DECKS) || defined(ROCK)
   color = airy(color, vPlace);
 #endif
   gl_FragColor = vec4(color, 1.0);
@@ -286,7 +326,7 @@ void main(void) {
 
 /**
  * Plain colours or a picture, without any light. In the `SKY` only the direction of a corner counts, and everything is
- * drawn at the far end of the world, whatever the camera thinks is too far to see.
+ * drawn at the far end of the world, whatever the camera thinks is too far to see. A `CLEAR` picture has holes to look through.
  */
 const FLAT_VERTEX = `
 precision highp float;
@@ -314,7 +354,9 @@ uniform sampler2D uPicture;
 varying vec4 vColor;
 varying vec2 vUV;
 void main(void) {
-#ifdef PICTURE
+#ifdef CLEAR
+  gl_FragColor = texture2D(uPicture, vUV);
+#elif defined(PICTURE)
   gl_FragColor = vec4(texture2D(uPicture, vUV).rgb, 1.0);
 #else
   gl_FragColor = vColor;
@@ -335,6 +377,8 @@ export interface ArenaMaterialOptions {
   /** Which of its variants, by the names in the shader. */
   defines?: string[];
   picture?: BaseTexture;
+  /** How many metres of ground its picture shows, and the one of the light on it. */
+  across?: number;
   /** What lies on the ground, too small for its own picture: a tile that repeats. In an arena that is built: the dirt on everything. */
   dust?: BaseTexture;
   /** Broad stains on built floors, for all of the arena. */
@@ -350,13 +394,13 @@ export interface ArenaMaterialOptions {
   blend?: boolean;
 }
 
-export type ArenaShader = 'junkThing' | 'junkGround' | 'junkFlat' | 'junkSheer' | 'junkCloud' | 'junkBolt';
+export type ArenaShader = 'junkThing' | 'junkGround' | 'junkFlat' | 'junkSheer' | 'junkCloud' | 'junkBolt' | 'junkLava';
 
 export function createArenaMaterial(
   scene: Scene, name: string, shader: ArenaShader, tone: ArenaTone,
-  { defines = [], picture, dust, stains, sunView, depth, steps, light, seen, blend = false }: ArenaMaterialOptions = {},
+  { defines = [], picture, across = GROUND_SIZE, dust, stains, sunView, depth, steps, light, seen, blend = false }: ArenaMaterialOptions = {},
 ): ShaderMaterial {
-  const all = [...defines, ...Object.entries(tone.defines).map(([key, value]) => `${key} ${value}`), `THINGS ${seen?.length ?? 1}`];
+  const all = [...defines, ...Object.entries(tone.defines).map(([key, value]) => `${key} ${value}`), `THINGS ${seen?.length ?? 1}`, `ACROSS ${across.toFixed(1)}`];
   const material = new ShaderMaterial(name, scene, shader, {
     attributes: ['position', 'normal', 'color', 'extra', 'uv'],
     uniforms: ['world', 'viewProjection', 'cameraPosition', 'uSunView', 'uSun', 'uSteps', 'uSeen', 'uTime', 'uStill'],

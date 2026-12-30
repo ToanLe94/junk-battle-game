@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { aimOf } from '../../src/game/aim';
 import { STRONG_SEED } from '../../src/game/projectiles';
-import { ATTACK, DEFENSE, FAN, MOVE, SLOTS, TRAP, type ConeSkill, type GunSkill, type PoolSkill } from '../../src/game/tuning';
+import { ATTACK, DEFENSE, FAN, GIANT, MOVE, SLOTS, TRAP, type ConeSkill, type GunSkill, type HurlSkill, type PoolSkill, type ShieldSkill } from '../../src/game/tuning';
 import { LOW } from '../../src/render/coneKit';
 import { KITS, kitOf } from '../../src/render/kits';
 import { KIND_COLORS, PLAYER_COLORS, SHIELD, rgb } from '../../src/render/palette';
@@ -30,9 +30,15 @@ describe('every car', () => {
       expect([!!look.mine, !!look.seed, !!look.pool], id).toEqual([throws, !throws, !throws]);
       expect([look.defense, look.move].flat().every(Boolean), id).toBe(true);
       expect(!!look.slams, id).toBe(boosted[MOVE].template === 'rush');
-      // Whatever goes off has a picture of that. Giant things have theirs in smashes.ts.
+      // Whatever goes off has a picture of that. Giant things have theirs in smashes.ts, but for the whirl that one of them leaves: that
+      // stands there for a while, and goes off when it lets go.
+      const whirls = !!(boosted[GIANT] as HurlSkill).whirl;
       const goes = [[ATTACK, FAN], [TRAP, TRAP], [DEFENSE, DEFENSE]].flatMap(([slot, kind]) => ('blast' in boosted[kind] && boosted[kind].blast ? [SLOTS[slot]] : []));
-      expect(Object.keys(look.blasts ?? {}).sort(), id).toEqual(goes.sort());
+      expect(Object.keys(look.blasts ?? {}).sort(), id).toEqual([...goes, ...(whirls ? ['attack'] : [])].sort());
+      expect(!!look.whirl, id).toBe(whirls);
+      // And so has whatever a shield does to a car that comes close: it throws it out, or holds it.
+      const { fling, root } = boosted[DEFENSE] as ShieldSkill;
+      expect([!!look.tosses, !!look.holds], id).toEqual([!!fling, !!root]);
       expect(LOOKS[id], id).toBeTruthy();
     }
   });

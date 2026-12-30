@@ -5,8 +5,10 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import type { Scene } from '@babylonjs/core/scene';
 import { createAuraMaterials } from './aura';
+import { CYCLONE } from './cyclone';
 import { createLiquidMaterial } from './liquid';
 import { NOISE_SIZE, noisePixels } from './noise';
+import { ORB } from './orb';
 import { TRACK } from './palette';
 import { SPLASH } from './splash';
 import { createBubbleMaterial, createToonMaterial } from './toon';
@@ -78,6 +80,8 @@ export function createMaterials(scene: Scene) {
   const auras = createAuraMaterials(scene, noise);
   const tornado = createLiquidMaterial(scene, 'tornado', TORNADO, noise);
   const splash = createLiquidMaterial(scene, 'splash', SPLASH, noise);
+  const orb = createLiquidMaterial(scene, 'orb', ORB, noise);
+  const cyclone = createLiquidMaterial(scene, 'cyclone', CYCLONE, noise);
 
-  return { paint, fadedPaint, ground, wall, sky, toon, toonRound, light, white, haze, glass, bubble, auras, tornado, splash };
+  return { paint, fadedPaint, ground, wall, sky, toon, toonRound, light, white, haze, glass, bubble, auras, tornado, splash, orb, cyclone };
 }

@@ -68,7 +68,7 @@ test('[20] losing the window lets go of every key and opens the menu', async ({ 
   expect(await page.evaluate(() => window.game!.scene)).toBe('menu');
 
   // Back in the game the car waits for a new key press.
-  await page.getByRole('button', { name: 'Bấm để chơi tiếp' }).click();
+  await page.getByRole('button', { name: 'Chơi tiếp' }).click();
   const again = await page.evaluate(() => {
     window.game!.step(60);
     return Math.hypot(window.game!.state.cars[0].vx, window.game!.state.cars[0].vz);

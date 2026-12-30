@@ -6,11 +6,11 @@ Súng Ray
   on a car: shot 1/1, splat (away) 2× 1/1
   on a wall: shot 1/1, splatWall (away) 2× 1/1
   into the air: shot 1/1
-  on a strong shield like its own: mirror (away) 2× 1/1, shot 1/1, splat 2× 1/1
+  on a strong shield like its own: mirror (away) 2× 1/1, shot 1/1, splat 2× 1/1, ~whirlpool (away) 1/1
 
 Bồn Cầu Khổng Lồ
   is hurled: hurl 1/1
-  breaks: smash (away) 1/1
+  breaks: smash (away) 1/1, ~whirlpool (away) 1–1.34/1–1.51
 
 Nộ Chùm
   begins: shot 1.5/0.75
@@ -35,11 +35,11 @@ Trap Khổng Lồ
   until it is over: lidOpen 1/1
   after that: nothing
 
-Khiên Vàng
-  begins: lidShut 1.15/0.85
-  goes on: nothing
-  is hit: iceHit (away) 1/1, mirror 1/1
-  until it is over: lidOpen 1/1
+Khiên Cầu Nước
+  begins: wash 1/1, ~whirlpool 1/1
+  goes on: ~whirlpool 1/1
+  is hit: iceHit (away) 1/1, mirror 1/1, ~whirlpool 1/1
+  until it is over: waterFalls 1/1, ~whirlpool 1/1
   after that: nothing
 
 Xả Nước
@@ -49,11 +49,11 @@ Xả Nước
   until it is over: ~water 1/1
   after that: nothing
 
-Siêu Tốc
+Xả Nước Tàng Hình
   begins: geyser 1/1, ~water 1.15/0.85
   goes on: ~water 1.15/0.85
   meets somebody: ~water 1.15/0.85
-  until it is over: ~water 1.15/0.85
+  until it is over: waterFalls 1/1, ~water 1.15/0.85
   after that: nothing
 
 What it does to others, and its end

@@ -3,6 +3,7 @@ import { Engine } from '@babylonjs/core/Engines/engine';
 import { SceneInstrumentation } from '@babylonjs/core/Instrumentation/sceneInstrumentation';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
+import { RenderTargetTexture } from '@babylonjs/core/Materials/Textures/renderTargetTexture';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
@@ -11,7 +12,7 @@ import type { Arena } from '../game/arena';
 import type { CarState } from '../game/car';
 import type { SimEvent } from '../game/events';
 import type { Tuning } from '../game/tuning';
-import type { World } from '../game/world';
+import { createWorld, type World } from '../game/world';
 import type { ArenaLook, CarBox } from './arenaLook';
 import { loadArenaModel } from './arenaModel';
 import { ArenaView } from './arenaView';
@@ -29,6 +30,8 @@ import { createShapes, type Shapes } from './shapes';
 
 /** Never draw more pixels than a 1440p screen, whatever the display scaling says. */
 const MAX_PIXELS = 2560 * 1440;
+/** How a picture of a car is taken: so high above the arena, from so many times its size away, turned a little. The id is nobody's. */
+const PORTRAIT = { id: 999, up: 300, away: 1.86, fov: 0.55, turn: 0.6 };
 
 export interface Frame {
   before: CarState[];
@@ -67,6 +70,7 @@ export class GameView {
   private height = 0;
   /** Seconds of play that have been drawn: what moves by itself in a material goes by this. */
   private clock = 0;
+  private calm = false;
 
   /** `keepPixels` lets tests read the canvas back; it costs speed, so the game itself leaves it off. */
   constructor(private readonly canvas: HTMLCanvasElement, private readonly arena: Arena, keepPixels: boolean) {
@@ -92,7 +96,7 @@ export class GameView {
 
     this.materials = createMaterials(this.scene);
     this.parts = { wheel: buildWheel(this.scene, this.materials), shadows: new CarShadows(this.scene, arena) };
-    this.shapes = createShapes(this.scene, this.materials, arena);
+    this.shapes = createShapes(this.scene, this.materials, arena, this.camera.position);
     this.particles = new Particles(arena);
     this.battle = new BattleView(arena, this.shapes, this.particles);
     this.instrumentation = new SceneInstrumentation(this.scene);
@@ -122,15 +126,18 @@ export class GameView {
     this.look?.setGlow(on);
   }
 
-  /** Hold still what moves and flickers around the arena by itself. */
+  /** Hold still what moves and flickers around the arena by itself, and let lightning strike without a flicker. */
   setCalm(on: boolean): void {
+    this.calm = on;
     this.look?.setCalm(on);
+    this.battle.setCalm(on);
   }
 
   /** Start over with the cars of this match. It may be in the middle of a fight. */
   setCars({ cars }: World, tuning: Tuning): void {
     this.particles = new Particles(this.arena);
     this.battle = new BattleView(this.arena, this.shapes, this.particles);
+    this.battle.setCalm(this.calm);
     this.cars.forEach((c) => c.dispose());
     this.cars = cars.map(({ model }, i) =>
       new CarView(i, model, tuning, PLAYER_COLORS[i % PLAYER_COLORS.length], this.parts, this.scene, this.materials, this.models));
@@ -172,20 +179,22 @@ export class GameView {
 
   /** Draw one of everything before the game starts, so no shader has to be compiled in the middle of a fight. */
   async warmUp(): Promise<void> {
-    // A car wears the second one only for a moment after a hit.
-    const { paint, white } = this.materials;
-    const probes: AbstractMesh[] = [paint, white].map((material) => {
+    // A car wears the second one only for a moment after a hit, and the third one only while it hides, on the screen of its own driver.
+    const { paint, white, fadedPaint } = this.materials;
+    const probes: AbstractMesh[] = [paint, white, fadedPaint].map((material) => {
       const mesh = new MeshKit().box([1, 1, 1], [0, 0, 0], '#ffffff').build('probe', this.scene);
       mesh.material = material;
       return mesh;
     });
     // Every model has a picture that takes a moment to reach the graphics card, and its wheels are drawn another way
     // than the rest. Its meshes also carry more than the boxes do, which makes them another case for the white look.
-    for (const { meshes } of this.models.values()) {
+    for (const { meshes, ghost } of this.models.values()) {
       const [first] = meshes;
       const hit = first.clone('probe');
       hit.material = white;
-      probes.push(first.clone('probe'), first.createInstance('probe'), hit);
+      const hidden = first.clone('probe');
+      hidden.material = ghost;
+      probes.push(first.clone('probe'), first.createInstance('probe'), hit, hidden);
       // A window is made of something else again. Its shader is built with all the others, because the pane that cars copy
       // is a mesh of the scene: this draws with it once, so the graphics card has used it before a match needs it.
       const pane = meshes.find((mesh) => mesh.material === this.materials.glass);
@@ -220,6 +229,47 @@ export class GameView {
     probes.forEach((p) => p.setEnabled(false)); // not disposed: Babylon throws a shader away as soon as nothing uses it
   }
 
+  /**
+   * A picture of every car by itself, in the order of `tuning.cars`, for the lobby and the HUD. They are taken from the models, so
+   * they are always those of the cars that drive around. Call it after `warmUp`.
+   */
+  async portraits(tuning: Tuning, width: number, height: number): Promise<string[]> {
+    const { scene, engine } = this;
+    const film = new RenderTargetTexture('portrait', { width, height }, scene, { generateMipMaps: false, samples: 4 });
+    film.clearColor = new Color4(0, 0, 0, 0);
+    const camera = new FreeCamera('portrait', Vector3.Zero(), scene);
+    camera.minZ = 0.5;
+    camera.fov = PORTRAIT.fov;
+    film.activeCamera = camera;
+    const canvas = Object.assign(document.createElement('canvas'), { width, height });
+    const paper = canvas.getContext('2d')!;
+    const pictures: string[] = [];
+    const [probe] = createWorld(this.arena, tuning, 1, [0], 1, 'still', false).cars;
+    try {
+      for (const [model, { size }] of tuning.cars.entries()) {
+        const pose = { x: 0, y: PORTRAIT.up, z: 0, yaw: Math.PI + PORTRAIT.turn };
+        const car = { ...probe, ...pose, model, aimYaw: pose.yaw, aimPitch: 0 };
+        const far = PORTRAIT.away * Math.max(size.height, (size.length + size.width) * 0.62);
+        camera.position.set(0, PORTRAIT.up + size.height * 0.5 + far * 0.22, -far);
+        camera.setTarget(new Vector3(0, PORTRAIT.up + size.height * 0.47, 0));
+        const view = new CarView(PORTRAIT.id, model, tuning, '#ffffff', this.parts, scene, this.materials, this.models);
+        view.update(car, car, pose, 0, this.arena, tuning, camera.position, { aim: { yaw: pose.yaw, pitch: 0 } });
+        film.renderList = view.meshes;
+        film.render();
+        const pixels = new Uint8ClampedArray((await film.readPixels())!.buffer.slice(0));
+        view.dispose();
+        paper.putImageData(new ImageData(upright(pixels, width), width), 0, 0);
+        pictures.push(canvas.toDataURL());
+      }
+    } finally {
+      this.parts.shadows.show(); // those of the pictures are not for the arena
+      film.dispose();
+      camera.dispose();
+      engine.restoreDefaultFramebuffer();
+    }
+    return pictures;
+  }
+
   get stats(): { drawCalls: number; triangles: number; particles: number; models: string[] } {
     return {
       models: [...this.models.keys()].sort(),
@@ -228,4 +278,12 @@ export class GameView {
       particles: this.particles.active,
     };
   }
+}
+
+/** The graphics card hands out the lowest row first. */
+function upright(pixels: Uint8ClampedArray, width: number): Uint8ClampedArray<ArrayBuffer> {
+  const row = width * 4;
+  const turned = new Uint8ClampedArray(pixels.length);
+  for (let from = 0; from < pixels.length; from += row) turned.set(pixels.subarray(from, from + row), pixels.length - row - from);
+  return turned;
 }

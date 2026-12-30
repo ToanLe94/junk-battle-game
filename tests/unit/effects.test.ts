@@ -7,7 +7,8 @@ import { packAura } from '../../src/render/aura';
 import { ahead, type Pose } from '../../src/render/carView';
 import { facing } from '../../src/render/ground';
 import { buildCameraTuning } from '../../src/render/cameraRig';
-import { AURA_TONES, GOLD, KIND_COLORS, PLAYER_COLORS, rgb } from '../../src/render/palette';
+import { ORB_DISC } from '../../src/render/orb';
+import { AURA_TONES, KIND_COLORS, PLAYER_COLORS, rgb } from '../../src/render/palette';
 import { Particles } from '../../src/render/particles';
 import type { Vec3 } from '../../src/render/rig';
 import { aimAt, aimTo, flat, lay, openField, random, ticksUntil, tuning } from './helpers';
@@ -383,6 +384,28 @@ describe('Phao Thông Cống', () => {
     expect(own.all('plunger')).toMatchObject([{ width: 1, z: own.world.mines[0].z }]);
   });
 
+  it('[E5] a giant plunger is giant on the roof of the car it holds as well, and when it flies off; only the driver under it sees past an ordinary one', () => {
+    const widest = (show: Show) => Math.max(...show.all('plunger').map((d) => d.width));
+    const { root, size } = tuning.cars[TOILET].boosted[TRAP] as unknown as MineSkill;
+    const held = (me: number, giant: boolean) => {
+      const show = new Show([[TOILET, 0, 0], [LAVABO, 30, 0]], flat, me);
+      const m = lay(show.stage, { x: 0, z: -8, ...(giant ? { size, root } : {}) });
+      Object.assign(show.car(1), { x: m.x + 1, z: m.z });
+      show.run(20);
+      const holding = widest(show);
+      show.run((giant ? root : mine.root) - 19); // it was caught on the first of those
+      expect(has(show.car(1), 'root')).toBe(false);
+      return [holding, widest(show)];
+    };
+    const [ordinary, flown] = held(0, false);
+    expect(ordinary).toBeLessThan(1.5);
+    const [big, off] = held(0, true);
+    expect(big / ordinary).toBeGreaterThan(1.6);
+    expect(big).toBeLessThan(size! + 0.1); // no bigger than it was on the ground
+    expect(off / flown).toBeCloseTo(1 + 0.4 * (size! - 1), 6);
+    for (const wide of held(1, true)) expect(wide).toBeLessThan(1.5);
+  });
+
   it('[E5] the plunger that held a car flies off when it lets go, in the colour of its owner', () => {
     const show = new Show([[TOILET, 0, 0], [LAVABO, 30, 0]]);
     const m = lay(show.stage, { x: 0, z: -8 });
@@ -444,17 +467,45 @@ describe('Đậy Nắp', () => {
     expect(show.all('hoop').filter((d) => d.y > 1)).toHaveLength(1);
   });
 
-  it('[E6] with an item it is golden, and four mirrors go round it', () => {
+  it('[E6] with an item it is a ball of water that spins, with a ring on the ground exactly as far out as it throws cars, and dashes as far as it draws them in', () => {
+    const { near = 0, reach = 0, duration } = tuning.cars[TOILET].boosted[DEFENSE] as WardSkill;
+    for (const me of [0, 1]) {
+      const show = new Show([[TOILET, 0, 0], [LAVABO, 30, 30]], flat, me);
+      show.give(0, DEFENSE);
+      show.run(1, { defense: true });
+      show.run(20);
+      expect(show.all('shell')).toEqual([]);
+      const [orb, ...more] = show.all('orb');
+      expect(more).toEqual([]);
+      // Around the car, wide enough for all of it, and higher than its roof.
+      const { size, radius } = tuning.cars[TOILET];
+      expect(orb).toMatchObject({ x: 0, y: 0, z: 0 });
+      expect(orb.width).toBeGreaterThan(Math.hypot(size.width, size.length) / 2 + 0.3);
+      expect(orb.height).toBeGreaterThan(size.height);
+      // It stays, and flows by itself (64 and more). For its own driver it is another one: open in the middle (32 and more of those).
+      expect(orb.alpha).toBeGreaterThanOrEqual(64);
+      expect((Math.floor(orb.alpha) % 64) >= 32).toBe(me === 0);
+      expect(orb.alpha % 1).toBeLessThan(0.2); // whole
+      const rings = show.lasting().filter((d) => d.shape === 'hoop' && Math.abs(d.y - 0.07) < 0.01 && Math.hypot(d.x, d.z) < 0.01).map((d) => d.width);
+      expect(Math.max(...rings)).toBeCloseTo(radius + near, 6);
+      expect(show.all('dashes').map((d) => d.width)).toEqual([expect.closeTo(radius + reach, 6)]);
+      // In its last moments holes are torn into it, and then it is gone.
+      show.run(duration - 30);
+      const torn = show.all('orb').map((d) => d.alpha % 1);
+      expect(torn).toHaveLength(1);
+      expect(torn[0]).toBeGreaterThan(0.6);
+      show.run(12);
+      expect(show.all('orb')).toEqual([]);
+    }
+  });
+
+  it('[E6] the disc of water under the ball lies as far out as it throws cars', () => {
+    const { near = 0 } = tuning.cars[TOILET].boosted[DEFENSE] as WardSkill;
     const show = new Show([[TOILET, 0, 0]]);
     show.give(0, DEFENSE);
-    show.run(1, { defense: true });
-    show.run(20);
-    const gold = rgb(GOLD);
-    expect(show.all('shell')[0].color).toEqual(gold);
-    const mirrors = show.all('scrap').filter((d) => d.color === gold);
-    expect(mirrors).toHaveLength(4);
-    const far = mirrors.map((d) => Math.hypot(d.x, d.z));
-    expect(Math.max(...far) - Math.min(...far)).toBeLessThan(1e-9);
+    show.run(30, { defense: true });
+    const [orb] = show.all('orb');
+    expect(Math.abs(orb.width * ORB_DISC - (tuning.cars[TOILET].radius + near))).toBeLessThan(0.3);
   });
 
   it('[E6] does not get in the way of the guns: shots leave through it, and the bubble does not light up for them', () => {
@@ -558,6 +609,109 @@ describe('Xả Nước', () => {
     });
     expect([plain.rings, strong.rings]).toEqual([0, 1]);
     expect(strong.thick / plain.thick).toBeCloseTo(1.35, 2);
+  });
+});
+
+describe('Xả Nước Tàng Hình', () => {
+  /** Car 0 has been shot, smokes, has an item for its flush, and uses it. Car 1 stands beside its way. `me` looks at the screen. */
+  function hidden(me: number): Show {
+    const show = new Show([[TOILET, 0, 0], [TOILET, 9, 12]], flat, me);
+    aimAt(show.stage, 1, 0);
+    show.run(1, undefined, { attack: true });
+    show.run(12);
+    expect(stuck(show, 0)).toHaveLength(2);
+    show.car(0).hp = 20;
+    show.give(0, MOVE);
+    show.tap(0, 'move');
+    return show;
+  }
+  const ownAura = (show: Show) => show.auras().filter((a) => a.car === 0);
+
+  it('[E36] the car goes up in water for everybody to see, and comes back out of water when it is over', () => {
+    for (const me of [0, 1]) {
+      const show = hidden(me);
+      // A splash around the car itself, where for an ordinary flush there is only the one at its tail.
+      const splashes = show.all('splash').filter((d) => near(d, show.car(0), 0.1));
+      expect(splashes).toHaveLength(1);
+      expect(splashes[0].height).toBeGreaterThan(2);
+      expect(show.all('swirl').filter((d) => near(d, show.car(0), 0.5)).length).toBeGreaterThan(0);
+      ticksUntil(() => !has(show.car(0), 'cloak'), () => show.run(1, { throttle: 1 }));
+      const back = show.all('splash').filter((d) => near(d, show.car(0), 0.6));
+      expect(back).toHaveLength(1);
+      expect(back[0].height).toBeGreaterThan(1.5);
+    }
+  });
+
+  it('[E36] for everybody else nothing of the car is left: no jets, no fire around it, no blots on it and no smoke, only rings on the ground where it drives', () => {
+    const show = hidden(1);
+    const rings: { x: number; z: number }[] = [];
+    for (let i = 0; i < 120; i++) {
+      show.run(1, { throttle: 1 });
+      if (i < 30) continue; // the water it went up in has come down by then
+      const { x, z } = show.car(0);
+      expect(has(show.car(0), 'cloak')).toBe(true);
+      expect(show.all('jet')).toEqual([]);
+      expect(ownAura(show)).toEqual([]);
+      expect(stuck(show, 0)).toEqual([]);
+      expect(puffs(show).filter((d) => near(d, { x, z }, 4))).toEqual([]);
+      for (const d of show.all('hoop')) if (near(d, { x, z }, 0.01)) rings.push({ x, z });
+    }
+    // One every 9 ticks, flat on the ground under it: 1.5 m wide where the car is 2.2.
+    expect(rings.length).toBeGreaterThan(8);
+    expect(rings.length).toBeLessThan(12);
+    expect(new Set(rings.map(({ z }) => z.toFixed(1))).size).toBe(rings.length);
+    // The same car, seen by its own driver, has all of it.
+    const mine = hidden(0);
+    mine.run(60, { throttle: 1 });
+    expect(mine.all('jet')).toHaveLength(2);
+    expect(ownAura(mine)).toHaveLength(1);
+    expect(stuck(mine, 0).length).toBeGreaterThan(0);
+  });
+
+  it('[E36] which way it has left is for its driver to know: nobody else sees water shoot out of its tail, nor rings under it while it is in the air', () => {
+    for (const me of [0, 1]) {
+      const show = new Show([[TOILET, 0, 0], [LAVABO, 40, 40]], flat, me);
+      show.give(0, MOVE);
+      show.run(1, { move: true });
+      const splashes = show.all('splash').map((d) => d.z);
+      expect(splashes).toEqual(me === 0 ? [expect.closeTo(0, 6), expect.closeTo(-1.3, 6)] : [expect.closeTo(0, 6)]);
+      expect(show.all('jet')).toHaveLength(me === 0 ? 2 : 0);
+      show.run(40);
+      Object.assign(show.car(0), { y: 3, vy: 6, grounded: false });
+      let air = 0;
+      for (; !show.car(0).grounded; air++) {
+        show.run(1);
+        if (!show.car(0).grounded) expect(show.all('hoop').filter((d) => d.y > 0.5)).toEqual([]);
+      }
+      expect(air).toBeGreaterThan(30);
+      expect(has(show.car(0), 'cloak')).toBe(true);
+    }
+  });
+
+  it('[E36] what it does can be seen all the same: its shots, its mine, and the ball of water of its shield', () => {
+    const show = hidden(1);
+    show.give(0, DEFENSE);
+    aimAt(show.stage, 0, 1);
+    show.run(1, { attack: true, defense: true });
+    show.run(3);
+    expect(has(show.car(0), 'cloak')).toBe(true);
+    expect(show.all('poo').length).toBeGreaterThan(0);
+    expect(show.all('orb')).toHaveLength(1);
+    aimTo(show.stage, 0, -20, 0, 30);
+    show.tap(0, 'trap');
+    expect(show.all('plunger')).toHaveLength(1);
+  });
+
+  it('[E36] the item it has just picked up is no longer told by fire around it, and what holds its wheels still shows', () => {
+    const show = hidden(1);
+    show.give(0, GIANT);
+    lay(show.stage, { owner: 1, x: 0, z: 0.5, reach: 3, root: 120 });
+    show.run(2);
+    expect(has(show.car(0), 'root')).toBe(true);
+    expect(has(show.car(0), 'cloak')).toBe(true);
+    expect(ownAura(show)).toEqual([]);
+    expect(show.all('thing')).toEqual([]); // nor the giant toilet that waits on its roof
+    expect(show.all('plunger').length).toBeGreaterThan(0); // the plunger that has it
   });
 });
 

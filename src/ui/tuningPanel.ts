@@ -27,7 +27,7 @@ export class TuningPanel {
     const saved = readStore<Record<string, number>>(KEY);
     const copy = el('button', { className: 'plain', onclick: () => void this.copy(copy) }, 'Chép các số đã đổi');
     this.element = el(
-      'section', { className: 'panel tuning' },
+      'section', { className: 'frame tuning' },
       el('h2', {}, 'Bảng chỉnh số'),
       this.summary,
       el('div', { className: 'buttons' }, copy, el('button', { className: 'plain', onclick: () => this.reset() }, 'Về số gốc')),

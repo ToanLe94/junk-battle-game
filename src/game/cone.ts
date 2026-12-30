@@ -60,7 +60,7 @@ export function spray(world: World, c: CarState, skill: ConeSkill, since: number
     if (shield || has(car, 'mirror')) {
       if (!bites) continue;
       events.push({ type: 'blocked', car: car.id, by: c.id, ...at });
-      if (shield) strain(world, car, shield, damage * CONE_BITE * DT, arena, tuning, events);
+      if (shield) strain(world, car, shield, { ...at, damage: damage * CONE_BITE * DT }, arena, tuning, events);
       continue;
     }
     if (pull) {
@@ -98,7 +98,7 @@ function explode(world: World, c: CarState, skill: ConeSkill, inside: { car: Car
     at = { x: car.x - ax * radius, y: car.y + size.height / 2, z: car.z - az * radius }; // on the side that faces the cone
     if (has(car, 'mirror') || stopping(car, ax, az, tuning)) spared = car;
   }
-  events.push({ type: 'blast', car: c.id, model: c.model, slot: 'attack', reach: skill.blast!.area, ...at });
+  events.push({ type: 'blast', car: c.id, model: c.model, slot: 'attack', reach: skill.blast!.area, pool: 0, ...at });
   blast(world, at, c.id, skill.blast!, 'blast', arena, tuning, events, null, spared);
 }
 

@@ -1,5 +1,6 @@
+import type { Page } from '@playwright/test';
 import sfx from '../../tools/sfx.json' with { type: 'json' };
-import { DEG, aimAtCar, colours, drawnFov, expect, noLateShaders, openMenu, openStepped, pixels, step, test, watchShaders, type Point } from './helpers';
+import { DEG, aimAtCar, colours, drawnFov, expect, noLateShaders, openMenu, openStepped, pixels, step, test, watchShaders, type Point, turnTo } from './helpers';
 
 // What is drawn where and for whom is checked in tests/unit/effects.test.ts, and which sound is asked for when in
 // tests/unit/sounds.test.ts. Here: does the browser really draw it, in flat steps of light, and does it get the sounds?
@@ -62,8 +63,9 @@ test('[E9] light falls on effects in flat steps: a plunger has a few plain colou
     game.step(1);
     return m;
   });
-  // A band across the rubber cup, which is round: in soft light every pixel of it would be another shade.
-  const cup = await colours(page, [mine.x - 0.36, mine.y + 0.2, mine.z - 0.42], [mine.x + 0.36, mine.y + 0.08, mine.z - 0.42]);
+  // A band across the rubber cup between its two ribs, where it is round and of one colour: in soft light every pixel of it would be
+  // another shade.
+  const cup = await colours(page, [mine.x - 0.3, mine.y + 0.31, mine.z - 0.4], [mine.x + 0.3, mine.y + 0.2, mine.z - 0.4]);
   expect(cup.length).toBeGreaterThan(40);
   /** Shades that many pixels share. A pixel belongs to the first shade it is near. */
   const shades: { colour: number[]; count: number }[] = [];
@@ -113,6 +115,17 @@ test('[E17] the aura around a car is red, purple, yellow, orange or green: the c
   }
 });
 
+/** The middle of the picture, where the crosshair is, `reach` to each side: 1 would be up to its upper edge. */
+async function middle(page: Page, reach: number): Promise<number[][]> {
+  const { camera, yaw, pitch, viewProjection } = await page.evaluate(() => window.game!.view);
+  const h = reach * 10 * Math.tan((drawnFov(viewProjection) / 2) * DEG); // 10 m ahead
+  const [sy, cy, sp, cp] = [Math.sin(yaw), Math.cos(yaw), Math.sin(pitch), Math.cos(pitch)];
+  const corner = (side: number): Point => [
+    camera.x + 10 * cp * sy + side * h * (cy + sp * sy), camera.y + 10 * sp - side * h * cp, camera.z + 10 * cp * cy + side * h * (sp * cy - sy),
+  ];
+  return colours(page, corner(-1), corner(1));
+}
+
 test('[E18] whoever drives the car sees what the crosshair lies on, even when they look down through all four auras', async ({ page }) => {
   await openStepped(page);
   await page.evaluate(() => {
@@ -120,25 +133,149 @@ test('[E18] whoever drives the car sees what the crosshair lies on, even when th
     window.game!.look(0, -1); // as far down as it goes
   });
   await step(page, 100);
-  /** The middle of the picture, `reach` to each side: 1 would be up to its upper edge. */
-  const middle = async (reach: number) => {
-    const { camera, yaw, pitch, viewProjection } = await page.evaluate(() => window.game!.view);
-    const h = reach * 10 * Math.tan((drawnFov(viewProjection) / 2) * DEG); // 10 m ahead
-    const [sy, cy, sp, cp] = [Math.sin(yaw), Math.cos(yaw), Math.sin(pitch), Math.cos(pitch)];
-    const corner = (side: number): Point => [
-      camera.x + 10 * cp * sy + side * h * (cy + sp * sy), camera.y + 10 * sp - side * h * cp, camera.z + 10 * cp * cy + side * h * (sp * cy - sy),
-    ];
-    return colours(page, corner(-1), corner(1));
-  };
-  const [near, far] = [await middle(0.035), await middle(0.35)];
+  const [near, far] = [await middle(page, 0.035), await middle(page, 0.35)];
   expect(near.length).toBeGreaterThan(400);
   for (const key of ['KeyT', 'KeyY', 'KeyU', 'KeyI']) await page.keyboard.press(key);
   await step(page, 130);
   for (let i = 0; i < 8; i++) {
-    expect(laidOver(far, await middle(0.35)).share, 'they burn all around it').toBeGreaterThan(0.05);
-    expect(laidOver(near, await middle(0.035)).share, 'and leave it free').toBe(0);
+    expect(laidOver(far, await middle(page, 0.35)).share, 'they burn all around it').toBeGreaterThan(0.05);
+    expect(laidOver(near, await middle(page, 0.035)).share, 'and leave it free').toBe(0);
     await step(page, 18);
   }
+});
+
+/** A place on the test track with nothing around it for 25 m. The player looks along z from there, and a bot stands that far to the left. */
+const OPEN = { x: -16, z: -42 };
+/** The player stands in the open with the item of that key, and the other car is out of the way. Returns where, and what is seen there. */
+async function inTheOpen(page: Page, car: string, item: string) {
+  await openStepped(page, `bots=1&mode=still&car=${car}`);
+  await page.evaluate(({ x, z }) => {
+    window.game!.place(0, x, z);
+    window.game!.place(1, 30, 30);
+  }, OPEN);
+  await step(page, 100); // the camera has come to rest
+  const { x, y, z } = await page.evaluate(() => window.game!.state.cars[0]);
+  /** Both sides of the car, from beside its wheels to 3.4 m out, and from the ground to its roof. */
+  const sides = async () => (await Promise.all([-1, 1].map((side) => colours(page, [x + 1.4 * side, y + 1.8, z], [x + 3.4 * side, y + 0.3, z])))).flat();
+  const clean = { sides: await sides(), middle: await middle(page, 0.035) };
+  await page.keyboard.press(item);
+  await step(page, 130); // it has fallen, and what flew up when the car picked it up is gone
+  const bot = () => page.evaluate(() => {
+    const [me, other] = window.game!.state.cars;
+    return { far: Math.hypot(other.x - me.x, other.z - me.z), hp: other.hp, grounded: other.grounded };
+  });
+  /** The other car is put down this far to the left, and the key of the skill is pressed. */
+  const begin = (far: number, key: string) => page.evaluate(([far, key, x, z]) => {
+    window.game!.place(1, x - far, z, 0);
+    window.game!.press(key);
+  }, [far, key, OPEN.x, OPEN.z] as const);
+  return { sides, clean, bot, begin };
+}
+/** How much of a part of the picture has been laid over in the colours of water: bright, and more blue than red. */
+const watery = (before: number[][], now: number[][]): number =>
+  now.filter(([r, g, b], i) => b > 150 && b > r + 12 && Math.max(...[r, g, b].map((v, k) => Math.abs(v - before[i][k]))) > 40).length / now.length;
+/** How much of a part of the picture is not what it was. */
+const changed = (before: number[][], now: number[][]): number =>
+  now.filter((c, i) => Math.max(...c.map((v, k) => Math.abs(v - before[i][k]))) > 30).length / now.length;
+
+test('[E36] with an item the lid of Bồn Cầu is a ball of water: it throws out whoever is near without hurting them, and leaves the crosshair free', async ({ page }) => {
+  const { sides, clean, bot, begin } = await inTheOpen(page, 'toilet', 'KeyU');
+  expect(watery(clean.sides, await sides()), 'the wind of the item is no water').toBeLessThan(0.02);
+  const { hp } = await bot();
+  await begin(3.2, 'KeyE');
+  await step(page, 30);
+  await expect(page.locator('.tip')).toContainText('Khiên Cầu Nước');
+  await expect(page.locator('.effects')).toHaveText(/Phản đạn 2\.[45]s\s*Bất tử 2\.[45]s/);
+  for (let i = 0; i < 5; i++) {
+    expect(watery(clean.sides, await sides()), 'water on both sides of the car').toBeGreaterThan(0.2);
+    expect(changed(clean.middle, await middle(page, 0.035)), 'and none of it over the crosshair').toBe(0);
+    await step(page, 24);
+  }
+  // The other car was thrown far out at once, and has not lost anything.
+  expect(await page.evaluate(() => window.game!.sounds.heard)).toContain('fling');
+  const thrown = await bot();
+  expect(thrown.far).toBeGreaterThan(15);
+  expect(thrown).toMatchObject({ hp, grounded: true });
+  await step(page, 110); // three seconds, and the water that falls
+  expect(watery(clean.sides, await sides()), 'it is over').toBeLessThan(0.06);
+});
+
+test('[E36] with an item the flush hides Bồn Cầu: its driver reads so, sees the car faded, and goes on shooting and using skills', async ({ page }) => {
+  await openStepped(page, 'bots=1&mode=still');
+  await page.evaluate(({ x, z }) => {
+    window.game!.place(0, x, z);
+    window.game!.place(1, x, z + 12, 0);
+  }, OPEN);
+  await step(page, 100);
+  await aimAtCar(page, 1);
+  await page.keyboard.press('KeyI');
+  await step(page, 130);
+  const { x, y, z } = await page.evaluate(() => window.game!.state.cars[0]);
+  /** The white tank of the car from behind, and a piece of the floor beside the car. How light they are, 0..255. */
+  const tank = () => colours(page, [x - 0.55, y + 2.1, z - 0.9], [x + 0.55, y + 1.3, z - 0.9]);
+  const light = (list: number[][]) => list.reduce((sum, [r, g, b]) => sum + (r + g + b) / 3, 0) / list.length;
+  const solid = await tank();
+  const white = solid.map((c, i) => (Math.min(...c) > 185 ? i : -1)).filter((i) => i >= 0);
+  expect(white.length / solid.length).toBeGreaterThan(0.5);
+  const floor = light(await colours(page, [x - 4.5, y + 0.02, z - 1], [x - 3, y + 0.02, z + 1]));
+  const { hp } = await page.evaluate(() => window.game!.state.cars[1]);
+  await page.keyboard.press('ShiftLeft');
+  await step(page, 30); // the water that flew up when it went is gone
+  await expect(page.locator('.tip')).toContainText('Xả Nước Tàng Hình');
+  await expect(page.locator('.effects')).toHaveText(/Tăng tốc 2\.[45]s\s*Tàng hình 2\.[45]s/);
+  for (let i = 0; i < 3; i++) {
+    const now = await tank();
+    const [before, faded] = [light(white.map((k) => solid[k])), light(white.map((k) => now[k]))];
+    expect(faded, 'much of the floor shows through it').toBeLessThan(before - 50);
+    expect(faded, 'and it is still there').toBeGreaterThan(floor + 4);
+    await step(page, 30);
+  }
+  // Hidden, it shoots, and shuts its lid.
+  await page.evaluate(() => {
+    const game = window.game!;
+    game.hold('Mouse0', true);
+    game.press('KeyE');
+    game.step(30);
+    game.hold('Mouse0', false);
+  });
+  const [me, other] = await page.evaluate(() => window.game!.state.cars);
+  expect(other.hp).toBeLessThan(hp);
+  expect(me.effects.map((e) => e.kind).sort()).toEqual(['cloak', 'invulnerable', 'speed']);
+  await step(page, 62); // three seconds
+  await expect(page.locator('.effects')).not.toContainText('Tàng hình');
+  const back = await tank();
+  expect(Math.abs(light(white.map((k) => back[k])) - light(white.map((k) => solid[k]))), 'it is as it was').toBeLessThan(6);
+});
+
+for (const [name, car, from, to, much] of [['Máy Xay', 'blender', 315, 360, 0.5], ['Máy Giặt', 'washingMachine', 180, 225, 0.3]] as const) test(`[E37] with an item a tornado stands around ${name}: it draws in whoever is near, throws them far out without hurting them, and leaves the crosshair free`, async ({ page }) => {
+  const { sides, clean, bot, begin } = await inTheOpen(page, car, 'KeyU');
+  /** How much of both sides is laid over in the pink of the smoothie, or the blue of the water. */
+  const tinted = async () => {
+    const now = await sides();
+    return laidOver(clean.sides, now).hues.filter((hue) => hue > from && hue < to).length / now.length;
+  };
+  expect(await tinted(), 'the wind of the item has another colour').toBeLessThan(0.02);
+  const { hp } = await bot();
+  await begin(7, 'KeyE');
+  await step(page, 8);
+  // Still on the ground, and on its way in.
+  const drawn = await bot();
+  expect(drawn.far).toBeLessThan(6.6);
+  expect(drawn.far).toBeGreaterThan(5.3);
+  expect(drawn.grounded).toBe(true);
+  await step(page, 52);
+  await expect(page.locator('.tip')).toContainText('Lốc');
+  for (let i = 0; i < 5; i++) {
+    expect(await tinted(), 'the tornado on both sides of the car').toBeGreaterThan(much);
+    expect(changed(clean.middle, await middle(page, 0.035)), 'and none of it over the crosshair').toBe(0);
+    await step(page, 30);
+  }
+  expect(await page.evaluate(() => window.game!.sounds.heard)).toContain('fling');
+  const thrown = await bot();
+  expect(thrown.far).toBeGreaterThan(15);
+  expect(thrown).toMatchObject({ hp, grounded: true });
+  await step(page, 90); // four seconds, and what is left of it in the air
+  expect(await tinted(), 'it is over').toBeLessThan(0.02);
 });
 
 test('[E35] the giant toilet breaks into a tornado of water with a splash around its foot: narrow in the middle, wide at the top, and soon gone', async ({ page }) => {
@@ -250,11 +387,12 @@ test('[E10] every skill, every item and a knockout are on screen without anythin
       game.press('Mouse0');
       run(70);
     }
-    // A golden shield with its mirrors, bigger jets, and a giant mine right into the other car.
+    // A ball of water that throws the other car off, a flush that nobody else sees, and a giant mine right into the other car.
     for (const [item, key] of [['KeyU', 'KeyE'], ['KeyI', 'ShiftLeft'], ['KeyY', 'KeyQ']]) {
       face();
       game.press(item);
       run(32);
+      if (key === 'KeyE') game.place(1, 0, -17, 2);
       window.aimAt(1);
       game.press(key);
       run(40);
@@ -274,7 +412,8 @@ test('[E10] every skill, every item and a knockout are on screen without anythin
   expect(seen.alive).toBe(false);
   // Every sound of the fight was asked for on the way. The car that went to pieces was a Lavabo.
   expect(seen.heard).toEqual([
-    'flush', 'geyser', 'hurl', 'lavaboWreck', 'lidOpen', 'lidShut', 'mineArmed', 'mineCatch', 'mineRelease', 'mineSet', 'shot', 'smash', 'splat', 'splatWall', 'toss',
+    'fling', 'flush', 'geyser', 'hurl', 'lavaboWreck', 'lidOpen', 'lidShut', 'mineArmed', 'mineCatch', 'mineRelease', 'mineSet', 'shot', 'smash', 'splat', 'splatWall',
+    'toss', 'wash', 'waterFalls', 'whirlBurst',
   ]);
   await noLateShaders(page);
 });
@@ -290,9 +429,9 @@ const HEARD = {
   refrigerator: ['iceShot', 'iceHit', 'iceWall', 'iceSet', 'slip', 'chill', 'iceTick', 'freeze', 'thaw', 'armorUp', 'iceBurst', 'charge', 'fridgeSmash'],
   washingMachine: ['laundry', 'laundryHit', 'laundryWall', 'soapSet', 'slip', 'bubbled', 'bubblePop', 'spinUp', 'fling', 'washerSmash'],
   microwave: ['zap', 'zapHit', 'zapWall', 'heatUp', 'fireBlast', 'doorUp', 'doorDown', 'guardUp', 'pulse', 'burner', 'microwaveSmash'],
-  toaster: ['toast', 'toastHit', 'toastWall', 'butterSet', 'skid', 'crustUp', 'crustDown', 'burner', 'spring', 'stomp', 'toasterSmash'],
+  toaster: ['toast', 'toastHit', 'toastWall', 'butterSet', 'skid', 'crustUp', 'breadBurst', 'crustDown', 'burner', 'spring', 'stomp', 'toasterSmash'],
   riceCooker: ['riceShot', 'riceHit', 'riceWall', 'riceSet', 'stick', 'stuck', 'mineBreak', 'valveBurst', 'steamHit', 'steamUp', 'domeUp', 'vent', 'cookerSmash'],
-  blender: ['fruit', 'fruitHit', 'fruitWall', 'whirlUp', 'fruitBurst', 'bladesOut', 'bladeHit', 'revUp', 'fling', 'blenderSmash'],
+  blender: ['fruit', 'fruitHit', 'fruitWall', 'whirlUp', 'fruitBurst', 'bladesOut', 'revUp', 'fling', 'blenderSmash'],
 };
 /** And this comes with all of them: the shot that opens a trap, and a giant thing leaving the gun. */
 const ALL = ['toss', 'hurl'];
@@ -353,12 +492,12 @@ test.describe('the other nine cars', () => {
             run(84, false);
             run(60);
           }
-          // For the defense, until it is over. The other car stands close by.
+          // For the defense, until it is over. The other car stands so close that it touches what goes around the first one.
           if (!item || item === 'KeyU') {
-            face(4);
+            face(3.6);
             game.press('KeyE');
             for (let i = 0; i < 6; i++) {
-              game.place(1, 0, -16, 2); // some of them push it away
+              game.place(1, 0, -16.4, 2); // some of them push it away
               run(8);
             }
             run(120, false);
@@ -412,12 +551,12 @@ test('[A7] sound starts with the click that starts the game, and stands still wh
   await openMenu(page);
   const state = () => page.evaluate(() => window.game!.sounds.state);
   expect(await state()).toBe('off');
-  await page.getByRole('button', { name: 'Bấm để chơi' }).click();
+  await page.getByRole('button', { name: 'Vào trận' }).click();
   await expect.poll(state).toBe('running');
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'Bấm để chơi tiếp' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Chơi tiếp' })).toBeVisible();
   await expect.poll(state).toBe('suspended');
-  await page.getByRole('button', { name: 'Bấm để chơi tiếp' }).click();
+  await page.getByRole('button', { name: 'Chơi tiếp' }).click();
   await expect.poll(state).toBe('running');
 });
 
@@ -429,12 +568,13 @@ test('[A7] sound stands still in the menu even if the player goes back there bef
     await new Promise((done) => setTimeout(done, 500)); // the browser takes a moment to start sound, and to stop it
     return window.game!.sounds.state;
   });
-  await expect(page.getByRole('button', { name: 'Bấm để chơi tiếp' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Chơi tiếp' })).toBeVisible();
   expect(state).toBe('suspended');
 });
 
 test('[A8] how loud the game is can be set in the menu, and is still set after a reload', async ({ page }) => {
   await openMenu(page);
+  await turnTo(page, 'Cài đặt');
   const volume = page.getByLabel('Âm lượng');
   const set = () => page.evaluate(() => window.game!.sounds.volume);
   await expect(volume).toHaveValue('0.7');

@@ -1,6 +1,6 @@
 import type { CarState, SlotState } from './car';
 import { has } from './effects';
-import { DEFENSE, MOVE, type RushSkill, type ShieldSkill, type Skill, type Tuning } from './tuning';
+import { DEFENSE, MOVE, RAPID, powerOf, type RushSkill, type ShieldSkill, type Skill, type Tuning } from './tuning';
 
 // What the four buttons of a car do right now, and what is running behind them. Nothing in here changes anything.
 
@@ -42,6 +42,12 @@ export function pressureOf(c: CarState, i: number, tuning: Tuning): number | nul
 
 /** Has a slot cooled down? */
 export const ready = (slot: SlotState): boolean => slot.wait === 0;
+/** How long it has to, after this skill. With the item for that never long, but nobody has to wait longer than without it. */
+export const coolDown = (c: CarState, { cooldown }: Skill, tuning: Tuning): number =>
+  has(c, 'rapid') ? Math.min(cooldown, powerOf(RAPID, tuning)!.cooldown) : cooldown;
+/** So many traps of one car may be out there at once. */
+export const trapLimit = (c: CarState | undefined, tuning: Tuning): number =>
+  c && has(c, 'rapid') ? Math.max(tuning.rules.mineLimit, powerOf(RAPID, tuning)!.traps) : tuning.rules.mineLimit;
 
 /**
  * Is a slot free to be used, apart from its own cooldown? No skill of the car itself stands in the way of another one, only

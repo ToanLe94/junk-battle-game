@@ -20,6 +20,8 @@ export interface Sound {
   range?: number;
   /** Goes round and round for as long as it is asked for. */
   loop?: boolean;
+  /** Only this bit of the file, in seconds from its start. Otherwise all of it. */
+  part?: readonly [from: number, to: number];
 }
 
 /** From how far a sound is heard when it says nothing else. */
@@ -53,6 +55,8 @@ export const SOUNDS = {
   // Nộ
   hurl: { files: ['hurl-launch'], volume: 0.8, range: 100 },
   smash: { files: ['toilet-smash'], volume: 1, range: 130 },
+  /** The whirl it leaves lets go of everybody it had: the dash of water of Lavabo, a lot deeper. */
+  whirlBurst: { files: ['water-dash'], volume: 0.9, rate: 0.72, range: 120 },
 
   // Lavabo itself
   lavaboEngine: { files: ['lavabo-engine'], volume: 0.15, loop: true, range: 50 },
@@ -198,6 +202,8 @@ export const SOUNDS = {
   crustDown: { files: ['toast-hit'], volume: 0.35, rate: 0.85, range: 60 },
   crustHit: { files: ['toast-hit'], volume: 0.35, rate: 1.35, jitter: 0.12, range: 70 },
   springBack: { files: ['spring-jump'], volume: 0.5, rate: 1.7, jitter: 0.08, range: 80 },
+  /** A giant slice goes off: the sound of its giant butter, from a lot less of it. */
+  breadBurst: { files: ['butter-smash'], volume: 0.65, rate: 1.35, jitter: 0.06, range: 100 },
 
   // Nồi Cơm Điện itself
   cookerEngine: { files: ['cooker-engine'], volume: 0.32, loop: true, range: 55 },
@@ -243,6 +249,33 @@ export const SOUNDS = {
   bladeHit: { files: ['knife-hit'], volume: 0.45, rate: 1.25, jitter: 0.1, range: 70 },
   revUp: { files: ['monster-start'], volume: 0.65, rate: 1.35, range: 90 },
   hover: { files: ['hover-jets'], volume: 0.5, rate: 1.1, loop: true, range: 60 },
+
+  // The traps from the sky. A bomb ticks in time with the way it rocks, so that is one tick out of a whole alarm clock, a lot deeper.
+  trapLands: { files: ['stomp'], volume: 0.5, rate: 1.15, jitter: 0.06, range: 60 },
+  tick: { files: ['bomb-tick'], part: [0, 0.1], volume: 0.6, rate: 0.7, range: 45 },
+  bombBlast: { files: ['bomb-blast'], volume: 1, range: 150 },
+  // Kẹo Cao Su, Dây Thừng and Xích Sắt take hold of a car, and let go of it
+  gumCatch: { files: ['plunger-catch'], volume: 0.9, rate: 1.2, range: 90 },
+  gumPop: { files: ['plunger-pop'], volume: 0.7, rate: 1.25, jitter: 0.05, range: 70 },
+  ropeCatch: { files: ['laundry-shot'], volume: 0.75, rate: 1.5, range: 90 },
+  ropeSnap: { files: ['wood-knock'], volume: 0.7, rate: 1.5, range: 70 },
+  chainLock: { files: ['root-lock'], volume: 1, rate: 0.8, range: 100 },
+  chainBreak: { files: ['dishes-burst'], volume: 0.5, rate: 1.25, range: 80 },
+
+  // The items that are not for one skill. This goes out over the whole arena when one for everybody appears, and deeper when it is taken.
+  signal: { files: ['sound-wave'], volume: 0.75, rate: 0.85 },
+  // Sét Đánh: it charges over the car, and then a bang, a roll and a crackle at once
+  storm: { files: ['microwave-beam'], volume: 0.4, rate: 0.9, loop: true, range: 45 },
+  thunderClap: { files: ['shotgun-blast'], volume: 0.9, rate: 0.7, range: 160 },
+  thunderRoll: { files: ['fire-blast'], volume: 1, rate: 0.62, range: 200 },
+  thunderFizz: { files: ['jam-burst'], volume: 0.4, rate: 1.2, range: 70 },
+  // Trói Chân Tất Cả: iron on the ground, and four cuffs that shut
+  ironFalls: { files: ['stomp'], volume: 0.95, rate: 0.75, range: 110 },
+  ironLock: { files: ['root-lock'], volume: 1, rate: 0.65, range: 100 },
+  // Hồi Chiêu Liên Tục: a zap and the bell of the alarm clock. It ticks again shortly before it runs out.
+  rapidUp: { files: ['guard-up'], volume: 0.6, rate: 1.25, range: 80 },
+  bell: { files: ['mirror-ping'], volume: 0.55, rate: 1.3, range: 80 },
+  hurry: { files: ['bomb-tick'], part: [0, 0.1], volume: 0.5, rate: 1.15, range: 30 },
 } satisfies Record<string, Sound>;
 
 export type SoundId = keyof typeof SOUNDS;

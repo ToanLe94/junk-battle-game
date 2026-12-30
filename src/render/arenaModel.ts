@@ -8,14 +8,15 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import type { Arena, Solid } from '../game/arena';
-import { Air, BOLT_ORDER, CLOUD_ORDER, Sheets, hang } from './arenaAir';
+import { Air, BOLT_ORDER, CLOUD_ORDER, Sheets, hang, type Moving } from './arenaAir';
 import { readArena, type ArenaFile, type ArenaMesh } from './arenaFile';
 import { fade, type ArenaLook, type CarBox, type Eye } from './arenaLook';
 import { toneOf } from './arenaTones';
 import { createArenaMaterial, type ArenaMaterialOptions, type ArenaShader } from './arenaToon';
+import { Molten } from './lavaToon';
 import { NeonGlow } from './neonGlow';
 import { loadPicture } from './picture';
-import { SUN_VIEW, drawDepth, drawGroundLight } from './sunlight';
+import { drawDepth, drawGroundLight, sunView } from './sunlight';
 
 // An arena that was built in Blender (tools/arena). Everything of one kind is one mesh, so all of it costs about ten
 // draw calls. The rules never look at it: they have simple shapes of their own from data/arenas.json. The scripts for
@@ -24,11 +25,12 @@ import { SUN_VIEW, drawDepth, drawGroundLight } from './sunlight';
 /** Every arena in assets/arenas, by its id. Vite turns each into the address of a file. */
 const FILES = import.meta.glob<string>('../../assets/arenas/*.glb', { query: '?url', import: 'default', eager: true });
 
-/** Just this side of the end of the world, and a little nearer: the Earth hides the glow around it. */
+/** Just this side of the end of the world, and a little nearer: the Earth hides the glow around it, and stars stand before the night. */
 const SKY = '0.99999';
 const NEAR_SKY = '0.99998';
 /** The order of what is see-through: the sky, light and shadow under the cars (0 and less), the fence, all effects, and at last what fades. */
 const SKY_ORDER = -100;
+const PLANET_ORDER = -99;
 const FENCE_ORDER = 1;
 const FADING_ORDER = Infinity;
 
@@ -57,31 +59,38 @@ async function buildArenaModel(file: ArenaFile, arena: Arena, root: TransformNod
   for (const texture of textures) texture.anisotropicFilteringLevel = 8;
   const pictures = Object.fromEntries(names.map((name, i) => [name, textures[i]]));
 
-  const { meshes } = file;
-  /** Is it built in the clouds? Then its floors are part of the scenery, dirt lies on everything, and the clouds close over what is deep. */
-  const { abyss } = arena;
+  const { meshes, across } = file;
+  /**
+   * Is it built in the clouds? Then its floors are part of the scenery, and the clouds close over what is deep. Is it a rock with
+   * a `coast`? Then lava runs through it. On both there is dirt on everything that is built.
+   */
+  const { coast } = arena;
+  const abyss = arena.abyss && !coast;
   const build = (name: string): Mesh => buildMesh(meshes[name], root);
   /** The faces with ink around them, once more. */
   const lines = (mesh: Mesh): Mesh => twin(mesh, `${mesh.name}Ink`, linedFaces(meshes[mesh.name]));
   const things = build('things');
   const relics = build('relics');
-  const outside = build('outside');
+  /** What belongs to no thing: around the arena, or everything that nature carved. */
+  const scenery = build(coast ? 'stone' : 'outside');
   const ground = build('ground');
-  const ink = [things, relics, outside].map(lines);
+  const ink = [things, relics, scenery].map(lines);
 
   // Whatever has lines is solid enough to throw a shadow. Ground is never so steep that it throws one on itself, but floors
   // throw theirs on what lies deeper.
-  const depth = (await drawDepth(scene, abyss ? [...ink, ground] : ink, tone)).depthStencilTexture!;
-  const light = await drawGroundLight(scene, ground, depth, tone);
+  const view = sunView(across);
+  const depth = (await drawDepth(scene, abyss ? [...ink, ground] : ink, tone, view)).depthStencilTexture!;
+  const light = await drawGroundLight(scene, ground, depth, tone, view, across);
 
   /** How well each thing is to be seen, by its number in the file. Number 0 is everything that never fades. */
-  const seen: number[] = Array.from({ length: 1 + mostThings(meshes.things, meshes.relics) }, () => 1);
-  const dirt = { dust: pictures.grime, defines: abyss ? ['GRIME'] : [] };
-  const foot = abyss ? ['FOOT'] : [];
+  const seen: number[] = Array.from({ length: 1 + mostThings(...[meshes.things, meshes.relics, meshes.stone].filter(Boolean)) }, () => 1);
+  const dirt = { dust: pictures.grime, defines: pictures.grime ? ['GRIME'] : [] };
+  /** What is special about the scenery: it stands in the clouds, or in the lava. */
+  const kind = abyss ? ['FOOT'] : coast ? ['STONE'] : [];
   const worn = { picture: pictures.worn, defines: ['PICTURE'] };
   const make = (name: string, shader: ArenaShader, options?: ArenaMaterialOptions) => createArenaMaterial(scene, name, shader, tone, options);
   const solid = (name: string, options: ArenaMaterialOptions, ...defines: string[]) =>
-    make(name, 'junkThing', { sunView: SUN_VIEW, depth, seen, steps: 'thing', ...options, defines: [...(options.defines ?? []), ...defines] });
+    make(name, 'junkThing', { sunView: view, depth, seen, steps: 'thing', ...options, defines: [...(options.defines ?? []), ...defines] });
   const drawing = (name: string, options: ArenaMaterialOptions, ...defines: string[]) => {
     const material = solid(name, options, 'INK', ...defines);
     material.cullBackFaces = false; // only the far side of the bigger copy shows, as a line around the thing
@@ -89,13 +98,13 @@ async function buildArenaModel(file: ArenaFile, arena: Arena, root: TransformNod
   };
   things.material = solid('things', dirt);
   relics.material = solid('relics', worn);
-  outside.material = solid('outside', dirt, ...foot);
+  const natural = scenery.material = solid(scenery.name, dirt, ...kind);
   ground.material = make('arenaGround', 'junkGround', abyss
     ? { light, picture: pictures.steel, dust: pictures.grime, stains: pictures.stains, defines: ['DECKS'] }
-    : { light, picture: pictures.ground, dust: pictures.dust, defines: ['DUST'] });
+    : { light, across, picture: pictures.ground, dust: pictures.dust, defines: coast ? ['DUST', 'ROCK'] : ['DUST'] });
   if (meshes.plain) build('plain').material = solid('plain', { steps: 'plain' });
   ink[0].material = ink[1].material = drawing('ink', {});
-  ink[2].material = drawing('inkOutside', {}, ...foot);
+  ink[2].material = drawing('inkOutside', {}, ...kind);
 
   // While something fades, it is drawn by copies of these meshes that show nothing else: first its faces, so that
   // nothing inside it shows through, and then the lines around it.
@@ -107,28 +116,27 @@ async function buildArenaModel(file: ArenaFile, arena: Arena, root: TransformNod
     new Excerpt(ink[0], meshes.things, linedFaces(meshes.things), fadedLine),
     new Excerpt(ink[1], meshes.relics, linedFaces(meshes.relics), fadedLine),
   ];
+  if (coast) {
+    fading.push(
+      new Excerpt(scenery, meshes.stone, meshes.stone.indices, solid('stoneFading', { ...faded, ...dirt }, 'FADING', ...kind)),
+      new Excerpt(ink[2], meshes.stone, linedFaces(meshes.stone), drawing('inkStoneFading', faded, 'FADING', ...kind)),
+    );
+  }
 
-  const sheer = build('sheer');
   const energy = make('sheer', abyss ? 'junkSheer' : 'junkFlat', { blend: true });
-  energy.backFaceCulling = false;
-  energy.disableDepthWrite = true;
-  sheer.material = energy;
-  sheer.alphaIndex = FENCE_ORDER;
+  if (meshes.sheer) hang(build('sheer'), energy, FENCE_ORDER);
 
   if (meshes.earth) build('earth').material = make('earth', 'junkFlat', { picture: pictures.earth, defines: ['PICTURE', `SKY ${NEAR_SKY}`] });
   if (meshes.sky) {
     const sky = build('sky');
-    const stars = make('stars', 'junkFlat', { blend: true, defines: [`SKY ${SKY}`] });
-    stars.backFaceCulling = false;
-    stars.disableDepthWrite = true;
-    sky.material = stars;
-    sky.alphaIndex = SKY_ORDER;
+    hang(sky, make('stars', 'junkFlat', { blend: true, defines: [`SKY ${meshes.dome ? NEAR_SKY : SKY}`] }), SKY_ORDER);
   }
   if (meshes.dome) {
     const dome = build('dome');
-    dome.material = make('dome', 'junkFlat', { picture: pictures.sky, defines: ['PICTURE', `SKY ${NEAR_SKY}`] });
+    dome.material = make('dome', 'junkFlat', { picture: pictures.sky, defines: ['PICTURE', `SKY ${meshes.sky ? SKY : NEAR_SKY}`] });
     dome.material.backFaceCulling = false;
   }
+  if (meshes.planets) hang(build('planets'), make('planets', 'junkFlat', { picture: pictures.planets, blend: true, defines: ['CLEAR', `SKY ${NEAR_SKY}`] }), PLANET_ORDER);
   scene.clearColor = Color4.FromHexString(`${tone.clear}ff`);
 
   // The light around the lamps comes from a picture of its own, with everything black that is not a lamp.
@@ -140,11 +148,22 @@ async function buildArenaModel(file: ArenaFile, arena: Arena, root: TransformNod
   // On the ground only lamps count, and the things they are part of. All others have simple shapes there. Between decks there
   // are lamps below the floor as well, so everything has to be there to hide them.
   const lit = litThings(meshes.things);
-  const glow = abyss
-    ? new NeonGlow(scene, [lamps(things, 'lamps', meshes.things.indices), lamps(outside, 'farLamps', meshes.outside.indices, ...foot)], [relics, ground], [], any)
-    : new NeonGlow(scene, [lamps(things, 'lamps', shiningFaces(meshes.things, lit)), lamps(outside, 'farLamps', shiningFaces(meshes.outside))], [relics],
-      arena.solids.filter((s) => !s.open && !lit.has(s.thing + 1)), any);
-  return new ArenaModel(seen, fading, glow, abyss ? hangAir(build, meshes, pictures, make, energy) : null);
+  const boxes = arena.solids.filter((s) => !s.open && s.kind !== 'cliff' && !lit.has(s.thing + 1));
+  if (abyss) {
+    const glow = new NeonGlow(scene, [lamps(things, 'lamps', meshes.things.indices), lamps(scenery, 'farLamps', meshes.outside.indices, ...kind)], [relics, ground], [], any);
+    return new ArenaModel(seen, fading, glow, hangAir(build, meshes, pictures, make, energy));
+  }
+  const inside = lamps(things, 'lamps', shiningFaces(meshes.things, lit));
+  if (coast) {
+    // Lava shines as well. What hides it is the ground it lies in.
+    const lava = build('lava');
+    const runs = make('lava', 'junkLava', { picture: pictures.crust });
+    const shines = make('lavaLight', 'junkLava', { picture: pictures.crust, defines: ['GLOW'] });
+    runs.backFaceCulling = shines.backFaceCulling = false;
+    lava.material = runs;
+    return new ArenaModel(seen, fading, new NeonGlow(scene, [inside, { mesh: lava, material: shines }], [relics, ground, scenery], boxes, any), new Molten([runs, shines, natural]));
+  }
+  return new ArenaModel(seen, fading, new NeonGlow(scene, [inside, lamps(scenery, 'farLamps', shiningFaces(meshes.outside))], [relics], boxes, any), null);
 }
 
 /** Clouds and lightning, and what makes them move. */
@@ -167,7 +186,7 @@ export class ArenaModel implements ArenaLook {
   private shown = '';
 
   /** `seen` is read by the shaders for every picture. */
-  constructor(private readonly seen: number[], private readonly fading: Excerpt[], private readonly glow: NeonGlow, private readonly air: Air | null) {}
+  constructor(private readonly seen: number[], private readonly fading: Excerpt[], private readonly glow: NeonGlow, private readonly air: Moving | null) {}
 
   update(hiding: ReadonlySet<Solid>, cars: CarBox[], dt: number, eye: Eye): void {
     const hidden = new Set([...hiding].map((s) => s.thing + 1));

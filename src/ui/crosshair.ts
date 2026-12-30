@@ -2,6 +2,12 @@ import { setText, el } from './dom';
 import { svg } from './icons';
 
 const RING = 21;
+/** The inner ring in four parts, and a mark between each two of them. */
+const TICKS = `${[0, 1, 2, 3].map((i) => {
+  const at = (angle: number, r: number) => `${(r * Math.cos(angle)).toFixed(1)} ${(r * Math.sin(angle)).toFixed(1)}`;
+  const turn = (i * Math.PI) / 2;
+  return `M${at(turn + 0.45, 12)}A12 12 0 0 1 ${at(turn + Math.PI / 2 - 0.45, 12)}M${at(turn, 9)}L${at(turn, 18)}`;
+}).join('')}`;
 const AROUND = 2 * Math.PI * RING;
 /** The two arcs of a cone reach this far up and down around the ellipse they are part of: the sine and the cosine of 50°. */
 const ARC = { up: 0.77, out: 0.64 };
@@ -23,7 +29,7 @@ export class Crosshair {
 
   constructor() {
     const picture = svg('-90 -90 180 180', `
-      <circle class="dark" r="12"/><circle class="line" r="12"/><circle class="dot" r="2.5"/>
+      <path class="dark" d="${TICKS}"/><path class="line" d="${TICKS}"/><circle class="dot" r="2.5"/>
       <circle class="track" r="${RING}"/><circle class="reload" r="${RING}" transform="rotate(-90)" stroke-dasharray="${AROUND}"/>
       <path class="cone"/>
       <g class="marker"><path d="M-9-9l-9-9M9-9l9-9M-9 9l-9 9M9 9l9 9"/></g>

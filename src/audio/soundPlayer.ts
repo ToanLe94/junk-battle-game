@@ -180,7 +180,8 @@ export class SoundPlayer {
       pan.pan.value = cue.own ? 0 : side(ear, cue.x, cue.z);
       source.connect(level).connect(pan).connect(master);
       source.onended = () => pan.disconnect();
-      source.start(0, clip.lead);
+      const [from, to = Infinity] = sound.part ?? [clip.lead];
+      source.start(0, from, Math.min(to - from, clip.buffer.duration));
     }
   }
 

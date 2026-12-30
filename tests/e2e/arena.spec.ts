@@ -29,7 +29,7 @@ test('[R6] a player who changes nothing starts on the Moon', async ({ page }) =>
   await page.goto('/');
   await page.waitForFunction(() => typeof window.game?.step === 'function');
   await expect(page.locator('.menu')).toContainText('Mặt Trăng');
-  await page.getByRole('button', { name: 'Bấm để chơi' }).click();
+  await page.getByRole('button', { name: 'Vào trận' }).click();
   await page.keyboard.down('KeyW');
   await page.waitForFunction(() => Math.hypot(window.game!.state.cars[0].vx, window.game!.state.cars[0].vz) > 6);
   expect((await page.evaluate(() => window.game!.view)).triangles).toBeGreaterThan(MODEL);
@@ -61,9 +61,42 @@ test('[R6] without its model Sao Mộc is drawn in simple shapes: floors, bridge
   expect(floor).not.toEqual(below);
 });
 
+test('[R6] without its model Đảo Dung Nham is drawn in simple shapes: the land, lava that looks like lava, and nothing beyond the edge', async ({ page }) => {
+  const said: string[] = [];
+  page.on('console', (m) => m.text().includes('mix') && said.push(m.text()));
+  await page.route('**/mix-*.glb', (route) => route.fulfill({ status: 200, body: 'not a model' }));
+  await openStepped(page, 'arena=mix&bots=0');
+  expect(said).toHaveLength(1);
+  const { view } = await place(page, 1.5, 44, 180 * DEG, 20); // in the northern river
+  expect(view.triangles).toBeLessThan(100_000); // one square of ground for each metre, and that is a lot of ground
+  const [[red, green, blue]] = await pixels(page, [[1.5, -2, 36]]);
+  expect(red).toBeGreaterThan(150);
+  expect(red - blue).toBeGreaterThan(80);
+  expect(red - green).toBeGreaterThan(40);
+});
+
+test('[R17] a car in the lava burns: it loses health, everybody sees the fire, and the lava flows', async ({ page }) => {
+  await openStepped(page, 'arena=mix&bots=0');
+  const { car } = await place(page, 1.5, 44, 180 * DEG, 60);
+  expect(car.y).toBeCloseTo(-2, 5);
+  const { hp } = car;
+  const [before] = [await small(page)];
+  const later = await page.evaluate(() => {
+    window.game!.step(180);
+    return window.game!.state.cars[0];
+  });
+  expect(later.alive).toBe(true);
+  expect(hp - later.hp).toBeGreaterThan(0.25 * hp);
+  await expect(page.locator('.hud')).toContainText('Tìm bờ thoải');
+  const now = await small(page);
+  const moved = now.filter((spot, i) => spot.some((v, k) => Math.abs(v - before[i][k]) > 25)).length / now.length;
+  expect(moved).toBeGreaterThan(0.03);
+});
+
 for (const [arena, name, x, z, yaw] of [
   ['moon', 'the Moon', -15.9, 25.4, 2.58], // under a bridge, which fades
   ['jupiter', 'Sao Mộc', 15.5, 39.5, 162 * DEG], // behind crates that do
+  ['mix', 'Đảo Dung Nham', 12.8, 33.5, 150 * DEG], // a bridge, a river and half of the map in front of it
 ] as const) {
   test(`[R7] ten cars in a fight on ${name} stay in the budget of the picture, and no shader is built on the way`, async ({ page }) => {
     await watchShaders(page);
@@ -208,9 +241,10 @@ test('[R9] lamps and neon tubes light up the air around them and nothing else, u
   expect(Math.max(...back)).toBeLessThan(8);
 });
 
-for (const [arena, colour, x, z, yaw] of [
-  ['moon', [23, 26, 38], -9.6, -21.7, 352 * DEG], // blocks, crates, the washer and the fridge
-  ['jupiter', [26, 17, 11], 14, 28, 0], // crates on the northern floor
+for (const [arena, colour, x, z, yaw, least] of [
+  ['moon', [23, 26, 38], -9.6, -21.7, 352 * DEG, 0.004], // blocks, crates, the washer and the fridge: 0.8%, and 0.1% without ink, for a few other things are as dark
+  ['jupiter', [26, 17, 11], 14, 28, 0, 0.0015], // crates on the northern floor: 0.28%, and 0.01% without
+  ['mix', [20, 22, 32], 20, -40, 20 * DEG, 0.004], // 0.78%, and 0.13% without: with much sky in the picture more is as dark
 ] as const) test(`[R12] what stands in the arena has a line of ink around it: ${arena}`, async ({ page }) => {
   await openStepped(page, `arena=${arena}&bots=0&glow=0`);
   await place(page, x, z, yaw, 20);
@@ -224,6 +258,6 @@ for (const [arena, colour, x, z, yaw] of [
     for (let i = 0; i < data.length; i += 4) if (Math.hypot(data[i] - red, data[i + 1] - green, data[i + 2] - blue) < 7) count++;
     return count / (width * height);
   }, colour);
-  expect(ink).toBeGreaterThan(0.004); // 0.8%, and 0.1% without: a few other things are as dark
+  expect(ink).toBeGreaterThan(least);
   expect(ink).toBeLessThan(0.03);
 });

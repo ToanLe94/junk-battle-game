@@ -1,7 +1,7 @@
 # Mô hình 3D của xe (Car models)
 
-Trạng thái: **đã làm cả 10 xe** (v2.2, 2026-12-28). Mọi xe có mô hình 3D và chạy trong game; khối hộp chỉ còn hiện khi một file tải lỗi.
-Mô hình của năm xe cuối **chờ bạn xem và duyệt**. Kết quả kiểm ở cuối mục 9.
+Trạng thái: **đã làm cả 10 xe** (v2.4, 2026-12-30). Mọi xe có mô hình 3D và chạy trong game; khối hộp chỉ còn hiện khi một file tải lỗi.
+Mô hình của năm xe cuối và của Tủ Lạnh bản mới **chờ bạn xem và duyệt**. Kết quả kiểm ở cuối mục 9.
 
 | Bản | Có gì mới |
 | --- | --- |
@@ -12,6 +12,8 @@ Mô hình của năm xe cuối **chờ bạn xem và duyệt**. Kết quả ki�
 | v2.0 | Máy Giặt, Nồi Cơm Điện, Máy Xay, Thớt, Lò Vi Sóng, theo bộ ảnh mới. Lồng giặt quay, dao chém |
 | v2.1 | Theo bộ skill mới của chín xe (`skills.md` v5.0). Hình xe giữ nguyên, không gen lại. Dao của Thớt bay ra từ hai đèn bên cạnh tài xế thay cho chai tương. Bỏ bánh to ra và bay là là; xe đang lao húc thì xoay tít hoặc hóa thành thứ khác (mục 3.5) |
 | v2.2 | Theo ba góp ý của bạn sau khi xem trong game. Kính trước của Tủ Lạnh và kính sau của Lò Vi Sóng là kính thật: trong suốt, thấy tài xế ngồi bên trong (mục 3.5). Máy Xay và Lò Vi Sóng to hơn (mục 4.1). Không gen lại xe nào |
+| v2.3 | Tủ Lạnh gen lại theo ảnh thiết kế mới của bạn (`Mockup-References/Cars/RefrigeratorCar.png`): thùng xanh bạc hà, nóc kem, khung gầm xám sẫm, dàn ngưng sau lưng, không còn ánh xanh. Rig viết lại từ đầu (mục 3.2). Bốn ảnh của bản trước nằm ở `Views/old/Refrigerator_v2_*.png` |
+| v2.4 | Tài xế của Tủ Lạnh, bị Tripo nặn móp, được thay bằng tài xế của Bồn Cầu, theo góp ý của bạn (mục 3.2, `guest`). Không gen lại, không tốn credit |
 
 Brief yêu cầu "thử trên 1 xe trước khi làm hàng loạt", và nêu một rủi ro: không biết tách tháp pháo, bánh xe khỏi mô hình Tripo
 có sạch không. Bản thử này trả lời: **tách sạch được**, nếu gen bằng Smart Mesh (mục 3.1).
@@ -40,7 +42,7 @@ Quy ước: mét, giây, độ. Trong game, x là bên phải xe, y là lên tr�
 | Lò Nướng Bánh giật khi bắn | Cần cẩu hất lên 10° rồi hạ xuống | Nó treo trên một trục: lùi lại như súng thường thì rời khỏi trục |
 | Đường đạn | Không đổi luật. Hình vẽ bắt đầu ở đầu nòng mô hình | Luật ở `skills.md` mục 3.4: đạn thật ra từ trục xe |
 
-Của ba xe mới (v1.5):
+Của ba xe mới (v1.5). Những dòng về Tủ Lạnh của bản này và của bản v2.2 đã bỏ: mô hình đó được thay ở bản v2.3, xem bảng cuối.
 
 | Điểm | Đã chọn | Vì sao |
 | --- | --- | --- |
@@ -53,10 +55,6 @@ Của ba xe mới (v1.5):
 | Khẩu trên mũi của Lavabo | Một khẩu ở giữa, cao hơn thiết kế một chút | Tripo nặn ra hai khẩu: một theo ảnh trước, một theo ảnh bên |
 | Ba nòng của Chảo | Một nòng trên, hai nòng dưới, như ảnh mặt trước. Ba ống phát sáng nối nòng với thân súng cũng được ghép thêm | Tripo chỉ nặn một nòng dưới và bỏ mất ba ống |
 | Ống mềm sau súng của Chảo | Bỏ | Giống Bồn Cầu: súng quay là ống tuột khỏi xe |
-| Bình đá bên trái của Tủ Lạnh | Ảnh gương của bình bên phải | Tripo bỏ mất |
-| Cửa sổ bên phải của Tủ Lạnh | Khoét vách để thấy tài xế, như thiết kế | Tripo bịt kín |
-| Nòng của Tủ Lạnh lúc quay ra sau | Ngẩng ít nhất 16° | Nóc phía sau cao hơn nóc phía trước. Nằm ngang thì nòng đâm vào nóc |
-| Ống nhỏ trên nóc và đá lởm chởm ở hai góc sau của Tủ Lạnh | Bỏ | Ống tuột khỏi nóc khi súng quay. Đá ở góc là mảnh vụn, không ra hình gì |
 | Mười xe cùng là mô hình thì vượt 300 nghìn tam giác | Xe cách camera từ 14 m trở đi vẽ bằng khoảng nửa số tam giác, cùng những đỉnh đó | Đo trên Mặt Trăng: 5–9% khung hình vượt ngân sách. Ở 14 m thì chỗ lệch nhất chỉ bằng ba điểm ảnh (mục 3.6) |
 
 Của năm xe cuối (v2.0):
@@ -83,15 +81,30 @@ Của bản v2.2 (kính và kích thước):
 | --- | --- | --- |
 | Kính "trong suốt" trông thế nào | Trong, ánh xanh rất nhạt, có hai vệt sáng chéo như kính trong phim hoạt hình. Nhìn được từ cả hai phía | Trong hẳn thì không ai biết ở đó có kính. Vệt sáng nằm lệch về một bên để không che mặt tài xế |
 | Quanh ô kính | Một dải sẫm màu như gioăng cao su, rộng khoảng 4 cm | Kính không có viền đen như các mảnh khác. Dải sẫm thay cho nét mực đó |
-| Tài xế của Tủ Lạnh, khi không còn hình vẽ | Là tài xế 3D vốn ngồi sẵn sau tấm kính, thêm hai mắt vẽ lên mặt. Mũ của anh ta sẫm màu, không trắng như ảnh thiết kế | Tripo in mặt tài xế lên tấm kính, nên mặt của tài xế 3D để trống. Sơn lại mũ cho trắng tốn khoảng 100 tam giác, mà xe này chỉ còn dư 32 (mục 4.5) |
-| Vô lăng của Tủ Lạnh | Lùi vào trong cabin 16 cm, vào đúng tay tài xế. Hốc trụ lái dưới chân kính được đậy bằng một tấm cùng màu | Vô lăng nhô ra trước mặt kính 13 cm. Trước đây hình vẽ che mất |
-| Cục sẫm sau gáy mũ của tài xế Tủ Lạnh | Bỏ | Không ảnh thiết kế nào có. Bỏ đi thì có 72 tam giác cho ô kính và hai mắt |
 | Vách trong sau lưng tài xế Lò Vi Sóng | Bỏ phần phía trên cái kệ sau ghế | Thùng sau cabin rỗng và dày nửa mét. Vách trong của nó đứng giữa tài xế và ô kính, trên đó cũng in một cái mũ |
 | Máy Xay "bằng Thớt" | Cùng khung kích thước với Thớt, 3.3 × 2.3 × 3.3 m. Mô hình ra 3.03 × 2.30 × 3.22 m, to hơn trước 16% | Hai xe khác dáng, nên không bằng nhau ở cả ba chiều được. Máy Xay vừa khít chiều rộng của khung |
 | Lò Vi Sóng "bằng Thớt" | To hơn trước 13%: 2.52 × 2.15 × 3.58 m, trong khung 2.6 × 2.15 × 3.6 m. Thân xe vẫn ngắn hơn Thớt | Chảo phóng sóng dựng thẳng lên thì cao 4.22 m, sát mức 4.25 m mà đường ngắm của camera cho phép (M3). Đặt vào khung của Thớt thì xe chỉ to thêm 4%, vì khung đó thấp so với khẩu súng này |
 | Va chạm của hai xe to lên | Không đổi: vẫn là vòng tròn bán kính 1.2 m của hạng Nhẹ | Đổi bán kính là đổi cách lái và những khe xe chui lọt trên sân. Mũi và đuôi Máy Xay giờ lấn ra ngoài vòng đó 31 cm (trước 10 cm), Lò Vi Sóng 6 cm |
 | Trúng đạn | Theo cỡ mới: khối trúng đạn và chỗ đạn rời xe cao lên cùng xe (mục 6) | Luật lấy chiều cao từ `data/cars.json`. Xe to hơn thì dễ trúng hơn một chút |
 | Kính lúc xe trúng đòn | Không chớp trắng | Tài xế và cabin sau kính đã trắng. Kính chớp theo thì phải dựng thêm một shader |
+
+Của Tủ Lạnh bản mới (v2.3):
+
+| Điểm | Đã chọn | Vì sao |
+| --- | --- | --- |
+| Hai bên hông | Bên trái là ảnh gương của bên phải: một động cơ ngắn có đai sáng, và một bình đá in bông tuyết ở góc sau | Tripo nặn bên phải theo hai ảnh bên hông, còn bên trái theo ảnh mặt sau: động cơ dài hơn, có ống trên lưng, không có bình đá. Hai ảnh bên hông khớp nhau, và là hai mặt người chơi thấy nhiều |
+| Mặt sau | Hai bình đá đứng ở hai góc, che miệng hai động cơ. Ảnh mặt sau của thiết kế vẽ hai miệng động cơ mà không có bình | Hệ quả của dòng trên: ba ảnh đó không cùng tả một chiếc xe |
+| Pháo cao hơn thiết kế | Mọi thứ quay được nằm cao hơn 17 cm, trên một cột tròn. Tấm đế dưới hai tay đỡ cao thêm 3 cm nữa | Hai tay đỡ và tấm đế rộng hơn nóc cabin, mà thùng tủ sau cabin lại cao hơn nóc đó: để như Tripo nặn thì xoay ngang là chúng đâm vào thùng |
+| Nòng pháo | Lúc nghỉ nằm ngang (thiết kế vẽ chếch lên 12°). Phía trước và hai bên chúi nhiều nhất 8°. Quay ra sau thì gần như nằm ngang, trên hai quai của nóc thùng (mục 4.8) | Chúi quá 8° là ống dưới nòng chạm đế của chính khẩu pháo |
+| Ống từ phễu xuống nóc thùng | Bỏ. Vết tròn nó để lại trên nóc được tô bằng màu nóc | Như Bồn Cầu: súng xoay là ống tuột ra |
+| Ống vòng dưới nòng | Ôm sát nòng, sâu bằng nửa thiết kế | Thõng như thiết kế thì đâm vào tấm đế ngay khi nòng chúi |
+| Kính trước | Một tấm kính làm mới, nằm trong khung, ngả ra sau 19° như hai trụ. Mép trên dừng dưới mái hiên của nóc cabin 7 cm | Tripo để khung kính trống, thiết kế thì vẽ kính. Mái hiên chìa ra trước khung 18 cm, nên camera của game, vốn luôn nhìn chúi xuống, không thấy khe đó |
+| Tài xế (v2.4) | Là tài xế của Bồn Cầu, cùng vô lăng, nhỏ bằng hai phần ba, ngồi đúng giữa cabin. Ghế dịch vào giữa theo | Tài xế Tripo nặn có cái đầu hẹp, nhọn và nghiêng, mặt có vết lõm. Cỡ mới là cỡ thiết kế vẽ: mũ rộng 56 cm, gần nửa ô kính |
+| Tam giác cho tài xế mới | Đầu giữ nguyên từng đỉnh. Áo, tay và vô lăng được tỉa bớt, phần không ai thấy thì bỏ: 1 588 còn 1 104. Hai móc kéo, vỏ xe và dàn ngưng nhường lại 196 tam giác | Xe chỉ được 7 500 tam giác. Tỉa cả cái đầu thì viền đen quanh mũ lởm chởm |
+| Mảng tối trên vách trái của thùng | Tô lại bằng màu vách, cùng một đốm đen phía trên | Tripo vẽ tối chỗ động cơ dài áp vào vách, rộng hơn động cơ mới |
+| Chiếc lá cạnh quả táo trong phễu | Bỏ | Nó mỏng tới mức bản ít tam giác làm mất nó: ở xa không có lá, lại gần thì có (M13) |
+| Bánh xe | Bánh trước phải làm mẫu cho cả bốn. Không thay nửa nào bằng ảnh gương | Lốp và mặt ngoài của mâm đều nét. Mặt trong của mâm nhòe, nhưng chỉ lộ khi nhìn xuyên gầm xe; sửa thì mỗi bánh tốn thêm khoảng 70 tam giác |
+| Dàn ngưng sau lưng | Giữ như Tripo nặn: một tấm lưới mịn trong khung ống | Thiết kế vẽ ống uốn chữ chi trên lá tản nhiệt. Ở texture 1024 điểm ảnh thì chỉ còn là lưới |
 
 ## 1. Tổng quan (Overview)
 
@@ -182,6 +195,7 @@ bị nhòe, bị đen ở chỗ không ảnh nào thấy. Mỗi dòng chọn m�
 | `drop` | `true`: bỏ đi |
 | `move` | Dời đi `[x, y, z]`, theo tọa độ file gốc |
 | `paint` | Tô một màu: màu ở điểm `[u, v]` của texture, từ 0 đến 1 tính từ góc trên bên trái |
+| `thin` | Vẽ bằng ít tam giác hơn, trên những đỉnh nó đã có, không chỗ nào lệch quá chừng này (đơn vị của file gốc). Để dành tam giác cho chỗ khác |
 | `part` | Từ đây mảnh này thuộc bộ phận có tên đó, hộp của các bộ phận nói gì cũng vậy. Ô kính cắt ra từ giữa một vách có tâm trùng với phần vách còn lại, nên không hộp nào tách được hai thứ |
 
 Các dòng làm lần lượt từ trên xuống, trước khi chia bộ phận, nên hộp trong `parts` tính theo mô hình đã sửa. File gốc không bị
@@ -203,11 +217,12 @@ xe, thay ống mềm bằng ống ngắn hơn, dẹp mọi thứ nó chạm ph�
 Chảo có mười hai dòng: nửa lốp nhòe (hai dòng); bỏ ống mềm và đầu cắm của nó (hai dòng); hai nòng dưới thay cho một (năm dòng); ba ống
 phát sáng (ba dòng).
 
-Tủ Lạnh có hai mươi dòng: nửa lốp nhòe (hai dòng); bình đá bên trái (một dòng); tấm giấy ghi chú trên cửa bị thủng mặt (một dòng); trên nóc
-thì bỏ ống nhỏ, hạ cái kẹp ở giữa, cho ống dưới nòng ôm sát nòng (bốn dòng); bỏ đá lởm chởm ở hai góc (hai dòng); khoét cửa sổ bên phải
-(ba dòng, lần sau cao hơn và hẹp hơn lần trước, để góc cửa không vuông); bỏ cục sẫm sau gáy mũ tài xế (một dòng); lùi vô lăng cùng trụ lái
-vào trong cabin và đậy hốc trụ lái dưới chân kính (hai dòng); kính trước: tấm có in hình tài xế thành dải gioăng sẫm, rồi ô kính cắt ra từ
-giữa nó (hai dòng); hai mắt của tài xế (hai dòng).
+Tủ Lạnh có hai mươi bốn dòng: bỏ ống từ phễu xuống nóc thùng (một dòng); dựng tấm kính trước từ một tấm nhỏ bên hông xe, cắt theo hình khung
+kính lúc còn đứng thẳng rồi ngả ra sau (năm dòng); thay cả bên trái bằng ảnh gương của bên phải (hai dòng); tô lại mảng tối và đốm đen trên
+vách trái, và vết tròn trên nóc (ba dòng); nâng mọi thứ quay được lên, tấm đế thêm chút nữa, cho ống dưới nòng ôm sát nòng, và kéo cái đĩa
+giữa hai tay đỡ thành một cột xuống tới nóc cabin (sáu dòng); bỏ chiếc lá trong phễu (một dòng); bỏ tài xế móp và vô lăng của anh ta, dịch
+ghế vào giữa cabin (ba dòng); tỉa hai móc kéo, vỏ xe và dàn ngưng (ba dòng). Tấm kính là mảnh duy nhất trong mười xe không có sẵn trong file
+gốc: `copy` một tấm phẳng, `cut` theo `outline`, rồi `copy` lần nữa với `turn`.
 
 Máy Giặt có mười chín dòng: nửa lốp nhòe (ba dòng); cửa lồng giặt tách khỏi thân, với tấm tối phía sau (bốn dòng); tấm sau lưng có nửa
 phải là ảnh gương của nửa trái (hai dòng); hộp súng bên trái được dọn sạch, đưa lên và ra ngoài, có tay đỡ dài hơn và một trục để xoay
@@ -228,16 +243,34 @@ kính chắn gió (hai dòng); khẩu súng, vì mỗi mảnh của nó chếch 
 ráp lại (mười sáu dòng); giá đỡ cao hơn và tấm đế thấp hơn (tám dòng); kính sau: tấm có in hình mũ thành dải gioăng sẫm, ô kính cắt ra
 từ giữa nó, và bỏ vách trong sau lưng tài xế (ba dòng).
 
+**Mượn bộ phận của xe khác: `guest`** (không bắt buộc, hiện chỉ Tủ Lạnh có). Một xe chỉ có một texture, nên bộ phận mượn phải mang theo phần
+texture của nó. `node tools/guest.mjs <xe nhận> <xe cho> <bộ phận>` làm việc đó rồi ghi `assets/models/source/guests/<xe nhận>.glb`:
+
+- Bỏ những tam giác mà từ ngoài xe, qua mọi ô cửa, không hướng nào nhìn thấy. Tỉa phần còn lại xuống còn `triangles`.
+- Chép các mảng texture của nó vào chỗ mà xe nhận không dùng tới, to nhất có thể (tài xế này: 0.64 lần). Texture của Tủ Lạnh mới dùng 40%.
+- Cần Chromium của Playwright để đọc và ghi ảnh JPEG. Chạy lại khi sửa `fix` hay `guest` của xe nhận, hoặc sửa bộ phận đó ở xe cho, rồi
+  nướng lại.
+
+| Trường | Nghĩa |
+| --- | --- |
+| `why`, `from` | Vì sao, và lấy từ đâu. Viết cho người đọc |
+| `size` | To bằng mấy lần ở xe cho, tính theo đơn vị của hai file gốc |
+| `at` | Tâm của nó nằm ở đâu, tọa độ file gốc của xe nhận |
+| `whole` | Mảnh nào có tâm trong hộp này thì không bị tỉa. Tọa độ file gốc của xe cho |
+| `triangles` | Được nhiều nhất bấy nhiêu tam giác |
+
+Nó vào xe sau khi mọi dòng `fix` đã xong, nên không hộp nào của `fix` hay `parts` đụng tới nó. Nó thuộc thân xe.
+
 ### 3.3 Nướng (`tools/bake-car.mjs`)
 
 `npm run bake <id>` đọc file gốc và rig rồi ghi `assets/models/<id>.glb`:
 
-- Giải nén, sửa theo `fix`, quay mũi xe về +z, đặt xe đứng trên mặt đất, tâm ở giữa.
+- Giải nén, sửa theo `fix`, đặt `guest` vào chỗ của nó nếu có, quay mũi xe về +z, đặt xe đứng trên mặt đất, tâm ở giữa.
 - Phóng đều ba chiều, to nhất mà vẫn nằm trong dài × rộng × cao của xe trong `data/cars.json` (mục 4.1). Bộ phận có `turn` thì đo lúc
   đã nhìn thẳng tới trước. Bộ phận có `level` thì vẫn đo lúc còn chếch, nên một khẩu súng chếch lên mà là chỗ cao nhất thì kéo cả xe nhỏ lại.
 - Mỗi bộ phận thành một mesh riêng và một node có tên. Bốn bánh dùng chung một mesh.
 - Mỗi mesh, trừ bánh và kính, có thêm một danh sách tam giác ngắn hơn để vẽ lúc ở xa (mục 3.6). Nó nằm trong `extras.far` của mesh.
-- Giữ nguyên texture JPEG và nhãn "nội dung do AI tạo" mà Tripo ghi trong file.
+- Giữ nguyên texture JPEG (xe có `guest` thì lấy ảnh trong file của nó) và nhãn "nội dung do AI tạo" mà Tripo ghi trong file.
 - Kết quả là glTF 2.0 thường: không nén, không extension, số thực 32 bit.
 
 `node tools/bake-car.mjs <id> --check` báo file game có còn khớp với file gốc và rig không. Test M1 cũng kiểm điều đó: sửa rig
@@ -298,7 +331,8 @@ Mười xe cùng là mô hình thì có 5–9% khung hình vượt ngân sách 3
   không nhấp nháy. Xe của người chơi luôn gần camera hơn thế.
 - Viền đen, màu, bóng, bộ phận cử động: không đổi gì. Bánh xe giữ nguyên, vì bánh của mọi xe cùng loại vẽ chung một lượt. Kính cũng giữ
   nguyên: một ô chỉ có mươi tam giác.
-- Đo được: chỗ lệch nhất giữa hai bản là 4.6 cm. Một điểm ảnh ở 14 m là 1.4 cm.
+- Đo được ở bản v1.5: chỗ lệch nhất giữa hai bản là 4.6 cm. Một điểm ảnh ở 14 m là 1.4 cm. Tủ Lạnh bản v2.3 lệch nhiều nhất 7.8 cm, ở
+  một góc dưới sàn cabin, và 5.9 cm ở phễu trái cây trên khẩu pháo.
 
 ## 4. Con số (Formulas)
 
@@ -317,7 +351,7 @@ chiều cao. 1 đơn vị của file gốc = 3.213 m. Trong game cần cẩu ngh
 | --- | --- | --- | --- | --- |
 | Lavabo | 2.8 × 2.5 × 2.6 m | 2.58 × 2.43 × 2.60 m | cao | 2.605 m |
 | Chảo | 2.9 × 2.4 × 3.1 m | 2.90 × 2.18 × 2.98 m | dài | 2.988 m |
-| Tủ Lạnh | 3.3 × 2.7 × 3.3 m | 3.30 × 2.31 × 3.13 m | dài | 3.306 m |
+| Tủ Lạnh | 3.3 × 2.7 × 3.3 m | 3.30 × 2.34 × 3.28 m | dài | 3.306 m |
 | Máy Giặt | 3.0 × 2.9 × 3.6 m | 2.87 × 2.90 × 3.27 m | rộng | 3.272 m |
 | Nồi Cơm Điện | 2.5 × 2.2 × 3.6 m | 2.47 × 2.14 × 3.60 m | cao | 3.468 m |
 | Máy Xay | 3.3 × 2.3 × 3.3 m | 3.03 × 2.30 × 3.22 m | rộng | 3.226 m |
@@ -326,7 +360,8 @@ chiều cao. 1 đơn vị của file gốc = 3.213 m. Trong game cần cẩu ngh
 
 Máy Xay và Lò Vi Sóng to lên ở bản v2.2; trước đó chúng là 2.60 × 1.98 × 2.77 m và 2.22 × 1.90 × 3.16 m. Máy Xay có cùng khung với Thớt.
 Lò Vi Sóng to tới mức chảo phóng sóng dựng thẳng lên còn dưới 4.25 m (M3). Đổi cỡ một xe là đổi `size` của nó trong `data/cars.json` rồi
-nướng lại; luật trúng đạn đi theo (mục 6).
+nướng lại; luật trúng đạn đi theo (mục 6). Tủ Lạnh bản v2.3: nòng nằm ngang thì đuôi phễu trái cây nhô lên, xe cao 3.30 m, vừa chạm mức
+được phép. Vì vậy khẩu pháo không nâng cao hơn được nữa.
 
 ### 4.2 Mười xe sau khi nướng
 
@@ -384,13 +419,13 @@ Cột tam giác: lúc ở gần, và lúc ở xa (mục 3.6).
 
 | Bộ phận | Mảnh | Tam giác | Chỗ đặt (x, y, z) | Ghi chú |
 | --- | --- | --- | --- | --- |
-| `body` | 67 | 4 994 → 2 551 | 0, 0, 0 | Cao 2.52 m. Tài xế ngồi trong thân, sau kính |
-| `wheel.*` | 2 (vẽ 4 lần) | 264 | ±0.83, 0.46, 0.81 và ±0.83, 0.44, −0.94 | Bán kính 0.44 m |
-| `turret` | 2 | 156 → 50 | 0, 2.38, 0.17 | Quay đủ vòng |
-| `gun` | 11 | 1 250 → 380 | 0, 2.65, 0.17 | Pháo Thực Phẩm Đông Lạnh. Ngẩng 16° khi quay ra sau |
-| `muzzle.0` | điểm | | 0, 2.71, 1.10 | Lúc nòng nằm ngang |
-| `glass` | 1 | 12 | 0, 1.59, 0.65 | Kính trước: rộng 1.31 m ở chân, cao 0.62 m, ngả ra sau 10° |
-| `vent.l`, `vent.r` | điểm | | ∓1.03, 1.40, −1.32 | Hơi lạnh của Tăng Tốc Băng Giá |
+| `body` | 53 | 5 475 → 2 584 | 0, 0, 0 | Thùng tủ cao 2.52 m. Tài xế, ghế và vô lăng nằm trong thân, sau kính |
+| `wheel.*` | 1 (vẽ 4 lần) | 200 | ±0.83, 0.45, 0.78 và ±0.81, 0.43, −0.92 | Bán kính 0.43 m |
+| `turret` | 4 | 186 → 126 | 0, 2.48, 0.23 | Cột, tấm đế và hai tay đỡ. Quay đủ vòng |
+| `gun` | 19 | 1 012 → 386 | 0, 2.75, 0.22 | Pháo Thực Phẩm Đông Lạnh, phễu trái cây trên lưng. Chúi nhiều nhất 8° |
+| `muzzle.0` | điểm | | −0.01, 2.81, 1.14 | Giữa miệng nòng, lúc nòng nằm ngang |
+| `glass` | 1 | 8 | 0.01, 1.53, 0.72 | Kính trước: rộng 1.25 m, cao 0.71 m theo mặt kính, ngả ra sau 19° |
+| `vent.l`, `vent.r` | điểm | | ∓0.95, 1.30, −1.20 | Miệng hai động cơ bên hông: hơi lạnh của Tăng Tốc Băng Giá |
 
 **Máy Giặt**
 
@@ -455,7 +490,7 @@ Cột tam giác: lúc ở gần, và lúc ở xa (mục 3.6).
 | Lò Nướng Bánh | 7 116 → 3 561 | 14 232 → 7 122 | 632 328 byte | 416 497 |
 | Lavabo | 7 090 → 3 190 | 14 180 → 6 380 | 630 780 byte | 392 661 |
 | Chảo | 7 250 → 3 256 | 14 500 → 6 512 | 531 344 byte | 307 352 |
-| Tủ Lạnh | 7 468 → 4 049 | 14 924 → 8 086 | 619 244 byte | 375 605 |
+| Tủ Lạnh | 7 499 → 3 922 | 14 990 → 7 836 | 601 732 byte | 349 911 |
 | Máy Giặt | 7 434 → 3 211 | 14 868 → 6 422 | 637 828 byte | 402 592 |
 | Nồi Cơm Điện | 7 265 → 3 616 | 14 530 → 7 232 | 614 568 byte | 373 772 |
 | Máy Xay | 7 382 → 3 314 | 14 764 → 6 628 | 635 180 byte | 397 965 |
@@ -482,7 +517,7 @@ Hàm `placeOf` trong `src/render/rig.ts` tính đúng như vậy. Test M9 so nó
 | Lò Nướng Bánh | 2.74 m | 3.14 m |
 | Lavabo | 1.54 m | 1.73 m |
 | Chảo | 2.75 m, hai nòng dưới 2.61 m | 2.99 m và 2.85 m |
-| Tủ Lạnh | 2.71 m | 2.94 m |
+| Tủ Lạnh | 2.81 m | 3.04 m |
 | Máy Giặt | 2.52 m, hai ống dưới 2.32 m | 2.64 m và 2.45 m |
 | Nồi Cơm Điện | 3.21 m | 3.45 m |
 | Máy Xay | 1.32 m | 1.47 m |
@@ -545,9 +580,9 @@ Theo bảng giá tham khảo đi kèm công cụ Tripo MCP (xem giá hiện hàn
 | **Một xe** | **45** |
 | Xuất GLB | 0, nhưng gói Starter chỉ xuất được 45 mô hình mỗi tháng |
 
-Bồn Cầu đã dùng 3 lần gen (mỗi bộ ảnh thiết kế một lần) và 3 lượt xuất. Chín xe kia mỗi xe 1 lần gen và 1 lượt xuất. Cộng lại 12 lần gen,
-khoảng 540 credit, và 12 lượt xuất; riêng năm xe cuối là 225 credit. Số dư credit của tài khoản không đọc được qua MCP: xem trong Tripo
-Studio. Xe nào gen ra sai hình phải gen lại thì tốn thêm 45.
+Bồn Cầu đã dùng 3 lần gen (mỗi bộ ảnh thiết kế một lần) và 3 lượt xuất, Tủ Lạnh 2 lần gen và 2 lượt xuất (bộ ảnh thứ hai của nó, ngày
+2026-12-29). Tám xe kia mỗi xe 1 lần gen và 1 lượt xuất. Cộng lại 13 lần gen, khoảng 585 credit, và 13 lượt xuất; riêng năm xe cuối là 225
+credit. Số dư credit của tài khoản không đọc được qua MCP: xem trong Tripo Studio. Xe nào gen ra sai hình phải gen lại thì tốn thêm 45.
 
 ### 4.8 Súng không được xuyên qua xe của nó
 
@@ -565,7 +600,7 @@ tâm ngắm. Chỗ đạn rời nòng trên hình tính theo góc được vẽ.
 | Bồn Cầu | `[[16, 3], [59, -40]]` | Trong 16° quanh mũi xe thì ngẩng ít nhất 3°. Quay tới 59° thì chúi theo hết cỡ |
 | Lò Nướng Bánh | `[[34, -17], [57, -40]]` | Cần cẩu cao hơn đầu tài xế, nên ngắm thẳng vẫn chúi được 17° |
 | Chảo | `[[0, -20]]` | Mọi hướng: chúi nhiều nhất 20° |
-| Tủ Lạnh | `[[0, -8], [30, -5.5], [80, -4], [110, -4], [130, 8.5], [170, 16]]` | Thẳng tới trước chúi được 8°, ngang hông 4°, ra sau phải ngẩng 16° |
+| Tủ Lạnh | `[[116, -8], [120, -6], [129, -2], [135, 0], [148, 0], [156, -3], [162, -5], [180, -5]]` | Phía trước và hai bên chúi được 8°: dưới nòng là đế của chính nó. Chếch ra sau thì nằm ngang trên hai quai của nóc thùng, thẳng ra sau chúi được 5° |
 | Lavabo, bên phải | `[[-20, -3], [-10, -10], [0, -30], [10, -40]]` | Càng quay vào phía xe thì càng ít chúi. Bên trái là ảnh gương |
 | Lavabo, trên mũi | `[[-70, -9], [-20, -18], [15, -18], [32, 2], [70, 2]]` | Bên phải có thứ cao hơn bên trái |
 | Máy Giặt, bên trái | `[[-200, -36], [-190, -40], [10, -40], [20, -30]]` | Chúi gần hết cỡ ở mọi hướng. Bên phải là ảnh gương |
@@ -590,9 +625,12 @@ tâm ngắm. Chỗ đạn rời nòng trên hình tính theo góc được vẽ.
 - Khẩu trên mũi của Lavabo bắn viên mở bẫy ra sau thì viên đó vẫn rời nòng ở phía trước rồi nhập vào đường bay của luật.
 
 **Khe hở hẹp nhất** giữa súng và xe, đo ở mọi hướng, ngắm từ chúi 40° tới ngẩng 15°: Bồn Cầu và Lò Nướng Bánh 7 cm; Lavabo hơn 3 cm (phải),
-1.6 cm (trái) và 2.0 cm (mũi); Chảo 2.3 cm; Tủ Lạnh 2.2 cm; Máy Giặt 2.2 cm (trái) và 3.3 cm (phải); Nồi Cơm Điện 2.5 cm; Máy Xay 3.5 cm; Lò
+1.6 cm (trái) và 2.0 cm (mũi); Chảo 2.3 cm; Tủ Lạnh 4.4 cm; Máy Giặt 2.2 cm (trái) và 3.3 cm (phải); Nồi Cơm Điện 2.5 cm; Máy Xay 3.5 cm; Lò
 Vi Sóng 2.5 cm. Dao của Thớt lúc vung hết cỡ còn cách vòng sáng quanh cán 0.5 cm, cách thân xe hơn 3 cm và cách bánh hơn 30 cm. Viền đen dày
 3.5 cm, nên ở những chỗ hẹp nhất hai viền chạm nhau, còn hai khối thì không.
+
+Với Tủ Lạnh còn hai khe nữa, vì thứ ở gần khẩu pháo nhất là đế của chính nó: nòng chúi hết cỡ thì ống dưới nòng cách đĩa trên đế 3.2 cm,
+và tấm đế lúc quay cách mép trước của thùng tủ 2.5 cm. Test M5 đo cả hai.
 
 ## 5. Thông số chỉnh (Tuning knobs)
 
@@ -628,8 +666,8 @@ Chưa đưa vào bảng chỉnh trong game. Đây là hằng số trong code, đ
 - **Món đồ khổng lồ chờ trên nóc:** tháp pháo và súng ẩn đi. Món đồ đặt theo chiều cao nóc **không tính súng**.
 - **Va chạm không đổi:** vẫn dùng khối đơn giản theo `data/cars.json`. Mô hình phải nằm trong khối đó (M3), nên luật camera của
   `car-handling.md` vẫn đúng. Súng có dựng thẳng đứng cũng chỉ cao 4.22 m (Lò Vi Sóng), 4.09 m (Lò Nướng Bánh), 4.07 m (Bồn Cầu), 4.05 m
-  (Nồi Cơm Điện), 3.58 m (Chảo, Tủ Lạnh), 2.86 m (Máy Giặt), 2.30 m (Lavabo) và 1.91 m (Máy Xay), thấp hơn đường ngắm của camera (5.2 m, chỉnh
-  thấp nhất là 4.5 m). Lò Vi Sóng vì thế không to hơn được nữa.
+  (Nồi Cơm Điện), 3.68 m (Tủ Lạnh), 3.58 m (Chảo), 2.86 m (Máy Giặt), 2.30 m (Lavabo) và 1.91 m (Máy Xay), thấp hơn đường ngắm của
+  camera (5.2 m, chỉnh thấp nhất là 4.5 m). Lò Vi Sóng vì thế không to hơn được nữa.
 - **Xe to hơn vòng va chạm của nó:** Máy Xay dài 3.03 m mà vòng va chạm của hạng Nhẹ rộng 2.4 m. Húc thẳng vào tường thì mũi xe lấn vào
   tường 31 cm (Thớt, Tủ Lạnh, Chảo: 15 cm). Chỉ là hình, luật không đổi.
 - **Đạn:** luật vẫn bắn từ trục xe, thấp hơn chiều cao của xe 25 cm (Bồn Cầu: 3.25 m). Chiều cao đó là `size.height`, cũng là chiều cao của
@@ -641,14 +679,14 @@ Chưa đưa vào bảng chỉnh trong game. Đây là hằng số trong code, đ
 - **Tháp pháo quay:** không mảnh nào quay theo súng mà thõng xuống két, nên không có gì bung ra. Ngắm sang trái thì nòng đè lên ống cong,
   nhìn như ống đó cấp cho súng. Chỉ là hình, không ảnh hưởng luật.
 - **Bốn bánh dùng chung một mesh**, nên chỗ nhòe của bánh mẫu hiện ra ở cả bốn. Nửa trước của lốp mẫu không ảnh nào thấy và bị
-  nhòe: nó được thay bằng ảnh gương của nửa sau. Cả mười xe đều bị như vậy.
+  nhòe: nó được thay bằng ảnh gương của nửa sau. Chín xe bị như vậy. Tủ Lạnh bản v2.3 thì lốp nét cả vòng; chỉ mặt trong của mâm nhòe.
 - **Xe xoay tít:** tháp pháo phải đuổi theo tâm ngắm trong khi xe quay dưới nó. Tháp có `reach` thì phải quét từ đầu này sang đầu kia mỗi
   vòng, nên trễ trung bình 8°, nhiều nhất 21°. Đạn vẫn bay đúng chỗ ngắm.
 - **Xe đứng ngay ranh giới 14 m:** đổi sang bản ít tam giác rồi thì phải vào gần hơn 12.5 m mới đổi lại, nên không nhấp nháy.
 - **File cũ không có `extras.far`:** xe luôn được vẽ đủ tam giác. Nướng lại là có.
 - **Kính và những thứ trong suốt khác** (khiên, khói, vũng): tất cả vẽ sau phần đặc, xa trước gần sau, tính theo tâm của từng thứ. Kính
   không ghi độ sâu nên không che thứ gì. Ở vài góc, thứ nằm sau kính được vẽ đè lên lớp phủ xanh rất nhạt của nó: mắt không nhận ra.
-- **Nhìn từ trong ra:** ô kính vẽ cả hai mặt, nên qua cửa sổ bên phải của Tủ Lạnh vẫn thấy vệt sáng trên kính trước.
+- **Nhìn từ trong ra:** ô kính vẽ cả hai mặt, nên qua hai cửa sổ bên hông của Tủ Lạnh vẫn thấy vệt sáng trên kính trước.
 - **File không có bộ phận `glass`:** xe vẽ như trước, không tốn gì thêm.
 - **Bánh không đổi màu được** vì bánh của mọi xe cùng loại vẽ chung một lượt: lúc chớp trắng bánh giữ nguyên.
 - **Shader biên dịch muộn:** kiểu mesh mới cần shader mới. Game vẽ thử mọi kiểu (mô hình thường, trắng, bánh)
@@ -686,22 +724,26 @@ máy vẽ cùng một xe có thể lệch nhau vài khung hình ở độ giật
 - **M4. Bộ phận.** Có thân và đúng bốn bánh ở bốn góc, bánh tròn đủ cả hai nửa, có bán kính và đứng trên mặt đất, hai bánh cùng
   trục quay mặt ra ngoài. Súng gắn trên tháp pháo, nòng nằm ngang (lệch dưới 2°). Đầu nòng ở phía trước tháp. Nắp biết đóng bao nhiêu độ.
 - **M5. Bồn Cầu.** Một nòng ở giữa xe, cao 2.5–3.3 m. Quay tháp 90° thì nòng sang phải, 180° thì ra sau. Ngẩng súng thì nòng cao lên và thụt
-  vào. Ngắm chúi hết cỡ, ở cả 90 hướng quanh xe, súng vẫn cách mũ tài xế hơn 5 cm. Không thứ gì quay theo súng thõng xuống dưới nóc két
-  nước. Đống poo nằm trong phễu trên súng và là chỗ cao nhất của xe. Nắp chỉ có một màu. **Lò Nướng Bánh:** một nòng ở giữa xe, quay và
-  ngẩng như trên. Tháp quay ở đúng giữa cột (lệch dưới 1 cm), cột liền một khúc từ nóc xe lên. Cụm kẹp xoay quanh đúng trục nối hai tay kẹp,
-  và hai ống mềm bám vào trục đó. Hai bên cụm kẹp giống nhau; lát bánh ở giữa, cao hơn và nhô ra trước hơn đầu kẹp. Ở 60 hướng quanh xe,
-  ngắm từ −40° tới +30°, cần cẩu cách tài xế, cần gạt và cột hơn 6 cm. Hai bên xe đều có lò xo. **Lavabo:** mỗi bên hông một khẩu, khẩu này
-  là ảnh gương của khẩu kia, cộng một khẩu trên mũi cho viên mở bẫy. Mỗi khẩu bên hông quay ra phía của nó; ngắm thẳng tới hoặc thẳng lui
-  thì cả hai bắn được; hướng nào cũng có ít nhất một khẩu. **Chảo:** ba nòng sát nhau, một trên hai dưới. **Tủ Lạnh:** một nòng ở giữa, quay
-  và ngẩng như Bồn Cầu. Cả năm khẩu súng của ba xe này không bao giờ chạm vào xe của chúng, ở mọi hướng và mọi góc ngắm. **Máy Giặt:** hai
-  hộp, hộp này là ảnh gương của hộp kia, mỗi hộp hai đầu nòng, bắn luân phiên. Lồng quay đúng quanh tâm của nó, ở mũi xe. **Nồi Cơm Điện:**
-  đại bác quay đủ vòng, cao hơn mọi thứ khác trên xe. **Máy Xay:** súng ở mũi xe, trước cối, quay được hai phần ba vòng. **Thớt:** không có
-  súng; dao bay ra từ trước hai đèn bên cạnh tài xế mà không xuyên qua thứ gì của xe; con dao trên mũi chém sang cả hai bên mà không chạm
-  thân và bánh. Bốn xe có súng trong năm xe này, ngắm mọi hướng và mọi góc cũng không bao giờ chạm vào chính mình. Xe nào cần ống xả thì có
-  hai miệng ở đuôi, mỗi bên một cái. **Kính của Tủ Lạnh và Lò Vi Sóng:** mỗi xe một ô kính, phẳng, nhìn tới trước hoặc ra sau; vách ở chỗ
-  đó để trống, và sau kính là cabin chứ không phải một vách nữa; không thứ gì của xe thò ra trước mặt kính. Sau kính trước của Tủ Lạnh là
-  mặt tài xế, có hai mắt cao hơn rộng, nhìn tới trước, hiện ra qua kính. Qua kính sau của Lò Vi Sóng, thứ đầu tiên gặp là mũ tài xế, và hai
-  bên mũ thì nhìn suốt qua cabin. Tám xe kia không có kính.
+  vào. Ngắm chúi hết cỡ, ở cả 90 hướng quanh xe, súng vẫn cách mũ tài xế hơn 5 cm. Không thứ gì quay theo súng thõng xuống dưới nóc két nước.
+  Đống poo nằm trong phễu trên súng và là chỗ cao nhất của xe. Nắp chỉ có một màu. **Lò Nướng Bánh:** một nòng ở giữa xe, quay và ngẩng như
+  trên. Tháp quay ở đúng giữa cột (lệch dưới 1 cm), cột liền một khúc từ nóc xe lên. Cụm kẹp xoay quanh đúng trục nối hai tay kẹp, và hai ống
+  mềm bám vào trục đó. Hai bên cụm kẹp giống nhau; lát bánh ở giữa, cao hơn và nhô ra trước hơn đầu kẹp. Ở 60 hướng quanh xe, ngắm từ −40°
+  tới +30°, cần cẩu cách tài xế, cần gạt và cột hơn 6 cm. Hai bên xe đều có lò xo. **Lavabo:** mỗi bên hông một khẩu, khẩu này là ảnh gương
+  của khẩu kia, cộng một khẩu trên mũi cho viên mở bẫy. Mỗi khẩu bên hông quay ra phía của nó; ngắm thẳng tới hoặc thẳng lui thì cả hai bắn
+  được; hướng nào cũng có ít nhất một khẩu. **Chảo:** ba nòng sát nhau, một trên hai dưới. **Tủ Lạnh:** một nòng ở giữa, quay và ngẩng như
+  Bồn Cầu. Cả năm khẩu súng của ba xe này không bao giờ chạm vào xe của chúng, ở mọi hướng và mọi góc ngắm. **Máy Giặt:** hai hộp, hộp này là
+  ảnh gương của hộp kia, mỗi hộp hai đầu nòng, bắn luân phiên. Lồng quay đúng quanh tâm của nó, ở mũi xe. **Nồi Cơm Điện:** đại bác quay đủ
+  vòng, cao hơn mọi thứ khác trên xe. **Máy Xay:** súng ở mũi xe, trước cối, quay được hai phần ba vòng. **Thớt:** không có súng; dao bay ra
+  từ trước hai đèn bên cạnh tài xế mà không xuyên qua thứ gì của xe; con dao trên mũi chém sang cả hai bên mà không chạm thân và bánh. Bốn xe
+  có súng trong năm xe này, ngắm mọi hướng và mọi góc cũng không bao giờ chạm vào chính mình. Xe nào cần ống xả thì có hai miệng ở đuôi, mỗi
+  bên một cái. **Kính của Tủ Lạnh và Lò Vi Sóng:** mỗi xe một ô kính, phẳng, nhìn tới trước hoặc ra sau; vách ở chỗ đó để trống, và sau kính
+  là cabin chứ không phải một vách nữa; không thứ gì của xe thò ra trước mặt kính. Kính trước của Tủ Lạnh ngả ra sau 19° như khung của nó,
+  hai trụ đứng sát hai đầu kính và nóc cabin ở ngay trên. Sau kính là tài xế, đúng giữa cabin (lệch dưới 3 cm ở mọi độ cao), đầu rộng gần nửa
+  ô kính: kính bảo hộ cách ô kính một gang tay, mặt lùi sau nó, hai bên mũ nhìn suốt tới vách sau, vành vô lăng ở trước ngực, hai tay ở hai
+  bên vành. Qua kính sau của Lò Vi Sóng, thứ đầu tiên gặp là mũ tài xế, và hai bên mũ thì nhìn suốt qua cabin. Tám xe kia không có kính.
+  **Riêng Tủ Lạnh bản v2.3:** tấm đế và hai tay đỡ quay đủ vòng mà luôn cách thùng tủ hơn 1.2 cm; nòng chúi hết cỡ (8° ở phía trước và hai
+  bên) vẫn cách đế của nó hơn 1.2 cm; đạn rời xe ở giữa miệng nòng, hơi lạnh ở giữa miệng hai động cơ; bên trái là ảnh gương của bên phải, cả
+  động cơ lẫn bình đá; ba chỗ Tripo vẽ tối (vách trái, đốm phía trên, vết tròn trên nóc) chỉ còn một màu.
 - **M6. Đọc file.** Từ chối file Tripo chưa nướng và file không phải GLB. Trục x là bên phải: núm cần gạt nước của Bồn Cầu ở bên
   phải két nước như thiết kế.
 - **M7. Viền.** Gấp đôi số đỉnh và tam giác, bản ngoài màu đen, cách bản trong đúng 3.5 cm, hướng ra ngoài ở hơn 90% số đỉnh của
@@ -720,19 +762,24 @@ máy vẽ cùng một xe có thể lệch nhau vài khung hình ở độ giật
 - **M12. Sửa lỗi của Tripo.** Cắt đúng theo mặt hộp, không mất và không nhân đôi mặt lưới hay texture, kể cả khi mặt hộp đi qua đỉnh, trùng
   với tam giác, hoặc mảnh đã bị dời. `snap` đặt đúng những đỉnh gần mặt hộp lên mặt đó, kể cả khi mảnh đã bị dời. Dời, tô, bỏ đúng mảnh được
   chọn, không đụng mảnh khác. Bản sao to đúng `size`, kể cả khi mỗi trục một số, xoay đúng `turn` quanh tâm của nó, và ánh sáng trên nó vẫn
-  đúng. Ảnh gương nằm đúng chỗ và không lộn mặt, mảnh gốc giữ nguyên. Súng đang xòe sang bên được đưa về nhìn thẳng, cùng mọi thứ gắn vào
-  nó. `fix` không trúng gì thì công cụ nướng báo lỗi. Cắt theo `outline` có cạnh xiên: chỉ lấy phần vừa trong hộp vừa trong hình, không mất
-  và không nhân đôi mặt lưới hay texture, kể cả khi mảnh đã bị dời; hình đi qua đúng các góc của một tấm thì không tam giác nào bị cắt. Hình
+  đúng. Ảnh gương nằm đúng chỗ và không lộn mặt, mảnh gốc giữ nguyên. Súng đang xòe sang bên được đưa về nhìn thẳng, cùng mọi thứ gắn vào nó.
+  `fix` không trúng gì thì công cụ nướng báo lỗi. Cắt theo `outline` có cạnh xiên: chỉ lấy phần vừa trong hộp vừa trong hình, không mất và
+  không nhân đôi mặt lưới hay texture, kể cả khi mảnh đã bị dời; hình đi qua đúng các góc của một tấm thì không tam giác nào bị cắt. Hình
   lõm, hình có hai góc trùng nhau hoặc chưa đủ ba góc thì bị từ chối. `part` giao mảnh cho đúng bộ phận đó dù hộp của bộ phận khác chứa tâm
-  của nó, mảnh giữ tên ấy khi bị dời hay chép, và tên không có trong rig thì báo lỗi.
+  của nó, mảnh giữ tên ấy khi bị dời hay chép, và tên không có trong rig thì báo lỗi. `thin` chỉ dùng lại đỉnh có sẵn, giữ diện tích, và
+  không đụng mảnh khác.
 - **M13. Ở xa.** Mỗi mesh, trừ bánh và kính, có một danh sách tam giác ngắn hơn trên cùng những đỉnh đó. Cả xe còn 30–59%. Hình dạng giữ
-  nguyên: một nửa số điểm lệch dưới 2.5 cm, không điểm nào quá 6 cm, kích thước lệch dưới 5 cm. Xe cách camera 14 m thì đổi sang, vào gần
-  hơn 12.5 m thì đổi lại. Không gì khác của xe thay đổi.
+  nguyên: một nửa số điểm lệch dưới 2.5 cm, không điểm nào quá 6 cm (thân Tủ Lạnh: 8 cm, vì một góc dưới sàn cabin), kích thước lệch dưới 5
+  cm. Xe cách camera 14 m thì đổi sang, vào gần hơn 12.5 m thì đổi lại. Không gì khác của xe thay đổi. Riêng khẩu pháo của Tủ Lạnh bản v2.3:
+  xét mọi đỉnh chứ không lấy mẫu, không đỉnh nào quá 8 cm, để không mảnh mỏng nào trong phễu có mặt lúc gần mà biến mất lúc xa.
 - **M14. Kính.** Ô kính là đúng mảnh đã cắt ra, màu xanh nhạt, phủ ít ở mép dưới và nhiều hơn ở mép trên, chưa tới 40%. Vệt sáng màu trắng,
   nằm trong ô kính và trên mặt kính, chiếm 5–30% ô kính, ở nửa bên phải khi nhìn từ ngoài vào, nghiêng về bên phải, đậm dần lên trên. Điều đó
   đúng với kính trước, kính sau, kính bên hông, kính ngả ra sau, kính nằm ngang và kính tròn. Trong game (Babylon chạy không màn hình): ô
   kính là một mesh bằng chất liệu kính dùng chung, trong suốt, vẽ cả hai mặt, không ghi độ sâu, không có lớp viền đen; xe trúng đòn hay ở
   xa thì kính không đổi; xe đi thì mang kính của nó theo, khuôn giữ lại bản gốc.
+- **M16. Mượn bộ phận.** Xe có `guest` trong rig và file trong `guests/` phải đi đôi, thiếu một bên thì công cụ nướng báo lỗi. Tài xế của Tủ
+  Lạnh có đầu trùng từng đỉnh với tài xế của Bồn Cầu (lệch dưới 1 cm), nhỏ bằng 60–75%, không quá số tam giác đã ghi, và không điểm ảnh nào
+  của texture bị dùng chung với phần khác của xe.
 
 ### Playwright (game thật trong trình duyệt)
 
@@ -742,8 +789,9 @@ máy vẽ cùng một xe có thể lệch nhau vài khung hình ở độ giật
   của một bot màu xanh cũng vậy: hai lõi đẩy vẫn sáng cam, lưng xe xám, có cột cần cẩu trên nóc. Tám xe kia cũng vẽ từ mô hình, với màu của
   thiết kế trên lưng xe. Xe có file mô hình tải lỗi là khối hộp màu người chơi, cũng có vầng sáng, và vẫn đánh được. Xe mô hình bị bắn, tăng
   tốc rồi đóng nắp: không shader nào được biên dịch sau khi trận bắt đầu. **Kính:** nhìn Lò Vi Sóng từ phía sau, ở giữa ô kính là mũ vàng
-  của tài xế, và hai bên mũ thấy chiếc xe màu xanh đứng phía trước. Nhìn Tủ Lạnh từ phía trước: gioăng sẫm dưới chân kính, một vệt sáng trên
-  kính ở một bên tài xế, bên kia là cabin tối, và ở giữa là mặt tài xế. Giữa trận, đổi sang xe có kính, xoay quanh kính của nó, rồi đổi sang
+  của tài xế, và hai bên mũ thấy chiếc xe màu xanh đứng phía trước. Nhìn Tủ Lạnh từ phía trước: một vệt sáng trên kính ở một bên tài xế,
+  bên kia là cabin tối, và ở giữa là mặt tài xế dưới cặp kính xanh. Nhìn nó từ phía sau: dàn ngưng màu xanh bạc hà, hai bình đá sẫm ở hai
+  bên. Giữa trận, đổi sang xe có kính, xoay quanh kính của nó, rồi đổi sang
   xe có kính kia và bắn tới khi một xe chớp trắng: không shader nào được biên dịch muộn.
 - **S12** (của `skills.md`, đo lại). Bật khiên vẫn thấy xe: độ tương phản trên lưng xe còn hơn 40% so với lúc chưa bật.
 
@@ -752,10 +800,19 @@ máy vẽ cùng một xe có thể lệch nhau vài khung hình ở độ giật
 - **M10. Hiệu năng.** 10 xe đánh nhau, cả mười là mô hình: vẫn trong ngân sách của brief.
 - **M11. Giống thiết kế.** Bạn nhìn xe trong game và thấy đúng là xe trong 4 ảnh thiết kế.
 
-### Kết quả (2026-12-28)
+### Kết quả (2026-12-28; bản v2.3: 2026-12-29; bản v2.4: 2026-12-30)
 
 | Tiêu chí | Kết quả |
 | --- | --- |
+| M1–M7, M9, M12–M16, bản v2.4 (2026-12-30) | Đạt trong Vitest (cả bộ 1 688 test; một trong số đó chỉ ghi lại một hốc đã biết trên Mặt Trăng). Bốn test mới: `thin`, và ba test của M16. Test về tài xế Tủ Lạnh viết lại cho tài xế mới |
+| M2, M8, bản v2.4 | Cả 107 test trình duyệt đạt trên bản build có mô hình cuối |
+| Test có bắt được lỗi không, bản v2.4 | Cố tình làm hỏng 12 chỗ, từng chỗ một: tài xế quá to, quá nhỏ, lệch sang bên, quá thấp, lộn ngược, xuyên qua kính; giữ tài xế cũ hay vô lăng cũ; texture đè lên nhau; `thin` không làm gì hay làm quá tay; thiếu file mà không báo. Cả 12 đều bị bắt |
+| M11, bản v2.4 | **Chờ bạn xem.** Đã so với tài xế của Bồn Cầu và với ảnh thiết kế, từ phía trước, chéo hai bên, bên hông và từ trên xuống, lúc gần và lúc xa. Khác thiết kế: chỏm mũ có mảng xanh nhạt và dây kính màu sẫm như tài xế Bồn Cầu, thiết kế vẽ mũ trắng có hai tai nghe viền xanh |
+| M1–M7, M9, M12–M14, bản v2.3 (2026-12-29) | Đạt trong Vitest, chạy trong bản sao riêng của dự án trước khi gộp (cả bộ 1 594 test; một trong số đó chỉ ghi lại một hốc đã biết trên Mặt Trăng). Có bảy test mới cho Tủ Lạnh, và hai test về kính của nó được viết lại cho khung kính trống và tài xế 3D |
+| M2, M8, bản v2.3 | 17 test của `models.spec.ts` và test skill của Tủ Lạnh đạt trên bản build có mô hình cuối. 65 test trình duyệt khác không cần server (hiệu ứng, đánh nhau, menu, lái, sân, vật phẩm) đạt trên một bản build chỉ khác bản cuối ở chỗ đầu nòng cao hơn 1.3 cm. Test chơi mạng chưa chạy lại trong bản sao này |
+| Test có bắt được lỗi không, bản v2.3 | Cố tình làm hỏng 16 chỗ của rig mới, từng chỗ một: bỏ `floor`, hạ tháp pháo, để ống dưới nòng thõng như Tripo nặn, không soi gương bên trái, soi thiếu bình đá, kính dựng đứng, kính lệch ra trước, tài xế để nguyên chỗ, vô lăng để nguyên chỗ, giữ chiếc lá, nòng để chếch, đầu nòng sai chỗ, miệng ống xả sai chỗ, giữ ống xuống nóc, không tô lại ba mảng tối, giữ nan hoa. Lần đầu sót 1: chiếc lá, vì M13 chỉ xét một đỉnh trong 23; đã thêm test xét mọi đỉnh của khẩu pháo. Một chỗ khác lần đầu làm hỏng sai cách (ống biến mất thay vì thõng xuống) và đã làm lại. Giờ bắt cả 16. Giữ nan hoa chỉ bị bắt vì vượt ngân sách tam giác, không phải vì hình |
+| M10, bản v2.3 | **Chưa đo lại.** Tính từ file: Tủ Lạnh vẽ ít hơn trước 53 tam giác lúc gần và 293 lúc xa, số draw call không đổi (4), file nhẹ hơn 44 kB |
+| M11, bản v2.3 | **Chờ bạn xem.** Mình đã so bốn mặt của mô hình với ảnh mới, và nhìn nó trong game từ camera lái, từ phía trước qua kính và lúc dùng từng skill. Khác thiết kế: bảng "Của Tủ Lạnh bản mới" ở đầu tài liệu. Rõ nhất: khẩu pháo cao hơn 17 cm trên một cột tròn và nằm ngang lúc nghỉ; mặt sau có hai bình đá thay cho hai miệng động cơ; dàn ngưng là lưới mịn chứ không phải ống chữ chi; ảnh bên hông vẽ kính trước chìa ra tới nắp ca-pô, còn trên mô hình nó nằm trong khung |
 | M1–M7, M9, M12–M14 | Đạt trong Vitest (cả bộ 1 361 test; một trong số đó chỉ ghi lại một hốc đã biết trên Mặt Trăng) |
 | M2, M8, S12 | Đạt trong Playwright (cả bộ 83 test) |
 | Test có bắt được lỗi không | Cố tình làm hỏng 80 chỗ, từng chỗ một, trong bản sao của dự án (63 ở tầng luật và file, 17 ở tầng hình ảnh). Lần đầu test bỏ sót 2 chỗ: bộ phận bị xoay trong file, và xe mất bánh. Đã thêm kiểm cho cả hai và chạy lại hai chỗ đó: giờ cả 80 chỗ đều bị bắt. Với v1.1, thêm 20 chỗ ở phần `fix` và rig mới: lần đầu sót 3, đã thêm kiểm và giờ bắt cả 20. Với v1.2, thêm 38 chỗ ở `copy`, giới hạn chúi của súng và rig mới: lần đầu sót 1 (cần gạt nước mất núm), đã siết test và giờ bắt cả 38. Với v1.4, thêm 37 chỗ (32 ở rig của Lò Nướng Bánh, `snap` và `kick`, 5 ở hình ảnh): lần đầu sót 5, đã siết test và giờ bắt cả 37. M8 vẫn báo đỏ khi xe mất bánh hoặc mất texture. Với v1.5, v2.0 và v2.1: nằm trong số chỗ của `skills.md` mục 9. Với v2.2, thêm 41 chỗ ở ô kính, cách cắt theo `outline`, `part`, rig của Tủ Lạnh và Lò Vi Sóng, và cỡ của hai xe to lên: lần đầu sót 1 (ô kính có các góc chạy ngược chiều thì quay mặt trong ra ngoài, vệt sáng sang nhầm bên), đã thêm test và giờ bắt cả 41. Thêm 8 chỗ ở tầng trình duyệt (kính không được vẽ, ô kính hay vách trong còn nguyên, mất vệt sáng, mất gioăng, mỗi xe tự làm kính bằng một shader khác): lần đầu test về shader của kính không bắt được chỗ nào, vì trong test xe có kính đã có mặt từ đầu trận; đã viết lại cho xe đổi giữa trận, và giờ bắt 7. Chỗ thứ tám, bỏ lượt vẽ thử kính trước trận, không đổi gì mà test đo được: Babylon dựng sẵn shader của kính cùng mọi mesh khác trong scene. Lượt vẽ thử vẫn được giữ, để card đồ họa đã dùng shader đó một lần trước khi trận cần tới |
@@ -771,6 +828,9 @@ Chưa kiểm: trình duyệt khác ngoài Chromium, card tích hợp, và mắt 
 
 ## 10. Để sau
 
+- **Pháo của Tủ Lạnh chỉ chúi 8°** (bản cũ cũng vậy): dưới nòng là cái đĩa trên đế của chính nó. Muốn chúi sâu hơn thì hạ cái đĩa đó xuống
+  ngang tấm đế, hoặc bỏ ống vòng dưới nòng.
+- **Mặt trong của mâm bánh Tủ Lạnh bị nhòe:** chỉ thấy khi nhìn xuyên gầm xe. Sửa bằng ảnh gương thì mỗi bánh thêm khoảng 70 tam giác.
 - **Toon ramp, rim light, chi tiết tự phát sáng** (lõi lục giác, đèn): mốc 5. Cần thêm một texture đánh dấu chỗ phát sáng.
 - **Giảm dung lượng tải:** nén lưới và dùng texture WebP hoặc KTX2 có thể đưa mỗi xe từ 0.7 MB xuống khoảng 0.2–0.3 MB (ước
   tính, chưa thử). Giờ đã đủ 10 xe: nên làm trước khi đưa game cho người lạ chơi qua mạng.
@@ -790,10 +850,12 @@ Chưa kiểm: trình duyệt khác ngoài Chromium, card tích hợp, và mắt 
 3. `npm run bake <id>`. Đọc bản in: kích thước có trong giới hạn không, mỗi bộ phận có đúng số mảnh không. So mô hình với 4 ảnh
    thiết kế, nhất là chỗ không ảnh nào thấy (sau nắp, dưới súng): thừa mảnh, thiếu mảnh, sai chỗ, nhòe hay đen thì viết thêm `fix`.
    Ô kính bị in hình: cắt nó ra bằng `cut` với `outline`, giao cho bộ phận `glass` bằng `part`, để lại một dải sẫm quanh nó. Rồi nhìn qua
-   kính: có vách thứ hai nào chắn không, có thứ gì thò ra trước mặt kính không, tài xế bên trong có đủ mắt mũi không (Tủ Lạnh và Lò Vi
-   Sóng thiếu cả ba). Mỗi lần cắt tốn tam giác: xem lại ngân sách ở mục 4.5.
+   kính: có vách thứ hai nào chắn không, có thứ gì thò ra trước mặt kính không, tài xế bên trong có đủ mắt mũi không (Tủ Lạnh bản trước và Lò
+   Vi Sóng thiếu cả ba). Tài xế nặn hỏng thì mượn của xe khác bằng `guest` (mục 3.2). Khung kính để trống (Tủ Lạnh bản v2.3): dựng một tấm
+   kính cho nó, xem dòng `fix` của xe đó. Mỗi lần cắt tốn tam giác: xem lại ngân sách ở mục 4.5.
    Rồi quay súng đủ một vòng, ở góc chúi thấp nhất, nằm ngang và ngẩng cao nhất: có chạm tài xế, cột hay thân không? Ảnh thiết kế chỉ
-   vẽ súng nhìn thẳng tới trước nên không lộ ra lỗi này. Chạm thì nâng súng, hoặc đặt `floor` (mục 4.8). Hàm `clearance` trong
+   vẽ súng nhìn thẳng tới trước nên không lộ ra lỗi này. Đo cả tấm đế và tay đỡ lúc quay, và khẩu súng với đế của chính nó lúc chúi: ở Tủ
+   Lạnh bản v2.3 cả hai đều chạm. Chạm thì nâng súng, hoặc đặt `floor` (mục 4.8). Hàm `clearance` trong
    `tests/unit/clearance.ts` đo được khe hở.
 4. `npm run dev`, mở `http://localhost:5173/?car=<id>&bots=0`: xoay chuột quanh xe, lái, bắn, tăng tốc, bật khiên.
 5. `npm run test:unit`: M1–M4, M6, M7, M13 tự áp dụng cho mọi mô hình trong thư mục. Thêm test riêng cho xe đó kiểu M5.

@@ -1,13 +1,19 @@
 # Hiệu ứng và âm thanh của xe (Effects and sound)
 
-Trạng thái: **đã làm trọn cho cả mười xe** (v5.6, 2026-12-29). Bản 5.0 làm lại hình và tiếng của chín xe theo tài liệu
+Trạng thái: **đã làm trọn cho cả mười xe** (v5.11, 2026-12-30). Bản 5.0 làm lại hình và tiếng của chín xe theo tài liệu
 `Mockup-References/Cars/Define-Skills-9-Cars.docx` của bạn: skill mới, Nộ Cấp 1 và Nộ Cấp 2. Bồn Cầu không có trong tài liệu đó nên giữ
 nguyên hình và tiếng. Bản 5.1 theo luật bẫy mới của bạn: bẫy mở ở nơi viên đạn của nó chạm, nên nó bung ra và kêu ở đó, không ở chỗ xe nữa
 (mục 3.12). Bản 5.3 vẽ lại **hào quang** quanh xe đang có nộ theo video `Mockup-References/Vfx/AuraVfx.mp4` của bạn: mỗi ô skill một kiểu và
 một màu (mục 3.10). Nó thay cho lửa kiểu Goku của bản 5.2. Bản 5.4 theo ý bạn: khiên dùng kiểu gió, màu vàng, thay cho lửa cam; Nộ Cấp 2 (Nộ
 Chùm) màu cam. Bản 5.5 theo video `Mockup-References/Vfx/VfxTornado.mp4` của bạn: bồn cầu khổng lồ vỡ ra thành **lốc nước** thay cho cột
 nước, và **nước tóe** lên như đóa hoa thay cho vương miện nước, ở cả bảy xe từng dùng nó (mục 3.15). Bản 5.6 thêm cú **rơi khỏi sân hở**
-của Sao Mộc (mục 3.16). Có 21 file âm mới; 18 file cũ không còn ai dùng thì nằm ở `assets/audio/unused/`. Kết quả kiểm ở cuối mục 9.
+của Sao Mộc (mục 3.16). Bản 5.7 thêm hình và tiếng của **bẫy rơi**: quả bom hẹn giờ và ba món trói xe (mục 3.17). Bản 5.8 thêm **sét từ trên
+trời, cùm và đồng hồ** của ba vật phẩm mới (mục 3.18), và vẽ đơn giản hơn những hình ở xa có nhiều bản sao nhất (mục 4.1). Bản 5.9 theo yêu
+cầu của bạn: hình và tiếng của **Bồn Cầu có Nộ** (vòng xoáy, phao to gấp ba, quả cầu nước theo ảnh mẫu, xe tàng hình) và của **khiên có Nộ**
+của Lavabo, Tủ Lạnh, Nồi Cơm Điện, Máy Xay; hơi của Nồi Cơm Điện dày hơn cả khi không có Nộ (mục 3.19). Bản 5.10 cũng theo yêu cầu của bạn:
+**giáp bánh mì có Nộ** là những lát bánh khổng lồ bật ra và nổ, và **lò xo của Chảo** nằm dưới đuôi xe (mục 3.20). Bản 5.11: **Khiên Xoáy
+Nước có Nộ** của Máy Giặt là một cơn lốc nước cuốn theo quần áo (mục 3.21). 14 file âm cũ không còn ai dùng thì nằm ở `assets/audio/unused/`.
+Kết quả kiểm ở cuối mục 9.
 
 Đọc kèm `skills.md` (luật của từng skill), `items.md` (vật phẩm, hai cấp nộ) và `car-models.md` (mô hình xe). Tài liệu này không đổi
 luật nào: mọi thứ ở đây chỉ để nhìn và nghe.
@@ -41,8 +47,8 @@ Của chín xe trong tài liệu mới (bản 5.0):
 | Xe biến hình lúc di chuyển có nộ | Máy Giặt thành cuộn đồ giặt lăn, Thớt thành con dao khổng lồ: mô hình xe ẩn đi, thay bằng hình đó, kèm vòng màu chủ. Máy Xay thì cả xe xoay tít trong lốc | Tài liệu mục 4.4, 7.4 và 9.4 |
 | Bị bẫy của Lavabo khóa bánh | Vòng năng lượng xanh ở bốn bánh, tia điện nối chúng lại, và chữ **ROOTED!** màu xanh trên đầu xe | Đúng hình trong tài liệu |
 | Trứng, trái cây, đồ ăn có nảy, có xoay không | Trứng bay phẳng như đĩa ném; gà, lát bánh, trái cây lộn nhào; cá và dao bay mũi đi trước | Mỗi thứ một dáng bay thì nhìn bóng cũng biết của ai |
-| Âm mới | 21 file mới cho những việc chưa âm nào hợp. Còn lại dùng file cũ ở cao độ khác: 100 file cho 159 âm trong game | Nghe vẫn đúng việc, đỡ chừng 80 giây âm, tức 3 200 credit |
-| Âm cũ không còn dùng | Chuyển 18 file sang `assets/audio/unused/`, giữ cả câu mô tả ở mục `unused` của `tools/sfx.json` | Đã trả credit cho chúng. Cần lại thì chỉ việc chuyển về |
+| Âm mới | 21 file mới cho những việc chưa âm nào hợp. Còn lại dùng file cũ ở cao độ khác: giờ là 104 file cho 181 âm trong game, tính cả bẫy rơi và ba vật phẩm mới | Nghe vẫn đúng việc, đỡ chừng 80 giây âm, tức 3 200 credit |
+| Âm cũ không còn dùng | Chuyển 18 file sang `assets/audio/unused/` (bản 5.7 lấy lại hai file của quả bom, bản 5.8 lấy lại hai file cho tiếng sét, còn 14), giữ cả câu mô tả ở mục `unused` của `tools/sfx.json` | Đã trả credit cho chúng. Cần lại thì chỉ việc chuyển về |
 
 Của hào quang (bản 5.3):
 
@@ -68,6 +74,24 @@ Của lốc nước và nước tóe (bản 5.5):
 | Cơm tóe | Màu kem thay cho trắng tinh | Trắng tinh thì không còn sắc nào sáng hơn để vẽ mép và vệt |
 | Nước phụt ở ống xả, cột nước nâng Lavabo | Giữ nguyên | Bạn chưa nói tới (mục 10) |
 
+Của bẫy rơi (bản 5.7):
+
+| Điểm | Đã chọn | Vì sao |
+| --- | --- | --- |
+| Phân biệt bẫy với vật phẩm | Vật phẩm lơ lửng và xoay trong cột sáng. Bẫy đứng dưới đất trong vòng gạch đỏ, không có cột sáng | Thoáng nhìn từ xa là biết nên lao tới hay lái tránh |
+| Màu báo nguy | Mọi vòng của mọi bẫy rơi đều một màu đỏ, không có màu chủ | Bẫy không của ai. Chỉ phải học một màu |
+| Quả bom có mặt | Mắt cau có, nghiến răng, luôn quay về phía người đang nhìn | Buồn cười, và ở xa vẫn nhận ra ngay. Mỗi máy tự quay nên không tốn mạng |
+| Biết bom còn bao lâu | Ba cách: số trên nhãn, vòng thứ hai bò dần ra vòng 8 m, và nhịp tích mỗi lúc một nhanh | Nhìn, liếc hay chỉ nghe đều biết |
+| Món trói nằm ở đâu trên xe | Quấn quanh nửa dưới thân xe, không trùm lên nóc | Vẫn nhận ra đó là xe nào, và người lái vẫn ngắm được |
+| Ảnh mẫu của Khiên Cầu Nước (bản 5.9) | Lấy dáng: quả cầu nước xanh, vành nước quay quanh, đĩa nước xoáy dưới chân. Vẽ bằng mảng màu phẳng có viền, không có ánh sáng lóa của ảnh | Cho giống mọi hiệu ứng khác của game (mục 3.1) |
+| Quả cầu và cơn lốc có che người lái không | Người lái thấy chúng hở ở phía mình; người khác thấy chúng kín | Ảnh mẫu là quả cầu kín. Kín thì người trong đó không thấy đường |
+| "Chén, dĩa, chảo, xoong" quanh Khiên Nước của Lavabo | Nồi, đĩa, muỗng nĩa và chảo: các hình đã có của Bẫy Chén Đĩa Bẩn và của Chảo | Không cần hình mới, và nhìn là biết của Lavabo |
+| Lốc của Máy Xay "có thể dùng vfxTornado" | Một cái phễu riêng (`cyclone`), làm cùng cách với lốc nước, màu sinh tố hồng, rộng đủ cho xe đứng trong | Lốc nước của Bồn Cầu thắt eo ở giữa: xe đứng trong đó sẽ bị che mất |
+| Lốc của Máy Giặt "hút vào và hắt văng" | Cùng cái phễu với Máy Xay, màu nước xanh. Trong phễu là áo quần thay cho trái cây, và áo quần còn bay từ tầm hút 8 m vào phễu | Cùng luật thì cùng dáng. Áo quần bay vào cho thấy lực hút tới đâu |
+| Xe tàng hình có còn nghe được không | Còn: máy nổ và tiếng nước vẫn phát ra từ chỗ xe | Thêm một dấu vết cho người tinh ý. Muốn tắt thì sửa trong `battleSounds.ts` |
+| Xe tàng hình trông ra sao với người lái | Mờ, còn 36% | Phải thấy xe mới lái được, và phải thấy là mình đang tàng hình |
+| Âm | Không gen file mới: tiếng tích và tiếng nổ lấy lại từ `unused`, bảy âm kia là file đang có ở cao độ khác | Không tốn credit. Nghe chưa ổn thì gen riêng từng âm |
+
 ## 1. Tổng quan (Overview)
 
 Hiệu ứng đọc từ mô phỏng, không bao giờ ghi ngược lại. Mỗi nhịp, mô phỏng trả về danh sách sự kiện (bắn, trúng, bẫy mở, bật
@@ -75,19 +99,22 @@ skill…). Hai lớp đọc danh sách đó cùng với trạng thái trận đ�
 
 | Lớp | File | Việc |
 | --- | --- | --- |
-| Hình | `src/render/battleView.ts` | Đọc sự kiện và gọi các phần dưới đây. Tự vẽ vết bẩn trên xe và vật phẩm |
+| Hình | `src/render/battleView.ts` | Đọc sự kiện và gọi các phần dưới đây. Tự vẽ vết bẩn trên xe |
 | | `src/render/kits/<xe>.ts` | **Mọi hình của một xe nằm trong một file:** đạn, luồng phun, viên đạn mang bẫy, bẫy, hai khiên, hai skill di chuyển, các vụ nổ. Khuôn chung ở `kits/kit.ts`, danh sách ở `kits/index.ts` |
 | | `shots.ts`, `cones.ts`, `traps.ts` | Đạn, luồng phun, bẫy: cái nào đang có, ở đâu, ai thấy |
 | | `shotKit.ts`, `coneKit.ts`, `trapKit.ts`, `skillKit.ts` | Mảnh dùng chung để dựng hình của một xe: vòng màu chủ, chớp và mảnh văng, làn gió của luồng phun, lửa ở ống xả, vòng dưới đất |
 | | `puddles.ts` | Shader của mọi thứ loang trên đất |
 | | `harmLooks.ts` | Hiệu ứng xấu trên xe: khóa bánh, đóng băng, chậm, bỏng, trượt, quay vòng |
 | | `smashes.ts` | Món đồ khổng lồ của Nộ Cấp 1: lúc bay và lúc vỡ |
+| | `itemLooks.ts`, `fuse.ts` | Mọi thứ rơi từ trên trời: vật phẩm, và bẫy rơi lúc rơi, lúc nằm chờ, lúc nổ hay chụp lấy xe (mục 3.17). `fuse.ts` là nhịp của quả bom |
+| | `powerLooks.ts` | Mây dông, sét, bốn quả tạ và chiếc đồng hồ quanh xe (mục 3.18) |
 | | `aura.ts`, `auraKinds.ts` | Hào quang của xe đang có nộ: các phần và chỗ đứng của chúng, hai kiểu |
 | | `liquid.ts`, `tornado.ts`, `splash.ts` | Chất lỏng tung lên (mục 3.15): phần chung, lốc nước, nước tóe |
 | | `noise.ts` | Ảnh nhiễu mà hào quang và chất lỏng dùng để xé ra khói, tia mờ, vệt nước và mép rách |
 | Thân xe | `src/render/carView.ts`, `carModel.ts` | Xe xoay tít hay ẩn đi khi biến hình, lồng giặt quay, dao vung |
 | Hạt | `src/render/particles.ts`, `fx.ts` | Các mẩu sống ngắn: giọt, khói, vòng, vết, mảnh vỡ |
-| Hình khối | `src/render/shapes.ts`, và `effectShapes.ts`, `skillShapes.ts`, `kitShapes.ts`, `foodShapes.ts`, `wareShapes.ts`, `things.ts` | Mesh của từng loại, mỗi loại một draw call. `foodShapes` là đồ ăn, `wareShapes` là đồ bếp, `things` là món đồ khổng lồ và vật phẩm |
+| Hình khối | `src/render/shapes.ts`, và `effectShapes.ts`, `skillShapes.ts`, `kitShapes.ts`, `foodShapes.ts`, `wareShapes.ts`, `hazardShapes.ts`, `powerShapes.ts`, `things.ts` | Mesh của từng loại, mỗi loại một draw call. `foodShapes` là đồ ăn, `wareShapes` là đồ bếp, `hazardShapes` là bẫy rơi và những thứ trói xe, `powerShapes` là tia sét, cùm và ba vật phẩm mới, `things` là món đồ khổng lồ và vật phẩm |
+| | `src/render/swarm.ts` | Vẽ nhiều bản sao của một mesh. Bản sao ở xa thì vẽ bằng mesh nhẹ hơn (mục 4.1) |
 | Shader | `src/render/toon.ts` | Chất hoạt hình (mục 3.1) |
 | Mặt đất | `src/render/ground.ts`, `carShadows.ts` | Đặt bóng, vòng và vết bẩn nằm theo dốc, hố và mặt cầu (mục 3.9) |
 | Tiếng | `src/audio/battleSounds.ts`, `skillSounds.ts` | Quyết định âm nào, ở đâu, cho ai; và mỗi skill có những âm nào |
@@ -183,7 +210,7 @@ Mìn của người khác ở xa hơn 25 m (`mineSight`) thì vẫn thấy lúc 
 | Chặn một đòn | Bong bóng sáng lên 0.12 giây, vòng gợn ngay chỗ trúng | `deflect` |
 | 0.4 giây cuối | Bong bóng **nhấp nháy**: cả hai bên đều biết khiên sắp hết | |
 | Hết | Bong bóng vỡ: một vòng ngang thân xe, 12 giọt văng ra. Nắp mở | `lidOpen` |
-| Khiên Vàng (có vật phẩm) | Màu vàng, 4 tấm gương bay vòng quanh. Phản đạn thì chớp vàng, vòng vàng và tia lấp lánh | `mirror` |
+| Có vật phẩm: Khiên Cầu Nước | Không còn bong bóng vàng và bốn tấm gương của bản trước: một quả cầu nước xoáy quanh xe (mục 3.19) | `wash`, `whirlpool`, `waterFalls`; phản đạn thì `mirror` |
 
 ### 3.5 Xả Nước: chạy bằng nước, của Bồn Cầu
 
@@ -193,9 +220,9 @@ Mìn của người khác ở xa hơn 25 m (`mineSight`) thì vẫn thấy lúc 
 | Đang chạy | Hai luồng nước có sọc xoắn, dài 2.6 m, phụt ra từ hai bên đuôi và rung nhẹ. Phía sau có giọt nước, bọt và vòng gợn; giọt rơi để lại vết ướt. Tất cả thấp hơn 2.2 m và nằm sau xe, nên người lái vẫn thấy đường và tâm ngắm | `water` chạy vòng |
 | 0.25 giây cuối | Hai luồng nước cạn dần: ai cũng thấy là sắp hết | |
 | Hết | Một cụm bọt, vài giọt và một vòng gợn ở đuôi | không |
-| Có vật phẩm Siêu Tốc | Luồng nước to gấp 1.35 lần, 26 giọt lúc bắt đầu, thêm một vòng xanh lá chạy ra | `geyser` thay cho `flush` |
+| Có vật phẩm: Xả Nước Tàng Hình | Xe tan vào nước và biến mất với người khác. Người lái thấy xe mình mờ đi, với luồng nước to gấp 1.35 lần (mục 3.19) | `geyser` thay cho `flush`; lúc hiện ra thì `waterFalls` |
 
-Xe không ẩn đi chút nào: tên, máu, vết bẩn, khiên và mìn của nó vẫn thấy như thường.
+Bản thường thì xe không ẩn đi chút nào: tên, máu, vết bẩn, khiên và mìn của nó vẫn thấy như thường.
 
 ### 3.6 Hai cấp nộ
 
@@ -208,7 +235,7 @@ sát thương**. Còn lại là thứ của riêng nó, với tiếng vỡ riên
 
 | Xe | Món đồ, bay thế nào | Kéo theo trên đường | Vỡ ra |
 | --- | --- | --- | --- |
-| Bồn Cầu | Bồn cầu, lộn nhào | Nước nhỏ giọt | **Lốc nước** cao 10 m, nước tóe quanh chân (mục 3.15), vũng nước xoáy, 40 giọt để lại vết, 20 mảnh sứ |
+| Bồn Cầu | Bồn cầu, lộn nhào | Nước nhỏ giọt | 28 giọt để lại vết, 20 mảnh sứ. Chỗ vỡ thành **vòng xoáy**: lốc nước cao 10 m đứng 0.9 giây rồi tan (mục 3.19) |
 | Lavabo | Chậu rửa đầy nước, lộn nhào | Nước, chớp xanh | Nước tóe, vành sáng xanh chạy ra, 40 giọt nước, bọt lăn trên đất, mảnh sứ |
 | Chảo | Chảo đang cháy, xoay phẳng như đĩa ném | Lửa, khói đen | Vành lửa, 26 ngọn lửa, khói đen, bảy quả trứng bay tung, tia lửa |
 | Tủ Lạnh | Cây kem, lộn nhào | Khí lạnh, bông tuyết | 13 tinh thể băng mọc vọt lên, vụn băng, sương lạnh lăn thấp, kem hồng và bạc hà bắn ra |
@@ -237,7 +264,7 @@ còn phun được bao lâu; lúc nén áp suất thì nó đầy dần.
 
 ### 3.7 Âm thanh
 
-Danh sách và câu mô tả dùng để gen nằm trong `tools/sfx.json`: phần `sounds` là 100 file đang dùng, phần `unused` là 18 file cũ không còn
+Danh sách và câu mô tả dùng để gen nằm trong `tools/sfx.json`: phần `sounds` là 104 file đang dùng, phần `unused` là 14 file cũ không còn
 ai dùng, cất ở `assets/audio/unused/`. `npm run sfx` gen những âm chưa có vào `assets/audio/sfx/`; `npm run sfx -- <tên>` gen lại một âm.
 Game không tự gen gì cả, chỉ phát file.
 
@@ -262,12 +289,13 @@ Bồn Cầu, và những âm mọi xe dùng chung:
 | `lidShut` | `lid-shut` | 1 | 0.75 | 80 |  | Bật khiên |
 | `lidOpen` | `lid-open` | 0.7 | 0.60 | 70 |  | Khiên hết |
 | `deflect` | `shield-deflect` | 0.6 | 0.60 | 80 |  | Đậy Nắp chặn một đòn |
-| `mirror` | `mirror-ping` | 0.8 | 0.70 | 80 |  | Khiên Vàng phản đạn |
+| `mirror` | `mirror-ping` | 0.8 | 0.70 | 80 |  | Khiên Cầu Nước phản đạn |
 | `flush` | `flush-down` | 1.6 | 0.85 | 100 |  | Bắt đầu Xả Nước |
 | `water` | `toilet-drain` | 3, vòng | 0.34 | 60 | ×1.35 | Suốt lúc Xả Nước, và Động Cơ Phản Lực Nước của Lavabo |
-| `geyser` | `geyser-up` | 1.2 | 0.90 | 110 |  | Bắt đầu Siêu Tốc. Lavabo có Nộ phóng lên bằng cột nước |
+| `geyser` | `geyser-up` | 1.2 | 0.90 | 110 |  | Bắt đầu Xả Nước Tàng Hình. Lavabo có Nộ phóng lên bằng cột nước |
 | `hurl` | `hurl-launch` | 0.8 | 0.80 | 100 |  | **Mọi xe:** món đồ khổng lồ của Nộ Cấp 1 bay ra |
 | `smash` | `toilet-smash` | 1.5 | 1.00 | 130 |  | Bồn Cầu Khổng Lồ vỡ |
+| `whirlBurst` | `water-dash` | 0.9 | 0.90 | 120 | ×0.72 | Vòng xoáy của Bồn Cầu Khổng Lồ tan và hất xe ra |
 | `wreck` | `toilet-wreck` | 1.6 | 1.00 | 140 |  | Một xe Bồn Cầu bị hạ |
 
 Chảo:
@@ -302,13 +330,13 @@ Lavabo:
 | `waterHit` | `water-splash` | 0.7 | 0.50 | 70 |  | Nước trúng xe. Luồng nước thì nhiều nhất 5 tiếng mỗi giây |
 | `waterSpray` | `water-splash` | 0.7 | 0.20 | 40 | ×1.25 | Nước trúng tường, đất |
 | `cannon` | `water-jet` | 3, vòng | 0.95 | 90 | ×0.8 | Suốt lúc Pháo Nước Hình Nón đang phun |
-| `dishes` | `dishes-burst` | 1.2 | 0.80 | 80 |  | Bẫy Chén Đĩa Bẩn mở ra |
+| `dishes` | `dishes-burst` | 1.2 | 0.80 | 80 |  | Bẫy Chén Đĩa Bẩn mở ra. Chén đĩa của Khiên Nước (Nộ) văng ra lúc hết giờ |
 | `rootLock` | `root-lock` | 0.9 | 0.95 | 100 |  | Bẫy khóa bánh một xe |
 | `dishesOff` | `dishes-burst` | 1.2 | 0.40 | 70 | ×1.4 | Hết bị khóa |
-| `wash` | `wash-up` | 1.5 | 0.55 | 80 |  | Bật Khiên Nước |
+| `wash` | `wash-up` | 1.5 | 0.55 | 80 |  | Bật Khiên Nước. Bật Khiên Cầu Nước của Bồn Cầu |
 | `waterWall` | `toilet-drain` | 3, vòng | 0.34 | 50 | ×1.15 | Suốt lúc Khiên Nước đang chảy |
-| `waterStops` | `water-splash` | 0.7 | 0.45 | 70 | ×0.9 | Khiên Nước chặn đạn. Khiên của Máy Giặt cũng vậy |
-| `waterFalls` | `water-splash` | 0.7 | 0.40 | 60 | ×0.7 | Khiên Nước đổ xuống. Cột nước dưới xe cạn |
+| `waterStops` | `water-splash` | 0.7 | 0.45 | 70 | ×0.9 | Khiên Nước chặn đạn. Khiên của Máy Giặt và Khiên Cầu Nước của Bồn Cầu cũng vậy |
+| `waterFalls` | `water-splash` | 0.7 | 0.40 | 60 | ×0.7 | Khiên Nước đổ xuống. Cột nước dưới xe cạn. Khiên Cầu Nước vỡ. Bồn Cầu hiện ra sau khi tàng hình |
 | `dash` | `water-dash` | 0.9 | 0.85 | 90 |  | Bắt đầu Động Cơ Phản Lực Nước. Bắt đầu Pháo Nước Hình Nón |
 | `waterColumn` | `water-jet` | 3, vòng | 0.60 | 80 | ×0.9 | Suốt lúc bay trên cột nước |
 | `lavaboSmash` | `lavabo-smash` | 1.5 | 1.00 | 130 |  | Lavabo Khổng Lồ vỡ |
@@ -324,8 +352,8 @@ Tủ Lạnh:
 | `iceWall` | `ice-hit` | 0.7 | 0.40 | 60 | ×1.15 | Đồ đông lạnh trúng tường, đất |
 | `chill` | `frost-burst` | 1.2 | 0.62 | 80 |  | Bão Tuyết bắt đầu |
 | `blizzard` | `blizzard` | 2.5, vòng | 0.95 | 90 |  | Suốt lúc Bão Tuyết |
-| `freeze` | `ice-freeze` | 1.2 | 0.95 | 100 |  | Một xe bị đóng băng |
-| `thaw` | `ice-hit` | 0.7 | 0.60 | 70 | ×0.85 | Hết bị đóng băng. Khiên Tủ Lạnh tan |
+| `freeze` | `ice-freeze` | 1.2 | 0.95 | 100 |  | Một xe bị đóng băng, hoặc bị băng của Khiên Tủ Lạnh (Nộ) giữ bánh |
+| `thaw` | `ice-hit` | 0.7 | 0.60 | 70 | ×0.85 | Hết bị đóng băng. Khiên Tủ Lạnh tan. Băng nhả bánh xe |
 | `iceSet` | `ice-mine-set` | 0.8 | 0.70 | 80 | ×0.75 | Bẫy Mặt Băng mở ra |
 | `armorUp` | `ice-armor` | 1.2 | 0.95 | 80 |  | Bật Khiên Tủ Lạnh |
 | `iceTick` | `ice-hit` | 0.7 | 0.40 | 60 | ×1.4 | Khiên Tủ Lạnh chặn đạn. Bão Tuyết trên xe, nhiều nhất 5 tiếng mỗi giây |
@@ -349,9 +377,9 @@ Máy Giặt:
 | `bubbled` | `shield-deflect` | 0.6 | 0.70 | 80 | ×0.75 | Bẫy (Nộ) nhốt một xe vào bong bóng |
 | `bubblePop` | `lid-open` | 0.7 | 0.55 | 70 | ×1.25 | Bong bóng đó vỡ |
 | `spinning` | `spin-cycle` | 3, vòng | 0.60 | 75 |  | Suốt lúc Khiên Xoáy Nước, và lúc Tăng Tốc Xoay |
-| `whirlpool` | `drum-suck` | 3, vòng | 0.75 | 75 |  | Suốt lúc Khiên Xoáy Nước (Nộ) |
+| `whirlpool` | `drum-suck` | 3, vòng | 0.75 | 75 |  | Suốt lúc Khiên Xoáy Nước (Nộ), và Khiên Cầu Nước của Bồn Cầu. Vòng xoáy của Bồn Cầu Khổng Lồ, cao dần cho tới lúc tan |
 | `rolling` | `spin-cycle` | 3, vòng | 0.80 | 85 | ×0.75 | Suốt lúc lăn tròn thành cuộn đồ giặt |
-| `fling` | `hurl-launch` | 0.8 | 0.75 | 100 | ×1.1 | Một xe bị húc văng đi: Máy Giặt, Máy Xay, Thớt có Nộ |
+| `fling` | `hurl-launch` | 0.8 | 0.75 | 100 | ×1.1 | Một xe bị húc văng đi: Máy Giặt, Máy Xay, Thớt có Nộ. Một xe bị quả cầu nước của Bồn Cầu, lốc của Máy Xay hay của Máy Giặt hất văng |
 | `washerSmash` | `laundry-smash` | 1.4 | 1.00 | 130 |  | Bóng Quần Áo Khổng Lồ vỡ |
 | `washerWreck` | `washer-wreck` | 1.6 | 1.00 | 140 |  | Một Máy Giặt bị hạ |
 
@@ -389,6 +417,7 @@ Lò Nướng Bánh:
 | `crustUp` | `bread-wall` | 1 | 0.80 | 80 | ×1.1 | Bật Giáp Vỏ Bánh Mì |
 | `crustHit` | `toast-hit` | 0.8 | 0.35 | 70 | ×1.35 | Giáp đỡ một đòn |
 | `springBack` | `spring-jump` | 1 | 0.50 | 80 | ×1.7 | Giáp (Nộ) bật đạn về phía người bắn |
+| `breadBurst` | `butter-smash` | 1.4 | 0.65 | 100 | ×1.35 | Một lát bánh của giáp (Nộ) nổ, kêu ở chỗ nó nổ |
 | `crustDown` | `toast-hit` | 0.8 | 0.35 | 60 | ×0.85 | Giáp hết |
 | `toasterSmash` | `butter-smash` | 1.4 | 1.00 | 130 |  | Bánh Mì Bơ Khổng Lồ vỡ |
 | `toasterWreck` | `toaster-wreck` | 1.6 | 1.00 | 140 |  | Một Lò Nướng Bánh bị hạ |
@@ -406,7 +435,7 @@ Máy Xay:
 | `vortex` | `vortex-grind` | 3, vòng | 0.55 | 60 |  | Bẫy Lốc Xoáy còn quay. Có Nộ thì cao dần cho tới lúc nổ |
 | `fruitBurst` | `fruit-smash` | 1.5 | 0.80 | 110 | ×1.15 | Bẫy Lốc Xoáy (Nộ) nổ thành sinh tố |
 | `bladesOut` | `knife-slash` | 0.6 | 0.70 | 80 | ×0.85 | Bật Khiên Lưỡi Dao Xoay |
-| `bladeHit` | `knife-hit` | 0.6 | 0.45 | 70 | ×1.25 | Lưỡi dao chém nát đạn. Khiên (Nộ) cắt xe lại gần, nhiều nhất 5 tiếng mỗi giây |
+| `bladeHit` | `knife-hit` | 0.6 | 0.45 | 70 | ×1.25 | Lưỡi dao, hay cơn lốc của khiên có Nộ, chém nát đạn |
 | `revUp` | `monster-start` | 1.4 | 0.65 | 90 | ×1.35 | Bắt đầu Tăng Tốc Máy Xay |
 | `hover` | `hover-jets` | 3, vòng | 0.50 | 60 | ×1.1 | Suốt lúc Tăng Tốc Máy Xay |
 | `blenderSmash` | `fruit-smash` | 1.5 | 1.00 | 130 |  | Bom Trái Cây Khổng Lồ nổ |
@@ -421,7 +450,7 @@ Nồi Cơm Điện:
 | `riceHit` | `poo-splat-1`, `-2` | 0.8 | 0.50 | 80 | ×1.3 | Viên cơm trúng xe |
 | `riceWall` | `poo-splat-1`, `-2` | 0.8 | 0.22 | 50 | ×1.5 | Viên cơm trúng tường, đất |
 | `pressure` | `pressure-build` | 3, vòng | 0.45 | 65 |  | Hơi đang nén, to dần và cao dần: trước Nổ Áp Suất, và trước Tên Lửa Hơi Nước (Nộ) |
-| `valveBurst` | `valve-burst` | 1.2 | 0.90 | 110 | ×0.9 | Hơi bật ra khi nén xong |
+| `valveBurst` | `valve-burst` | 1.2 | 0.90 | 110 | ×0.9 | Hơi bật ra khi nén xong. Bong bóng hơi của Khiên Hơi Nước (Nộ) nổ lúc hết giờ |
 | `steamJet` | `water-jet` | 3, vòng | 0.70 | 90 | ×0.7 | Suốt lúc Nổ Áp Suất phun |
 | `steamHit` | `steam-hit` | 0.6 | 0.50 | 80 |  | Luồng hơi trúng xe, nhiều nhất 5 tiếng mỗi giây |
 | `riceSet` | `poo-splat-2` | 0.8 | 0.75 | 80 | ×0.6 | Bẫy Cơm Dẻo mở ra. Viên Cơm Dẻo Khổng Lồ bết xuống đất |
@@ -454,6 +483,37 @@ Thớt:
 | `boardSmash` | `knife-smash` | 1.3 | 1.00 | 130 |  | Dao Đầu Bếp Khổng Lồ chém xuống |
 | `boardWreck` | `board-wreck` | 1.6 | 1.00 | 140 |  | Một Thớt bị hạ |
 
+Bẫy rơi (không của xe nào, `items.md` mục 10):
+
+| Âm trong game | File | Dài (s) | To (0–1) | Nghe tới (m) | Cao độ | Khi nào |
+| --- | --- | --- | --- | --- | --- | --- |
+| `trapLands` | `stomp` | 0.9 | 0.50 | 60 | ×1.15 | Bẫy chạm đất. Vật phẩm chạm đất thì chưa có tiếng |
+| `tick` | `bomb-tick`, 0.1 giây đầu | 2 | 0.60 | 45 | ×0.7 | Mỗi nhịp của quả bom, lần lượt cao thấp: tích, tắc |
+| `bombBlast` | `bomb-blast` | 1.4 | 1.00 | 150 |  | Bom nổ |
+| `gumCatch` | `plunger-catch` | 1 | 0.90 | 90 | ×1.2 | Kẹo Cao Su dính lấy xe |
+| `gumPop` | `plunger-pop` | 0.5 | 0.70 | 70 | ×1.25 | Kẹo Cao Su đứt |
+| `ropeCatch` | `laundry-shot` | 0.6 | 0.75 | 90 | ×1.5 | Dây Thừng quấn lấy xe |
+| `ropeSnap` | `wood-knock` | 0.5 | 0.70 | 70 | ×1.5 | Dây Thừng đứt |
+| `chainLock` | `root-lock` | 0.9 | 1.00 | 100 | ×0.8 | Xích Sắt khóa xe |
+| `chainBreak` | `dishes-burst` | 1.2 | 0.50 | 80 | ×1.25 | Xích Sắt đứt. Cùm của Trói Chân Tất Cả bật ra, hay vỡ trên xe miễn khống chế |
+
+Ba vật phẩm mới (`items.md` mục 11). Không gen file nào: `shotgun-blast` và `jam-burst` lấy lại từ `assets/audio/unused/`.
+
+| Âm trong game | File | Dài (s) | To (0–1) | Nghe tới (m) | Cao độ | Khi nào |
+| --- | --- | --- | --- | --- | --- | --- |
+| `signal` | `sound-wave` | 0.7 | 0.75 | khắp sân | ×0.85 | Có người nhặt món cả sân. Lúc món đó bắt đầu rơi thì nhỏ hơn (×0.6) và cao hơn (×1.5) |
+| `storm` | `microwave-beam` | 3, vòng | 0.40 | 45 | ×0.9 | Mây dông trên đầu xe, 0.8 giây: to dần từ ×0.6 lên ×1.5, cao dần từ ×0.8 lên ×1.7 |
+| `thunderClap` | `shotgun-blast` | 0.9 | 0.90 | 160 | ×0.7 | Sét đánh: tiếng nổ |
+| `thunderRoll` | `fire-blast` | 1.4 | 1.00 | 200 | ×0.62 | Sét đánh: tiếng rền |
+| `thunderFizz` | `jam-burst` | 1 | 0.40 | 70 | ×1.2 | Sét đánh: tiếng điện xèo |
+| `ironFalls` | `stomp` | 0.9 | 0.95 | 110 | ×0.75 | Bốn quả tạ rơi xuống đất |
+| `ironLock` | `root-lock` | 0.9 | 1.00 | 100 | ×0.65 | Cùm khóa lại |
+| `rapidUp` | `guard-up` | 1 | 0.60 | 80 | ×1.25 | Nhặt Hồi Chiêu Liên Tục |
+| `bell` | `mirror-ping` | 0.8 | 0.55 | 80 | ×1.3 | Cùng lúc đó: tiếng chuông của đồng hồ báo thức |
+| `hurry` | `bomb-tick`, 0.1 giây đầu | 2 | 0.50 | xe mình | ×1.15 | 3 giây cuối của Hồi Chiêu Liên Tục, mỗi giây hai tiếng |
+
+Sét và cùm giáng xuống mọi xe trong cùng một nhịp, nhưng cả sân chỉ nghe **một** tiếng: ở xe mình, hoặc ở xe gần nhất nếu mình là người nhặt.
+
 **Skill nào có âm nào:** `src/audio/skillSounds.ts`, mỗi xe một mục. Máy nổ, tiếng bắn, tiếng trúng, tiếng món đồ vỡ và tiếng bị hạ nằm
 trong `voiceOf` của `src/audio/sounds.ts`. Bản mô tả chạy thử của từng xe (nhịp nào kêu gì, to và cao bao nhiêu) nằm ở `tests/unit/sounds/`.
 
@@ -468,6 +528,7 @@ trong `voiceOf` của `src/audio/sounds.ts`. Bản mô tả chạy thử của t
 | Áp suất đang nén | 0.5 lên 1.1 | 0.75 lên 1.5 |
 | Bẫy sắp nổ (Bẫy Mặt Nhiệt và Bẫy Lốc Xoáy có Nộ) | 1 lên 1.4 | 1 lên 1.7, nhanh dần về cuối |
 | Khiên năng lượng của Lò Vi Sóng, càng hút nhiều | như cũ | 1 lên 1.4 |
+| Quả bom trong 10 giây cuối | 1 lên 1.6 | 1 lên 1.35 |
 
 **Đau liên tục thì không kêu liên tục.** Luồng phun và khiên biết cắt chỉ kêu nhiều nhất 5 tiếng mỗi giây trên một xe, và 5 tiếng mỗi giây
 trên khiên của nó. Bẫy chỉ kêu lúc bánh vừa lăn vào, lúc khóa được xe và lúc nhả ra.
@@ -511,7 +572,7 @@ Mìn của người khác nằm xa hơn 25 m thì không thấy được (`skill
 | Bắt được xe, bị bắn vỡ, nhả xe (`mineCatch`, `mineBreak`, `mineRelease`) | có | có |
 
 Luật này đo từ xe của người chơi, không phải từ camera. Mìn của chính mình thì luôn nghe được, trong tầm nghe của từng âm. **Bẫy của chín
-xe kia và mọi vệt trên đất thì ai cũng thấy, nên ai cũng nghe.**
+xe kia, mọi vệt trên đất và bẫy rơi từ trên trời thì ai cũng thấy, nên ai cũng nghe.**
 
 ### 3.9 Nằm theo mặt đất
 
@@ -649,13 +710,13 @@ quanh xe có vòng dưới đất cho biết nó tới đâu. Khiên chắn phí
 | Xe, skill | Khiên thường | Có Nộ |
 | --- | --- | --- |
 | Chảo: Khiên Chảo | Cái chảo rộng 2.3 m dựng trước mũi, đáy quay về phía địch. Trúng đòn thì giật lùi, tóe lửa | Xe ngồi trong một cái chảo khổng lồ xoay 1.1 vòng mỗi giây, vành vàng, cạnh quẹt đất tóe lửa. Phản đạn thì chớp vàng |
-| Lavabo: Khiên Nước | Một lớp nước rung rinh quanh xe, nước sủi lên ở chân, 6 giọt bay vòng | Hai lớp dày hơn, 12 giọt, nước ở chân cao gần gấp đôi |
-| Tủ Lạnh: Khiên Tủ Lạnh | 5 tấm băng và 6 tinh thể. **Đỡ càng nhiều thì càng ít tấm** | Khối băng lớn bọc cả xe. Đạn chạm vào thì đông cứng rồi rơi xuống. Hết thì vỡ tung, khí lạnh lăn ra tới đúng tầm nổ |
-| Máy Giặt: Khiên Xoáy Nước | Hai dải nước xoáy quanh xe, nước văng ngang | Xoáy nước rộng 4 m, thấp ở mép và cao dần vào gần xe. Đạn trượt lệch đi, nước bắn lên chỗ trúng |
+| Lavabo: Khiên Nước | Một lớp nước rung rinh quanh xe, nước sủi lên ở chân, 6 giọt bay vòng | Hai lớp dày hơn, 12 giọt, nước ở chân cao gần gấp đôi. Hai vòng nồi, chảo, chén, đĩa và muỗng nĩa quay quanh lớp nước, hết giờ thì văng ra (mục 3.19) |
+| Tủ Lạnh: Khiên Tủ Lạnh | 5 tấm băng và 6 tinh thể. **Đỡ càng nhiều thì càng ít tấm** | Khối băng lớn bọc cả xe. Đạn chạm vào thì đông cứng rồi rơi xuống. Hết thì vỡ tung, khí lạnh lăn ra tới đúng tầm nổ. Xe nào chạm vào thì băng mọc quanh bánh nó (mục 3.19) |
+| Máy Giặt: Khiên Xoáy Nước | Hai dải nước xoáy quanh xe, nước văng ngang | Lốc nước hình phễu rộng 4 m, áo quần quay bên trong, áo quần và bọt bay từ tầm hút 8 m vào (mục 3.21). Đạn trượt lệch đi, nước bắn lên chỗ trúng |
 | Lò Vi Sóng: Khiên Cửa Lò Vi Sóng | Cửa lò rộng 2.5 m bật ra trước mũi, sóng tỏa ra từ nó | Vòm năng lượng trong suốt 5 m. **Hút càng nhiều thì từ vàng sang cam rồi đỏ,** quả cầu năng lượng trên nóc to dần. Hết thì một xung sóng, không có lửa |
-| Lò Nướng Bánh: Giáp Vỏ Bánh Mì | 10 lát bánh mì nướng áp quanh xe, ăn đòn thì rơi dần từng lát | Bốn vỏ bánh khổng lồ 2.5 m, ruột rỗng để nhìn xuyên qua, vành vàng. Vỏ nào trúng đạn thì bật ra như lò xo rồi về chỗ |
-| Máy Xay: Khiên Lưỡi Dao Xoay | Hai vòng dao, mỗi vòng 4 lưỡi, xoay ngược chiều nhau | Lốc sinh tố rộng 4 m, ba lớp, 6 quả bay vòng. Đạn vào là thành nước ép |
-| Nồi Cơm Điện: Khiên Hơi Nước | Một vòng 11 cụm hơi cuộn quanh xe | Ba vòng, mỗi vòng 13 cụm, thấp hơn tầm camera. Trúng đòn thì xả hơi ra tứ phía tới đúng tầm của nó |
+| Lò Nướng Bánh: Giáp Vỏ Bánh Mì | 10 lát bánh mì nướng áp quanh xe, ăn đòn thì rơi dần từng lát | Bảy lát bánh mì bơ khổng lồ 2.5 m bay ra từ khe lò và xoay quanh xe. Lát nào bị bắn hay bị chạm thì bật ra và nổ (mục 3.20) |
+| Máy Xay: Khiên Lưỡi Dao Xoay | Hai vòng dao, mỗi vòng 4 lưỡi, xoay ngược chiều nhau | Lốc sinh tố hình phễu rộng 4 m, 6 quả bay vòng, gió trên đất ra tới tầm hút 8 m (mục 3.19). Đạn vào là thành nước ép |
+| Nồi Cơm Điện: Khiên Hơi Nước | Ba vòng lồng nhau, mỗi vòng 13 cụm hơi to, kín quanh xe (từ bản 5.9; trước là một vòng 11 cụm) | Bốn vòng, mỗi vòng 15 cụm to hơn nữa, và một vành sáng quanh hơi. Người khác còn thấy hơi trùm lên nóc xe thành một đám mây; người lái chỉ thấy các vòng thấp hơn tầm camera. Trúng đòn thì xả hơi ra tứ phía tới đúng tầm của nó. 1.1 giây cuối, tám bong bóng hơi phồng lên rồi nổ (mục 3.19) |
 | Thớt: Khiên Thớt Xoay | Tấm thớt cao 2.15 m dựng lên trước mũi, trúng thì rung, dăm gỗ văng | 5 tấm thớt quay quanh xe, trên mỗi tấm hai con dao quay như chong chóng |
 
 **Tăng tốc thường.** Lửa, nước hay hơi phụt ra ở đúng hai ống xả của mô hình (`vent.l`, `vent.r`). Lúc bắt đầu có chớp ở ống xả, vòng trắng
@@ -665,12 +726,12 @@ dưới xe và một đám mẩu phụt ra sau. Lúc chạy thì rơi lại mẩ
 
 | Xe, skill | Thường | Có Nộ |
 | --- | --- | --- |
-| Chảo: Tăng Tốc Lò Xo | Lửa dài 2.2 m, tàn lửa, khói đen | Xe ngồi trong lò xo: kéo dài khi bật lên, bẹp xuống khi chạm đất. Vòng gạch đứt cam dưới đất là chỗ sắp đáp. Đáp xuống thì chớp, hai vòng, bụi, rồi bật tiếp |
+| Chảo: Tăng Tốc Lò Xo | Lửa dài 2.2 m, tàn lửa, khói đen | Lò xo cam bị nén dưới đuôi xe, duỗi ra khi bấm `Shift` và đẩy xe lên (mục 3.20). Vòng gạch đứt cam trên mặt đất cho biết xe đang ở trên chỗ nào. Đáp xuống thì chớp, hai vòng, bụi |
 | Lavabo: Động Cơ Phản Lực Nước | Hai luồng nước 2.8 m, đường ướt | Cột nước áp suất cao nâng xe lên, lõi xoay ngược chiều vỏ. Nước sủi lên quanh chân cột và rơi như mưa quanh xe |
 | Tủ Lạnh: Tăng Tốc Băng Giá | Lửa xanh 2.3 m, khói lạnh, bông tuyết | Nửa dưới xe nằm trong khối băng, 7 tinh thể làm lưỡi cày ở mũi, vụn băng văng hai bên, vệt băng phía sau. Nóc xe chừa ra để còn nhận ra là xe nào |
 | Máy Giặt: Tăng Tốc Xoay | Nước 2.5 m, bong bóng, bọt | Xe cuộn thành quả cầu quần áo 3.1 m, lăn 2.6 vòng mỗi giây |
 | Lò Vi Sóng: Tăng Tốc Quá Nhiệt | Lửa 2.3 m, khói đen | Cả thân xe đỏ rực, 7 ngọn lửa liếm dọc thân, vệt lửa phía sau |
-| Lò Nướng Bánh: Bật Bánh Mì | Lửa 2 m, hơi nóng, vụn bánh | Mỗi lần bật lên, hai lát bánh khổng lồ 2.1 m phóng khỏi khe lò và dạt ra hai bên trong 0.75 giây. Vòng gạch đứt là chỗ sắp đáp |
+| Lò Nướng Bánh: Bật Bánh Mì | Lửa 2 m, hơi nóng, vụn bánh | Mỗi lần bật lên, hai lát bánh khổng lồ 2.1 m phóng khỏi khe lò và dạt ra hai bên trong 0.75 giây. Vòng gạch đứt trên mặt đất, ngay dưới xe |
 | Máy Xay: Tăng Tốc Máy Xay | Nước ép 2.1 m, hai xoáy nằm ngang ở đuôi | Cả xe quay 2.4 vòng mỗi giây trong ba lớp lốc nước ép, 6 quả bay vòng |
 | Nồi Cơm Điện: Tên Lửa Hơi Nước | Nắp nồi xì hơi trước, rồi hai luồng hơi 2.7 m | Hơi nén dần ở hai ống xả, rồi cột hơi nâng xe lên, hơi lăn xa trên mặt đất |
 | Thớt: Lao Tới Bằng Dao | Lửa 2.7 m, ba con dao dài 1.9 m xòe ra mỗi bên | Xe hóa thành con dao khổng lồ, to gấp 1.5 lần con dao của Nộ Cấp 1, cạnh dao quẹt đất tóe lửa, để lại những nhát cắt lơ lửng |
@@ -689,16 +750,22 @@ Nhìn xe là biết nó đang dính gì, và của ai: **cùng một hiệu ứn
 | Bị trói bánh, của Lavabo | Vòng năng lượng xanh ở bốn bánh, tia điện nối bánh này sang bánh kia, đốm sáng. Chữ ROOTED! trên đầu xe | `rootLock`, `dishesOff` |
 | Bị trói bánh, của Máy Giặt | Bong bóng to bọc cả xe, bọt ngập bánh. Hết thì bong bóng vỡ | `bubbled`, `bubblePop` |
 | Bị trói bánh, của Nồi Cơm Điện | Cục cơm ở bánh, mỗi bánh bốn sợi căng xuống đất. Hết thì sợi đứt, hạt cơm văng | `stuck`, `mineBreak` |
-| Bị trói bánh, của Bồn Cầu | Cái phao màu chủ hút trên nóc, nhún theo nhịp. Hết thì bật ra và bay đi | `mineCatch`, `mineRelease` |
+| Bị trói bánh, của Bồn Cầu | Cái phao màu chủ hút trên nóc, nhún theo nhịp. Trap có Nộ thì cái phao trên nóc cũng to gấp 1.8 lần, trừ với người lái đang ngồi dưới nó. Hết thì bật ra và bay đi | `mineCatch`, `mineRelease` |
+| Bị Kẹo Cao Su dính (bẫy rơi) | Bã kẹo ở bốn bánh kéo sợi xuống đất, một bong bóng ở mũi xe phồng dần. Hết thì bong bóng vỡ, sợi đứt | `gumCatch`, `gumPop` |
+| Bị Dây Thừng trói (bẫy rơi) | Ba vòng dây từ ngoài siết vào thân xe, vòng này sau vòng kia, rồi thắt nơ ở mũi và đuôi. Hết thì dây đứt, hai cái nơ văng đi | `ropeCatch`, `ropeSnap` |
+| Bị Xích Sắt khóa (bẫy rơi) | Hai sợi xích bắt chéo hai bên hông, mỗi đầu xe một ổ khóa rung lách cách, tóe lửa. Hết thì xích vỡ, hai ổ khóa văng đi | `chainLock`, `chainBreak` |
+| Bị cùm (Trói Chân Tất Cả) | Mỗi bánh một cùm, xích và quả tạ, giật lách cách (mục 3.18). Hết thì cùm bật ra, mắt xích văng đi | `ironLock`, `chainBreak` |
+| Bị băng giữ bánh, của Tủ Lạnh (khiên có Nộ) | Mỗi bánh nằm trong một cục băng, ba tinh thể mọc quanh nó. Hết thì băng vỡ, vụn văng ra | `freeze`, `thaw` |
 | Đóng băng | Khối băng trong bọc cả xe, chín tinh thể mọc quanh | `freeze`, `thaw` |
-| Bị chậm | Bám ở bốn bánh: dầu (Chảo), cục băng có tinh thể và sương lạnh (Tủ Lạnh), bọt (Máy Giặt), cơm kéo sợi (Nồi Cơm Điện), xoáy gió nhỏ (Máy Xay), dao cắm vào lốp và vết cắt tóe lửa (Thớt), nước (xe khác) | `slip` hay `stick`, lúc vừa lăn vào |
+| Bị chậm | Bám ở bốn bánh: dầu (Chảo), bơ (giáp có Nộ của Lò Nướng Bánh), cục băng có tinh thể và sương lạnh (Tủ Lạnh), bọt (Máy Giặt), cơm kéo sợi (Nồi Cơm Điện), xoáy gió nhỏ (Máy Xay), dao cắm vào lốp và vết cắt tóe lửa (Thớt), nước (xe khác) | `slip` hay `stick`, lúc vừa lăn vào |
 | Bị quay vòng | Sao và miếng bơ quay quanh nóc, hai vệt màu bơ xoáy trên đất | `skid` |
 | Bị trượt | Tung lên từ bánh: dầu, bơ, sương lạnh và vụn băng, bọt và bong bóng, hay nước nếu bị hất. Bơ còn chảy dưới bánh | `slip` |
 | Bỏng | Sáu ngọn lửa trên thân xe, gió thổi ngả về sau, khói đen | `fire` |
+| Trong dung nham | Lửa như bỏng, bốn bánh ngập trong cục dung nham, giọt cam và tia sáng bắn lên | `fire` |
 | Dao trong bẫy đâm trúng | Chớp trắng, một nhát chém 1.9 m, tia lửa, mảnh vỡ màu xe và mảnh thép | `knivesUp` |
 
-Mọi kiểu trói bánh còn có một vòng gạch đứt màu chủ quay dưới gầm. Bị đau nhiều lần liền (bỏng, luồng phun, khiên cắt) thì xe chỉ nháy
-trắng một lần mỗi 0.4 giây.
+Mọi kiểu trói bánh còn có một vòng gạch đứt màu chủ quay dưới gầm; với bẫy rơi và cùm thì nó mang màu của món đó. Bị đau nhiều lần liền (bỏng,
+luồng phun, khiên cắt) thì xe chỉ nháy trắng một lần mỗi 0.4 giây.
 
 ### 3.15 Lốc nước và nước tóe
 
@@ -737,6 +804,172 @@ Chỉ có trên Sao Mộc. Luật (rơi sâu bao nhiêu thì bị hạ, ai đư�
 - Phần rơi tiếp chỉ để nhìn (`src/render/sinking.ts`). Theo luật thì xe đã bị hạ từ trước đó.
 - Không có mảnh vỡ và khói đen: dưới đó không có gì để rơi xuống.
 
+### 3.17 Bẫy rơi
+
+Luật ở `items.md` mục 10. Hình ở `itemLooks.ts`, bốn món dựng trong `hazardShapes.ts`.
+
+| Lúc | Thấy | Nghe |
+| --- | --- | --- |
+| Báo trước, 3 giây | Vòng gạch đỏ khép dần từ 7 m vào chỗ sẽ rơi, cột sáng đỏ cao 45 m chớp như đèn báo động. Giây cuối thì thấy món đồ rơi xuống | |
+| Chạm đất | Sóng đỏ chạy ra, bụi tung lên, món đồ lún xuống rồi nảy vài cái | `trapLands` |
+| Nằm chờ | Món đồ đứng dưới đất, to gần 2 m, trong vòng gạch đỏ rộng 1.1 m. Đứng ngoài vòng gạch là chắc chắn không dính. Ba món trói nhấp nháy ở 4 giây cuối rồi mất; bom thì không nhấp nháy | bom: `tick` |
+| Món trói chụp lấy xe | Chớp trắng, hai vòng tỏa ra, mảnh văng, rồi món đó nằm trên xe (mục 3.14) | `gumCatch`, `ropeCatch`, `chainLock` |
+| Xe đang miễn khống chế chạm vào | Như trên nhưng chớp màu khiên, và món đó vỡ, không bám lên xe | `gumPop`, `ropeSnap`, `chainBreak` |
+| Bom nổ | Lửa lan đúng tới 8 m, khói hình nấm bốc lên, mảnh sắt văng, vết đen dưới đất trong 4 giây. Chữ "BÙM!" nếu ở trong 45 m. Ai dính thì có thêm khung hình va chạm, nhẹ hơn lúc bị hạ | `bombBlast` |
+
+Lúc nằm chờ, mỗi món nhúc nhích một kiểu:
+
+- **Bom Hẹn Giờ** quay mặt về phía người đang nhìn, lắc sang bên kia ở mỗi tiếng tích, đầu ngòi tóe lửa.
+- **Kẹo Cao Su** thổi bong bóng trong 2.4 giây, bong bóng vỡ, rồi thổi lại.
+- **Dây Thừng** ngóc đầu nhìn người chơi và đung đưa như rắn.
+- **Xích Sắt** có ổ khóa chốc chốc lại nhảy lên lắc lắc.
+
+**Giờ của quả bom.** Vòng đỏ đứng ở đúng 8 m, hiện suốt từ lúc chạm đất. Vòng thứ hai bò từ quả bom ra ngoài, tới vòng 8 m là hết giờ. Nhịp
+nằm ở một chỗ (`fuse.ts`), nên cái lắc, cái chớp đỏ, tiếng tích và nhãn luôn khớp nhau:
+
+| Còn lại | Nhịp mỗi giây | Thêm gì |
+| --- | --- | --- |
+| 30 tới 10 giây | 1 | |
+| 10 tới 3 giây | 2 | Vòng 8 m đậm dần, tiếng to và cao dần |
+| 3 giây cuối | 5 | Bom phồng lên thêm 28%, số trên nhãn nhấp nháy |
+
+**Nhãn** trên mỗi cái bẫy trong 45 m: nền đen viền màu của món đó, khác với nhãn nền màu của vật phẩm. Trong đó là biểu tượng và dấu "!", với
+bom thì là số giây còn lại. Bẫy không có nhãn chỉ hướng ở mép màn hình.
+
+### 3.18 Sét, cùm và đồng hồ
+
+Hình và tiếng của ba vật phẩm mới. Luật ở `items.md` mục 11. Món cả sân lúc nằm trên bệ vẽ ở `itemLooks.ts`, những gì giáng xuống xe ở
+`powerLooks.ts`, cùm trên bánh ở `harmLooks.ts`, các khối dựng trong `powerShapes.ts`.
+
+| Lúc | Thấy | Nghe |
+| --- | --- | --- |
+| Món cả sân báo trước, 3 giây | Cột sáng rộng 4.4 m, cao 45 m, lõi trắng, thấy từ khắp sân. Vòng khép dần từ xa gấp đôi món thường | `signal`, cao và nhỏ |
+| Nằm trên bệ | To gấp 1.45 lần món thường. Vòng gạch đứt quay quanh nó, hai vòng tròn nối nhau lan ra 6 m. Cột sáng mờ dần khi người chơi lại gần, từ 34 m tới 12 m, để không che món đồ | |
+| Có người nhặt | Sóng chạy ra 16–20 m trên đất, màu của món đó | `signal`, trầm và to |
+| **Sét Đánh,** 0.8 giây trước | Trên đầu mỗi xe khác, cách mặt đất 6.4 m, bảy cụm mây kéo lại từ mọi phía và chớp sáng từ bên trong. Nửa sau thì tia điện dò dần xuống xe. Một vòng gạch quanh xe khép từ 5.6 m vào còn 0.6 m | `storm`, to và cao dần |
+| Sét đánh xuống | Từ 45 m trên cao, **ba nhát trong 0.44 giây, mỗi nhát một đường khác**, nhát đầu rộng nhất. Chớp trắng, hai vòng tỏa ra, tia lửa, mảnh vỡ, vết cháy đen dưới đất trong 3.5 giây. Chữ "ĐOÀNG!" một lần, ở xe mình hoặc xe gần nhất. Xe mình dính thì có thêm khung hình va chạm, như với bom | `thunderClap`, `thunderRoll`, `thunderFizz` |
+| Sau đó 1.3 giây | Điện chạy trên thân xe, khói đen bốc lên | |
+| Sét đánh xe đang đóng nắp | Tia sét dừng ở nóc. Không có điện chạy trên xe, không có vết cháy | như trên |
+| **Trói Chân Tất Cả,** 0.8 giây trước | Bốn quả tạ rơi từ 18 m, càng lúc càng nhanh, thẳng xuống cạnh bốn bánh. Vòng gạch khép lại như trên | |
+| Cùm khóa lại | Chớp trắng, hai vòng tỏa ra, bụi ở từng quả tạ. Chúng nảy nhẹ rồi nằm yên | `ironFalls`, `ironLock` |
+| Bị trói, 4 giây | Mỗi bánh một cùm, một đoạn xích và một quả tạ nằm cạnh xe, giật lách cách | |
+| Hết giờ | Một vòng tỏa ra, cùm và mắt xích văng đi | `chainBreak` |
+| Cùm rơi xuống xe không trói được | Như lúc khóa nhưng chớp màu khiên, và cả bốn quả vỡ ngay | `ironFalls`, `chainBreak` |
+| **Hồi Chiêu Liên Tục,** 10 giây | Vòng vạch phút quay quanh xe, trên đó hai kim chạy đuổi nhau, và những đốm lấp lánh bay lên. Nhấp nháy ở 2 giây cuối | lúc nhặt: `rapidUp`, `bell`. 3 giây cuối: `hurry` |
+
+Lúc nằm trên bệ, mỗi món nhúc nhích một kiểu: đồng hồ báo thức chốc chốc lại rung lên, đám mây chớp sáng và phóng tia điện ra ngoài, quả tạ
+đung đưa sang hai bên.
+
+- **Bật "giảm chuyển động" thì không có gì nhấp nháy:** sét đánh một nhát, mây không chớp.
+- **Cả sân dính cùng một nhịp,** có thể tới 19 xe. Vì vậy chỗ nào xa người chơi hơn 45 m thì chỉ văng ra 35% số hạt. Tia sét, mây và cùm thì ở
+  đâu cũng vẽ đủ.
+
+### 3.19 Bồn Cầu có Nộ, và bốn khiên biết hất, hút, giữ (bản 5.9)
+
+Luật nằm ở `skills.md` mục 3.7, 3.8 và `items.md` mục 3.4. Ở đây là thấy gì và nghe gì.
+
+**Vòng xoáy của Bồn Cầu Khổng Lồ:**
+
+| Lúc | Thấy gì | Nghe gì |
+| --- | --- | --- |
+| Món đồ vỡ | Chớp trắng, 28 giọt nước, 20 mảnh sứ. Nước tóe lên ở chỗ đó, một vòng trắng chạy ra | `smash` |
+| 0.9 giây vòng xoáy đứng | Lốc nước cao 10 m (mục 3.15) mọc lên ở tâm. Hai dải nước xoáy vào giữa, vũng nước xoay trên đất, và một vòng gạch đứt **màu của người ném** nằm đúng ở tầm hút 6 m. Những xe bị cuốn bay vòng quanh lốc | `whirlpool`, cao dần |
+| Tan | Lốc mảnh đi và đứt ở eo. Chớp trắng, nước tóe cao 4 m, hai vòng chạy ra tới đúng tầm hất, 16 giọt văng theo các xe | `whirlBurst` |
+
+Vòng xoáy được vẽ lại ở mỗi khung hình từ trạng thái của trận, không phải tung lên một lần: trên máy người ném, lúc đầu nó có thể đứng lệch
+(`skills.md` mục 7), rồi đứng đúng chỗ server nói.
+
+**Phao to gấp ba.** Cái phao và mọi vòng của nó to theo luật: vòng gạch đứt trên đất nằm đúng ở tầm bắt 5.5 m. Lúc hút dính một xe, cái phao
+trên nóc xe đó cũng to hơn hẳn (mục 3.14). To ra thì viền đen rời khỏi thân phao, có sẵn từ trước, trông rất rõ, nên cái phao được dựng lại:
+miệng cao su rỗng, hai gờ, một cổ, cán gỗ và núm tròn, viền liền một nét. Mọi cái phao trong game đều dùng hình này.
+
+**Khiên Cầu Nước,** theo ảnh mẫu bạn gửi (quả cầu nước xanh có vành nước xoáy quanh):
+
+| Lúc | Thấy gì | Nghe gì |
+| --- | --- | --- |
+| Bật | Chớp trắng, nước tóe lên quanh xe, vũng nước xoay, 10 giọt. Quả cầu phồng lên trong 0.2 giây | `wash` |
+| Đang bật | Quả cầu nước xanh bọc quanh xe, cắt ngang ở mặt đất. Hai vành vệt nước chạy quanh nó. Dưới chân là một đĩa những vòng nước rách xoay tròn, rộng tới **đúng tầm hất** (mép xe trong 2.2 m). Ngoài nữa là gió trên đất và một vòng gạch đứt nằm ở **tầm hút** (mép xe trong 6 m). Đốm sáng lóe trên mặt nước, giọt nước văng theo chiều xoáy | `whirlpool` |
+| Người lái nhìn | Quả cầu **hở ở phía quay về mắt người lái**: vẫn thấy xe, đường và tâm ngắm | |
+| Chặn hay phản một đòn | Chớp xanh, vòng trắng, nước bắn ra ở chỗ trúng | `waterStops`, `mirror` |
+| Hất một xe | Chớp trắng ở chỗ chạm, hai vòng dựng theo hướng xe kia văng đi, nước tóe dưới đất, 10 giọt bay theo | `fling` |
+| 0.4 giây cuối | Quả cầu rách từng mảng, lúc nhiều lúc ít | |
+| Hết | Vỡ: nước tóe, một vòng ra tới tầm hất, 14 giọt, đốm sáng | `waterFalls` |
+
+**Xả Nước Tàng Hình:**
+
+| Ai nhìn | Thấy gì | Nghe gì |
+| --- | --- | --- |
+| Mọi người, lúc xe biến mất | Chớp trắng, nước tóe cao gần bằng xe, một vòng trắng, 12 giọt, bọt, vũng nước xoay | `geyser` |
+| Người khác, trong 3 giây | Không còn xe, bóng xe, tên, máu, hào quang, vết bẩn, khói. Còn lại: một vòng gợn nước 1.5 m dưới chỗ xe, 0.15 giây một lần khi xe chạm đất; những gì xe bắn ra; hình của skill khác nó dùng; và thứ đang giữ nó | Máy nổ và tiếng nước `water` vẫn phát ra từ chỗ xe |
+| Người khác, khi xe đó trúng đòn | Cả chiếc xe lóe trắng 0.25 giây rồi lại mất | Tiếng trúng như thường |
+| Người lái | Xe mình mờ đi: thấy mặt đất xuyên qua thân xe, không vẽ bánh. Hai luồng nước to gấp 1.35 lần. Góc dưới trái ghi "Tàng hình" và số giây | |
+| Mọi người, lúc xe hiện ra | Nước tóe lần nữa, nhỏ hơn | `waterFalls` |
+
+**Bốn khiên có Nộ,** thêm vào những gì mục 3.13 đã tả:
+
+| Xe | Thêm gì | Nghe gì |
+| --- | --- | --- |
+| Lavabo | Đồ trong chậu quay sát ngoài lớp nước thành hai vòng ngược chiều nhau: 8 món ở vòng dưới, 7 món ở vòng trên, đủ nồi, chảo, chén, đĩa và muỗng nĩa, mỗi món một kiểu xoay. Người lái chỉ thấy vòng dưới, để không che tầm mắt. Hết giờ: nước đổ xuống, 12 món **bay ra từ đúng chỗ đang quay**, thẳng ra mọi phía, rơi xuống ở khoảng tầm đẩy 8 m, một vành nước chạy theo | `dishes` |
+| Tủ Lạnh | Xe chạm vào băng: chớp trắng, 8 tinh thể băng vọt lên quanh nó, vụn băng, sương lạnh. Suốt lúc bị giữ, mỗi bánh nằm trong một cục băng (mục 3.14) | `freeze`, rồi `thaw` |
+| Nồi Cơm Điện | Hơi trùm kín xe (mục 3.13). 1.1 giây cuối: tám bong bóng hơi quanh xe phồng to dần và rung. Hết giờ: bong bóng nổ, 28 cụm hơi to, 10 bong bóng, 10 hạt cơm, và một vành trắng ra tới đúng tầm đẩy 7 m | `valveBurst` |
+| Máy Xay | Một cái phễu sinh tố màu hồng thay cho ba lớp gió, nhìn từ ngoài thì cao hơn xe. Miệng phễu trên đất nằm ở tầm chặn đạn và tầm hất, 4 m. Hai dải gió và một vòng gạch đứt nằm ở **tầm hút**, mép xe trong 8 m. Người lái thấy phễu thấp hơn, và hở về phía mình. Hất một xe: chớp hồng, hai vòng, nước ép tóe ra | `whirlUp`, `hurricane`, `fling` |
+
+- **Người lái luôn thấy tâm ngắm.** Mọi thứ quanh xe hoặc thấp hơn tầm mắt người lái, hoặc hở về phía họ (E36, E37).
+- **Vòng trên đất nằm đúng chỗ luật có tác dụng:** tầm hất và tầm hút của quả cầu nước, của lốc, tầm đẩy của chén đĩa và của bong bóng hơi.
+- **Hai hình mới,** `orb` và `cyclone`, làm theo cách của lốc nước (mục 3.15): vài tấm mỏng trong một mesh, shader đặt đỉnh vào chỗ và xé mép
+  bằng ảnh nhiễu. Con số đi kèm mỗi bản sao còn cho shader biết bản sao đó có phải của người đang nhìn màn hình không, để mở nó ra về phía
+  mắt.
+- **Xe mờ** của người lái là chính mô hình xe, vẽ bằng một vật liệu trong chỉ còn 36%, có ghi độ sâu trước để thân xe không chồng lên chính
+  nó. Xe chưa có mô hình thì khối hộp thay thế cũng mờ như vậy.
+- **Không gen âm mới.** `whirlBurst` là file `water-dash` phát trầm xuống. Mọi tiếng khác là âm đang có.
+
+### 3.20 Giáp bánh mì nổ, và lò xo dưới đuôi xe (bản 5.10)
+
+Luật nằm ở `skills.md` mục 3.7 và 3.8.
+
+**Giáp Vỏ Bánh Mì có Nộ** của Lò Nướng Bánh:
+
+| Lúc | Thấy gì | Nghe gì |
+| --- | --- | --- |
+| Bật | Bảy lát bánh mì nướng khổng lồ bay ra từ khe lò và xếp thành vòng quanh xe trong 0.4 giây. Mặt ngoài mỗi lát có bơ đang chảy, mặt trong có vết nướng | `crustUp` |
+| Đang bật | Các lát đi vòng quanh xe, 0.4 vòng mỗi giây. Chúng và cái vòng màu bơ trên đất nằm cách mép xe 1.2 m: **đúng chỗ mà ai chạm tới thì nổ**. Hơi nóng bay lên, bơ nhỏ giọt | |
+| Bị bắn hay bị chạm | Lát ở phía đó sáng lên, bật ra 1.4 m trong 0.11 giây rồi nổ. Chớp, một vòng trắng, một vòng bơ chạy ra tới **đúng tầm đẩy 6 m**, bơ tóe trên đất. Mảnh bánh, vụn bánh nóng, giọt bơ, tia lửa và hơi văng ra xa chiếc xe; giọt bơ để lại vết | `breadBurst`. Đạn bật về thì thêm `springBack` |
+| Sau đó | Chỗ của lát đó để trống, và khoảng trống đi vòng cùng những lát còn lại: nhìn là biết còn nổ được mấy lần | |
+| Xe bị đẩy | Cục bơ bám ở bốn bánh cho tới khi hết chậm | |
+| Người lái nhìn | Lát bánh của xe mình nhỏ và thấp hơn, 2 m thay vì 2.5 m: vẫn thấy đường và tâm ngắm | |
+| Hết giờ | Rung trong 0.4 giây cuối, rồi những lát còn lại rơi thành mảnh, không nổ | `crustDown` |
+
+**Lò xo của Chảo** (Tăng Tốc Lò Xo có Nộ):
+
+| Lúc | Thấy gì | Nghe gì |
+| --- | --- | --- |
+| Có Nộ, chưa bấm | Lò xo cam rộng 1.15 m, chân là một đĩa thép, bị nén còn 0.4 m dưới đuôi xe và rung nhẹ. Ai cũng thấy | |
+| Bấm `Shift` | Chân lò xo đứng yên trên đất 0.15 giây, còn lò xo duỗi dài tới 4 m và đẩy đuôi xe lên. Chớp, hai vòng và bụi ở chân lò xo | `spring` |
+| Đang bay | Lò xo rời đất, co về 1.35 m và lắc sau đuôi xe. Lúc rơi xuống thì nó vươn ra 2.6 m để đón mặt đất | |
+| Đáp xuống | Lò xo bị nén lại dưới sức nặng của xe. Chớp, hai vòng, bụi | `stomp` |
+| Chờ 0.25 giây | Lò xo nén dần. Nén hết và bắt đầu rung thì bấm tiếp được | |
+
+- Bản trước vẽ cả chiếc xe ngồi trong lò xo. Lò xo che mất xe, và lúc đứng yên thì không thấy nó.
+- Lát bánh nào đã nổ thì mỗi máy tự nhớ, từ những lần nổ nó đã vẽ kể từ lúc giáp bật lên.
+- **Không gen âm mới.** `breadBurst` là tiếng vỡ của Bánh Mì Bơ Khổng Lồ, nhỏ hơn và cao hơn.
+
+### 3.21 Lốc nước của Máy Giặt (bản 5.11)
+
+Luật nằm ở `skills.md` mục 3.7. **Khiên Xoáy Nước có Nộ:**
+
+| Lúc | Thấy gì | Nghe gì |
+| --- | --- | --- |
+| Bật | Nước tóe quanh xe, rồi một cái phễu nước xanh mọc lên trong 0.3 giây, cao hơn xe. Miệng phễu trên đất nằm ở tầm gạt đạn và tầm hất, 4 m | `spinUp` |
+| Đang bật | Sáu món áo quần quay lộn nhào trong phễu. Bảy món nữa và bọt xà phòng **bay từ tầm hút vào phễu**, càng gần càng nhanh. Một vòng gạch đứt và hai dải gió nằm ở đúng tầm hút, mép xe trong 8 m | `whirlpool` |
+| Hất một xe | Chớp trắng, hai vòng, nước tóe lên, ba cái áo và bọt văng theo hướng xe kia bay | `fling` |
+| Gạt một viên đạn | Nước bắn lên ở chỗ trúng | `waterStops` |
+| Hết giờ | Phễu rách ra từng mảng trong 0.4 giây cuối rồi tan. Nước, bọt và năm cái áo rơi ra | |
+
+- **Người lái** thấy phễu thấp hơn xe và hở về phía mình, như với Máy Xay. Tâm ngắm không bị che.
+- **Dùng chung** `drawCyclone` trong `skillKit.ts` với Máy Xay: phễu, vòng ở tầm hất và gió ở tầm hút. Xe khác muốn có lốc thì gọi nó với
+  màu của mình.
+- **Không gen âm mới.**
+
 ## 4. Con số (Formulas)
 
 ### 4.1 Hình khối
@@ -748,44 +981,72 @@ Mỗi loại là một mesh, vẽ bằng một draw call dù có bao nhiêu bả
 | `poo` | 1 576 | 96 | Viên đạn của Bồn Cầu |
 | `egg`, `fish`, `chicken` | 498, 1 180, 1 488 | 180, 60, 60 | Đạn của Chảo và Tủ Lạnh |
 | `bundle`, `soap`, `shirt`, `roller` | 1 044, 864, 120, 1 568 | 80, 24, 120, 12 | Đạn của Máy Giặt; áo bay ra; cả xe lúc lăn tròn |
-| `toast`, `crust`, `butter` | 288, 288, 576 | 220, 24, 160 | Lát bánh mì; vỏ bánh rỗng ruột của giáp có Nộ; cục bơ |
-| `banana`, `strawberry`, `apple` | 208, 688, 632 | 120 mỗi loại | Trái cây của Máy Xay |
+| `toast`, `slab`, `butter` | 216, 276, 184 | 220, 80, 210 | Lát bánh mì; lát bánh bơ khổng lồ của giáp có Nộ; cục bơ |
+| `banana`, `strawberry`, `apple` | 208, 688, 632 | 140 mỗi loại | Trái cây của Máy Xay |
 | `rice`, `popcorn` | 1 328, 864 | 120, 160 | Viên cơm; bắp rang của món khổng lồ Lò Vi Sóng |
-| `knife`, `cutlery`, `board` | 448, 264, 164 | 440, 100, 160 | Dao, muỗng nĩa, tấm thớt |
-| `dish`, `pot`, `skillet`, `door` | 380, 992, 992, 264 | 260, 100, 60, 24 | Chén đĩa và nồi bẩn; cái chảo; cửa lò vi sóng |
-| `blade`, `spring` | 108, 700 | 80, 12 | Lưỡi dao của Máy Xay; lò xo của Chảo |
-| `drop`, `ball` | 80, 180 | 1 300, 680 | Giọt nước, dầu, hạt cơm, sợi cơm, khói nhỏ; hơi, bọt, khói to hơn 0.6 m |
-| `suds`, `shell` | 80, 1 296 | 260, 36 | Bong bóng nhỏ; bong bóng khiên, lớp nước, vòm năng lượng |
-| `flame`, `wisp` | 180, 56 | 700, 120 | Lửa trên xe, ở ống xả, trên bẫy và vệt; làn mùi, làn khí nóng |
-| `cube`, `spike`, `ice`, `flake` | 112, 36, 12, 36 | 240, 640, 32, 160 | Tấm băng và vụn băng; tinh thể; khối băng bọc xe; bông tuyết |
+| `knife`, `cutlery`, `board` | 448 (xa: 120), 264, 164 | 570, 120, 160 | Dao, muỗng nĩa, tấm thớt |
+| `dish`, `pot`, `skillet`, `door` | 380, 992, 992, 264 | 460, 200, 60, 24 | Chén đĩa và nồi bẩn; cái chảo; cửa lò vi sóng |
+| `blade`, `spring` | 108, 768 | 80, 12 | Lưỡi dao của Máy Xay; lò xo của Chảo |
+| `drop`, `ball` | 80 (xa: 20), 180 (xa: 80) | 2 600, 1 000 | Giọt nước, dầu, hạt cơm, sợi cơm, khói nhỏ; hơi, bọt, khói to hơn 0.6 m |
+| `suds`, `shell` | 80, 1 296 | 440, 36 | Bong bóng nhỏ; bong bóng khiên, lớp nước, vòm năng lượng |
+| `flame`, `wisp` | 180, 56 | 790, 250 | Lửa trên xe, ở ống xả, trên bẫy và vệt; làn mùi, làn khí nóng |
+| `cube`, `spike`, `ice`, `flake` | 112, 36, 12, 36 | 240, 790, 32, 160 | Tấm băng và vụn băng; tinh thể; khối băng bọc xe; bông tuyết |
 | `gush`, `gale`, `whirl` | 672, 384, 324 | 150, 150, 240 | Luồng nước, hơi, nhiệt; luồng gió, tuyết, lốc; dải xoáy quanh xe và trong phễu |
 | `tornado`, `splash` | 1 232, 704 | 24, 60 | Lốc nước; nước tóe (mục 3.15) |
+| `orb`, `cyclone` | 1 272, 1 056 | 12, 12 | Quả cầu nước của Bồn Cầu; phễu của Máy Xay (mục 3.19) và của Máy Giặt (mục 3.21) |
 | `jet`, `swirl` | 180, 408 | 56, 32 | Nước phụt sau đuôi và cột nước nâng Lavabo; xoáy nước dưới đất |
-| `arc`, `bolt`, `crescent` | 84, 48, 120 | 200, 80, 220 | Tia điện; tia của Pháo Vi Sóng; vệt dao |
+| `arc`, `bolt`, `crescent` | 84, 48, 120 | 330, 80, 220 | Tia điện; tia của Pháo Vi Sóng; vệt dao và kim đồng hồ |
+| `thunder` | 258 | 48 | Tia sét từ trên trời, có nhánh (mục 3.18) |
 | `hoop`, `dashes`, `wall` | 96, 80, 80 | 320, 140, 120 | Vòng nét liền, vòng gạch đứt, vành và cột sáng |
-| `star`, `glint`, `scrap` | 60, 24, 24 | 120, 240, 320 | Chớp; tia lấp lánh; mảnh vỡ, vụn bánh, rau củ |
-| `splat`, `plunger` | 404, 560 | 96, 40 | Vết bẩn; phao của Bồn Cầu |
+| `rim` | 320 | 24 | Vòng 8 m quanh quả bom; vạch phút quanh xe có Hồi Chiêu Liên Tục |
+| `gummy`, `rope`, `chain` | 840, 880, 1 904 | 48, 36, 24 | Kẹo kéo sợi ở một bánh xe; một vòng dây, một vòng xích quanh xe |
+| `bow`, `lock` | 696, 756 | 48, 64 | Cái nơ của dây; ổ khóa của xích |
+| `fetter` | 824 (xa: 328) | 80 | Cùm, xích và quả tạ ở một bánh xe |
+| `star`, `glint`, `scrap` | 60, 24, 24 | 120, 240, 620 | Chớp; tia lấp lánh; mảnh vỡ, vụn bánh, rau củ |
+| `splat`, `plunger` | 404 (xa: 192), 672 | 96, 40 | Vết bẩn; phao của Bồn Cầu |
 | `auraSpark`, `auraWind` | 540, 380 | 20, 20 | Hào quang: tia sáng (tấn công và trap), gió (phòng thủ và di chuyển). Mỗi ô skill của mỗi xe một bản sao |
 | Món đồ khổng lồ, mười loại | 448 (dao) tới 4 192 (bom trái cây) | 24 mỗi loại | Nộ Cấp 1. Con dao còn là hình của Thớt lúc lao đi |
-| Vật phẩm, năm loại | 440 tới 2 912 | 12 mỗi loại | Vật phẩm trên sân (`items.md`) |
+| Vật phẩm, tám loại | 440 tới 2 912 | 24 mỗi loại | Vật phẩm trên sân (`items.md`) |
+| Bẫy rơi, bốn loại | 2 640 (bom), 2 364 (kẹo), 1 740 (dây), 2 496 (xích) | 24 mỗi loại | Bẫy trên sân (mục 3.17) |
 | `puddles` | tùy số lượng | một mesh cho cả sân | Mọi thứ loang trên đất |
 
 Bản sao nào vượt quá số tối đa thì không được vẽ, nên số đó phải đủ cho lúc đông nhất. Có test cho mười xe **cùng loại**, với từng loại trong
-mười loại, bốn xe mang mọi vật phẩm: không hình nào thiếu bản sao (E8).
+mười loại, bốn xe mang mọi vật phẩm và Hồi Chiêu Liên Tục: không hình nào thiếu bản sao (E8). Chính món đó làm nhiều số tối đa phải tăng ở bản
+5.8: skill dùng liên tục thì bẫy, lửa và mảnh vỡ chồng lên nhau.
+
+**Ở xa thì vẽ đơn giản hơn (bản 5.8).** Năm hình có chữ "xa" trong bảng có thêm một mesh nhẹ cùng dáng, dùng cho mọi bản sao cách camera hơn
+24 m (`FAR` trong `swarm.ts`). Đặt cạnh nhau rồi phóng to gần gấp đôi vẫn khó thấy khác. Nhờ vậy vật phẩm rơi dày hơn mà khung hình gần như
+không nặng thêm (mục 4.3). Hình khác muốn có bản nhẹ thì dựng bằng `common()` trong `shapes.ts`.
 
 Ngân sách cả khung hình là 300 nghìn tam giác. Sân và xe cần một nửa, nên hiệu ứng được nửa còn lại, 150 nghìn. Tính trên giấy, xe nào
 cũng dùng mọi skill ngay khi hồi xong và giữ nút suốt:
 
 | Cảnh | Trung vị | Nhiều nhất |
 | --- | --- | --- |
-| Mười xe khác nhau, không vật phẩm. Có test giữ mức 150 nghìn (E8) | 56 nghìn | 120 nghìn |
-| Mười xe khác nhau, ba xe mang mọi vật phẩm | 124 nghìn | 187 nghìn |
+| Mười xe khác nhau, không vật phẩm | 57 nghìn | 120 nghìn |
+| Như trên, và sáu bẫy rơi trên sân | 63 nghìn | 127 nghìn |
+| Như trên, và một xe mang mọi vật phẩm cùng Hồi Chiêu Liên Tục. Có test giữ mức 150 nghìn (E8) | 101 nghìn | 149 nghìn |
+| Mười xe khác nhau, ba xe mang mọi vật phẩm | 132 nghìn | 185 nghìn |
 | Mười xe cùng loại, không vật phẩm: Chảo, Tủ Lạnh, Máy Giặt, Lò Vi Sóng, Lò Nướng Bánh, Thớt, Bồn Cầu | 29–92 nghìn | 100–143 nghìn |
-| Mười xe cùng loại, không vật phẩm: Máy Xay, Nồi Cơm Điện, Lavabo | 59–120 nghìn | 155, 196, 203 nghìn |
+| Mười xe cùng loại, không vật phẩm: Máy Xay, Nồi Cơm Điện, Lavabo | 59–120 nghìn | 155, 221, 203 nghìn |
 
-Hai dòng vượt 150 nghìn là cảnh dựng bằng tay. Trong trận thật thì xem mục 4.3. Bảng này đo lại ở bản 5.5. Nước tóe nhẹ hơn vương miện cũ
-(704 so với 882 tam giác); lốc nước nặng hơn cột nước cũ (1 232 so với 180) nhưng mỗi cú vỡ chỉ có một cái. Lúc đông nhất thì không cảnh
-nào nặng hơn bản 5.4.
+Hai dòng vượt 150 nghìn là cảnh dựng bằng tay. Trong trận thật thì xem mục 4.3. Bảng này đo lại ở bản 5.5, dòng có bẫy rơi ở bản 5.7, dòng có
+Hồi Chiêu Liên Tục ở bản 5.8, và chưa tính phần nhẹ đi của hình ở xa. Nước tóe nhẹ hơn vương miện cũ (704 so với 882 tam giác); lốc nước nặng
+hơn cột nước cũ (1 232 so với 180) nhưng mỗi cú vỡ chỉ có một cái. Lúc đông nhất thì không cảnh nào nặng hơn bản 5.4.
+
+**Bản 5.9** đo lại bốn dòng đầu, và mười Nồi Cơm Điện (hơi dày hơn: 196 lên 221 nghìn). Mười Lò Nướng Bánh nhẹ đi 22 nghìn ở lúc đông nhất
+nhờ miếng bơ. Hình mới của bản này tốn nhiều nhất 14.3 nghìn tam giác trong một khung hình và trung bình 5.4 nghìn ở cảnh có test (E8),
+nhiều nhất là khi Bồn Cầu có Hồi Chiêu Liên Tục ném liên tiếp và ba vòng xoáy đứng cùng lúc. Cảnh đó vốn đã sát mức: 148 nghìn trước bản
+này. Để có chỗ, **miếng bơ** của Lò Nướng Bánh giảm từ 576 xuống 240 tam giác (bớt cạnh ở mép, và một cục chảy thay cho ba; đặt cạnh nhau,
+nhìn gần hơn trong game nhiều lần, vẫn khó thấy khác), vì ba chục miếng bơ của một cái bẫy có Nộ từng chiếm 18 nghìn. Vài cú nổ của bản này
+cũng bớt mảnh văng. Lúc đông nhất của cảnh đó giờ vẫn là 148 nghìn.
+
+**Bản 5.10** đo lại bốn dòng đầu. Bảy lát bánh thay cho bốn vỏ bánh, và mỗi lần nổ lại văng bơ, vụn và mảnh bánh. Để có chỗ, lát bánh mì nhỏ
+giảm từ 288 xuống 216 tam giác và cục bơ từ 240 xuống 184. Lò xo nặng hơn một chút vì có thêm cái chân. Lúc đông nhất của cảnh có test là
+148.9 nghìn: **muốn thêm hình nữa thì phải bớt ở chỗ khác trước.**
+
+**Bản 5.11** đo lại hai dòng có vật phẩm: không đổi, 149 và 185 nghìn. Lốc của Máy Giặt nặng hơn xoáy cũ gần 4 nghìn tam giác, nhưng
+lúc đông nhất của cảnh có test thì nó không đang bật.
 
 ### 4.2 Giới hạn
 
@@ -842,6 +1103,61 @@ trên, nên đó là do máy lúc đo chứ không phải do hào quang. Phần 
 | Mười cái vỡ cùng lúc, cách 10–30 m | 0.56 ms | 0.81 ms |
 | Ba mươi chỗ nước tóe cùng lúc, cách 6–30 m | 0.58 ms | 0.72 ms |
 
+**Bẫy rơi (bản 5.7).** Tam giác mỗi khung hình (nghìn), sáu trận 40 giây của mười xe, có và không có bẫy: trung vị, 99%, nhiều nhất.
+
+| Trận | Có bẫy rơi | Không có |
+| --- | --- | --- |
+| Người chơi lái Lavabo, ba trận | 242, 283, 290; 247, 286, 295; 229, 267, 271 | 234, 283, 289; 234, 275, 286; 241, 294, 301 |
+| Người chơi lái Máy Xay, ba trận | 244, 301, 305; 248, 291, 299; 236, 291, 303 | 235, 273, 281; 225, 278, 285; 232, 276, 286 |
+
+- Riêng bẫy là 6–10 nghìn (trung vị), nhiều nhất 21 nghìn. Hai trận có bẫy vượt ngân sách 300 nghìn, ở 1.3% và 0.4% số khung hình; không có
+  bẫy thì cũng có một trận chạm 301. Vẽ bẫy đơn giản hơn chỉ bớt được 2–3 nghìn nên không làm. Draw call nhiều nhất 98–110, ngân sách 150.
+- Tốc độ thật, 1080p: 99.86% khung hình dưới 17 ms khi không có bẫy, có bẫy, và cả khi bẫy rơi dày gấp bốn. Sao Mộc với bẫy dày gấp bốn: 100%.
+- Giả lập CPU chậm 4 lần, đo luân phiên với bản chưa có bẫy: 80% và 81% (chưa có), 66% và 84% (có). Lần đo lệch nhau còn nhiều hơn hai bản
+  lệch nhau. Cả hai đều thấp hơn 100% trong bảng ở đầu mục, tức là do máy lúc đo.
+- Đo xen kẽ từng khung hình: CPU thêm 0.1 ms. GPU thêm 0.02 ms cho một quả bom ở gần, 0.11 ms cho sáu cái bẫy quanh xe, 0.07 ms cho mười xe
+  cùng bị xích, 0.09 ms trong phần mười giây nặng nhất của vụ nổ.
+
+**Vật phẩm dày hơn, sét và cùm (bản 5.8).** Tam giác mỗi khung hình (nghìn), trận 45 giây của mười xe: trung vị, 95%, 99%, nhiều nhất. Cột
+giữa là khi chưa có hình nhẹ cho bản sao ở xa.
+
+| Trận | Bản 5.7 | Bản 5.8, chưa có hình nhẹ | Bản 5.8 |
+| --- | --- | --- | --- |
+| Mặt Trăng, người chơi lái Bồn Cầu | 238, 271, 281, 289 | 261, 302, 325, 339 | 236, 270, 296, 311 |
+| Mặt Trăng, người chơi lái Máy Giặt | 243, 274, 279, 286 | 275, 324, 343, 355 | 250, 289, 305, 316 |
+| Sao Mộc, người chơi lái Bồn Cầu | 177, 239, 252, 255 | 190, 249, 259, 267 | 169, 219, 225, 229 |
+| Sao Mộc, người chơi lái Máy Giặt | 186, 236, 241, 245 | 222, 264, 289, 301 | 197, 240, 253, 257 |
+
+- Trên Mặt Trăng, 0.6% và 2.1% số khung hình vượt ngân sách 300 nghìn. Chưa có hình nhẹ thì là 5.4% và 17.5%. Sao Mộc không vượt. Draw call
+  nhiều nhất 119, ngân sách 150.
+- Tốc độ thật, 1080p: 100% khung hình dưới 17 ms trên Mặt Trăng, 99.96% trên Sao Mộc, và 100% khi gọi ba món mới liên tục, 2.5 giây một món.
+  Trung vị và 99% mỗi khung hình: CPU 1.8–2.2 và 3.5–4.3 ms, GPU 1.3–2.4 và 5.1–6.8 ms.
+- **Hai mươi xe** (19 bot trong menu) thì vượt xa ngân sách, vốn đặt cho mười xe: trung vị 350 nghìn trên Mặt Trăng và 232 nghìn trên Sao Mộc,
+  nhiều nhất 452 nghìn. Trước bản này cũng vậy (329, 242 và 415 nghìn). Draw call nhiều nhất 161.
+
+**Bồn Cầu có Nộ và bốn khiên (bản 5.9).** Cùng một trận 40–45 giây của mười xe trên Mặt Trăng, ngay trước và sau bản này. Tam giác mỗi khung
+hình (nghìn): trung vị, 95%, 99%, nhiều nhất.
+
+| Người chơi lái | Trước | Sau |
+| --- | --- | --- |
+| Bồn Cầu | 252, 307, 326, 341 | 252, 305, 325, 339 |
+| Lavabo | 238, 288, 305, 317 | 236, 286, 304, 315 |
+| Máy Xay | 230, 266, 275, 283 | 229, 265, 274, 282 |
+
+- Không nặng hơn: hình mới tốn chừng nào thì miếng bơ nhẹ đi bù lại chừng ấy. Trận này dày vật phẩm nên vẫn có 2–7% số khung hình vượt ngân
+  sách 300 nghìn, trước cũng như sau. Draw call nhiều nhất 110–124.
+- GPU mỗi khung hình, cùng một cảnh, không có rồi có hình đó:
+
+| Cảnh | Không có | Có |
+| --- | --- | --- |
+| Quả cầu nước quanh xe mình | 0.37–0.39 ms | 0.41 ms |
+| Quả cầu nước của xe khác, cách 4 m | 0.35 ms | 0.44 ms |
+| Phễu sinh tố quanh xe mình | 0.35–0.36 ms | 0.38 ms |
+| Mười quả cầu, hoặc mười cái phễu, cách 6–30 m | 0.35 ms | 0.43–0.45 ms |
+
+- Dùng đủ năm skill có Nộ của Bồn Cầu và của Máy Xay trên cả hai sân: không shader nào bị biên dịch trong lúc đánh, khung hình chậm nhất
+  11.8 ms.
+
 Bản 4.0 còn được đo khi chỉ cho game dùng 8 nhân tiết kiệm điện của CPU (98.1% khung hình dưới 17 ms). Bản 5.0 **chưa đo lại** kiểu đó.
 
 ### 4.4 Mức âm đo ở đầu ra (âm lượng 70%)
@@ -871,6 +1187,25 @@ trung bình (RMS) lúc to nhất.
 | Nộ Cấp 2, giữ chuột | 0.79, 0.232 | 0.68, 0.125 | 0.47, 0.126 | 0.58, 0.177 | 0.81, 0.228 |
 | Nộ Cấp 1, giữ chuột | 0.54, 0.166 | 0.50, 0.165 | 0.47, 0.164 | 0.55, 0.169 | 0.46, 0.166 |
 
+Bẫy rơi (bản 5.7), Bồn Cầu đứng yên, bẫy cách 9 m:
+
+| Lúc | Đỉnh, trung bình | Lúc | Đỉnh, trung bình |
+| --- | --- | --- | --- |
+| Bẫy chạm đất | 0.29, 0.100 | Kẹo Cao Su dính, rồi đứt | 0.49, 0.079; 0.30, 0.069 |
+| Bom tích: bình thường, 10 giây cuối, 3 giây cuối | 0.21, 0.030; 0.23, 0.033; 0.32, 0.039 | Dây Thừng quấn, rồi đứt | 0.46, 0.076; 0.44, 0.050 |
+| Bom nổ: ngay dưới xe, cách 9 m, cách 30 m | 0.62, 0.167; 0.60, 0.165; 0.20, 0.053 | Xích Sắt khóa, rồi đứt | 0.55, 0.131; 0.30, 0.074 |
+
+Ba vật phẩm mới (bản 5.8), Bồn Cầu đứng yên:
+
+| Lúc | Đỉnh, trung bình | Lúc | Đỉnh, trung bình |
+| --- | --- | --- | --- |
+| Món cả sân báo trước | 0.26, 0.074 | Bot nhặt Trói Chân Tất Cả | 0.40, 0.123 |
+| Bot nhặt Sét Đánh, rồi mây dông | 0.41, 0.127 | Cùm khóa xe mình; xe cách 12 m | 0.75, 0.215; 0.58, 0.165 |
+| Sét đánh xe mình; xe cách 12 m; cách 60 m | 0.77, 0.277; 0.61, 0.217; 0.12, 0.046 | Cùm bật ra | 0.31, 0.076 |
+| Nhặt Hồi Chiêu Liên Tục | 0.46, 0.133 | 3 giây cuối của nó | 0.17, 0.021 |
+
+Tính theo trung bình thì sét đánh trúng xe mình là lúc to nhất của cả game (0.277), hơn Siêu Pháo Vi Sóng (0.232).
+
 Cùng một việc thì mười xe to gần bằng nhau. Súng bắn nhanh (Lavabo, Lò Vi Sóng, Máy Xay) nhỏ hơn từng phát, vì tiếng của chúng nối liền nhau.
 Không lúc nào chạm 1.0 (vỡ tiếng); gần nhất là Bão Dao, 0.81. Mở menu thì đồng hồ âm thanh dừng.
 
@@ -890,7 +1225,8 @@ ElevenLabs tính **40 credit mỗi giây** khi đặt độ dài (trang giá và
 thật chỉ xem được trên trang ElevenLabs. Âm nào phải gen lại là vì phép đo cho thấy không dùng được: quá nhỏ, gần như chỉ có tiếng trầm,
 hoặc im lặng ở đoạn đầu.
 
-Trong 118 file đã gen, 100 file đang dùng (2.4 MB) và 18 file cất ở `assets/audio/unused/` (0.4 MB, không đi theo game).
+Trong 118 file đã gen, 104 file đang dùng (2.4 MB) và 14 file cất ở `assets/audio/unused/` (0.3 MB, không đi theo game). Bẫy rơi (bản 5.7) và
+ba vật phẩm mới (bản 5.8) không gen file nào.
 
 Một xe mới cần chừng tám tới mười âm (máy nổ, bắn, trúng, bị hạ, món đồ vỡ, và âm cho skill chưa xe nào có), tức 600–700 credit.
 
@@ -929,10 +1265,23 @@ Chưa có trong bảng chỉnh số của game: đây là hằng số trong code
 | Cỡ, chiều cao, thời gian của lốc nước; của nước tóe lúc món đồ khổng lồ vỡ | `LOOKS` trong `smashes.ts` | 6.2 m, 10 m, 1.25 s; bán kính lúc bật lên 2.2–3.4 m, 0.65–0.75 s |
 | Xe quay tít, lồng giặt quay; xe nào ẩn hay quay khi lao đi | `WHIRL`, `DRUM`, `RUSHING` trong `carView.ts` | 2.4 và 3 vòng mỗi giây |
 | Tay dao của Thớt: lùi lại, chém, về chỗ; vung sang mỗi bên | `CUT`, `ARC` trong `carView.ts` | tới giây 0.04, 0.17, 0.5; 70° |
+| Bẫy rơi: to hơn lúc dựng; vòng gạch rộng hơn tầm chạm; nhấp nháy trước khi mất; tia lửa và bong bóng vỡ chỉ có khi ở gần | `BIG`, `CLEAR`, `FADING`, `NEAR` trong `itemLooks.ts` | ×1.25; 0.3 m; 240 nhịp; 45 m |
+| Nhịp của quả bom: nhanh từ lúc nào, mấy nhịp mỗi giây | `HURRY`, `PANIC` trong `fuse.ts` | 10 s, 2; 3 s, 5 |
+| Tiếng tắc thấp hơn tiếng tích; lúc cuối to và cao thêm | `TOCK`, `NERVOUS` trong `battleSounds.ts` | ×0.84; 60%, 35% |
+| Dây và xích siết lại trong; vòng sau trễ hơn vòng trước | `TIGHT`, `NEXT` trong `harmLooks.ts` | 0.24 s; 0.09 s |
+| Khung hình va chạm khi dính bom hay sét, so với lúc bị hạ | `SHOCKS` trong `src/main.ts` | 0.6 |
+| Món cả sân to hơn món thường | `GREAT` trong `itemLooks.ts` | ×1.45 |
+| Sét: từ độ cao; mấy nhát, lúc nào, rộng bao nhiêu; điện chạy trên xe trong | `SKY`, `STROKES`, `CRACKLES` trong `powerLooks.ts` | 45 m; 3 nhát trong 0.44 s, rộng 9, 6.5, 5.5 m; 1.3 s |
+| Mây dông: cao hơn chân xe, các cụm mây | `STORM_UP`, `PUFFS` trong `powerLooks.ts` | 6.4 m, 7 cụm |
+| Quả tạ rơi từ; chỗ xa người chơi thì văng ít hạt hơn | `DROP`, `NEAR` trong `powerLooks.ts` | 18 m; từ 45 m, còn 35% |
+| Món cả sân báo trước thì kêu nhỏ và cao hơn; đồng hồ tích tắc lúc cuối | `COMING`, `ENDING` trong `battleSounds.ts` | ×0.6, ×1.5; 3 s, mỗi giây 2 tiếng |
+| Cách camera chừng này thì vẽ bằng mesh nhẹ | `FAR` trong `swarm.ts` | 24 m |
 | Cỡ viên đạn của từng xe | `SIZE` (Máy Giặt: `BALL`, Bồn Cầu: `POO_SIZE`) trong `kits/<xe>.ts` | mục 3.11 |
 | Cỡ khiên chắn phía trước | `PAN`, `DOOR`, `BOARD` trong `kits/<xe>.ts` | 2.3 m, 2.5 m, 2.15 m |
-| Chảo khổng lồ; thớt quay; vỏ bánh | `BIG`, `MILL`, `CRUSTS` trong `kits/<xe>.ts` | 1.1 vòng/s; 5 tấm, 0.9 vòng/s; 2.5 m |
-| Lò xo; lát bánh phóng ra; dao hai bên | `COIL`, `EJECT`, `WINGS` trong `kits/<xe>.ts` | dài tới 1.7 m dưới gầm; 0.75 s, 2.1 m; 1.9 m |
+| Chảo khổng lồ; thớt quay | `BIG`, `MILL` trong `kits/<xe>.ts` | 1.1 vòng/s; 5 tấm, 0.9 vòng/s |
+| Lát bánh của giáp: cỡ và độ cao (xe khác, xe mình); quay; bật ra bao xa, trong bao lâu | `SLABS` trong `kits/toaster.ts` | 2.5 và 1.4 m, 2 và 1.15 m; 0.4 vòng/s; 1.4 m, 0.11 s |
+| Lò xo: rộng; dài khi bị nén, khi treo, khi vươn xuống đất; chân đứng yên bao lâu | `COIL` trong `kits/pan.ts` | 1.15 m; 0.4, 1.35, 2.6 m; 0.15 s |
+| Lát bánh phóng ra; dao hai bên | `EJECT`, `WINGS` trong `kits/<xe>.ts` | 0.75 s, 2.1 m; 1.9 m |
 | Cuộn đồ giặt lăn; con dao khổng lồ | `ROLL`, `GIANT` trong `kits/<xe>.ts` | 3.1 m, 2.6 vòng/s; ×1.5 |
 | Dao trong bẫy bật lên trong | `UP` trong `kits/choppingBoard.ts` | 0.45 s |
 | Giới hạn hạt và vết | `LIMIT`, `BLOTS` trong `particles.ts` | 700, 56 |
@@ -975,6 +1324,25 @@ Chưa có trong bảng chỉnh số của game: đây là hằng số trong code
 | 10 xe bắn cùng một nhịp | Cùng một âm trong 0.03 giây chỉ giữ lần to nhất; bộ nén giữ đỉnh dưới 1.0 |
 | Người chơi bị hạ | Tai ở lại chỗ xác xe. Máy nổ của mình tắt |
 | Rơi khỏi sân khi đang bật khiên, phun hay có hào quang | Khiên, luồng phun và hào quang tắt lúc bị hạ. Chỉ thân xe rơi tiếp |
+| Bẫy rơi nằm trên dốc | Vòng gạch và vòng 8 m nghiêng theo dốc, món đồ vẫn đứng thẳng |
+| Bị hạ khi còn đang bị trói | Dây, xích, kẹo hay cùm mất cùng xe, không có tiếng đứt |
+| Bị hạ khi mây dông đang ở trên đầu | Mây tan cùng xe, sét không đánh xuống đó nữa |
+| Xe đang chạy lúc mây dông kéo tới | Mây, tạ và vòng gạch đi theo xe. Tia sét thì đứng yên ở chỗ nó đánh xuống |
+| Hai món cả sân cùng treo trên một xe | Vẽ cả mây lẫn tạ, mỗi thứ giáng xuống lúc của nó |
+| Xe tàng hình đang mang vật phẩm khác | Hào quang của mọi vật phẩm trên nó cũng ẩn. Hiện ra thì hào quang cháy lại |
+| Xe tàng hình bật Khiên Cầu Nước, bắn, ném phao | Quả cầu nước, đạn và phao hiện ra như thường: người khác thấy chúng mà không thấy xe |
+| Xe tàng hình dính phao, băng hay dây | Thứ đang giữ nó hiện ra ở chỗ nó. Chiếc xe thì vẫn không |
+| Xe tàng hình bị hạ | Nổ tung như mọi xe, ai cũng thấy |
+| Xe tàng hình đang ở trên không | Không có vòng gợn nước: chỉ khi bánh chạm đất. Trên Mặt Trăng, chạy thẳng hết ga thì xe rời mặt đất tới một phần ba thời gian ở chỗ mấp mô, còn lại là 0 |
+| Người lái có quả cầu nước nhìn quả cầu của xe khác | Của mình thì hở về phía mắt mình, của xe khác thì kín |
+| Bồn Cầu có Hồi Chiêu Liên Tục ném liên tiếp | Ba vòng xoáy đứng cùng lúc, mỗi cái một lốc nước. Nhiều nhất 24 lốc trên màn hình |
+| Vòng xoáy mở trên dốc hay trong lòng chảo | Lốc và các vòng nằm theo mặt đất ở đó, như mọi vòng khác (mục 3.9) |
+| Khiên Hơi Nước (Nộ) tắt sớm vì xe bị hạ | Không có bong bóng nổ: không còn ai để nổ |
+| Giáp bánh mì bị bắn hay bị chạm liên tục | 0.6 giây một lát bánh nổ. Giữa hai lần đó thì lát ở phía bị trúng chỉ sáng lên và nhích ra |
+| Vào phòng khi giáp bánh mì đang bật | Thấy đủ bảy lát, kể cả lát đã nổ trước đó. Lần bật sau thì đúng |
+| Chảo có Nộ bị trói, bị đóng băng hay bay lên vì một vụ nổ | Lò xo vẫn nằm dưới đuôi xe, nén chặt |
+| Chảo bấm nhảy trong gầm cầu, hay đụng trần | Lò xo không dài hơn khoảng cách tới mặt đất, và không đâm xuống đất |
+| Chơi mạng, server chỉnh lại giờ của quả bom | Số giây có thể nhích một chút, nhưng không tiếng tích nào kêu hai lần |
 | Vào trận bằng tay cầm, chưa bấm chuột hay phím | Trình duyệt có thể chưa cho phát tiếng. Phím hay nút chuột đầu tiên sau đó sẽ bật |
 | Tab bị ẩn hoặc mở menu | Trận dừng, âm dừng. Trận online: tab ẩn thì im, mở menu thì vẫn nghe |
 | Một file âm bị thiếu hoặc hỏng | Game chạy bình thường, thiếu đúng âm đó, console ghi tên file |
@@ -989,7 +1357,13 @@ Hiệu ứng và âm thanh **không gửi qua mạng**: mỗi máy tự dựng l
 - Bẫy trong trạng thái mang loại xe và cờ "có Nộ". Từ đó máy nào cũng biết mặt đất, món đồ trên bẫy, tầm, tuổi thọ và lúc nó nổ.
 - Vệt trên đường thì máy nào cũng tự rải theo chiếc xe đang chạy. Số của mỗi đoạn tính từ xe và nhịp nên khớp với server mà không cần báo.
 - Bẫy và vệt chỉ biết được sau khi vào phòng thì vẽ đúng tuổi của nó: đã loang hết, không loang lại từ đầu.
+- Bẫy rơi trong trạng thái mang loại, chỗ nằm và số nhịp còn lại. Cái lắc, tiếng tích, vòng bò ra và số giây trên nhãn đều tính từ đó.
+- Mây dông, quả tạ đang rơi và chiếc đồng hồ quanh xe tính từ số nhịp còn lại của hiệu ứng `doom` và `rapid`. Vì vậy sét chạm xe đúng cùng một
+  nhịp trên mọi máy.
 - Luồng phun không gửi hình: ai đang phun, ngắm hướng nào và đã nén tới đâu là đủ để máy nào cũng tự vẽ.
+- Vòng xoáy là một cái bẫy mang dấu "vòng xoáy" trong trạng thái: lốc nước, các dải xoáy và tiếng của nó tính từ tuổi của cái bẫy đó. Xe bị
+  hất và xe bị băng giữ có sự kiện riêng (`tossed`, `held`), kèm chỗ chạm, để máy nào cũng vẽ chớp và vòng ở đúng chỗ.
+- Tàng hình là hiệu ứng `cloak` trong trạng thái của xe. Máy nào cũng tự che chiếc xe đó đi, trừ máy của người lái nó.
 - Luật ở mục 3.8 do máy khách tự giữ. Khi chơi mạng, máy khách mới tới còn không được gửi mìn nằm ở xa (`skills.md` mục 7), nên không
   thể vẽ hay phát gì về nó dù muốn.
 - Mỗi chuyện chỉ vẽ và phát một lần, ngay khi máy khách tự tính ra hoặc khi server báo, tùy cái nào tới trước (`network.md` mục 3.5). Viên
@@ -1000,13 +1374,15 @@ Hiệu ứng và âm thanh **không gửi qua mạng**: mỗi máy tự dựng l
 
 - `Mockup-References/Cars/Define-Skills-9-Cars.docx`: tài liệu của bạn, nguồn của mọi hình ở mục 3.11–3.14.
 - `design/systems/skills.md`: mười kit, luật của bẫy, khiên, luồng phun; mìn chỉ thấy trong 25 m. Đã có.
-- `design/systems/items.md`: hai cấp nộ và ba vật phẩm kia. Đã có.
+- `design/systems/items.md`: hai cấp nộ, ba vật phẩm kia, bẫy rơi, và ba món ở mục 11. Đã có.
 - `design/systems/car-models.md`: đầu nòng, vòi rồng, ống xả, nắp, lồng giặt, dao và tài xế của mô hình. Đã có cho cả mười xe.
 - ElevenLabs (tài khoản của bạn, khóa `ELEVENLABS_API_KEY`) cho `npm run sfx`. Game lúc chạy không cần mạng: file âm nằm trong repo.
-- `design/systems/arenas.md`: sân hở, và lúc nào thì một chiếc xe rơi khỏi nó. Đã có.
+- `design/systems/arenas.md`: sân hở, và lúc nào thì một chiếc xe rơi khỏi nó; dung nham. Đã có.
 - Web Audio và WebGL 2 của trình duyệt.
 
 ## 9. Tiêu chí nghiệm thu (Acceptance criteria)
+
+Hình và tiếng của bẫy rơi có tiêu chí riêng: I26–I29 trong `items.md` mục 9. Của sét, cùm và đồng hồ là I37–I40.
 
 ### Vitest
 
@@ -1029,8 +1405,9 @@ Hiệu ứng và âm thanh **không gửi qua mạng**: mỗi máy tự dựng l
 - **E8. Hình khối.** Mọi mesh đủ đỉnh, pháp tuyến dài 1, đúng kích cỡ ghi trong code, quay mặt ra ngoài. Đồ ăn và đồ bếp dài chừng 1 m, tâm ở
   0. Thứ có đầu đuôi thì đầu đi trước: đầu cá, mũi dao. Luồng phun vừa khít hình nón, không thò ra ngoài. Tia điện không bao giờ nhìn thành
   một sợi chỉ. Viền được đánh dấu cho shader toon; hình đặc dùng shader toon. Số tam giác trong mức ở mục 4.1. Mười xe cùng loại, với từng
-  loại, bốn xe mang mọi vật phẩm: không hình nào thiếu bản sao, không bản sao nào bị lộn trong ra ngoài. Mười xe khác nhau: hiệu ứng không
-  quá nửa ngân sách tam giác.
+  loại, bốn xe mang mọi vật phẩm và Hồi Chiêu Liên Tục: không hình nào thiếu bản sao, không bản sao nào bị lộn trong ra ngoài. Mười xe khác
+  nhau, một xe mang mọi thứ, sáu bẫy rơi trên sân: hiệu ứng không quá nửa ngân sách tam giác. Năm hình nhiều bản sao nhất có mesh nhẹ cùng
+  dáng, dưới nửa số tam giác, và chỉ bản sao cách camera hơn 24 m mới dùng nó.
 - **E14. Vòng trên dốc.** Ở mọi chỗ trống của cả hai sân, vành của vòng 1–2 m không chìm quá 10 cm, vòng 3.5 m không quá 20 cm. Đất
   phẳng, trên cầu và dưới cầu thì nằm ngang. Càng cao càng bớt nghiêng, từ 1.2 m thì nằm ngang hẳn. Nước tóe nằm theo dốc như vòng; lốc
   nước đứng thẳng, và chân nó không hở ở phía thấp.
@@ -1061,12 +1438,15 @@ Hiệu ứng và âm thanh **không gửi qua mạng**: mỗi máy tự dựng l
 - **E26. Khiên.** Không xe nào giống xe nào; có Nộ thì to hơn hoặc nhiều hơn. Khiên chắn phía trước đứng ở phía trước, khiên khác thì quanh
   xe. Bật lên ngay, thấp hơn mắt người lái, sáng ở chỗ trúng, chỉ nhấp nháy ở đoạn cuối, hết thì mất.
 - **E27. Khiên có Nộ.** Vòng dưới đất nằm đúng tầm khiên. Vòm của Lò Vi Sóng đổi từ vàng sang đỏ theo lượng đã hút, quả cầu trên nóc to dần.
+  Giáp của Lò Nướng Bánh có đúng số lát còn nổ được, ở đúng chỗ chạm vào thì nổ. Lát ở phía bị trúng bật ra rồi mất, và khoảng trống đi vòng
+  cùng những lát khác. Vòng nổ ra tới đúng tầm đẩy, vụn bánh và bơ văng ra xa chiếc xe.
 - **E28. Tăng tốc.** Không xe nào giống xe nào. Phụt ra sau từ cả hai ống xả. Người lái thấy đường suốt lúc đó. Có Nộ thì thêm một vòng màu
   vật phẩm chạy ra.
-- **E29. Di chuyển có Nộ.** Lò xo của Chảo kéo dài lúc bật, có vòng ở chỗ sắp đáp. Hai lát bánh phóng ra ở mỗi cú bật của Lò Nướng Bánh. Ba xe
-  húc: quả cầu to bằng xe, con dao mũi đi trước, lốc quanh xe.
+- **E29. Di chuyển có Nộ.** Lò xo của Chảo nằm dưới đuôi xe: nén chặt từ lúc có Nộ, chân đứng yên lúc nó đẩy xe lên, treo sau đuôi lúc bay,
+  nén lại lúc đáp, và không bao giờ đâm xuống đất. Vòng gạch đứt nằm trên mặt đất dưới xe. Hai lát bánh phóng ra ở mỗi cú bật của Lò Nướng
+  Bánh. Ba xe húc: quả cầu to bằng xe, con dao mũi đi trước, lốc quanh xe.
 - **E30. Hiệu ứng xấu trên xe.** Cùng một hiệu ứng, xe nào gây ra thì trông khác xe đó. Nằm trên đúng xe bị dính, và mất khi hết. Xe đau liên
-  tục không nháy liên tục.
+  tục không nháy liên tục. Bơ của giáp nổ chỉ bám một lần ở mỗi bánh, kể cả khi xe vừa chậm vừa trượt.
 - **E31. Món đồ khổng lồ.** Nằm chờ trên nóc, lớn dần khi bay, mỗi món vỡ một kiểu, rộng đúng tầm gây sát thương.
 - **E32. Chữ trên HUD.** Mọi hiệu ứng đều có tên, nói rõ xấu hay tốt, còn bao lâu. Giáp ghi còn đỡ được bao nhiêu. Mỗi skill một hình,
   không hai skill nào của một xe giống nhau. Bị bẫy của Lavabo thì có chữ ROOTED! trên xe.
@@ -1081,41 +1461,48 @@ Hiệu ứng và âm thanh **không gửi qua mạng**: mỗi máy tự dựng l
   con số đủ cho biết bản sao đã sống được mấy phần, là cái thứ mấy, và có đứng yên không: nước ở chân Khiên Nước và cột nước của Lavabo thì
   đứng ở lúc cao nhất, còn lại thì sống đúng một đời. Vẽ sau vũng nước và trước mọi thứ trong suốt khác, che được thứ ở sau lưng, chạy theo
   đồng hồ của trận.
-- **A1. File âm.** Mỗi âm có đủ file, không file nào thừa, và khớp với `tools/sfx.json`. Âm chạy vòng được gen để chạy vòng.
-- **A2. Bồn Cầu: đúng âm, đúng lúc, đúng chỗ.** Từng dòng của các bảng ở mục 3.2–3.5.
-- **A3. Mìn của người khác.** Đúng bảng ở mục 3.8. Bẫy trên đất của chín xe kia thì ai cũng nghe, kể cả ở xa.
-- **A4. Khoảng cách và hướng.** To hết cỡ trong 9 m, giảm đều không có bậc, hết ở cuối tầm. Trái phải theo camera. Mọi file về cùng một
-  mức: âm phát một lần theo đỉnh, âm chạy vòng theo trung bình.
-- **A5. Thứ kêu liên tục.** Xe mình và 4 xe gần nhất, đếm riêng từng loại. 4 bẫy gần nhất, một chỗ cháy gần nhất. Cao độ máy nổ tăng theo tốc
-  độ. Xe bị hạ thì im.
-- **A6** (phần không cần trình duyệt). Không có Web Audio thì không phát gì, không lỗi, vẫn ghi lại âm nào được gọi.
-- **A11. Giọng của từng xe.** Cả mười xe có máy nổ, tiếng bắn, tiếng trúng, tiếng vỡ và tiếng bị hạ riêng. Mọi việc skill làm đều có tiếng.
-- **A12. Súng.** Cả loạt rời nòng cùng lúc là một tiếng; mỗi viên trúng xe là một tiếng.
-- **A13. Luồng phun.** Mở đầu, gầm suốt lúc phun, gõ lên xe nhiều nhất 5 lần mỗi giây. Thả nút thì tắt. Áp suất đã nén thì vẫn bung ra.
-- **A14. Bẫy.** Tiếng ném ở xe. Tiếng mở bẫy ở nơi nó mở: dưới xe bị trúng, trên đất, hay dưới chỗ viên đạn hết tầm. Khiên chặn viên đạn
-  thì chỉ nghe tiếng khiên. Vào bẫy, bị giữ, được nhả: mỗi việc một tiếng của chính
-  bẫy đó. Chủ bẫy lái qua thì không kêu.
-- **A15. Khiên.** Bật, kêu suốt lúc còn, tắt. Mỗi thứ bị chặn kêu tiếng của khiên chứ không phải của viên đạn. Giáp vỡ thì nghe thấy vỡ, kể cả
-  khi luồng phun làm vỡ.
-- **A16. Di chuyển.** Mở đầu, suốt lúc chạy, kết thúc. Chảo bật liên tục thì mỗi lần bật và mỗi lần đáp một tiếng. Húc ai thì cả hai người
-  nghe to hết cỡ.
-- **A17. Món đồ khổng lồ và lúc bị hạ.** Mỗi xe một tiếng riêng cho từng việc.
-- **A18. Bản mô tả của mọi tiếng.** Như E33, cho âm thanh: `tests/unit/sounds/<xe>.txt`.
-
-### Playwright (game thật trong trình duyệt)
-
-- **E17. Màu hào quang trên màn hình.** Gọi từng vật phẩm rồi so với ảnh lúc chưa có: hơn 95% số điểm thay đổi ở hai bên xe là đỏ, vàng, cam
-  hay xanh lá, đúng theo vật phẩm. Hơn nửa lưng xe vẫn để lộ ra. Hết nộ thì ảnh trở lại như cũ.
-- **E18. Quanh tâm ngắm.** Cúi nhìn xuống hết cỡ, cả bốn hào quang cùng cháy: chúng có trong ảnh, mà quanh tâm ngắm không điểm nào đổi.
-- **E35. Lốc nước trên màn hình.** Bắn bồn cầu khổng lồ xuống đất: nước tóe quanh chân rộng hơn 4.5 m, giữa lốc rộng 1 tới 3 m, trên đỉnh
-  rộng hơn 5 m, và hai bên đỉnh còn cái vòng bay rời khỏi phễu. Sau đó ảnh trở lại như cũ.
+- **E36. Xe tàng hình.** Lúc biến mất và lúc hiện ra đều có nước tóe mà ai cũng thấy. Ở giữa, người khác không còn thấy gì của xe: không
+  luồng nước, không hào quang, không vết bẩn, không khói, không bóng; chỉ còn vòng gợn dưới đất khi nó chạy. Đạn, phao và quả cầu nước của
+  nó vẫn hiện, thứ đang giữ bánh nó cũng vậy. Trúng đòn thì cả xe sáng lên một lúc. Người lái thấy xe mình mờ, không có bánh, và về lại màu
+  sơn khi hiện ra; với xe chưa có mô hình cũng vậy. Không có tên trên đầu xe đó, tâm ngắm không bắt dính, và HUD ghi "Tàng hình" là điều tốt.
+- **E37. Quả cầu nước và phễu sinh tố làm bằng gì.** Quả cầu, ở cỡ 1, phình ra 1 m tính từ tâm, cao 1 m, và chân nó rộng bằng ba phần tư chỗ
+  phình nhất. Phễu đủ rộng ở sát đất để xe đứng trong: sáu phần mười của vành trên đỉnh, và không chỗ nào hẹp hơn thế nhiều. Thứ gì đi quanh
+  thì khớp lại ở chỗ bắt đầu, mặt ngoài quay ra ngoài. Bản sao của người đang nhìn màn hình thì hở về phía mắt họ, và shader nhận ra nó bằng
+  con số đi kèm. Vòng trên đất của hai hình nằm đúng chỗ luật có tác dụng, và không thứ gì quanh xe cao hơn tầm mắt người lái. - **A1. File
+  âm.** Mỗi âm có đủ file, không file nào thừa, và khớp với `tools/sfx.json`. Âm chạy vòng được gen để chạy vòng. - **A2. Bồn Cầu: đúng âm,
+  đúng lúc, đúng chỗ.** Từng dòng của các bảng ở mục 3.2–3.5. - **A3. Mìn của người khác.** Đúng bảng ở mục 3.8. Bẫy trên đất của chín xe kia
+  thì ai cũng nghe, kể cả ở xa. - **A4. Khoảng cách và hướng.** To hết cỡ trong 9 m, giảm đều không có bậc, hết ở cuối tầm. Trái phải theo
+  camera. Mọi file về cùng một mức: âm phát một lần theo đỉnh, âm chạy vòng theo trung bình. - **A5. Thứ kêu liên tục.** Xe mình và 4 xe gần
+  nhất, đếm riêng từng loại. 4 bẫy gần nhất, một chỗ cháy gần nhất. Cao độ máy nổ tăng theo tốc độ. Xe bị hạ thì im. - **A6** (phần không cần
+  trình duyệt). Không có Web Audio thì không phát gì, không lỗi, vẫn ghi lại âm nào được gọi. - **A11. Giọng của từng xe.** Cả mười xe có máy
+  nổ, tiếng bắn, tiếng trúng, tiếng vỡ và tiếng bị hạ riêng. Mọi việc skill làm đều có tiếng. - **A12. Súng.** Cả loạt rời nòng cùng lúc là
+  một tiếng; mỗi viên trúng xe là một tiếng. - **A13. Luồng phun.** Mở đầu, gầm suốt lúc phun, gõ lên xe nhiều nhất 5 lần mỗi giây. Thả nút
+  thì tắt. Áp suất đã nén thì vẫn bung ra. - **A14. Bẫy.** Tiếng ném ở xe. Tiếng mở bẫy ở nơi nó mở: dưới xe bị trúng, trên đất, hay dưới chỗ
+  viên đạn hết tầm. Khiên chặn viên đạn thì chỉ nghe tiếng khiên. Vào bẫy, bị giữ, được nhả: mỗi việc một tiếng của chính bẫy đó. Chủ bẫy lái
+  qua thì không kêu. - **A15. Khiên.** Bật, kêu suốt lúc còn, tắt. Mỗi thứ bị chặn kêu tiếng của khiên chứ không phải của viên đạn. Giáp vỡ
+  thì nghe thấy vỡ, kể cả khi luồng phun làm vỡ. Bản 5.9: xe bị quả cầu nước hay cơn lốc hất thì người hất và người bị hất đều nghe, nhiều
+  lần mà không dồn thành một tràng. Băng giữ bánh kêu tiếng đóng băng, nhả ra kêu tiếng băng vỡ chứ không phải tiếng phao. Chén đĩa văng và
+  bong bóng hơi nổ chỉ kêu lúc khiên hết giờ, không kêu ở những lần xả hơi giữa chừng. Vòng xoáy rền cao dần rồi nổ một tiếng lúc tan. Bản
+  5.10: mỗi lát bánh nổ một tiếng ở chỗ nó nổ, cả khi bị bắn lẫn khi bị chạm. - **A16. Di chuyển.** Mở đầu, suốt lúc chạy, kết thúc. Mỗi cú
+  nhảy một tiếng lúc bật và một tiếng lúc đáp. Húc ai thì cả hai người nghe to hết cỡ. - **A17. Món đồ khổng lồ và lúc bị hạ.** Mỗi xe một
+  tiếng riêng cho từng việc. - **A18. Bản mô tả của mọi tiếng.** Như E33, cho âm thanh: `tests/unit/sounds/<xe>.txt`. ### Playwright (game
+  thật trong trình duyệt) - **E17. Màu hào quang trên màn hình.** Gọi từng vật phẩm rồi so với ảnh lúc chưa có: hơn 95% số điểm thay đổi ở
+  hai bên xe là đỏ, vàng, cam hay xanh lá, đúng theo vật phẩm. Hơn nửa lưng xe vẫn để lộ ra. Hết nộ thì ảnh trở lại như cũ. - **E18. Quanh
+  tâm ngắm.** Cúi nhìn xuống hết cỡ, cả bốn hào quang cùng cháy: chúng có trong ảnh, mà quanh tâm ngắm không điểm nào đổi. - **E35. Lốc nước
+  trên màn hình.** Bắn bồn cầu khổng lồ xuống đất: nước tóe quanh chân rộng hơn 4.5 m, giữa lốc rộng 1 tới 3 m, trên đỉnh rộng hơn 5 m, và
+  hai bên đỉnh còn cái vòng bay rời khỏi phễu. Sau đó ảnh trở lại như cũ. - **E36. Quả cầu nước và xe mờ trên màn hình.** Bật Khiên Cầu Nước:
+  hơn hai phần mười số điểm ở hai bên xe thành màu nước, quanh tâm ngắm không điểm nào đổi, bot đứng cạnh văng xa hơn 15 m mà không mất máu,
+  và 3 giây sau thì nước hết. Xả Nước có vật phẩm: HUD ghi "Tàng hình", phần sứ trắng của xe tối đi hơn 50 bậc nhưng vẫn sáng hơn nền đất, xe
+  vẫn bắn trúng bot và đậy được nắp, rồi về lại như cũ. - **E37. Lốc của Máy Xay và của Máy Giặt trên màn hình.** Hơn nửa số điểm ở hai bên
+  xe thành màu hồng của sinh tố, hay hơn ba phần mười thành màu nước, quanh tâm ngắm không điểm nào đổi. Bot đỗ cách 7 m bị kéo lại gần rồi
+  văng xa hơn 15 m, không mất máu. 4 giây sau thì màu đó hết.
 - **E9. Nhìn thấy thật.** Viên poo trên màn hình màu nâu, và không nâu ở chỗ cách nó 1.4 m. Xe địch sạch trước khi trúng, có màu
   nâu trên lưng sau khi trúng, sạch lại sau 2 giây. Một dải ngang qua cái phao (hình tròn) chỉ có 2–3 màu phẳng, không phải dải
   chuyển màu. Ô skill tấn công hiện hình poo, có Nộ Khổng Lồ thì đổi sang ngọn lửa, có Nộ Chùm thì thành sáu chấm.
 - **E10. Không biên dịch muộn.** Dùng cả 4 skill, thường và có Nộ, bắn xuống đất, bẫy bắt xe, cả năm vật phẩm, hạ một xe: không shader nào
   được dựng sau khi trận bắt đầu, và mọi âm của trận đều được gọi. Làm với cả mười xe.
-- **E11. Ngân sách.** 10 xe đánh nhau có vật phẩm: không quá 150 draw call, 300 nghìn tam giác, 700 hạt.
-- **A6. File âm.** Trình duyệt đọc được cả 100 file, không thiếu file nào.
+- **E11. Ngân sách.** 10 xe đánh nhau có vật phẩm, bẫy rơi, sét và cùm: không quá 150 draw call, 300 nghìn tam giác, 700 hạt.
+- **A6. File âm.** Trình duyệt đọc được cả 104 file, không thiếu file nào.
 - **A7. Bật và dừng.** Chưa bấm thì chưa có âm. Bấm chơi thì chạy. Mở menu thì dừng ngay, kể cả khi chưa kịp vẽ
   khung hình nào. Bấm chơi tiếp thì chạy lại.
 - **A8. Âm lượng.** Kéo thanh trong menu thì đổi ngay, tải lại trang vẫn giữ.
@@ -1124,17 +1511,23 @@ Hiệu ứng và âm thanh **không gửi qua mạng**: mỗi máy tự dựng l
 
 - **E12. Hiệu năng.** Trận 10 xe trên máy dev vẫn trong ngân sách của brief.
 - **A9. Mức âm.** Có tín hiệu thật ở đầu ra khi chơi, không vỡ tiếng.
-- **E13, A10. Mắt và tai của bạn.** Mười kit trông đúng ý. 100 âm nghe đúng việc của chúng (`tools/soundboard.html`).
+- **E13, A10. Mắt và tai của bạn.** Mười kit trông đúng ý. 104 file âm nghe đúng việc của chúng (`tools/soundboard.html`).
 
-### Kết quả (2026-12-29)
+### Kết quả (2026-12-30)
 
 | Tiêu chí | Kết quả |
 | --- | --- |
-| E1–E8, E14–E35, A1–A6, A11–A18 | Đạt trong Vitest (cả bộ 1 382 test) |
-| E9–E11, E17, E18, E35, A6–A8 | Đạt trong Playwright (cả bộ 86 test) |
+| E1–E8, E14–E37, A1–A6, A11–A18 | Đạt trong Vitest (cả bộ 1 684 test) |
+| E9–E11, E17, E18, E35–E37, A6–A8 | Đạt trong Playwright (cả bộ 107 test) |
+| Bồn Cầu có Nộ và bốn khiên (bản 5.9) | Đã xem ảnh trên GPU thật của từng hình, lúc bắt đầu, giữa chừng và lúc hết, từ mắt người lái và từ ngoài; quả cầu nước đặt cạnh ảnh mẫu. Xem ảnh mới thấy ba chỗ chưa đạt và đã làm lại: đồ bếp của Lavabo quá nhỏ và chìm trong bọt, hơi của Nồi Cơm Điện chưa kín, viền của cái phao rời khỏi thân |
+| Giáp bánh mì nổ và lò xo của Chảo (bản 5.10) | Đã xem ảnh trên GPU thật, trên Mặt Trăng và Sao Mộc, từ mắt người lái và từ ngoài: lúc chưa bấm, lúc bật, đang bay, lúc đáp; lúc lát bánh sáng lên, bật ra, nổ và sau đó. Lát bánh cỡ thật che mất đường của người lái, nên của xe mình thì vẽ nhỏ và thấp hơn |
+| Test có bắt được lỗi không, bản 5.10 | Nằm trong 43 chỗ kể ở `skills.md` mục 9 |
+| Test có bắt được lỗi không, bản 5.9 | Nằm trong 213 chỗ kể ở `skills.md` mục 9. Bỏ phần chuẩn bị sẵn vật liệu của xe mờ thì test E10 trong trình duyệt bắt được |
 | Test có bắt được lỗi không, bản 5.1 | Cố tình làm hỏng 808 chỗ của luật, hình, tiếng, mạng và HUD, từng chỗ một, trong bản sao của dự án: 804 chỗ bị bắt, 4 chỗ còn lại không đổi điều gì người chơi thấy hay nghe được. Trong đó có 19 chỗ về hình và tiếng của bẫy ném. Chi tiết: `skills.md` mục 9. Khi viết test cho những chỗ lúc đầu bị bỏ sót thì lộ một lỗi thật: giáp bị luồng phun phá vỡ kêu tiếng "ting" của Bồn Cầu. Đã sửa |
 | Test có bắt được lỗi không, bản 5.3 và 5.4 | Cố tình làm hỏng 38 chỗ của hào quang, 35 chỗ thử bằng Vitest và 3 chỗ của shader thử bằng Playwright: chỗ nào cũng bị bắt. Bản 5.4 thêm 2 chỗ (vẽ gió sau tia sáng; tô màu theo ô skill thay vì theo vật phẩm): cả hai bị bắt |
 | Test có bắt được lỗi không, bản 5.5 | Cố tình làm hỏng 54 chỗ của lốc nước và nước tóe, 49 chỗ thử bằng Vitest và 5 chỗ của shader thử bằng Playwright. Lúc đầu 9 chỗ lọt: số bản sao tối đa của cả hai; nước tóe không xòe ra, không già đi, cái nào cũng giống hệt nhau; ba chỗ của nước ở chân khiên và cột nước Lavabo; lốc mất cái vòng trên đỉnh. Đã viết thêm test, giờ chỗ nào cũng bị bắt |
+| Sét, cùm và đồng hồ (bản 5.8) | I37–I40 đạt. Đã xem ảnh trên GPU thật lúc rơi, lúc nằm trên bệ, lúc giáng xuống, lúc bị giữ và lúc khiên đỡ được, trên Mặt Trăng và Sao Mộc |
+| Bẫy rơi (bản 5.7) | I26–I29 đạt. Đã xem ảnh trên GPU thật của cả bốn món, lúc rơi, lúc nằm chờ, lúc nổ, lúc bị trói và lúc đứt, trên Mặt Trăng và Sao Mộc |
 | Lốc nước có giống video không | Đặt cạnh nhau: dáng phễu (đo ở 13 độ cao), độ dốc của hai dải trắng, vòng trên đỉnh, gai ở mép và các sắc xanh đều rất gần. Khác: của game có viền tối, và có nước tóe quanh chân |
 | Màu cam và xanh lá có giống video không | Đo sắc độ (0 là đỏ, 60 là vàng, 120 là xanh lá) của các điểm tối, vừa và sáng. Cam (lửa của bản 5.3): video 21, 24, 31; trong game 25, 25, 36. Xanh lá: video 129, 133, 141; trong game 135, 137, 140 |
 | E12 | Bảng ở mục 4.3: mọi khung hình dưới 17 ms, kể cả khi giả lập CPU chậm 4 lần. Không shader nào biên dịch muộn. **Chưa kiểm** trên card tích hợp |
@@ -1147,8 +1540,8 @@ Chưa kiểm: trình duyệt khác ngoài Chromium, card tích hợp, loa và ta
 
 - **Âm chung của mọi xe:** va chạm, drift, tiếp đất, nhặt vật phẩm, giao diện, nhạc, giọng phát thanh viên. Mốc 5, hỏi trước khi
   gen.
-- **Âm riêng cho phần đang dùng lại file cũ:** tiếng bắn trap, máy của Thớt lúc lao đi, lốc của Máy Xay… Hiện là file cũ ở cao độ khác. Gen
-  thêm nếu bạn nghe thử thấy chưa ổn, chừng 40 credit mỗi giây âm thanh.
+- **Âm riêng cho phần đang dùng lại file cũ:** tiếng bắn trap, máy của Thớt lúc lao đi, lốc của Máy Xay, ba món trói của bẫy rơi, tiếng sấm…
+  Hiện là file cũ ở cao độ khác. Gen thêm nếu bạn nghe thử thấy chưa ổn, chừng 40 credit mỗi giây âm thanh.
 - **Hình và tiếng mới cho Bồn Cầu,** nếu bạn muốn nó theo cùng kiểu với chín xe kia (bẫy mở tại xe, Nộ Cấp 2 mạnh hơn).
 - **Nước phụt ở ống xả (Bồn Cầu, Lavabo, Máy Giặt) và cột nước nâng Lavabo** vẫn là khối cũ, cùng kiểu với cột nước đã bỏ. Đổi sang kiểu
   lốc nước nếu bạn thấy chúng lệch với phần mới.
@@ -1173,3 +1566,5 @@ Chưa kiểm: trình duyệt khác ngoài Chromium, card tích hợp, loa và ta
 8. **Test.** Chạy `npm test`: A1 báo thiếu file hay thừa file, E8 báo nếu mười xe loại đó cần nhiều bản sao hơn số đã đăng ký, E19–E31 báo nếu
    giống xe khác hay che mắt người lái. Rồi ghi bản mô tả mới: `npx vitest run tests/unit/lookTable.test.ts tests/unit/soundTable.test.ts -u`,
    và đọc lại hai file vừa ghi. Thêm xe vào danh sách của E10 trong `tests/e2e/effects.spec.ts`.
+
+Một món **bẫy rơi** mới thì theo các bước ở `items.md` mục 10.11, một vật phẩm kiểu Sét Đánh thì theo `items.md` mục 11.11.

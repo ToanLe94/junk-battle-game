@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEG } from '../../src/game/math';
 import { paneOf } from '../../src/render/glass';
 import { readGlb, type Glb, type GlbMesh } from '../../src/render/glb';
 import { placeOf, roleOf } from '../../src/render/rig';
@@ -176,14 +177,16 @@ describe('the windows of Tủ Lạnh and Lò Vi Sóng', () => {
     return (d1 >= 0 && d2 >= 0 && d3 >= 0) || (d1 <= 0 && d2 <= 0 && d3 <= 0);
   });
 
-  it.each([['Tủ Lạnh', 'refrigerator', 1, 1.2, 0.55], ['Lò Vi Sóng', 'microwave', -1, 0.7, 0.5]] as const)('[M5] %s has a window of real glass: one flat pane, a hole in the wall where it sits, and nothing of the car in front of it', (_, id, way, wide, high) => {
+  // The windscreen of Tủ Lạnh leans back like the posts beside it. The back window of Lò Vi Sóng stands upright.
+  it.each([['Tủ Lạnh', 'refrigerator', 1, 1.2, 0.55, 19], ['Lò Vi Sóng', 'microwave', -1, 0.7, 0.5, 1]] as const)('[M5] %s has a window of real glass: one flat pane, a hole in the wall where it sits, and nothing of the car in front of it', (_, id, way, wide, high, lean) => {
     const glb = load(id);
     const { part, mesh, corners, triangles, out, middle, span } = windowOf(glb);
     expect(part.parent).toBe(-1); // it sits in the body, and leans and squashes with it
     expect(mesh.far).toBeUndefined();
     expect(mesh.indices.length / 3).toBeLessThan(40);
-    // Flat, and it looks ahead or back.
-    expect(out[2] * way).toBeGreaterThan(0.95);
+    // Flat, and it looks ahead or back, leaning as much as the frame it sits in.
+    expect(out[2] * way).toBeGreaterThan(0.9);
+    expect(Math.abs(Math.acos(out[2] * way) / DEG - lean)).toBeLessThan(2);
     for (const corner of corners) expect(Math.abs(dot(minus(corner, middle), out))).toBeLessThan(0.006);
     expect(Math.abs(middle[0])).toBeLessThan(0.02);
     expect(span(0)[1] - span(0)[0]).toBeGreaterThan(wide);
@@ -213,6 +216,25 @@ describe('the windows of Tủ Lạnh and Lò Vi Sóng', () => {
     for (const other of tuning.cars) expect(load(other.id).parts.some((p) => roleOf(p) === 'glass'), other.id).toBe(['refrigerator', 'microwave'].includes(other.id));
   });
 
+  it('[M5] the windscreen of Tủ Lạnh sits in its frame: a post right beside each end of it, and the roof over it', () => {
+    // Tripo left the frame empty, so this pane was made for it. It lies in the plane of the two posts and leans as they do.
+    const glb = load('refrigerator');
+    const { corners, out, middle } = windowOf(glb);
+    const body = rest(glb);
+    const unit = (v: Point) => v.map((n) => n / Math.hypot(...v)) as Point;
+    const right = unit(cross([0, 1, 0], out));
+    const up = unit(cross(out, right));
+    const [first, last] = [corners.reduce((a, b) => (b[0] < a[0] ? b : a)), corners.reduce((a, b) => (b[0] > a[0] ? b : a))];
+    const beside = [reach(body, first, right.map((v) => -v) as Point), reach(body, last, right)];
+    for (const gap of beside) expect(gap).toBeLessThan(0.03);
+    const top = Math.max(...corners.map((p) => p[1]));
+    const edge: Point = [middle[0], top, middle[2] - ((top - middle[1]) * out[1]) / out[2]];
+    expect(reach(body, edge, up)).toBeLessThan(0.2);
+    // And nothing of the frame crosses it: on the pane itself the same lines start in the open.
+    expect(reach(body, middle, right)).toBeGreaterThan(0.5);
+    expect(reach(body, middle, up)).toBeGreaterThan(0.3);
+  });
+
   it.each([['Tủ Lạnh', 'refrigerator'], ['Lò Vi Sóng', 'microwave']])('[M14] the light on the glass of %s lies to the right of its driver for whoever looks in from outside', (_, id) => {
     const glb = load(id);
     const { part, mesh, out, middle } = windowOf(glb);
@@ -232,48 +254,57 @@ describe('the windows of Tủ Lạnh and Lò Vi Sóng', () => {
     expect(streaks.reduce((sum, p) => sum + dot(minus(p, middle), right), 0) / streaks.length).toBeGreaterThan(0.25 * wide);
   });
 
-  it('[M5] the driver of Tủ Lạnh sits right behind his windscreen, with his hands on the wheel and two eyes that look ahead', () => {
+  it('[M5] the driver of Tủ Lạnh sits right behind his windscreen, in the middle of the cab, with his hands on the wheel', () => {
     const glb = load('refrigerator');
     const { triangles, out, middle } = windowOf(glb);
     const body = rest(glb);
     const inwards = out.map((v) => -v) as Point;
-    // His face is behind the middle of the pane, a hand's breadth to the left of the middle of the car, where his seat is.
-    const face: Point = [-0.05, 1.57, middle[2] + (1.57 - middle[1]) * (-out[1] / out[2])];
-    const toFace = reach(body, face.map((v, k) => v + out[k] * 0.02) as Point, inwards);
-    expect(toFace).toBeGreaterThan(0.08);
-    expect(toFace).toBeLessThan(0.3);
-    // His eyes are painted on that face in one colour each: two patches that look ahead, side by side, behind the glass.
-    const { parts, meshes } = glb;
-    const mesh = meshes[parts.find((p) => p.name === 'body')!.mesh];
-    const points = listed(mesh.positions);
-    const patches: Point[][] = [];
-    for (let t = 0; t < mesh.indices.length; t += 3) {
-      const [a, b, c] = [0, 1, 2].map((k) => mesh.indices[t + k]);
-      const plain = [b, c].every((i) => mesh.uvs[2 * i] === mesh.uvs[2 * a] && mesh.uvs[2 * i + 1] === mesh.uvs[2 * a + 1]);
-      const tri = [points[a], points[b], points[c]];
-      const behind = tri.map((p) => -dot(minus(p, middle), out));
-      // The seal around the pane is painted too, but lies in its plane. The eyes are a good way behind it.
-      if (plain && behind.every((d) => d > 0.08 && d < 0.3) && tri.every((p) => p[1] > 1.45 && p[1] < 1.7 && Math.abs(p[0]) < 0.3)) patches.push(tri);
+    /** The spot of the pane so far to the right of its middle, at this height. */
+    const spot = (x: number, y: number): Point => [middle[0] + x, y, middle[2] - (x * out[0] + (y - middle[1]) * out[1]) / out[2]];
+    /** Metres from the pane to the first thing of the car behind that spot. */
+    const behind = (x: number, y: number) => {
+      expect(within(triangles, spot(x, y), out), `${x}, ${y} is on the pane`).toBe(true);
+      return reach(body, spot(x, y).map((v, k) => v + out[k] * 0.02) as Point, inwards) - 0.02;
+    };
+    // The frame of the windscreen is open and he is modelled whole behind it. Beside his head one looks past him, to the
+    // back wall of the cab.
+    const across = Array.from({ length: 41 }, (_, i) => -0.4 + i * 0.02);
+    /** From where to where across the pane something is close behind it, at this height. */
+    const ends = (y: number, near: number) => {
+      const there = across.filter((x) => behind(x, y) < near);
+      for (const x of across.filter((v) => v < there[0] - 0.03 || v > there.at(-1)! + 0.03)) expect(behind(x, y), `beside his head, at ${x.toFixed(2)}, ${y}`).toBeGreaterThan(0.6);
+      return [there[0], there.at(-1)!];
+    };
+    // His head is that of the driver of Bồn Cầu: as wide as half of the pane, where the one from Tripo was a third of it,
+    // pointed and askew. It is in the middle, and as wide on the left as on the right from top to bottom.
+    const wide = Math.max(...triangles.flat().map((p) => p[0])) - Math.min(...triangles.flat().map((p) => p[0]));
+    for (const [y, least, most] of [[1.84, 0.35, 0.55], [1.76, 0.45, 0.6], [1.72, 0.5, 0.65], [1.64, 0.4, 0.6], [1.6, 0.4, 0.6]]) {
+      const [left, right] = ends(y, 0.5);
+      expect(Math.abs(left + right) / 2, `middle of his head at ${y}`).toBeLessThan(0.03);
+      expect(right - left, `his head at ${y}`).toBeGreaterThan(least);
+      expect(right - left, `his head at ${y}`).toBeLessThan(most);
     }
-    const [left, right] = [patches.filter((tri) => tri[0][0] < -0.05), patches.filter((tri) => tri[0][0] >= -0.05)];
-    for (const eye of [left, right]) {
-      expect(eye.length).toBeGreaterThanOrEqual(2);
-      const all = eye.flat();
-      const size = (k: number) => Math.max(...all.map((p) => p[k])) - Math.min(...all.map((p) => p[k]));
-      expect(size(0)).toBeGreaterThan(0.03);
-      expect(size(0)).toBeLessThan(0.06);
-      expect(size(1)).toBeGreaterThan(0.06); // higher than wide
-      expect(size(1)).toBeLessThan(0.09);
-      // They show through the pane: straight in front of each is glass, and nothing of the car in between.
-      const at = [0, 1, 2].map((k) => all.reduce((sum, p) => sum + p[k], 0) / all.length) as Point;
-      const off = dot(minus(middle, at), out);
-      expect(within(triangles, at.map((v, k) => v + out[k] * off) as Point, out)).toBe(true);
-      expect(reach(body, at.map((v, k) => v + out[k] * 0.01) as Point, out)).toBe(Infinity);
+    const [left, right] = ends(1.72, 0.5);
+    expect((right - left) / wide).toBeGreaterThan(0.42);
+    // His goggles are the first thing behind the glass, a hand's breadth from it, and his face is a little behind them.
+    const goggles = Math.min(...across.map((x) => behind(x, 1.76)));
+    expect(goggles).toBeGreaterThan(0.08);
+    expect(goggles).toBeLessThan(0.2);
+    for (const x of [-0.1, 0, 0.1]) {
+      expect(behind(x, 1.62) - goggles, `his face at ${x}`).toBeGreaterThan(0.05);
+      expect(behind(x, 1.62) - goggles, `his face at ${x}`).toBeLessThan(0.25);
     }
-    const centre = (eye: Point[][], k: number) => eye.flat().reduce((sum, p) => sum + p[k], 0) / (3 * eye.length);
-    expect(Math.abs(centre(left, 1) - centre(right, 1))).toBeLessThan(0.01);
-    expect(centre(right, 0) - centre(left, 0)).toBeGreaterThan(0.09);
-    expect(centre(right, 0) - centre(left, 0)).toBeLessThan(0.17);
+    // Under his chin is his chest, further back. The rim of his steering wheel comes up between it and the glass, and his
+    // hands are on both sides of it.
+    for (const x of [-0.1, 0, 0.1]) expect(behind(x, 1.44)).toBeGreaterThan(0.3);
+    const rim = Math.min(...[-0.1, 0, 0.1].map((x) => behind(x, 1.36)));
+    expect(rim).toBeGreaterThan(0.08);
+    expect(rim).toBeLessThan(0.25);
+    for (const side of [-0.2, 0.2]) {
+      const hand = behind(side, 1.32);
+      expect(hand, `his hand at ${side}`).toBeGreaterThan(rim);
+      expect(hand, `his hand at ${side}`).toBeLessThan(0.32);
+    }
   });
 
   it('[M5] the driver of Lò Vi Sóng is seen through his back window: no second wall stands between them', () => {

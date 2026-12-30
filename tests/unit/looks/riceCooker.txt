@@ -9,7 +9,7 @@ Pháo Cơm
   on a wall: ball 1×0.7 #eff, drop 18×0.6 #eee, hoop 2×0.8 #f53, rice 1×0.9 #fff, splat 1×0.8 #fff, star 1×0.7 #fff
   into the air: ball 1×0.7 #fff, drop 16×0.6 #eee, hoop 3×0.8 #f53, rice 1×0.9 #fff, star 1×0.7 #fff
   on a shield: ball 2×0.7 #dde, drop 18×0.6 #eee, glint 6×0.6 #fd9, hoop 4×1.9 #dca, rice 1×0.9 #fff, scrap 2×0.2 #ccd, skillet 1×3.0 #fff, star 2×0.8 #dec
-  on a strong shield like its own: ball 85×1.8 #dee, drop 69×0.6 #eee, glint 6×0.9 #fff, hoop 5×6.5 #ecc, rice 1×0.9 #fff, star 4×2.8 #eff, wall 3×5.3 #fff
+  on a strong shield like its own: ball 75×2.0 #dee, drop 119×2.0 #eee, glint 6×0.8 #fff, hoop 5×6.5 #ecc, rice 1×0.9 #fff, star 4×2.8 #eff, wall 3×5.3 #fff
 
 Viên Cơm Dẻo Khổng Lồ
   on the roof: auraSpark 1×3.4 #f33, thing 1×0.4 #fff
@@ -49,22 +49,22 @@ Bẫy Cơm Dẻo (Nộ)
   on a shield: auraSpark 1×3.4 #b5f, ball 5×0.9 #dee, drop 30×1.7 #eee, glint 6×0.6 #fd9, hoop 3×1.9 #cdd, rice 1×1.1 #fff, scrap 2×0.2 #bcd, skillet 1×3.0 #fff, star 2×0.8 #dec
 
 Khiên Hơi Nước
-  begins: ball 11×0.9 #eef, drop 7×0.5 #eef, hoop 3×1.0 #eef, star 1×0.5 #fff, wall 1×0.6 #fff
-  and then: ball 13×0.9 #eef, drop 6×0.6 #eee, hoop 3×1.7 #eef, star 1×0.9 #fff, wall 1×1.7 #fff
-  goes on: ball 18×1.2 #eef, drop 9×0.6 #dde, hoop 3×2.3 #eef, star 1×0.1 #fff, wall 1×2.1 #fff
-  is hit: ball 18×1.2 #eef, chicken 1×1.3 #fff, drop 19×0.6 #def, flake 3×0.5 #fff, hoop 6×2.1 #7cf, star 1×0.8 #fff, wall 1×2.1 #fff
-  until it ends: ball 1×0.7 #fff, drop 13×0.6 #eee
-  is over: ball 7×1.1 #eef, drop 8×0.6 #dee
-  after that: ball 5×0.9 #eee, drop 9×0.6 #dee
+  begins: ball 13×1.2 #eef, drop 47×1.2 #dee, hoop 3×1.0 #eef, star 1×0.5 #fff, wall 2×1.2 #fff
+  and then: ball 22×1.2 #eee, drop 47×1.2 #dee, hoop 3×1.8 #eef, star 1×0.9 #fff, wall 2×1.8 #fff
+  goes on: ball 32×1.2 #eef, drop 46×1.2 #dee, hoop 3×2.5 #eef, star 1×0.1 #fff, wall 2×2.4 #fff
+  is hit: ball 29×1.6 #eef, chicken 1×1.3 #fff, drop 52×1.6 #def, flake 3×0.4 #fff, hoop 6×2.2 #7cf, star 1×0.8 #fff, wall 1×2.2 #fff
+  until it ends: ball 6×0.7 #dee, drop 31×0.6 #eef
+  is over: ball 21×1.1 #eef, drop 19×0.6 #dee
+  after that: ball 15×1.0 #eef, drop 19×0.6 #dee
 
 Khiên Hơi Nước (Nộ)
-  begins: auraWind 1×3.4 #fd2, ball 39×1.2 #dee, drop 21×0.5 #dee, hoop 3×1.0 #eef, star 1×0.5 #fff, wall 3×2.2 #fff
-  and then: ball 48×1.2 #dee, drop 21×0.6 #dee, hoop 3×2.1 #eef, star 1×0.9 #fff, wall 3×2.2 #fff
-  goes on: ball 58×1.2 #eee, drop 20×0.6 #dee, hoop 3×2.8 #eef, star 1×0.1 #fff, wall 3×2.7 #fff
-  is hit: ball 87×1.8 #dee, chicken 1×1.3 #fff, cube 5×0.3 #fff, drop 54×0.6 #def, glint 8×0.7 #eff, hoop 5×6.5 #cef, star 4×2.8 #eff, wall 3×5.3 #fff
-  until it ends: ball 11×0.8 #dee, drop 32×0.6 #eee
-  is over: ball 20×1.2 #dee, drop 17×0.6 #eef
-  after that: ball 12×1.1 #dde, drop 18×0.6 #dee
+  begins: auraWind 1×3.4 #fd2, ball 15×1.6 #dee, drop 73×1.6 #eee, hoop 3×1.0 #eef, star 1×0.5 #fff, wall 3×2.8 #fff
+  and then: ball 26×1.6 #dee, drop 73×1.6 #eee, hoop 3×2.4 #eef, star 1×0.9 #fff, wall 3×2.8 #fff
+  goes on: ball 41×1.6 #eef, drop 72×1.6 #eef, hoop 3×3.3 #eef, star 1×0.1 #fff, wall 3×3.2 #fff
+  is hit: ball 61×2.0 #dee, chicken 1×1.3 #fff, cube 5×0.3 #fff, drop 103×2.0 #dee, glint 8×0.9 #eff, hoop 5×6.5 #cef, star 4×2.8 #eff, wall 3×5.3 #fff
+  until it ends: ball 43×1.3 #eee, drop 56×0.6 #eee, glint 6×0.9 #fff, hoop 2×3.7 #dee, star 2×3.1 #fff, suds 10×0.8 #fff, wall 2×2.5 #fff
+  is over: ball 65×2.3 #dee, drop 37×0.6 #eee, glint 6×0.9 #fff, hoop 2×7.3 #dee, star 2×3.3 #fff, suds 10×0.9 #fff, wall 2×5.8 #fff
+  after that: ball 56×2.3 #eee, drop 39×0.6 #eee, glint 5×0.6 #fff, hoop 2×7.8 #dde, suds 10×1.0 #fff, wall 2×7.7 #fff
 
 Tên Lửa Hơi Nước
   begins: drop 25×0.5 #eee, flame 2×0.9 #eef, hoop 2×1.0 #fff, star 3×0.6 #fff

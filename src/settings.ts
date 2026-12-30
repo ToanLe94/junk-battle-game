@@ -8,7 +8,9 @@ export interface Settings {
   /** Car id from data/cars.json, and arena id from data/arenas.json. */
   car: string;
   arena: string;
-  /** Bots on the test track, 0 to 9, and what they do. */
+  /** Against other people, or against bots on this computer? */
+  online: boolean;
+  /** Bots on this computer, 0 to MOST_BOTS, and what they do. */
   bots: number;
   botMode: BotMode;
   /** Do items fall? */
@@ -24,8 +26,11 @@ export interface Settings {
   glow: boolean;
 }
 
+/** Bots on this computer at most, for trying the game out. A room with others has fewer places (SEATS in src/net/lobby.ts). */
+export const MOST_BOTS = 19;
+
 export const DEFAULTS: Settings = {
-  name: '', car: 'toilet', arena: ARENAS[0], bots: 1, botMode: 'fight', items: true, sensitivity: 1, invertY: false, reducedMotion: null, volume: 0.7, glow: true,
+  name: '', car: 'toilet', arena: ARENAS[0], online: false, bots: 1, botMode: 'fight', items: true, sensitivity: 1, invertY: false, reducedMotion: null, volume: 0.7, glow: true,
 };
 
 const BOT_MODES: readonly unknown[] = ['still', 'roam', 'fight'] satisfies BotMode[];
@@ -61,7 +66,8 @@ export function loadSettings(): Settings {
     name: tidyName(saved.name),
     car: typeof saved.car === 'string' ? saved.car : DEFAULTS.car,
     arena: isArena(saved.arena) ? saved.arena : DEFAULTS.arena,
-    bots: Math.round(number(bots, 0, 9, DEFAULTS.bots)),
+    online: saved.online === true,
+    bots: Math.round(number(bots, 0, MOST_BOTS, DEFAULTS.bots)),
     botMode,
     items: saved.items !== false,
     sensitivity: number(saved.sensitivity, 0.2, 3, DEFAULTS.sensitivity),

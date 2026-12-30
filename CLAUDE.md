@@ -86,12 +86,15 @@ Notes:
 - `data/arenas.json` is the single source: the rules (`src/game/arena.ts`) and the Blender scripts (`tools/arena/`) both read it.
   After changing an arena there, or a script, build it again and run the unit tests, which compare the model with the rules.
 - Build the Moon with Blender 4.5 LTS, headless: `blender --background --factory-startup --python tools/arena/build.py -- moon --views none`.
-  Sao Mộc (`jupiter`) has scripts of its own, for Blender 5.3: `… --python tools/arena/jupiter/build.py`. Both write
-  `assets/arenas/<id>.glb`, a format of our own that only `src/render/arenaFile.ts` reads.
+  Sao Mộc (`jupiter`) and Đảo Dung Nham (`mix`) have scripts of their own, for Blender 5.3: `… --python tools/arena/jupiter/build.py`,
+  `… --python tools/arena/mix/build.py`. All write `assets/arenas/<id>.glb`, a format of our own that only `src/render/arenaFile.ts` reads.
 - The look (steps of light, ink lines, colours) is written twice with the same numbers: in `tools/arena/kit.py` (Moon) or
-  `tools/arena/jupiter/look.py`, and in `src/render/arenaTones.ts`. The user approved the pictures from Blender, so keep the two alike.
+  `look.py` in `tools/arena/jupiter/` and `tools/arena/mix/`, and in `src/render/arenaTones.ts`. The user approved the pictures from Blender, so keep the two alike.
 - An arena with `floors` has no ground but them and their `bridges`. Whoever falls off is out, so a rule that asks how high the ground is
   has to cope with none (`BOTTOM`): `firmAt` and `groundAt` in `src/game/arena.ts`.
+- An arena with `coast` has land with an outline, lava between that and the outline of the rock, and nothing beyond. A rule that puts something
+  on the ground asks `swallows` (lava or nothing), and `wades` says whether a car is in the lava. `abyss` is true there too, so ask for
+  `coast` first.
 - Players choose among `ARENAS` in `src/net/lobby.ts`. A room belongs to one arena.
 - Layout rules, budget, criteria and the steps for a new arena: `design/systems/arenas.md`.
 

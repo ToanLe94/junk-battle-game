@@ -2,9 +2,11 @@ import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { ShaderStore } from '@babylonjs/core/Engines/shaderStore';
 import { Scene } from '@babylonjs/core/scene';
 import { describe, expect, it } from 'vitest';
+import { CYCLONE, CYCLONE_FOOT, OWN_CYCLONE } from '../../src/render/cyclone';
 import { even, liquidData, packLife, packStill, type Liquid } from '../../src/render/liquid';
 import { createMaterials } from '../../src/render/materials';
 import { Fx } from '../../src/render/fx';
+import { ORB, ORB_DISC, OWN_ORB } from '../../src/render/orb';
 import { Particles } from '../../src/render/particles';
 import { SPLASH } from '../../src/render/splash';
 import { TORNADO } from '../../src/render/tornado';
@@ -16,7 +18,11 @@ import { paper, type Drawn } from './paper';
 // as if it were JavaScript. What the shreds, strokes and tones look like can only be judged from a picture.
 
 createMaterials(new Scene(new NullEngine())); // writes the shaders
-const LIQUIDS: [name: string, liquid: Liquid][] = [['tornado', TORNADO], ['splash', SPLASH]];
+/** Thrown up for a moment, and then gone. */
+const THROWN: [name: string, liquid: Liquid][] = [['tornado', TORNADO], ['splash', SPLASH]];
+/** Around a car for as long as its shield lasts ([E37]). These do not go through a life: the number that says how far the others are says how torn these are. */
+const AROUND: [name: string, liquid: Liquid][] = [['orb', ORB], ['cyclone', CYCLONE]];
+const LIQUIDS = [...THROWN, ...AROUND];
 
 type Place = [x: number, y: number, z: number];
 type Moment = { life: number; which?: number; time?: number };
@@ -79,14 +85,16 @@ describe('liquid that is thrown up', () => {
       for (let i = 0; i < indices!.length; i += 3) {
         const corners = [0, 1, 2].map((k) => indices![i + k]);
         const [lap, up, sheet] = [0, 1, 2].map((k) => positions![3 * corners[0] + k]);
-        if (sheet >= liquid.flat || (name === 'tornado' && sheet === 1)) continue; // what lies flat is the same from both sides
+        if (sheet >= liquid.flat || (['tornado', 'cyclone'].includes(name) && sheet === 1)) continue; // what lies flat, or nearly, is the same from both sides
         const [a, b, c] = corners.map((n) => spot(sheet, positions![3 * n], positions![3 * n + 1], { life: 0.4 }));
         const [u, v] = [b.map((n, k) => n - a[k]), c.map((n, k) => n - a[k])];
         const cross = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-        if (Math.hypot(...cross) < 1e-7) continue; // two corners of it are the same place
+        if (Math.hypot(...cross) < 1e-6) continue; // two corners of it are the same place
         seen++;
-        // Babylon shows the side from which the corners run clockwise: seen from there, this points away.
-        expect(cross[0] * a[0] + cross[2] * a[2], `${name}, sheet ${sheet}, ${lap}, ${up}`).toBeLessThan(0);
+        // Babylon shows the side from which the corners run clockwise: seen from there, this points away. Asked at the middle of the
+        // triangle: one corner of it may be right on the axis, where a ball closes.
+        const middle = a.map((v, k) => (v + b[k] + c[k]) / 3);
+        expect(cross[0] * middle[0] + cross[2] * middle[2], `${name}, sheet ${sheet}, ${lap}, ${up}`).toBeLessThan(0);
       }
       expect(seen, name).toBeGreaterThan(500);
     }
@@ -131,7 +139,7 @@ describe('liquid that is thrown up', () => {
 
   it('[E35] both come out of the ground and never go below it, and there is a place for every corner at every moment', () => {
     for (const [name, liquid] of LIQUIDS) {
-      expect(high(everything(liquid, { life: 0 })), name).toBeLessThan(0.02);
+      if (liquid !== ORB && liquid !== CYCLONE) expect(high(everything(liquid, { life: 0 })), name).toBeLessThan(0.02);
       for (const life of LIVES) {
         const all = everything(liquid, { life, which: 11, time: 123.4 });
         for (const place of all) for (const v of place) if (!Number.isFinite(v)) expect.fail(`${name} at ${life}`);
@@ -143,6 +151,68 @@ describe('liquid that is thrown up', () => {
     const [full, gone] = [0.55, 0.999].map((life) => sheetAt(TORNADO, 0, { life }));
     expect(high(gone)).toBeGreaterThan(1.05 * high(full));
     expect(wide(gone.filter(([, y]) => y < 0.3))).toBeLessThan(0.75 * wide(full.filter(([, y]) => y < 0.3)));
+  });
+
+  it('[E37] the ball of water is 1 m from its middle to its widest and 1 m high, and stands on three quarters of that', () => {
+    for (const time of [0, 3.3, 71.9]) {
+      const [ball, ...rest] = ORB.sheets.map((_, sheet) => sheetAt(ORB, sheet, { life: 0.1, which: 64 + 5, time }));
+      const [streaks, disc] = [rest.slice(0, 2), rest[2]];
+      expect(high(ball)).toBeCloseTo(1, 3);
+      expect(low(ball)).toBeCloseTo(0, 3);
+      expect(wide(ball)).toBeGreaterThan(0.98); // it breathes
+      expect(wide(ball)).toBeLessThan(1.03);
+      const foot = wide(ball.filter(([, y]) => y < 1e-3));
+      expect(foot / wide(ball)).toBeCloseTo(Math.cos(0.72), 2);
+      // Where it is widest is below half its height: a ball that sits on the ground, not one that hovers.
+      const widest = ball.reduce((a, b) => (Math.hypot(b[0], b[2]) > Math.hypot(a[0], a[2]) ? b : a));
+      expect(widest[1]).toBeGreaterThan(0.3);
+      expect(widest[1]).toBeLessThan(0.5);
+      // Streaks fly around it, clear of it, each ring leaning another way. And a disc lies under it, out to where it throws cars.
+      for (const ring of streaks) {
+        expect(Math.min(...ring.map(([x, , z]) => Math.hypot(x, z)))).toBeGreaterThan(1.1);
+        expect(wide(ring)).toBeLessThan(1.3);
+        expect(low(ring)).toBeGreaterThan(0.1);
+        expect(high(ring)).toBeLessThan(0.75);
+        expect(high(ring) - low(ring)).toBeGreaterThan(0.2);
+      }
+      expect([low(disc), high(disc)]).toEqual([0.012, 0.012]);
+      expect(wide(disc)).toBeCloseTo(ORB_DISC, 6);
+      expect(Math.min(...disc.map(([x, , z]) => Math.hypot(x, z)))).toBeLessThan(foot); // no gap between the two
+    }
+  });
+
+  it('[E37] the tornado around a car is wide enough at the ground to drive in: six tenths of the ring around its top, and never much less above', () => {
+    for (const time of [0, 3.3, 71.9]) {
+      const [funnel, ring, ripples] = CYCLONE.sheets.map((_, sheet) => sheetAt(CYCLONE, sheet, { life: 0.1, which: 64 + 5, time }));
+      const at = (from: number, to: number) => funnel.filter(([, y]) => y >= from && y <= to).map(([x, , z]) => Math.hypot(x, z));
+      expect(Math.min(...at(0, 1e-6))).toBeCloseTo(CYCLONE_FOOT, 6);
+      expect(Math.max(...at(0, 1e-6))).toBeCloseTo(CYCLONE_FOOT, 6);
+      expect(Math.min(...at(0, 1))).toBeGreaterThan(CYCLONE_FOOT - 0.08); // its waist
+      expect(Math.min(...at(0.2, 0.4))).toBeLessThan(CYCLONE_FOOT);
+      expect(high(funnel)).toBeCloseTo(0.96, 6);
+      expect(Math.min(...at(0.95, 1))).toBeGreaterThan(0.9); // it sways, the more the higher
+      expect(Math.max(...at(0.95, 1))).toBeLessThan(1.04);
+      expect([low(ring) > 0.93, high(ring)]).toEqual([true, 1]);
+      expect(wide(ring)).toBeCloseTo(1, 6);
+      expect([low(ripples), high(ripples)]).toEqual([0.012, 0.012]);
+      expect(wide(ripples)).toBeLessThan(1.2);
+    }
+  });
+
+  it('[E37] around the car of whoever looks at the screen both are open where they face them: the shader knows that copy by its number, also among those that stay', () => {
+    for (const [liquid, own] of [[ORB, OWN_ORB], [CYCLONE, OWN_CYCLONE]] as const) {
+      expect(own).toBe(32);
+      expect(liquid.paint).toContain(`bool own = mod(which, 64.0) > ${own}.0 - 0.5;`);
+      expect(liquid.paint).toMatch(/if \(own\) holes = max\(holes - [\d.]+ \* ease\([\d.]+, [\d.]+, abs\(vFacing\)\), band/);
+      // At the end of its time it is torn apart, whoever looks.
+      expect(liquid.paint).toMatch(/float gone = ease\(0\.5, 1\.0, life\);/);
+      expect(liquid.paint.match(/gone/g)!.length).toBeGreaterThan(4);
+    }
+  });
+
+  it('[E37] the inside of the tornado has no outline: from above, all of its far wall would be one dark lid over the car', () => {
+    expect(CYCLONE.paint).toMatch(/bool inside = !gl_FrontFacing;/);
+    expect(CYCLONE.paint).toMatch(/float whole = min\(min\(rim, foot\), inside \? [\d.]+ : \(1\.0 - notch - side\) \* [\d.]+\);/);
   });
 
   it('[E35] one number tells a copy how far it is and which one it is, and one that stays is known by it', () => {

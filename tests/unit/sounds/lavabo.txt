@@ -45,7 +45,7 @@ Khiên Nước (Nộ)
   begins: wash 1.15/0.85, ~waterWall 1.15/0.85
   goes on: ~waterWall 1.15/0.85
   is hit: waterStops 1/1, ~waterWall 1.15/0.85
-  until it is over: waterFalls 1/1, ~waterWall 1.15/0.85
+  until it is over: dishes 1/1, waterFalls 1/1, ~waterWall 1.15/0.85
   after that: nothing
 
 Động Cơ Phản Lực Nước

@@ -1,14 +1,15 @@
-import { clamp, wrapAngle } from '../../game/math';
+import { clamp, lerp, wrapAngle } from '../../game/math';
+import type { ShieldSkill } from '../../game/tuning';
 import { ahead } from '../carView';
 import { out, pop } from '../ease';
-import { BREAD, BUTTER, DUST, FIRE, GOLD, SMOKE, SPARK, STEAM, rgb } from '../palette';
+import { BREAD, BUTTER, DUST, FIRE, GOLD, SMOKE, SPARK, STEAM, rgb, type Rgb } from '../palette';
 import { BUTTER as SPREAD } from '../puddles';
-import { back, bang, drawResting, drawThrown, ending, rings, type Bits, type ShotLook } from '../shotKit';
+import { back, bang, drawResting, drawThrown, ending, rings, strew, type Bits, type ShotLook } from '../shotKit';
 import {
-  PLAIN, TURN, WARNING, around, backOf, columnUnder, comes, drawRim, middleOf, over, rises, shieldIn, sprint, struck, tailOf, wideOf, type SkillLook,
+  PLAIN, TURN, WARNING, around, backOf, columnUnder, comes, drawRim, middleOf, over, rises, shieldIn, sprint, struck, tailOf, wideOf, type Pop, type SkillLook,
 } from '../skillKit';
 import { dice, type PoolLook } from '../trapKit';
-import type { KitLook } from './kit';
+import type { Blast, KitLook } from './kit';
 
 // Xe Toaster: toast, butter, and the spring that throws the slices out.
 
@@ -127,42 +128,96 @@ const armor: SkillLook = {
   hit: CRUNCH,
 };
 
-/** The four giant crusts: how far from the middle of the car, in shares of it, metres high, and how far one jumps out when it is hit. */
-const CRUSTS = { far: 0.68, size: 2.5, up: 1.2, jump: 1 };
-/** With an item: giant crusts with nothing in them, so that the driver sees the road. Whichever is hit springs out, and the shot flies back. */
+/**
+ * The giant slices that go around the car: metres high, and from the ground to their middle. The driver has to see past them, so for
+ * them they are smaller. Then turns a second, and how far one jumps out when something hits it, and in the so many seconds after it went off.
+ */
+const SLABS = { size: 2.5, up: 1.4, ownSize: 2, ownUp: 1.15, spin: 0.4, nudge: 0.45, leap: 1.4, going: 0.11 };
+/** As many as can go off before the armor is over. */
+const slabsOf = ({ duration, vent }: ShieldSkill): number => Math.ceil(duration / vent!);
+/** Where one is, radians from the nose of the car, `since` seconds after the armor came up. */
+const slabAt = (i: number, all: number, since: number): number => (i / all + SLABS.spin * since) * TURN;
+
+/** For each slice how many seconds ago it went off: every time it was the one next to whatever hit the armor. */
+function gone(all: number, since: number, pops: readonly Pop[]): (number | undefined)[] {
+  const slabs: (number | undefined)[] = Array(all).fill(undefined);
+  for (const { turn, ago } of pops) {
+    const far = (i: number) => (slabs[i] === undefined ? Math.abs(wrapAngle(slabAt(i, all, since - ago) - turn)) : Infinity);
+    const next = slabs.reduce<number>((best, _, i) => (far(i) < far(best) ? i : best), 0);
+    slabs[next] ??= ago;
+  }
+  return slabs;
+}
+
+/** With an item: giant slices with molten butter fly out of its slots and go round the car. Whichever is hit jumps out and goes off (`burst`). */
 const bigArmor: SkillLook = {
   begins(fx, s) {
-    rises(fx, s, 0.8 * wideOf(s.spec), GOLD, [
+    s.view.kick(0, -6);
+    rises(fx, s, 0.8 * wideOf(s.spec), BUTTER[1], [
       { ...CRUMBS, count: 14, size: 0.3 },
-      { kind: 'glint', colors: [GOLD, '#ffffff'], count: 8, speed: 12, up: 4, size: 0.9, life: 0.4 },
+      { kind: 'smoke', colors: STEAM, count: 6, speed: 7, up: 2, size: 1.1, life: 0.45 },
     ]);
+    fx.flash(s.view.spot(s.pose, [0, s.view.roof, 0]), 3, FIRE[0], 0.1);
   },
   ends(fx, s) {
-    fx.burst('scrap', over(s.pose, 1), 20, BREAD, { speed: 9, up: 7, size: 0.4, life: 1 });
-    fx.hoop(over(s.pose, 0.1), 0.9 * wideOf(s.spec), GOLD, 0.35);
+    fx.burst('toast', over(s.pose, 0.9), 4, ['#ffffff'], { speed: 7, up: 7, size: 1.3, life: 0.9 });
+    fx.burst('scrap', over(s.pose, 1), 14, BREAD, { speed: 9, up: 7, size: 0.35, life: 0.9 });
+    fx.hoop(over(s.pose, 0.1), 0.9 * wideOf(s.spec), BUTTER[1], 0.35);
+  },
+  runs(fx, { c, pose, spec }, turn) {
+    if (turn % 9 === 0) fx.add('smoke', { ...around(pose, fx.random(0, 1), spec.radius + 1.2, fx.random(1.2, 2)), vx: c.vx * 0.7, vy: 1.2, vz: c.vz * 0.7, size: fx.random(0.35, 0.6), life: 0.5, color: STEAM[0] });
+    if (turn % 7 === 0) fx.add('drop', { ...around(pose, fx.random(0, 1), spec.radius + 1.3, 1), vx: c.vx * 0.7, vz: c.vz * 0.7, size: fx.random(0.16, 0.28), life: 0.5, color: fx.pick(BUTTER), stain: 0.24 });
   },
   draw(pen, s, course) {
-    const { pose, spec, now } = s;
-    const { lit } = course;
-    for (let i = 0; i < 4; i++) {
-      const grown = pop((course.since - 0.04 * i) / 0.22) * Math.min(1, Math.max(0, course.left / 0.12));
-      if (grown <= 0) continue;
-      const turn = i / 4;
-      // Out it goes like a spring, and swings back.
-      const near = lit ? Math.max(0, 1 - Math.abs(wrapAngle(turn * TURN - lit.turn)) / 1.1) : 0;
-      const jump = lit ? CRUSTS.jump * near * lit.glow * Math.cos(9 * (1 - lit.glow)) : 0;
-      const far = CRUSTS.far * (i % 2 ? spec.size.width : spec.size.length) + 0.15 + jump;
-      const size = CRUSTS.size * grown * (1 + 0.12 * near * (lit?.glow ?? 0));
-      const at = around(pose, turn, far, CRUSTS.up + 0.04 * Math.sin(now * 5 + i * 2));
-      pen.shapes.crust.add(at.x, at.y, at.z, size, size, 1.5 * size, near > 0.4 && lit!.glow > 0.4 ? [1.4, 1.25, 0.9] : PLAIN, 0, pose.yaw + turn * TURN, -0.08 - 0.25 * jump);
-    }
-    drawRim(pen, s, 0.72 * wideOf(spec) * comes(course), rgb(GOLD), 0.7, course.left);
+    const { pose, spec, view, now, own } = s;
+    const { since, left, lit, pops } = course;
+    const skill = course.skill as ShieldSkill;
+    const rim = spec.radius + skill.trip!;
+    const all = slabsOf(skill);
+    const shake = left < WARNING ? 0.06 : 0;
+    gone(all, since, pops).forEach((ago, i) => {
+      const off = ago === undefined ? 0 : clamp(ago / SLABS.going, 0, 1);
+      const t = clamp((since - 0.02 * i) / 0.26, 0, 1);
+      if (off === 1 || t === 0) return;
+      const turn = slabAt(i, all, since - (ago ?? 0));
+      const near = lit ? lit.glow * Math.max(0, 1 - Math.abs(wrapAngle(turn - lit.turn)) / 0.9) : 0;
+      const at = around(
+        pose, turn / TURN, rim * out(t) + SLABS.nudge * near + SLABS.leap * off,
+        lerp(view.roof, own ? SLABS.ownUp : SLABS.up, out(t)) + 0.07 * Math.sin(now * 4 + 2 * i) + shake * Math.sin(now * 61 + 2 * i) + 0.5 * off,
+      );
+      const size = (own ? SLABS.ownSize : SLABS.size) * pop(t) * Math.min(1, left / 0.12) * (1 + 0.15 * off);
+      pen.shapes.slab.add(
+        at.x, at.y, at.z, size, size, 1.1 * size, ago !== undefined ? SCORCHED : near > 0.5 ? WARM : PLAIN, 0,
+        pose.yaw + turn, 0.1 - 0.3 * near + 0.7 * off, 0.07 * Math.sin(now * 2.6 + 1.7 * i),
+      );
+    });
+    drawRim(pen, s, rim * comes(course), rgb(BUTTER[1]), 0.6, left);
   },
   hit(fx, s, at, way) {
     CRUNCH(fx, s, at, way);
     fx.flash(at, 2.4, GOLD, 0.1);
     fx.hoop(at, 2.1, GOLD, 0.28, way);
   },
+};
+/** The light on a slice that has just been hit, and on one that goes off. */
+const WARM: Rgb = [1.35, 1.2, 0.9];
+const SCORCHED: Rgb = [2.2, 1.7, 0.9];
+
+/** One of them goes off: hot crumbs, molten butter and what is left of the slice fly away from the car, and a wave of butter runs as far as it throws others. */
+const burst: Blast = (fx, at, reach, _, way) => {
+  const ground = { x: at.x, y: fx.floor(at), z: at.z };
+  fx.flash(at, 0.75 * reach, FIRE[0], 0.12);
+  fx.flash(over(at, 0.3), 0.42 * reach, '#ffffff', 0.08);
+  fx.hoop(over(ground, 0.08), 1.12 * reach, '#ffffff', 0.28);
+  fx.hoop(over(ground, 0.11), reach, BUTTER[1], 0.44);
+  fx.splash(ground, 0.45 * reach, 1.5, BUTTER[1], 0.55);
+  strew(fx, at, way, [
+    { kind: 'toast', colors: ['#ffffff'], count: 3, speed: 15, up: 8, size: 1.15, life: 0.8 },
+    { kind: 'scrap', colors: BREAD, count: 14, speed: 19, up: 8, size: 0.44, life: 0.8 },
+    { kind: 'drop', colors: BUTTER, count: 14, speed: 16, up: 7, size: 0.62, life: 0.75, stain: 0.5 },
+    { kind: 'glint', colors: FIRE, count: 8, speed: 20, up: 6, size: 0.8, life: 0.35 },
+    { kind: 'smoke', colors: [STEAM[0], BREAD[0]], count: 5, speed: 9, up: 3, size: 1.5, life: 0.5 },
+  ]);
 };
 
 /** The slices that throw the car forward: seconds they are seen, how big they get, and how far they fly out to the sides. */
@@ -214,6 +269,7 @@ export const toaster: KitLook = {
   seed: pat,
   pool: slip,
   defense: [armor, bigArmor],
+  blasts: { defense: burst },
   move: [
     sprint(
       { shape: 'flame', thick: 0.75, long: 2, out: 0.06, color: rgb(FIRE[1]) }, FIRE[0],

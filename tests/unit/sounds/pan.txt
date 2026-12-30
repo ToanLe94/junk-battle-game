@@ -57,7 +57,7 @@ Tăng Tốc Lò Xo (Nộ)
   begins: spring 1/1
   goes on: nothing
   meets somebody: nothing
-  until it is over: spring 3× 1/1, stomp 4× 1/1
+  until it is over: stomp 1/1
   after that: nothing
 
 What it does to others, and its end

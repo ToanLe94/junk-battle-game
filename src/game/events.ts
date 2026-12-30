@@ -39,9 +39,18 @@ export type SimEvent =
   | { type: 'stopped'; car: number; by: number; shot: number; model: number; x: number; y: number; z: number; dx: number; dy: number; dz: number }
   /** A giant thing broke. `thing` is the car model it came from, `car` the one it hit, or -1. */
   | { type: 'smash'; shot: number; thing: number; by: number; car: number; x: number; y: number; z: number }
-  /** An item reached the ground, or somebody picked it up. `kind` is a place in KINDS. */
+  /** Something from the sky reached the ground, or somebody picked it up. `kind` is what it is, see `Item`. */
   | { type: 'landed'; kind: number; x: number; y: number; z: number }
   | { type: 'taken'; car: number; kind: number; x: number; y: number; z: number }
+  /** A bomb from the sky went off. `item` is its id, `car` the one that drove into it, or -1 when its time was over. */
+  | { type: 'boom'; item: number; kind: number; car: number; x: number; y: number; z: number }
+  /** A trap from the sky closed around the car that drove into it. `held` is false when that car was safe from it. */
+  | { type: 'snared'; item: number; kind: number; car: number; held: boolean; x: number; y: number; z: number }
+  /**
+   * What `by` had picked up came down on this car: lightning, or what holds its wheels. `safe`: that could do nothing to it. What the
+   * lightning does to it follows right behind, as `hurt`, `absorbed` or `blocked`.
+   */
+  | { type: 'struck'; kind: number; car: number; by: number; safe: boolean; x: number; y: number; z: number }
   /** A skill that lasts a while began or ended. `slot` is a place in SLOTS. */
   | { type: 'skill'; car: number; slot: number; on: boolean }
   /** A mine was thrown, and it came down on the ground. `mine` is its id. */
@@ -64,9 +73,13 @@ export type SimEvent =
    * What a car had made went off, all around that spot, `reach` metres far: a trap whose time is over, a shield, or the heat in
    * front of it. `slot` is the skill it came from, `model` its car model.
    */
-  | { type: 'blast'; car: number; model: number; slot: SlotName; reach: number; x: number; y: number; z: number }
+  /** `pool`: what lay on the ground and has gone off, by its id, or 0 where it is the skill of the car itself that does. */
+  | { type: 'blast'; car: number; model: number; slot: SlotName; reach: number; pool: number; x: number; y: number; z: number }
   /** A car was sent flying by another one that rushes. */
   | { type: 'slam'; car: number; by: number; x: number; y: number; z: number }
+  /** What is around a car has thrown out another one that came too close, or has taken hold of its wheels. */
+  | { type: 'tossed'; car: number; by: number; x: number; y: number; z: number }
+  | { type: 'held'; car: number; by: number; x: number; y: number; z: number }
   /** What is around a car took damage for it. It can still take `left`: 0 is when it breaks. This takes the place of `hurt`, or comes right before it. */
   | { type: 'absorbed'; car: number; by: number; left: number; x: number; y: number; z: number }
   /** A car ran out of health. `by` is -1 when nobody gets the credit. */

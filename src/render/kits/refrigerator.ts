@@ -309,6 +309,14 @@ export const refrigerator: KitLook = {
   pool: floor,
   defense: [armor, block],
   move: [cold, slide],
+  // Whoever touches the big block has ice shoot up around their wheels.
+  holds(fx, at) {
+    fx.flash(over(at, 0.8), 2.8, '#ffffff', 0.08);
+    fx.hoop(over(at, 0.1), 2.8, ICE[2], 0.4);
+    fx.spikes(at, 1.9, 8, 1.3, 0.9);
+    fx.burst('chip', over(at, 0.5), 8, ['#ffffff'], { speed: 5, up: 5, size: 0.4, life: 0.8 });
+    fx.burst('smoke', at, 6, ICE, { speed: 4, up: 1, size: 1, life: 0.5, height: 0.3 });
+  },
   blasts: {
     // The big block flies to pieces, and the cold in it rolls over the ground.
     defense(fx, at, reach) {

@@ -3,8 +3,6 @@ import { el, setText } from './dom';
 
 export interface LobbyActions {
   rename(name: string): void;
-  /** Into any match there is. */
-  play(): void;
   /** Into a new one, for friends. */
   create(): void;
   /** Into the one with this code. */
@@ -15,9 +13,20 @@ export interface LobbyActions {
 /** A room as it is shown to somebody who is in it. */
 export interface RoomInfo {
   code: string;
-  /** Who drives, with '' for a car without a driver. The bots come as `BOT 3`. */
-  names: readonly string[];
+  /** The places of the room, those without a driver as well. */
+  seats: Seat[];
 }
+
+export interface Seat {
+  /** '' for a car without a driver. The bots come as `BOT 3`. */
+  name: string;
+  car: string;
+  color: string;
+  /** The player at this screen. */
+  own: boolean;
+}
+
+const isBot = ({ name }: Seat): boolean => name.startsWith('BOT ');
 
 /** Addresses that mean this very computer, whoever asks. */
 const HERE = ['localhost', '127.0.0.1', '[::1]'];
@@ -37,7 +46,10 @@ export class Lobby {
   private readonly code = el('input', { size: CODE_LENGTH, placeholder: 'ABCDE', autocomplete: 'off', spellcheck: false });
   private readonly news = el('p', { className: 'news', role: 'status' });
   private readonly room = el('b', { className: 'code' });
-  private readonly who = el('p', {});
+  private readonly count = el('h3', {});
+  private readonly seats = el('ul', { className: 'seats' });
+  /** What the list of places shows right now. */
+  private shown = '';
   private readonly link = el('input', { readOnly: true });
   private readonly copyButton: HTMLButtonElement;
   private readonly outside: HTMLElement;
@@ -60,25 +72,24 @@ export class Lobby {
     this.outside = el(
       'div', {},
       el('div', { className: 'field' }, el('label', {}, el('span', {}, 'Tên của bạn'), nameInput)),
-      el(
-        'div', { className: 'ways' },
-        el('button', { className: 'plain', onclick: actions.play }, 'Chơi nhanh'),
-        el('button', { className: 'plain', onclick: actions.create }, 'Tạo phòng'),
-      ),
       byCode,
+      el('button', { className: 'plain wide', onclick: actions.create }, 'Tạo phòng'),
+      el('p', {}, 'Chơi nhanh đưa bạn vào một phòng đang mở. Tạo phòng thì chỉ người có mã hoặc link vào được.'),
     );
     this.copyButton = el('button', { className: 'plain', onclick: () => void this.copy() }, 'Chép link');
     this.link.onfocus = () => this.link.select();
     this.inside = el(
       'div', { hidden: true },
-      el('p', {}, 'Mã phòng ', this.room),
+      el('h3', {}, 'Mã phòng'),
+      this.room,
       el('div', { className: 'field' }, el('label', {}, el('span', {}, 'Link mời'), this.link), this.copyButton),
       ...(HERE.includes(location.hostname)
         ? [el('p', {}, 'Link này chỉ mở được trên máy bạn. Để mời máy khác, hãy mở game bằng địa chỉ mà server in ra.')] : []),
-      this.who,
-      el('button', { className: 'plain', onclick: actions.leave }, 'Rời phòng'),
+      this.count,
+      this.seats,
+      el('button', { className: 'plain wide', onclick: actions.leave }, 'Rời phòng'),
     );
-    this.element = el('div', { className: 'lobby' }, el('h2', {}, 'Chơi mạng'), this.outside, this.inside, this.news);
+    this.element = el('div', { className: 'lobby' }, this.outside, this.inside, this.news);
   }
 
   /** A friend has sent this code. */
@@ -98,16 +109,25 @@ export class Lobby {
     this.outside.inert = on;
   }
 
-  /** The room the player is in, or null. */
+  /** The room the player is in, or null. Call it as often as you like. */
   show(room: RoomInfo | null): void {
     this.outside.hidden = !!room;
     this.inside.hidden = !room;
     if (!room) return;
     setText(this.room, room.code);
-    this.link.value = linkTo(this.arena, room.code);
-    const people = room.names.filter((n) => n && !n.startsWith('BOT '));
-    const bots = room.names.filter((n) => n.startsWith('BOT ')).length;
-    setText(this.who, `Đang ở trong phòng: ${people.join(', ')}${bots ? ` và ${bots} bot` : ''}`);
+    const link = linkTo(this.arena, room.code);
+    if (this.link.value !== link) this.link.value = link;
+    const now = JSON.stringify(room.seats);
+    if (now === this.shown) return;
+    this.shown = now;
+    const people = room.seats.filter((seat) => seat.name && !isBot(seat));
+    setText(this.count, `Trong phòng: ${people.length} người, ${room.seats.filter(isBot).length} bot`);
+    // People first: they are who the player looks for.
+    const order = [...people, ...room.seats.filter(isBot), ...room.seats.filter((seat) => !seat.name)];
+    this.seats.replaceChildren(...order.map(({ name, car, color, own }) => el(
+      'li', { className: own ? 'own' : name ? '' : 'free', style: `--color: ${color}` },
+      el('b', {}, name || 'Chỗ trống'), el('span', {}, name ? car : ''),
+    )));
   }
 
   private async copy(): Promise<void> {

@@ -7,7 +7,7 @@ import { CONE_BITE } from '../../src/game/cone';
 import { ignite } from '../../src/game/effects';
 import { DT } from '../../src/game/math';
 import {
-  ATTACK, DEFENSE, FAN, GIANT, MOVE, TRAP, type ConeSkill, type GunSkill, type LeapSkill, type PoolSkill, type RushSkill, type ShieldSkill, type Skill,
+  ATTACK, DEFENSE, FAN, GIANT, MOVE, TRAP, type ConeSkill, type GunSkill, type PoolSkill, type RushSkill, type ShieldSkill, type Skill,
 } from '../../src/game/tuning';
 import { aimAt, pour, ticksUntil, tuning } from './helpers';
 import {
@@ -357,8 +357,9 @@ describe('shields', () => {
       if (hum) expect(hum, `tick ${i}`).toMatchObject(strong && pair[0].hum === pair[1].hum ? STRONG : PLAIN);
       expect(names(radio.run(1)), `tick ${i}`).toEqual([]);
     }
-    // One that lets off steam only does that when something hits it.
-    expect(names(radio.run(1))).toEqual([sound.off, shield.vent ? undefined : sound.blast].filter(Boolean));
+    // One that lets off steam when something hits it has a last burst of its own.
+    expect(names(radio.run(1))).toEqual([sound.off, shield.vent ? sound.last : sound.blast].filter(Boolean));
+    expect(!!sound.last).toBe(!!shield.last);
     expect(radio.hum('shield1')).toBeUndefined();
   });
 
@@ -420,8 +421,83 @@ describe('shields', () => {
     expect(names(cues)).toEqual([sound.blast]);
   });
 
+  it('[A15] whoever a shield throws out hears that as their own, and so does the driver of the car that did it, each time it happens', () => {
+    for (const car of [BLENDER, TOILET]) {
+      for (const me of [0, 1, 2]) {
+        const radio = new Radio([[FRIDGE, 0, 0], [car, 0, 4.2, Math.PI], [PAN, 60, 60]], me);
+        radio.give(1, DEFENSE);
+        const cues: Cue[] = [];
+        for (let i = 0; i < 90; i++) {
+          Object.assign(radio.car(0), { x: 0, z: 0, vx: 0, vz: 0 }); // it cannot get away, and is thrown again when it is down
+          cues.push(...radio.run(1, undefined, { defense: i === 0 }));
+        }
+        const flings = cues.filter((c) => c.sound === 'fling');
+        expect(flings.length, idOf(car)).toBeGreaterThan(1);
+        expect(flings.length, idOf(car)).toBeLessThan(9);
+        for (const cue of flings) expect(cue).toMatchObject({ own: me < 2, x: 0 });
+        expect(names(cues).filter((n) => n !== 'fling' && n !== kitSound(idOf(car)).defense[1].on)).toEqual([]); // and nobody is hurt
+      }
+    }
+  });
+
+  it('[A15] Tủ Lạnh (Nộ): whoever touches the ice hears it freeze around their wheels, and the car is silent about it otherwise', () => {
+    for (const me of [0, 1]) {
+      const radio = new Radio([[TOILET, 0, 0], [FRIDGE, 0, 4, Math.PI]], me);
+      radio.give(1, DEFENSE);
+      const cues = [...radio.run(1, undefined, { defense: true }), ...radio.run(30)];
+      expect(names(cues)).toEqual(['armorUp', 'freeze']);
+      expect(cues[1]).toMatchObject({ own: me === 0, x: 0, z: 0 });
+      // And it lets go with the sound of ice that breaks, not with that of a plunger. Then the car is not held again.
+      const after = radio.run(90);
+      expect(names(after)).toEqual(['thaw']);
+      expect(after[0]).toMatchObject({ own: me === 0 });
+    }
+    expect(kitSound('refrigerator').defense[0].holds).toBeUndefined();
+    // No car holds with its trap and with what is around it: the two would be told apart by nothing.
+    for (const car of tuning.cars) {
+      const { trap, defense } = kitSound(car.id);
+      expect(!!(trap?.caught || trap?.frees) && defense.some((d) => d.holds), car.id).toBe(false);
+    }
+  });
+
+  it('[A15] Lavabo (Nộ): when its water is gone the dishes in it fly off with a crash; the ordinary one only falls', () => {
+    for (const strong of [false, true]) {
+      const { radio, shield } = shielded(LAVABO, strong);
+      const cues = radio.run(shield.duration + 2);
+      expect(names(cues)).toEqual(strong ? ['waterFalls', 'dishes'] : ['waterFalls']);
+    }
+  });
+
+  it('[A15] Bồn Cầu: the whirl of its giant toilet hums higher and higher for as long as it stands, and lets go with a rush of water', () => {
+    const radio = new Radio([[TOILET, 0, 0], [PAN, 0, 14]], 1);
+    radio.give(0, GIANT);
+    aimAt(radio.stage, 0, 1);
+    const cues = radio.run(1, { attack: true });
+    ticksUntil(() => radio.stage.world.pools.length > 0, () => cues.push(...radio.run(1)));
+    const [pool] = radio.stage.world.pools;
+    const key = `trap${pool.id}`;
+    const tones: number[] = [];
+    ticksUntil(() => radio.stage.world.pools.length === 0, () => {
+      cues.push(...radio.run(1));
+      const hum = radio.hum(key);
+      if (hum) tones.push(hum.rate ?? 1);
+      if (hum) expect(hum).toMatchObject({ sound: 'whirlpool', x: pool.x, z: pool.z });
+    });
+    expect(tones.length).toBeGreaterThan(40);
+    expect(tones[tones.length - 1]).toBeGreaterThan(tones[0] + 0.1);
+    expect(radio.hum(key)).toBeUndefined();
+    expect(names(cues).filter((n) => n === 'whirlBurst')).toHaveLength(1);
+    expect(cues.find((c) => c.sound === 'whirlBurst')).toMatchObject({ x: pool.x, z: pool.z, own: false });
+  });
+
+  it('[A15] Bồn Cầu: that rush is the dash of Lavabo a lot deeper, so that nobody takes one for the other', () => {
+    const [burst, dash]: Sound[] = [SOUNDS.whirlBurst, SOUNDS.dash];
+    expect(burst.files).toEqual(dash.files);
+    expect((burst.rate ?? 1) / (dash.rate ?? 1)).toBeLessThan(0.85);
+  });
+
   it('[A15] whoever comes close to blades that turn hears them all the time, but not more than five times a second', () => {
-    for (const [car, strong] of [[BLENDER, true], [BOARD, true]] as const) {
+    for (const [car, strong] of [[BOARD, true]] as const) {
       const { radio, sound, shield } = shielded(car, strong, 0);
       const stay = () => Object.assign(radio.car(0), { x: 0, z: 17.2, vx: 0, vz: 0 });
       const at: number[] = [];
@@ -484,24 +560,28 @@ describe('moves', () => {
     expect(groundSpeed(radio.car(0))).toBeGreaterThan(5);
   });
 
-  it('[A16] Chảo jumps again and again: a spring every time it leaves the ground, and a stomp when it comes down', () => {
-    const radio = new Radio([[PAN, 0, 0]]);
-    radio.give(0, MOVE);
-    const { duration } = skillOf<LeapSkill>(PAN, MOVE, MOVE);
-    const cues = names([...radio.run(1, { move: true }), ...radio.run(duration! + 90)]);
-    expect(cues.length).toBeGreaterThanOrEqual(6);
-    expect(cues.length % 2).toBe(0);
-    cues.forEach((c, i) => expect(c, `${i}`).toBe(i % 2 ? 'stomp' : 'spring'));
-    // A car that only drives off a ledge does not stomp.
-    radio.car(0).y = 2;
-    radio.car(0).grounded = false;
-    expect(names(radio.run(60))).toEqual([]);
+  it('[A16] a leap of Chảo or Lò Nướng: a spring when it leaves the ground, and a stomp when it comes down, once for every press', () => {
+    for (const m of [PAN, TOASTER]) {
+      const radio = new Radio([[m, 0, 0]]);
+      radio.give(0, MOVE);
+      expect(names([...radio.run(1, { move: true }), ...radio.run(200)]), idOf(m)).toEqual(['spring', 'stomp']);
+      expect(names([...radio.run(1, { move: true }), ...radio.run(200)]), idOf(m)).toEqual(['spring', 'stomp']);
+      // A car that only drives off a ledge does not stomp.
+      radio.car(0).y = 2;
+      radio.car(0).grounded = false;
+      expect(names(radio.run(60)), idOf(m)).toEqual([]);
+    }
   });
 
-  it('[A16] Lò Nướng jumps once for every press', () => {
-    const radio = new Radio([[TOASTER, 0, 0]]);
-    radio.give(0, MOVE);
-    expect(names([...radio.run(1, { move: true }), ...radio.run(120)])).toEqual(['spring', 'stomp']);
+  it('[A16] every slice of Lò Nướng that goes off is heard, by whoever set it off and from where that was', () => {
+    const radio = new Radio([[TOASTER, 0, 0], [TOILET, 0, 5]]);
+    radio.give(0, DEFENSE);
+    radio.run(1, { defense: true });
+    radio.run(20);
+    radio.car(1).z = 3.4;
+    const bursts = radio.run(1).filter((c) => c.sound === 'breadBurst');
+    expect(bursts).toHaveLength(1);
+    expect(Math.hypot(bursts[0].x!, bursts[0].z!)).toBeCloseTo(2.5, 1);
   });
 
   it('[A16] a rush throws whoever is in the way, and both of them hear it in full', () => {

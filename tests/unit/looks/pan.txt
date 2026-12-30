@@ -75,12 +75,12 @@ Tăng Tốc Lò Xo
   after that: ball 1×0.9 #456, drop 2×0.6 #bbc, flame 2×0.7 #f93, glint 4×0.4 #fa6
 
 Tăng Tốc Lò Xo (Nộ)
-  begins: auraWind 1×2.9 #3d7, dashes 1×1.6 #fa4, drop 12×0.4 #ddd, hoop 3×1.4 #bea, spring 1×3.6 #f94, star 1×0.7 #fd7
-  and then: ball 5×0.8 #dde, dashes 1×1.6 #fa4, drop 12×0.6 #cdd, hoop 3×2.6 #bea, spring 1×3.6 #f94, star 1×1.2 #fd7
-  goes on: ball 9×1.1 #ddd, dashes 1×1.6 #fa4, drop 12×0.6 #dee, hoop 3×5.5 #ae9, spring 1×4.1 #f94, star 1×0.5 #fd7
-  meets somebody: ball 5×0.7 #fed, dashes 1×1.6 #fa4, drop 26×0.6 #fed, hoop 2×0.8 #fd9, scrap 5×0.3 #aab, spring 1×4.1 #f94, star 2×1.8 #fd7, wall 1×0.8 #bbc
-  is over: ball 13×1.1 #ccd, drop 22×0.6 #ccd, glint 5×0.8 #fea, hoop 2×3.1 #fd9, scrap 5×0.2 #aab, star 1×1.3 #fd7, wall 1×2.2 #bbc
-  after that: ball 10×1.0 #ccd, drop 17×0.6 #ccd, glint 5×0.7 #fea, hoop 2×3.4 #fc7, scrap 5×0.2 #aab, wall 1×2.9 #bbc
+  begins: auraWind 1×2.9 #3d7, dashes 1×1.6 #fa4, drop 12×0.4 #ddd, glint 6×0.0 #feb, hoop 3×1.4 #bea, spring 1×1.1 #fff, star 1×0.8 #fd7
+  and then: ball 5×0.8 #dde, dashes 1×1.6 #fa4, drop 12×0.6 #cdd, glint 6×0.9 #feb, hoop 3×2.6 #bea, spring 1×1.8 #fff, star 1×1.4 #fd7
+  goes on: ball 9×1.1 #dde, dashes 1×1.6 #fa4, drop 13×0.6 #dde, glint 6×0.8 #feb, hoop 3×5.5 #ae9, spring 1×4.1 #fff, star 1×0.8 #fd7
+  meets somebody: ball 2×0.7 #eef, dashes 1×1.6 #fa4, drop 5×0.6 #eef, spring 1×1.9 #fff
+  is over: ball 14×1.1 #ccd, drop 22×0.6 #ddd, glint 5×0.8 #fea, hoop 2×3.1 #fd9, scrap 5×0.3 #aab, star 1×1.3 #fd7, wall 1×2.2 #bbc
+  after that: ball 12×1.0 #ccd, drop 15×0.6 #ccd, glint 5×0.6 #fea, hoop 2×3.4 #fc7, scrap 5×0.3 #aab, wall 1×2.9 #bbc
 
 What it does to others
   slow: drop 12×0.6 #ea4

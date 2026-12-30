@@ -1,4 +1,4 @@
-import { firmAt, groundAt, march, overlap, type Arena } from './arena';
+import { firmAt, groundAt, levelAt, march, overlap, wades, type Arena } from './arena';
 import { groundSpeed, type CarInput, type CarState } from './car';
 import { controlled } from './effects';
 import type { SimEvent } from './events';
@@ -8,17 +8,22 @@ import type { Tuning } from './tuning';
 // `R` moves a stuck car to the nearest free spot (car-handling.md, 3.7).
 
 const DISTANCES = [3, 4.5, 6, 8, 10];
-/** 16 directions, the wanted one first, then alternating sides. */
-const FAN = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8].map((k) => (k * Math.PI) / 8);
-const WALL_GAP = 0.4;
+/** So many directions, the wanted one first, then alternating sides. */
+const fan = (count: number): number[] => Array.from({ length: count }, (_, i) => ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * 2 * Math.PI) / count + 0);
+const FAN = fan(16);
 const CAR_GAP = 0.5;
 const DOME_GAP = 1;
-/** Next to an abyss it needs so much floor around it. */
-const EDGE_GAP = 1.5;
+/** It needs so much room to walls, and next to an abyss so much floor around it. */
+const ROOMY = { distances: DISTANCES, turns: FAN, wall: 0.4, edge: 1.5, across: false, past: false };
+/** Where there is none like that, on a narrow strip between a wall and a river of lava, less has to do, and it may go across an edge. */
+const TIGHT = { distances: [...DISTANCES, 13, 16], turns: fan(48), wall: 0.05, edge: 0.2, across: true, past: false };
+/** And from a nook between rocks and an edge that nobody can drive out of, it goes past whatever stands in the way. */
+const SHUT = { ...TIGHT, wall: ROOMY.wall, edge: ROOMY.edge, past: true };
 /** The nose should point at this much free road. */
 const CLEAR_ROAD = 6;
 /** Thin probe for "can I get there in a straight line". */
 const PROBE_RADIUS = 0.3;
+const STRIDE = 0.25;
 
 export interface Spot {
   x: number;
@@ -33,14 +38,17 @@ export function findFreeSpot(c: CarState, cars: CarState[], arena: Arena, domeRa
   const toCentre = (x: number, z: number, fallback: number) => (Math.hypot(x, z) > 0.5 ? Math.atan2(-x, -z) : fallback);
   const home = toCentre(c.x, c.z, c.yaw);
 
-  for (const distance of DISTANCES) {
-    for (const turn of FAN) {
-      const p = march(arena, c, home + turn, distance, PROBE_RADIUS, stepUpHeight, bodyHeight);
-      if (p.distance < distance - 1e-6) continue;
+  for (const { distance, turns, wall, edge, across, past } of (arena.abyss ? [ROOMY, TIGHT, SHUT] : [ROOMY]).flatMap((o) => o.distances.map((distance) => ({ ...o, distance })))) {
+    for (const turn of turns) {
+      const p = march(arena, c, home + turn, distance, PROBE_RADIUS, stepUpHeight, bodyHeight, STRIDE, across);
+      if (past) {
+        [p.x, p.z] = [c.x + Math.sin(home + turn) * distance, c.z + Math.cos(home + turn) * distance];
+        p.y = levelAt(arena, p.x, p.z);
+      } else if (p.distance < distance - 1e-6) continue;
       if (p.y - groundAt(arena, p.x, p.z, p.y, stepUpHeight).y > 0.05) continue; // hanging over an edge
       if (Math.hypot(p.x, p.z) > Math.max(domeRadius - radius - DOME_GAP, 3)) continue;
-      if (overlap(arena, p.x, p.z, p.y, radius + WALL_GAP, stepUpHeight, bodyHeight) > 0) continue;
-      if (!firmAt(arena, p.x, p.z, p.y, radius + EDGE_GAP)) continue;
+      if (overlap(arena, p.x, p.z, p.y, radius + wall, stepUpHeight, bodyHeight) > 0) continue;
+      if (!firmAt(arena, p.x, p.z, p.y, radius + edge, wades(arena, p))) continue;
       const crowded = cars.some(
         (o) => o !== c && o.alive && Math.hypot(o.x - p.x, o.z - p.z) < radius + tuning.cars[o.model].radius + CAR_GAP,
       );

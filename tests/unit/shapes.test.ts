@@ -1,25 +1,29 @@
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import { ShaderStore } from '@babylonjs/core/Engines/shaderStore';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Logger } from '@babylonjs/core/Misc/logger';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { Scene } from '@babylonjs/core/scene';
 import { describe, expect, it } from 'vitest';
-import { KINDS } from '../../src/game/tuning';
+import { HAZARDS, KINDS, POWERS } from '../../src/game/tuning';
 import { SEATS } from '../../src/net/lobby';
 import { AURA_GAPS, AURA_OF, OUTWARDS, auraData } from '../../src/render/aura';
 import { AURA_KINDS } from '../../src/render/auraKinds';
+import { CYCLONE } from '../../src/render/cyclone';
 import { buildPoo, glintData, hoopData, jetData, splatData, swirlData, wispData } from '../../src/render/effectShapes';
 import {
   appleData, bananaData, butterData, chickenData, eggData, fishData, popcornData, riceData, strawberryData,
 } from '../../src/render/foodShapes';
-import { CRESCENT, boardData, crescentData, crustData, springData, toastData } from '../../src/render/kitShapes';
+import { CRESCENT, boardData, crescentData, slabData, springData, toastData } from '../../src/render/kitShapes';
 import { createMaterials } from '../../src/render/materials';
 import { MeshKit } from '../../src/render/meshKit';
+import { ORB } from '../../src/render/orb';
 import { POO, rgb } from '../../src/render/palette';
+import { CUFFED, fetterData, thunderData } from '../../src/render/powerShapes';
 import { createShapes } from '../../src/render/shapes';
 import { arcData, cubeData, flakeData, flameData, gustData, soapData, spikeData, whirlData } from '../../src/render/skillShapes';
-import { Swarm } from '../../src/render/swarm';
+import { FAR, Swarm } from '../../src/render/swarm';
 import { bladeData, buildDoor, buildRoller, bundleData, cutleryData, dishData, knifeData, potData, shirtData, skilletData } from '../../src/render/wareShapes';
 import { flat as field, random } from './helpers';
 import { topOf } from './paper';
@@ -36,11 +40,12 @@ const FOOD: Record<string, VertexData> = {
 };
 const WARE: Record<string, VertexData> = {
   skillet: skilletData(), dish: dishData(), pot: potData(), cutlery: cutleryData(), knife: knifeData(), blade: bladeData(),
-  bundle: bundleData(), shirt: shirtData(), door: buildDoor(new MeshKit(0.035, true)).data(), roller: buildRoller(new MeshKit(0.03, true)).data(),
+  knifeFar: knifeData(true), bundle: bundleData(), shirt: shirtData(), door: buildDoor(new MeshKit(0.035, true)).data(), roller: buildRoller(new MeshKit(0.03, true)).data(),
 };
 const SHAPES: Record<string, VertexData> = {
   poo: buildPoo(new MeshKit(0.045, true)).data(),
   splat: splatData(),
+  splatFar: splatData(true),
   jet: jetData(),
   swirl: swirlData(),
   hoop: hoopData(0.9),
@@ -59,10 +64,13 @@ const SHAPES: Record<string, VertexData> = {
   gush: gustData(9, 0.06),
   soap: soapData(),
   toast: toastData(),
-  crust: crustData(),
+  slab: slabData(),
   board: boardData(),
   crescent: crescentData(),
   spring: springData(),
+  thunder: thunderData(),
+  fetter: fetterData(),
+  fetterFar: fetterData(true),
   ...FOOD,
   ...WARE,
 };
@@ -140,11 +148,15 @@ describe('the shapes of effects', () => {
     expect(whirl.min[1]).toBeGreaterThan(0);
     expect(whirl.max[1]).toBeLessThan(1);
     // Upright with the middle at 0, their line included:
-    for (const [name, wide, high, deep] of [['toast', 1.06, 1.06, 0.3], ['crust', 1.03, 1.03, 0.24], ['board', 0.85, 1.05, 0.18], ['shirt', 1.25, 1.05, 0.17]] as const) {
+    for (const [name, wide, high, deep] of [['toast', 1.06, 1.06, 0.28], ['board', 0.85, 1.05, 0.18], ['shirt', 1.25, 1.05, 0.17]] as const) {
       const thing = size(name);
       expect([thing.wide, thing.high, thing.deep].map((v) => Math.round(v * 100) / 100), name).toEqual([wide, high, deep]);
       for (const k of [0, 1, 2]) expect(thing.min[k] + thing.max[k], name).toBeCloseTo(0, 2);
     }
+    // The same, but for the pat of butter on its front.
+    const slab = size('slab');
+    expect([slab.wide, slab.high, slab.min[2]].map((v) => Math.round(v * 100) / 100)).toEqual([1.05, 1.04, -0.13]);
+    expect(slab.max[2]).toBeCloseTo(0.2, 2);
     // Standing on the ground, not in it: only its line goes below.
     const spring = size('spring');
     expect(spring.min[1]).toBeLessThanOrEqual(0);
@@ -164,6 +176,15 @@ describe('the shapes of effects', () => {
     const flake = size('flake');
     expect([flake.min[1], flake.max[1]]).toEqual([0, 0]);
     expect(flake.deep).toBeCloseTo(1, 9);
+    // The kind from the sky comes down on 0 from 1 m up. A cuff goes around a wheel and stands on the ground with its ball, to +z.
+    const thunder = size('thunder');
+    expect([thunder.min[1], thunder.max[1]]).toEqual([0, 1]);
+    expect(Math.max(thunder.wide, thunder.deep)).toBeLessThan(1.05);
+    const fetter = size('fetter');
+    expect(fetter.min[1]).toBeGreaterThan(-0.15); // it goes around the foot of the wheel as well
+    expect(fetter.max[1]).toBeGreaterThan(2 * CUFFED);
+    expect(fetter.max[2]).toBeCloseTo(1.42, 1);
+    expect(fetter.min[2]).toBeGreaterThan(-0.05); // nothing of it reaches in under the car
   });
 
   it.each(Object.keys({ ...FOOD, ...WARE }))('[E8] %s is about 1 m big with its middle at 0, so a copy is as big as its size says', (name) => {
@@ -260,7 +281,7 @@ describe('the shapes of effects', () => {
 
   const MADE_OF_PARTS = ['door', 'roller']; // their line is a part of its own, inside out
   it.each([
-    'splat', 'jet', 'swirl', 'glint', 'cube', 'spike', 'flake', 'soap', 'toast', 'crust', 'board', 'spring', 'crescent',
+    'splat', 'jet', 'swirl', 'glint', 'cube', 'spike', 'flake', 'soap', 'toast', 'slab', 'board', 'spring', 'crescent',
     ...Object.keys({ ...FOOD, ...WARE }).filter((name) => !MADE_OF_PARTS.includes(name)),
   ])('[E8] %s shows its outside: no triangle is turned away from the way its corners face', (name) => {
     const data = SHAPES[name];
@@ -311,17 +332,19 @@ describe('the shapes of effects', () => {
 
 describe('the shapes as the game has them', () => {
   const scene = new Scene(new NullEngine());
-  const shapes = createShapes(scene, createMaterials(scene), field);
+  const eye = { x: 0, y: 0, z: 0 };
+  const shapes = createShapes(scene, createMaterials(scene), field, eye);
   const triangles = (name: string) => (scene.getMeshByName(name) as Mesh).getTotalIndices() / 3;
 
   it('[E8] are small enough to be drawn by the hundred', () => {
     const most: Record<string, number> = {
-      ball: 180, drop: 80, scrap: 24, star: 60, glint: 24, wall: 80, hoop: 96, dashes: 80, bolt: 48, poo: 1600, splat: 420, wisp: 56,
-      tornado: 1250, splash: 720, jet: 200, swirl: 420, plunger: 620, shell: 1300, ice: 12, auraSpark: 540, auraWind: 380,
+      ball: 180, drop: 80, scrap: 24, star: 60, glint: 24, wall: 80, hoop: 96, dashes: 80, rim: 320, bolt: 48, poo: 1600, splat: 420, wisp: 56,
+      tornado: 1250, splash: 720, orb: 1280, cyclone: 1060, jet: 200, swirl: 420, plunger: 680, shell: 1300, ice: 12, auraSpark: 540, auraWind: 380,
       cube: 120, spike: 40, flame: 180, flake: 40, arc: 90, whirl: 330, gale: 400, gush: 700, soap: 900, suds: 80,
-      toast: 300, crust: 300, board: 170, crescent: 120, spring: 720,
-      egg: 500, fish: 1200, chicken: 1500, popcorn: 900, banana: 220, strawberry: 700, apple: 640, rice: 1350, butter: 600,
+      toast: 220, slab: 290, board: 170, crescent: 120, spring: 770,
+      egg: 500, fish: 1200, chicken: 1500, popcorn: 900, banana: 220, strawberry: 700, apple: 640, rice: 1350, butter: 190,
       skillet: 1000, dish: 400, pot: 1000, cutlery: 270, knife: 450, blade: 110, bundle: 1050, shirt: 120, door: 270, roller: 1600,
+      gummy: 900, rope: 900, bow: 700, chain: 1920, lock: 760, thunder: 420, fetter: 1100,
     };
     const names = Object.keys(shapes).filter((name) => !['things', 'pickups', 'puddles', 'show', 'preload'].includes(name));
     expect(names.sort()).toEqual(Object.keys(most).sort());
@@ -333,21 +356,74 @@ describe('the shapes as the game has them', () => {
       12 * triangles('splash') + 2 * triangles('tornado') + 20 * triangles('jet') + 8 * triangles('swirl');
     expect(busy).toBeLessThan(150_000);
     // Giant things, one on a roof and one in the air for each car, and what is picked up: a few at a time.
-    expect(shapes.pickups).toHaveLength(KINDS.length);
+    expect(shapes.pickups).toHaveLength(KINDS.length + HAZARDS.length + POWERS.length);
     shapes.pickups.forEach((_, i) => expect(triangles(`pickup${i}`), `item ${i}`).toBeLessThanOrEqual(3000));
     for (const id of Object.keys(shapes.things)) expect(triangles(`thing-${id}`), id).toBeLessThanOrEqual(4200);
   });
 
+  it('[E8] what there is most of has a lighter mesh of the same shape, for copies that are far from the camera', () => {
+    const mesh = (name: string) => scene.getMeshByName(name) as Mesh;
+    const common = scene.meshes.filter(({ name }) => scene.getMeshByName(`${name}Far`)).map(({ name }) => name);
+    expect(common.sort()).toEqual(['ball', 'drop', 'fetter', 'knife', 'splat']);
+    for (const name of common) {
+      const [near, far] = [mesh(name), mesh(`${name}Far`)];
+      expect(triangles(`${name}Far`), name).toBeLessThan(0.5 * triangles(name));
+      expect(far.material, name).toBe(near.material);
+      // As big, in the same place, and in the same colours.
+      const [a, b] = [near, far].map((m) => m.getRawBoundingInfo().boundingBox);
+      for (const axis of ['x', 'y', 'z'] as const) for (const end of ['minimum', 'maximum'] as const) expect(Math.abs(a[end][axis] - b[end][axis]), `${name} ${axis}`).toBeLessThan(0.08);
+    }
+
+    // Every finger of a blot is still there, and as long, with the bays between them.
+    const outline = (data: VertexData, turn: number) => Math.max(...Array.from({ length: corners(data) }, (_, i) => at(data.positions!, i)).map(([x, , z]) => {
+      const off = Math.abs(((Math.atan2(x, z) / (2 * Math.PI) - turn + 2.5) % 1) - 0.5);
+      return off < 0.03 && Math.hypot(x, z) < 1.14 ? Math.hypot(x, z) : 0;
+    }));
+    for (const turn of [0.02, 0.09, 0.16, 0.225, 0.29, 0.37, 0.45, 0.525, 0.6, 0.67, 0.74, 0.81, 0.88, 0.95]) {
+      expect(Math.abs(outline(SHAPES.splatFar, turn) - outline(SHAPES.splat, turn)), `${turn}`).toBeLessThan(0.09);
+    }
+
+    const of = (name: string) => [mesh(name), mesh(`${name}Far`)].map((m) => (m.isVisible ? m.thinInstanceCount : 0));
+    const matrices = (m: Mesh) => [...(m as unknown as { _thinInstanceDataStorage: { matrixData: Float32Array } })._thinInstanceDataStorage.matrixData.slice(0, 16)].map((v) => +v.toFixed(4));
+    Object.assign(eye, { x: 100, y: 5, z: 100 });
+    for (const name of common) {
+      const swarm = shapes[name as 'ball'];
+      const add = (z: number) => swarm.add(100, 5, z, 1, 2, 3, [1, 0.5, 0.25], 1, 0.4, 0.3, 0.2);
+      add(100 - FAR + 1);
+      add(100 + FAR - 1);
+      add(100 + FAR + 1);
+      shapes.show();
+      expect(of(name), name).toEqual([2, 1]);
+      // The same copy but for its place.
+      expect(matrices(mesh(`${name}Far`)).slice(0, 12)).toEqual(matrices(mesh(name)).slice(0, 12));
+      shapes.show();
+      expect(of(name), name).toEqual([0, 0]);
+    }
+    // Whatever comes from afar first must not wait for its shader either.
+    shapes.preload();
+    shapes.show();
+    for (const name of common) for (const count of of(name)) expect(count, name).toBeGreaterThan(0);
+    shapes.show();
+  });
+
   it('[E8] every solid one is made of the toon material, and what glows or is see-through is not', () => {
     const material = (name: string) => scene.getMeshByName(name)!.material!.name;
-    const solid = ['scrap', 'poo', 'splat', 'plunger', 'cube', 'spike', 'soap', 'toast', 'crust', 'board', 'spring', ...Object.keys({ ...FOOD, ...WARE })];
-    for (const name of [...solid, ...Object.keys(shapes.things).map((id) => `thing-${id}`), 'pickup0']) expect(material(name), name).toBe('toon');
+    const solid = ['scrap', 'poo', 'splat', 'plunger', 'cube', 'spike', 'soap', 'toast', 'slab', 'board', 'spring', 'gummy', 'rope', 'bow', 'chain', 'lock', 'fetter', ...Object.keys({ ...FOOD, ...WARE })];
+    for (const name of [...solid, ...Object.keys(shapes.things).map((id) => `thing-${id}`), 'pickup0', 'pickup5']) expect(material(name), name).toBe('toon');
     for (const name of ['ball', 'drop', 'jet']) expect(material(name), name).toBe('toonRound');
     for (const name of ['shell', 'suds']) expect(material(name), name).toBe('bubble');
     expect(['auraSpark', 'auraWind', 'tornado', 'splash'].map(material)).toEqual(['aura-spark', 'aura-wind', 'liquid-tornado', 'liquid-splash']);
     for (const name of ['star', 'glint', 'bolt', 'swirl', 'flame']) expect(material(name), name).toBe('light');
-    for (const name of ['lightWall', 'hoop', 'dashes', 'wisp', 'ice', 'flake', 'arc', 'whirl', 'gale', 'gush', 'crescent']) expect(material(name), name).toBe('haze');
+    for (const name of ['lightWall', 'hoop', 'dashes', 'rim', 'wisp', 'ice', 'flake', 'arc', 'whirl', 'gale', 'gush', 'crescent', 'thunder']) expect(material(name), name).toBe('haze');
     for (const name of ['puddles', 'scorches']) expect(material(name), name).toBe('puddles');
+  });
+
+  it('[E37] the ball of water and the tornado around a car are each painted as what they are', () => {
+    for (const [name, { paint, place }] of [['orb', ORB], ['cyclone', CYCLONE]] as const) {
+      expect(scene.getMeshByName(name)!.material!.name).toBe(`liquid-${name}`);
+      expect(ShaderStore.ShadersStore[`junkLiquid_${name}FragmentShader`]).toContain(paint.trim());
+      expect(ShaderStore.ShadersStore[`junkLiquid_${name}VertexShader`]).toContain(place.trim());
+    }
   });
 
   it('[E34] the auras burn on with the time of the game, and there are enough of them for every skill of every car in a full match', () => {
@@ -384,10 +460,11 @@ describe('the shapes as the game has them', () => {
 
   it('[E35] liquid that is thrown up is solid with soft edges: it is drawn over the puddles and before all else that is see-through, hides what is behind it, and has an inside', () => {
     const [aura] = scene.getMeshByName('auraWind')!.material!.getActiveTextures();
-    const others = scene.meshes.filter(({ name, material }) => material && !['tornado', 'splash'].includes(name) && material.needAlphaBlending());
+    const LIQUIDS = ['tornado', 'splash', 'orb', 'cyclone'];
+    const others = scene.meshes.filter(({ name, material }) => material && !LIQUIDS.includes(name) && material.needAlphaBlending());
     const puddles = others.filter(({ material }) => material!.name === 'puddles');
     expect([puddles.length > 0, others.length > puddles.length + 5]).toEqual([true, true]);
-    for (const name of ['tornado', 'splash']) {
+    for (const name of LIQUIDS) {
       const mesh = scene.getMeshByName(name)!;
       const material = mesh.material!;
       expect(material.needAlphaBlending(), name).toBe(true);

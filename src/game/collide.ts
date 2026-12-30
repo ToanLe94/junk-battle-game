@@ -1,5 +1,5 @@
 import type { CarState } from './car';
-import { hurt, type Point } from './damage';
+import { blame, hurt, type Point } from './damage';
 import type { SimEvent } from './events';
 import { rushOf } from './kit';
 import { lerp } from './math';
@@ -42,9 +42,6 @@ function fling(a: CarState, b: CarState, nx: number, nz: number, closing: number
   return true;
 }
 
-/** Ticks that a push counts for less than a hit. A bot does not take fright at one. */
-const GENTLE = 20;
-
 /**
  * Section 4.4: push two cars apart, trade speed by mass, and hurt both when they meet hard. `brink`: one can fall off this arena.
  * Then whoever has pushed a car last gets the credit when it does, also if that has not hurt.
@@ -78,7 +75,7 @@ export function collideCars(a: CarState, b: CarState, pairs: RamPair[], tuning: 
   const speedA = a.vx * nx + a.vz * nz;
   const speedB = b.vx * nx + b.vz * nz;
   const closing = Math.max(0, speedA - speedB);
-  if (brink) for (const [c, by] of [[a, b], [b, a]]) Object.assign(c, { hitBy: by.id, hitTime: Math.max(c.hitTime, tuning.rules.creditTime - GENTLE) });
+  if (brink) for (const [c, by] of [[a, b], [b, a]]) blame(c, by.id, tuning);
   // Whoever rushes does not have to run into anybody: a touch is enough, and it takes the place of everything that follows.
   const flung = !again && [fling(a, b, nx, nz, closing, at, tuning, events), fling(b, a, -nx, -nz, closing, at, tuning, events)].includes(true);
   if (flung) return void wait();

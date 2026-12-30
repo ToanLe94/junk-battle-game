@@ -7,13 +7,13 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import { DEG } from '../game/math';
-import { FRONT_WHEEL_ANGLE, type BodyFrame, type CarBody } from './carBody';
+import { FRONT_WHEEL_ANGLE, GHOST, type BodyFrame, type CarBody } from './carBody';
 import { paneOf } from './glass';
 import { readGlb, type Glb, type GlbPart } from './glb';
 import type { Materials } from './materials';
 import { withOutline } from './outline';
 import { loadPicture } from './picture';
-import { liftOf, mouthOf, muzzlesOf, onTurret, placeOf, reaches, roleOf, throwerOf, turnOf, ventsOf, type Vec3 } from './rig';
+import { feetOf, liftOf, mouthOf, muzzlesOf, onTurret, placeOf, reaches, roleOf, throwerOf, turnOf, ventsOf, type Foot, type Vec3 } from './rig';
 
 // Cars that look like their design: the models in assets/models, made by Tripo from the concept pictures and cut into
 // moving parts by tools/bake-car.mjs. The names of the parts say what they do (design/systems/car-models.md).
@@ -39,6 +39,8 @@ export interface CarModel {
   /** How many of the corners each of them lists are for close by. The rest are fewer triangles for a car that is far away. */
   near: number[];
   material: StandardMaterial;
+  /** The same, see-through: for a car that hides, as its own driver sees it. */
+  ghost: StandardMaterial;
   roof: number;
 }
 
@@ -99,7 +101,14 @@ export async function buildCarModel(id: string, glb: Glb, scene: Scene, { glass 
     const highest = Math.max(...glb.meshes[part.mesh].positions.filter((_, k) => k % 3 === 1));
     return [placeOf(glb.parts, i, 0, 0)[1] + highest * part.scale];
   });
-  return { parts: glb.parts, meshes, near, material, roof: Math.max(...tops) };
+  // The same picture, see-through. Only the outside of the car shows through, never the driver and the seats inside it.
+  const ghost = new StandardMaterial(`car-${id}-ghost`, scene);
+  ghost.specularColor = material.specularColor;
+  ghost.emissiveColor = material.emissiveColor;
+  ghost.diffuseTexture = material.diffuseTexture;
+  ghost.alpha = GHOST;
+  ghost.needDepthPrePass = true;
+  return { parts: glb.parts, meshes, near, material, ghost, roof: Math.max(...tops) };
 }
 
 interface Wheel {
@@ -123,6 +132,7 @@ export class ModelBody implements CarBody {
   readonly roof: number;
   readonly vents: Vec3[];
   readonly mouth: Vec3 | null;
+  readonly feet: Foot[];
   /** One for every part, or null for a part that only marks a spot. */
   private readonly nodes: (AbstractMesh | null)[];
   /** The meshes of this car alone, which can change what they are made of and how fine they are. `near`: see `CarModel`. Its windows never do. */
@@ -140,6 +150,7 @@ export class ModelBody implements CarBody {
     this.roof = model.roof;
     this.vents = ventsOf(model.parts);
     this.mouth = mouthOf(model.parts);
+    this.feet = feetOf(model.parts);
     this.barrels = muzzlesOf(model.parts);
     this.trap = throwerOf(model.parts);
     for (let part = model.parts[this.trap]; part; part = model.parts[part.parent]) this.trapGun.add(part);
@@ -197,12 +208,13 @@ export class ModelBody implements CarBody {
   }
 
   show({ steer, rolled, aimYaw, aimPitch, recoil, toss, closed, drum, blade, look, armed, far, dt }: BodyFrame): void {
-    const material = look === 'white' ? this.materials.white : this.model.material;
+    const material = look === 'white' ? this.materials.white : look === 'ghost' ? this.model.ghost : this.model.material;
     for (const { mesh, near } of this.own) {
       mesh.material = material;
       if (far !== this.far) drawAs(mesh, near, far);
     }
     this.far = far;
+    for (const { mesh } of this.wheels) mesh.isVisible = look !== 'ghost'; // all wheels of a kind are drawn in one go, so one of them cannot fade
     const { parts } = this.model;
     parts.forEach((part, i) => {
       const node = this.nodes[i];

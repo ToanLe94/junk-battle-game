@@ -6,9 +6,9 @@ import type { SimEvent } from '../game/events';
 import type { Item } from '../game/items';
 import { clamp } from '../game/math';
 import type { Mine } from '../game/mines';
-import { isTrail, type Pool } from '../game/pools';
+import { isTrail, isWhirl, type Pool } from '../game/pools';
 import { SEED, STRONG_SEED, isSeed, type Projectile } from '../game/projectiles';
-import { MOVE, SLOTS, TRAP } from '../game/tuning';
+import { ATTACK, MOVE, SLOTS, TRAP } from '../game/tuning';
 import type { Pipe } from './wire';
 
 // What goes over the wire (design/systems/network.md). Each function describes one kind of message, for both ends.
@@ -97,7 +97,8 @@ export function snapshot(p: Pipe, s: Snapshot, old: Snapshot | null): Snapshot {
 
 /** Every kind has to be in here: the type sees to that. Its place in the list is its number on the wire. */
 const EFFECTS = Object.keys({
-  root: 1, freeze: 1, launch: 1, spin: 1, steady: 1, slow: 1, speed: 1, invulnerable: 1, mirror: 1, burn: 1, shield: 1, rush: 1, fly: 1,
+  root: 1, freeze: 1, launch: 1, spin: 1, steady: 1, slow: 1, speed: 1, invulnerable: 1, mirror: 1, burn: 1, shield: 1, rush: 1, fly: 1, rapid: 1, doom: 1,
+  cloak: 1,
 } satisfies Record<EffectKind, 1>) as EffectKind[];
 
 /** What an effect may have besides its kind. The byte that says which kind it is has room for these. */
@@ -209,8 +210,8 @@ function mine(p: Pipe, o: Mine): Mine {
  * far one is wherever its car is: see `Guest`.
  */
 function pool(p: Pipe, o: Pool): Pool {
-  const [trail, strong, grows, rests] = p.flags(isTrail(o), o.strong, o.grow > 0, o.rest > 0);
-  const near = { id: p.int(o.id), owner: p.u8(o.owner), model: p.u8(o.model), slot: trail ? MOVE : TRAP, strong, ...spot(p, o) };
+  const [trail, strong, grows, rests, whirl] = p.flags(isTrail(o), o.strong, o.grow > 0, o.rest > 0, isWhirl(o));
+  const near = { id: p.int(o.id), owner: p.u8(o.owner), model: p.u8(o.model), slot: trail ? MOVE : whirl ? ATTACK : TRAP, strong, ...spot(p, o) };
   const { x, y, z } = trail && !grows ? spot(p, { x: o.x2, y: o.y2, z: o.z2 }) : near;
   return { ...near, x2: x, y2: y, z2: z, age: p.uint(o.age), grow: grows ? p.uint(o.grow) : 0, rest: rests ? p.uint(o.rest) : 0 };
 }
@@ -219,7 +220,7 @@ const item = (p: Pipe, o: Item): Item => ({ id: p.uint(o.id), kind: p.u8(o.kind)
 
 // --- what happened ---
 
-const HARMS = ['shot', 'mine', 'blast', 'ram', 'thing', 'burn', 'cone', 'stab', 'grind', 'fall'] as const;
+const HARMS = ['shot', 'mine', 'blast', 'ram', 'thing', 'burn', 'cone', 'stab', 'grind', 'fall', 'bomb', 'thunder', 'lava'] as const;
 
 type Of<T extends SimEvent['type']> = Extract<SimEvent, { type: T }>;
 type Codec<T extends SimEvent['type']> = (p: Pipe, e: Of<T>) => Omit<Of<T>, 'type'>;
@@ -243,6 +244,15 @@ const EVENTS: { [T in SimEvent['type']]: Codec<T> | null } = {
   stopped: (p, e) => ({ car: p.u8(e.car), by: p.u8(e.by), shot: p.uint(e.shot), model: p.u8(e.model), ...spot(p, e), ...way(p, e) }),
   smash: (p, e) => ({ shot: p.uint(e.shot), thing: p.u8(e.thing), by: p.u8(e.by), car: p.i8(e.car), ...spot(p, e) }),
   taken: (p, e) => ({ car: p.u8(e.car), kind: p.u8(e.kind), ...spot(p, e) }),
+  boom: (p, e) => ({ item: p.uint(e.item), kind: p.u8(e.kind), car: p.i8(e.car), ...spot(p, e) }),
+  snared: (p, e) => {
+    const [held] = p.flags(e.held);
+    return { held, item: p.uint(e.item), kind: p.u8(e.kind), car: p.u8(e.car), ...spot(p, e) };
+  },
+  struck: (p, e) => {
+    const [safe] = p.flags(e.safe);
+    return { safe, kind: p.u8(e.kind), car: p.u8(e.car), by: p.i8(e.by), ...spot(p, e) };
+  },
   skill: (p, e) => {
     const [on] = p.flags(e.on);
     return { on, car: p.u8(e.car), slot: p.u8(e.slot) };
@@ -257,8 +267,10 @@ const EVENTS: { [T in SimEvent['type']]: Codec<T> | null } = {
   },
   caught: (p, e) => ({ car: p.u8(e.car), by: p.u8(e.by), pool: p.uint(e.pool), ...spot(p, e) }),
   stab: (p, e) => ({ pool: p.uint(e.pool), owner: p.u8(e.owner), ...spot(p, e) }),
-  blast: (p, e) => ({ car: p.u8(e.car), model: p.u8(e.model), slot: SLOTS[p.u8(SLOTS.indexOf(e.slot))], reach: p.fix(e.reach, 100), ...spot(p, e) }),
+  blast: (p, e) => ({ car: p.u8(e.car), model: p.u8(e.model), slot: SLOTS[p.u8(SLOTS.indexOf(e.slot))], reach: p.fix(e.reach, 100), pool: p.uint(e.pool), ...spot(p, e) }),
   slam: (p, e) => ({ car: p.u8(e.car), by: p.u8(e.by), ...spot(p, e) }),
+  tossed: (p, e) => ({ car: p.u8(e.car), by: p.u8(e.by), ...spot(p, e) }),
+  held: (p, e) => ({ car: p.u8(e.car), by: p.u8(e.by), ...spot(p, e) }),
   absorbed: (p, e) => ({ car: p.u8(e.car), by: p.i8(e.by), left: p.fix(e.left, 100), ...spot(p, e) }),
   knockout: (p, e) => ({ car: p.u8(e.car), by: p.i8(e.by), ...spot(p, e) }),
   respawn: (p, e) => ({ car: p.u8(e.car) }),

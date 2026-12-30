@@ -32,18 +32,13 @@ const bang = (fx: Fx, at: Point, ground: Point, reach: number, light: string, de
 
 /** By car id. */
 export const LOOKS: Record<string, Look> = {
-  // China breaks and the water comes out: a tornado of it, a splash around its foot, and the whirlpool it stands in, which drains at the end
+  // China breaks and the water comes out. What that makes on the ground is the whirl of its kit (kits/toilet.ts): over an abyss there is none.
   toilet: {
     color: '#6fdcff',
     trail: (fx, at) => { drip(fx, at, fx.pick(WATER)); drip(fx, at, fx.pick(WATER)); },
-    smash: (fx, at, ground) => {
+    smash: (fx, at) => {
       fx.flash(at, 6, '#ffffff', 0.1);
-      fx.tornado(ground, 6.2, 10, WATER[2], 1.25);
-      fx.splash(ground, 3, 3.2, WATER[1], 0.75);
-      fx.hoop(ground, 6.5, '#ffffff', 0.35);
-      fx.hoop(over(ground, 0.06), 5, WATER[2], 0.5);
-      fx.swirl(ground, 3.6, 1.5, false);
-      fx.burst('drop', at, 40, WATER, { speed: 9, up: 11, size: 0.75, life: 0.9, stain: 0.5 });
+      fx.burst('drop', at, 28, WATER, { speed: 9, up: 11, size: 0.75, life: 0.9, stain: 0.5 }); // the whirl throws out more of them when it lets go
       fx.burst('scrap', at, 20, [CAR.porcelain, CAR.porcelainShade, CAR.porcelain, '#7fb4ff'], { speed: 9, up: 9, size: 0.75, life: 1.4 });
       fx.glints(at, 6, ['#ffffff', WATER[1]], { reach: 2.6, size: 1.1, life: 0.4 });
     },

@@ -1,22 +1,22 @@
-import { BOTTOM, groundAt, type Arena } from './arena';
+import { groundAt, swallows, type Arena } from './arena';
 import { blast } from './blast';
 import { MAX_CARS, type CarState } from './car';
-import { hurt } from './damage';
+import { blame, hurt, type Point } from './damage';
 import { control, ignite, slow, type ControlKind } from './effects';
 import type { SimEvent } from './events';
 import { DT, clamp, lerp, toTicks } from './math';
 import { makeRoom } from './mines';
-import { drag } from './moves';
-import { MOVE, TRAP, type PoolSkill, type SprintSkill, type Tuning } from './tuning';
+import { drag, haul, launch } from './moves';
+import { ATTACK, GIANT, MOVE, SLOTS, TRAP, type HurlSkill, type PoolSkill, type SprintSkill, type Tuning } from './tuning';
 import type { World } from './world';
 
 // What lies on the ground and works on every enemy that drives into it (skills.md, 3.6): the traps that open where the shot
-// of a car comes down, and the trail that some cars leave behind them.
+// of a car comes down, the trail that some cars leave behind them, and the whirl that stands where a giant thing has broken.
 
 export interface Pool {
   id: number;
   owner: number;
-  /** The car model it came from, the skill that made it (TRAP or MOVE), and whether an item had made that stronger. All its numbers are there. */
+  /** The car model it came from, the skill that made it (TRAP, MOVE, or ATTACK for a whirl), and whether an item had made that stronger. All its numbers are there. */
   model: number;
   slot: number;
   strong: boolean;
@@ -47,12 +47,21 @@ const LEVEL = 1.5;
 const WHEELS = 0.6;
 /** The enemies are thrown out of a trap in all directions, and the middle of that is this low. */
 const DEEP = 0.5;
+/** A whirl has whatever is this high above the ground, and carries it around its eye, this far from its middle, metres. */
+const HIGH = 10;
+const EYE = 1.8;
+/** In the very middle of a whirl there is no way out but the nose of the car. That fades out over this distance from there, metres. */
+const CORE = 0.5;
+/** In its last ticks a whirl lifts nobody any more: they are thrown out right away. */
+const LATE = 12;
 
-export const isTrail = (p: Pool): boolean => p.slot === MOVE;
+export const isTrail = (p: Pick<Pool, 'slot'>): boolean => p.slot === MOVE;
+export const isWhirl = (p: Pick<Pool, 'slot'>): boolean => p.slot === ATTACK;
 
 /** The skill of a car model that made it: what is in it, how wide it is and how long it stays. The items for the trap and the move have the same places in KINDS as those skills in SLOTS. */
 export function sourceOf({ model, slot, strong }: Pick<Pool, 'model' | 'slot' | 'strong'>, tuning: Tuning): PoolSkill | SprintSkill {
   const { kit, boosted } = tuning.cars[model];
+  if (slot === ATTACK) return (boosted[GIANT] as HurlSkill).whirl!;
   return (strong ? boosted[slot] : kit![slot]) as PoolSkill | SprintSkill;
 }
 
@@ -62,8 +71,8 @@ export function sizeOf(p: Pool, tuning: Tuning): { radius: number; life: number 
   return skill.template === 'pool' ? skill : { radius: (skill.trailWidth ?? 0) / 2, life: skill.trailLife ?? 0 };
 }
 
-/** How far it reaches right now. */
-export const reachOf = (p: Pool, tuning: Tuning): number => sizeOf(p, tuning).radius * (isTrail(p) ? 1 : Math.min(1, p.age / SPREAD));
+/** How far it reaches right now. Only a trap has to spread first. */
+export const reachOf = (p: Pool, tuning: Tuning): number => sizeOf(p, tuning).radius * (p.slot === TRAP ? Math.min(1, p.age / SPREAD) : 1);
 
 /** What a car leaves right where it is. */
 const under = ({ id, model, slots, x, y, z }: CarState, slot: number) =>
@@ -85,21 +94,43 @@ export interface Seed {
 
 /**
  * The shot of a trap has ended, and there the trap opens. On a car: under that car and open at once, so whoever is hit is in it.
- * Anywhere else: on the ground below, and from there it spreads. Over an abyss there is nothing for it to open on. Nobody has more
+ * Anywhere else: on the ground below, and from there it spreads. Over an abyss there is nothing for it to open on, and lava swallows it. Nobody has more
  * than a few: the oldest make room.
  * Its id is the one after the shot's, which `sow` has kept for it, so every computer gives it the same one whatever else its car
  * has made since.
  */
 export function openTrap(world: World, seed: Seed, hit: CarState | null, arena: Arena, tuning: Tuning, events: SimEvent[]): void {
   const { id: shot, owner, model, strong } = seed;
-  const x = hit ? hit.x : seed.x - seed.dx * BACK;
-  const z = hit ? hit.z : seed.z - seed.dz * BACK;
-  const from = hit ? hit.y : seed.y - seed.dy * BACK;
-  const y = hit?.grounded ? hit.y : groundAt(arena, x, z, from, tuning.handling.stepUpHeight).y;
-  if (y <= BOTTOM) return;
+  const at = groundBelow(seed, hit, arena, tuning);
+  if (!at) return;
+  const { x, y, z } = at;
   const pool: Pool = { id: shot + MAX_CARS, owner, model, slot: TRAP, strong, x, y, z, x2: x, y2: y, z2: z, age: hit ? SPREAD : 0, grow: 0, rest: 0 };
-  world.pools = [...world.pools.filter(isTrail), ...makeRoom(world.pools.filter((p) => !isTrail(p)), owner, tuning), pool];
+  const traps = world.pools.filter((p) => p.slot === TRAP);
+  world.pools = [...world.pools.filter((p) => p.slot !== TRAP), ...makeRoom(world, traps, owner, tuning), pool];
   events.push({ type: 'laid', car: owner, pool: pool.id, shot, model, strong, x, y, z });
+}
+
+/** The ground under the end of a shot, a little back from whatever it ran into, or under the car it has hit. null over an abyss, and over lava. */
+function groundBelow(end: Pick<Seed, 'x' | 'y' | 'z' | 'dx' | 'dy' | 'dz'>, hit: CarState | null, arena: Arena, tuning: Tuning): Point | null {
+  const x = hit ? hit.x : end.x - end.dx * BACK;
+  const z = hit ? hit.z : end.z - end.dz * BACK;
+  const from = hit ? hit.y : end.y - end.dy * BACK;
+  const y = hit?.grounded ? hit.y : groundAt(arena, x, z, from, tuning.handling.stepUpHeight).y;
+  return swallows(arena, y) ? null : { x, y, z };
+}
+
+/**
+ * A giant thing has broken, and its whirl stands on the ground there, or under the car it broke on: `model` is the car model whose
+ * thing it was. Its id is the one after the thing's, which `hurl` has kept for it. Returns whether there is ground for it to stand on.
+ */
+export function openWhirl(world: World, end: Omit<Seed, 'strong'>, hit: CarState | null, arena: Arena, tuning: Tuning): boolean {
+  const at = groundBelow(end, hit, arena, tuning);
+  if (!at) return false;
+  const { x, y, z } = at;
+  // A new list, like `openTrap`: a client that lets shots fly on by themselves between two snapshots works on a list of its own, and
+  // throws away what opens there (guest.ts). Where it really is, the server says.
+  world.pools = [...world.pools, { id: end.id + MAX_CARS, owner: end.owner, model: end.model, slot: ATTACK, strong: true, x, y, z, x2: x, y2: y, z2: z, age: 0, grow: 0, rest: 0 }];
+  return true;
 }
 
 /**
@@ -118,23 +149,40 @@ function offset(p: Pool, x: number, y: number, z: number): { far: number; above:
   return { far: Math.hypot(x - lerp(p.x, p.x2, t), z - lerp(p.z, p.z2, t)), above: y - lerp(p.y, p.y2, t) };
 }
 
-/** Are the wheels of this car in it? */
+/** Are the wheels of this car in it? A whirl also has whoever is in the air above it. */
 export function inPool(p: Pool, c: CarState, tuning: Tuning): boolean {
   const { far, above } = offset(p, c.x, c.y, c.z);
-  return c.grounded && Math.abs(above) < LEVEL && far < reachOf(p, tuning) + WHEELS * tuning.cars[c.model].radius;
+  const level = isWhirl(p) ? above > -LEVEL && above < HIGH : c.grounded && Math.abs(above) < LEVEL;
+  return level && far < reachOf(p, tuning) + WHEELS * tuning.cars[c.model].radius;
 }
 
-/** What lies there does this to a car that is in it, on every tick. */
-function soak(p: Pool, c: CarState, skill: PoolSkill | SprintSkill, events: SimEvent[]): void {
+/** What lies there does this to a car that is in it, on every tick. `left`: ticks until it is over. */
+function soak(p: Pool, c: CarState, skill: PoolSkill | SprintSkill, left: number, arena: Arena, tuning: Tuning, events: SimEvent[]): void {
   if (skill.burn) ignite(c, skill.burn, skill.burnTime ?? 0, p.owner);
   if (skill.slip) c.slipTime = Math.max(c.slipTime, skill.slip);
   if (skill.template !== 'pool') return;
   if (skill.slow) slow(c, skill.slow, skill.slowTime ?? 0, p.owner);
+  if (skill.lifts && left > LATE) launch(c, left * DT, p.owner, arena, tuning);
   if (skill.pull) {
     const [dx, dz] = [p.x - c.x, p.z - c.z];
     const far = Math.hypot(dx, dz);
-    const v = Math.min(skill.pull, far / DT); // up to the middle, and not past it
-    if (far > 0) drag(c, (dx / far) * v, (dz / far) * v);
+    if (skill.turns) {
+      // A whirl carries its cars around on the edge of its eye: in to there from outside, and out to there from within, so that every
+      // one of them goes round and has a way to be thrown out at the end. Out of the very middle the way is where the nose points,
+      // and close to the middle it leans that way: a hair beside the middle must not decide where a car goes.
+      const lean = Math.max(0, CORE - far);
+      const [ox, oz] = [lean * Math.sin(c.yaw) - dx, lean * Math.cos(c.yaw) - dz];
+      const out = Math.hypot(ox, oz) || 1;
+      const v = Math.max(-skill.pull, Math.min(skill.pull, (far - EYE) / DT));
+      const turn = skill.turns * 2 * Math.PI;
+      // It has its cars for a while, whatever they do, so it must not carry them into a wall.
+      haul(c, (-ox / out) * v + dz * turn, (-oz / out) * v - dx * turn, arena, tuning);
+    } else if (far > 0) {
+      // Up to the middle and not past it.
+      const v = Math.min(skill.pull, far / DT);
+      drag(c, (dx / far) * v, (dz / far) * v);
+    }
+    if (arena.abyss) blame(c, p.owner, tuning);
   }
   const seize = (kind: ControlKind, time = 0): void => {
     if (control(c, kind, time, p.owner)) events.push({ type: 'caught', car: c.id, by: p.owner, pool: p.id, x: c.x, y: c.y, z: c.z });
@@ -161,16 +209,17 @@ export function stepPools(world: World, arena: Arena, tuning: Tuning, events: Si
       p.grow = from.alive && from.grounded ? p.grow - 1 : 0;
       if (from.alive && from.grounded) Object.assign(p, { x2: from.x, y2: from.y, z2: from.z });
     }
-    if (++p.age > sizeOf(p, tuning).life) {
+    const { life } = sizeOf(p, tuning);
+    if (++p.age > life) {
       if (skill.template !== 'pool' || !skill.blast) return false;
       const at = { x: p.x, y: p.y + DEEP, z: p.z };
-      events.push({ type: 'blast', car: p.owner, model: p.model, slot: 'trap', reach: skill.blast.area, ...at });
+      events.push({ type: 'blast', car: p.owner, model: p.model, slot: SLOTS[p.slot], reach: skill.blast.area, pool: p.id, ...at });
       blast(world, at, p.owner, skill.blast, 'blast', arena, tuning, events);
       return false;
     }
     const inside = world.cars.filter((c) => c.alive && c.id !== p.owner && inPool(p, c, tuning));
     if (skill.template === 'pool') stab(p, inside, skill, tuning, events);
-    for (const c of inside) soak(p, c, skill, events);
+    for (const c of inside) soak(p, c, skill, life - p.age, arena, tuning, events);
     return true;
   });
 }

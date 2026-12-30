@@ -7,8 +7,9 @@ import { BattleSounds } from './audio/battleSounds';
 import { SoundPlayer, type Ear } from './audio/soundPlayer';
 import { Controls } from './controls';
 import { muzzleHeight } from './game/aim';
-import { BOTTOM, arenaData, buildArena, castRay } from './game/arena';
+import { BOTTOM, arenaData, buildArena, castRay, wades } from './game/arena';
 import { groundSpeed } from './game/car';
+import type { Harm } from './game/damage';
 import type { SimEvent } from './game/events';
 import { orderItem } from './game/items';
 import { DT } from './game/math';
@@ -17,13 +18,14 @@ import { placeCar } from './game/unstick';
 import { standAt } from './game/world';
 import { clock, debug, install, manual, params, seedFrom } from './hook';
 import { LocalMatch, type Match } from './match';
-import { ARENAS, CODE_LENGTH, isArena, lineUp, tidyCode } from './net/lobby';
+import { ARENAS, CODE_LENGTH, SEATS, isArena, lineUp, tidyCode } from './net/lobby';
 import type { OnlineMatch, Refusal, Way } from './onlineMatch';
 import { aimPoint, buildCameraTuning, createRig, snapRig, updateRig, type AimPoint, type RigTarget } from './render/cameraRig';
 import { interpolate, type Pose } from './render/carView';
 import { GameView } from './render/gameView';
 import { PLAYER_COLORS } from './render/palette';
-import { DEFAULTS, isBotMode, loadSettings, prefersReducedMotion, saveSettings, type Settings } from './settings';
+import { Showroom } from './showroom';
+import { DEFAULTS, MOST_BOTS, isBotMode, loadSettings, prefersReducedMotion, saveSettings, type Settings } from './settings';
 import { el } from './ui/dom';
 import { Hud } from './ui/hud';
 import { Impact } from './ui/impact';
@@ -41,8 +43,10 @@ const MAX_TICKS_LIVE = 15;
 const IMPACT_SPEED = 20;
 /** Ticks of stepping on it without moving before the HUD mentions the R key. */
 const STUCK_TICKS = 60;
-/** While the game is being made: these keys bring an item at once, one for each place in KINDS. */
-const ITEM_KEYS = ['KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO'];
+/** While the game is being made: these keys bring an item at once, one for each place in KINDS, then a trap for each in HAZARDS, and then one for each in POWERS. */
+const ITEM_KEYS = ['KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyP', 'KeyN', 'KeyM'];
+/** How strong the impact frame is when one of these catches the player, of 1. */
+const SHOCKS: Partial<Record<Harm, number>> = { bomb: 0.6, thunder: 0.6 };
 /** Where matches with others take place: on the server this page came from. `npm run dev` serves the page only, the server is a program of its own then. */
 const SERVER: string = import.meta.env.VITE_SERVER ?? (import.meta.env.DEV ? `${location.protocol}//${location.hostname}:2567` : location.origin);
 const REFUSED: Record<Exclude<Refusal['why'], 'elsewhere'>, string> = {
@@ -64,9 +68,12 @@ const data = structuredClone({
 /** One number of every car, named after the car. */
 const perCar = (key: 'topSpeed' | 'hp') => Object.fromEntries(data.cars.cars.map((c) => [c.id, Object.assign(c[key], { label: c.name })]));
 type Knobs = Record<string, Knob>;
-/** The numbers of one skill, and what goes off in the end if something does. */
-const ofSkill = (car: string, { name, knobs, blast }: { name: string; knobs: Knobs; blast?: Knobs }, path: string): KnobGroup[] => [
-  { label: `${car}: ${name}`, path, knobs }, ...(blast ? [{ label: `${car}: ${name}, vụ nổ`, path: `${path}.blast`, knobs: blast }] : []),
+/** The numbers of one skill of a car, of its giant thing or of one trap from the sky, and of what goes off or stands there in the end, if something does. */
+const ofSkill = (whose: string, { name, knobs, blast, last, whirl }: { name: string; knobs: Knobs; blast?: Knobs; last?: Knobs; whirl?: Knobs }, path: string): KnobGroup[] => [
+  { label: `${whose}: ${name}`, path, knobs },
+  ...(blast ? [{ label: `${whose}: ${name}, vụ nổ`, path: `${path}.blast`, knobs: blast }] : []),
+  ...(last ? [{ label: `${whose}: ${name}, vụ nổ lúc hết giờ`, path: `${path}.last`, knobs: last }] : []),
+  ...(whirl ? [{ label: `${whose}: ${name}, vòng xoáy`, path: `${path}.whirl`, knobs: whirl }] : []),
 ];
 const knobGroups: KnobGroup[] = [
   ...Object.entries(data.skills.kits).flatMap(([id, kit]) => {
@@ -80,7 +87,11 @@ const knobGroups: KnobGroup[] = [
   { label: data.items.drops.label, path: 'items.drops', knobs: data.items.drops.knobs },
   { label: data.items.boost.label, path: 'items.boost', knobs: data.items.boost.knobs },
   { label: `Vật phẩm ${data.items.kinds.giant.name}`, path: 'items.kinds.giant', knobs: data.items.kinds.giant.knobs },
-  ...Object.entries(data.items.things).map(([id, thing]): KnobGroup => ({ label: `${data.items.kinds.giant.name}: ${thing.name}`, path: `items.things.${id}`, knobs: thing.knobs })),
+  ...Object.entries(data.items.things).flatMap(([id, thing]) => ofSkill(data.items.kinds.giant.name, thing, `items.things.${id}`)),
+  { label: data.items.powers.label, path: 'items.powers', knobs: data.items.powers.knobs },
+  ...Object.entries(data.items.powers.kinds).map(([id, { name, knobs }]): KnobGroup => ({ label: `Vật phẩm ${name}`, path: `items.powers.kinds.${id}`, knobs })),
+  { label: data.items.hazards.label, path: 'items.hazards', knobs: data.items.hazards.knobs },
+  ...Object.entries(data.items.hazards.kinds).flatMap(([id, trap]) => ofSkill(data.items.hazards.label, trap, `items.hazards.kinds.${id}`)),
   { label: 'Máu từng xe', path: 'cars.hp', knobs: perCar('hp') },
   ...Object.entries(data.handling).map(([id, g]) => ({ label: g.label, path: `handling.${id}`, knobs: g.knobs })),
   ...Object.entries(data.cars.classes).map(([id, c]) => ({ label: `Xe hạng ${c.label.toLowerCase()}`, path: `cars.classes.${id}`, knobs: c.knobs })),
@@ -98,10 +109,12 @@ function applyTuning(): void {
   cam = buildCameraTuning(data.camera);
   arena.gravity = data.arena.gravity.value;
   if (match instanceof LocalMatch) match.tuning = tuning;
+  showroom.choose(modelOf(settings.car), tuning, true);
+  menu.retune(tuning);
 }
 
 settings.car = params.get('car') ?? settings.car;
-if (params.has('bots')) settings.bots = Math.min(9, Math.max(0, Math.round(Number(params.get('bots'))) || 0));
+if (params.has('bots')) settings.bots = Math.min(MOST_BOTS, Math.max(0, Math.round(Number(params.get('bots'))) || 0));
 const mode = params.get('mode');
 if (isBotMode(mode)) settings.botMode = mode;
 if (params.has('items')) settings.items = params.get('items') !== '0';
@@ -121,13 +134,17 @@ function newMatch(): Match {
 
 // --- state ---
 let match = newMatch();
+/** The car in the middle of the lobby, and is that what the canvas shows? */
+const showroom = new Showroom(arena, tuning, modelOf(settings.car));
+let inShowroom = false;
 /** The same match, while it takes place on a server. */
 let online: OnlineMatch | null = null;
 let rig = createRig(followed(1), cam);
 let teleports = 0;
 let stuck = 0;
-/** Seconds that have passed and are still to be played. */
+/** Seconds that have passed and are still to be played, in the match and in the lobby. */
 let owed = 0;
+let staged = 0;
 let aim = { yaw: rig.yaw, pitch: 0 };
 let aimedAt: AimPoint = { x: 0, y: 0, z: 0, car: -1 };
 
@@ -157,19 +174,19 @@ void sounds.load();
 let battleSounds = new BattleSounds();
 const lobby = isArena(arenaId) ? new Lobby(arenaId, settings.name, {
   rename: (name) => change({ name }),
-  play: () => void goOnline({ to: 'any' }),
-  create: () => void goOnline({ to: 'new', bots: settings.bots }),
+  create: () => void goOnline({ to: 'new', bots: Math.min(settings.bots, SEATS - 1) }),
   enter: (code) => void goOnline({ to: 'code', code }),
   leave: () => goOffline(''),
 }) : null;
 const place = (id: string) => ({ id, name: arenaData[id].name, text: arenaData[id].text });
 const menu = new Menu(
-  place(arenaId), ARENAS.map(place), tuning.cars, tuning.items, tuning.boostTime * DT, settings,
-  { play, restart, travel, change }, tuningPanel?.element ?? null, lobby?.element ?? null,
+  place(arenaId), ARENAS.map(place), tuning, settings,
+  { play, restart, travel, change, turn: (by) => showroom.turn(by), demo: (slot, kind) => showroom.use(slot, kind) }, tuningPanel?.element ?? null, lobby?.element ?? null,
 );
 const controls = new Controls(canvas, {
   change: (active) => {
     menu.show(!active);
+    showLobby(!active);
     hush(); // at once: the player may be back before the next picture is drawn
     if (active) wake();
   },
@@ -182,6 +199,25 @@ const controls = new Controls(canvas, {
 });
 ui.append(impact.element, hud.element, netSign.element, menu.element);
 
+/**
+ * While the menu is open the canvas shows the lobby: the chosen car by itself. Nothing of the match is drawn then, and the HUD is
+ * put away. Checks that step by hand always look at the match.
+ */
+function showLobby(on: boolean): void {
+  const show = on && !manual;
+  hud.element.hidden = show;
+  if (show === inShowroom || !view) return;
+  inShowroom = show;
+  owed = 0;
+  setStage();
+}
+
+/** Whatever is on the canvas now starts over with the cars it has. */
+function setStage(): void {
+  const { world, tuning } = inShowroom ? { world: showroom.world, tuning: match.tuning } : match;
+  view.setCars(world, tuning);
+}
+
 /** The room a friend has asked this player into, until they have tried to go there. */
 let invited = lobby ? tidyCode(params.get('room') ?? '') : '';
 if (invited.length !== CODE_LENGTH) invited = '';
@@ -193,6 +229,7 @@ if (invited) {
 /** The big button of the menu. */
 function play(): void {
   if (invited) void goOnline({ to: 'code', code: invited });
+  else if (lobby && settings.online && !match.live) void goOnline({ to: 'any' });
   else void controls.capture();
 }
 
@@ -208,11 +245,11 @@ document.addEventListener('visibilitychange', hush);
 // A game started with a gamepad has not had that click yet: the first key or button after it does it.
 for (const type of ['pointerdown', 'keydown'] as const) window.addEventListener(type, () => running() && wake());
 
-let view: GameView;
+let view!: GameView;
 try {
   view = new GameView(canvas, arena, manual);
 } catch (e) {
-  ui.replaceChildren(el('div', { className: 'menu' }, el('section', { className: 'panel intro' },
+  ui.replaceChildren(el('div', { className: 'menu' }, el('section', { className: 'frame' },
     el('h1', {}, 'Junk Battle'),
     el('p', {}, 'Trình duyệt này không bật được WebGL 2. Hãy bật tăng tốc phần cứng trong cài đặt, hoặc thử Chrome hay Edge bản mới.'))));
   throw e;
@@ -230,9 +267,9 @@ function names(): string[] {
 
 /** Tell everything that draws about a new set of cars. */
 function showCars(): void {
-  const { world, tuning, me } = match;
-  view.setCars(world, tuning);
-  hud.reset(names(), PLAYER_COLORS.slice(0, world.cars.length), me);
+  const { world, me } = match;
+  setStage();
+  hud.reset(names(), world.cars.map((_, i) => PLAYER_COLORS[i % PLAYER_COLORS.length]), me);
 }
 
 function change(next: Partial<Settings>): void {
@@ -245,6 +282,7 @@ function change(next: Partial<Settings>): void {
   if (next.car) {
     match.choose(modelOf(next.car));
     menu.markCar(next.car);
+    showroom.choose(modelOf(next.car), tuning, reducedMotion);
   }
   if (!match.live && (settings.bots !== bots || settings.botMode !== botMode || settings.items !== items)) restart();
   if (!manual) saveSettings(settings);
@@ -274,7 +312,7 @@ function enter(next: Match): void {
 
 async function goOnline(way: Way): Promise<void> {
   if (!lobby) return;
-  if (invited) menu.offer('Bấm để chơi');
+  menu.offer('');
   invited = '';
   wake(); // the browser remembers this click
   lobby.busy(true);
@@ -320,7 +358,18 @@ function goOffline(why: string): void {
 function showRoom(): void {
   history.replaceState(null, '', linkTo(arenaId, online?.code));
   menu.setLive(match.live);
-  lobby?.show(online);
+  showSeats();
+}
+
+/** Who sits where in the room, for as long as somebody can see it. */
+function showSeats(): void {
+  lobby?.show(online && {
+    code: online.code,
+    seats: online.names.map((name, i) => {
+      const car = match.tuning.cars[match.world.cars[i].model];
+      return { name, car: car.name, color: PLAYER_COLORS[i % PLAYER_COLORS.length], own: i === match.me };
+    }),
+  });
 }
 
 window.addEventListener('pagehide', () => match.leave());
@@ -339,7 +388,7 @@ function tick(): void {
   if (groundSpeed(world.cars[me]) > tuning.handling.unstickMaxSpeed) stuck = 0;
   else if (drive.throttle !== 0) stuck++;
   if (drive.attack || drive.trap) rig.idle = 0; // aiming with a still hand: the view must not turn away
-  view.tick(world, events, tuning, me);
+  if (!inShowroom) view.tick(world, events, tuning, me);
   sounds.play(battleSounds.tick(world, events, tuning, me), ear());
   hud.show(events, world.cars, tuning, spot);
   events.forEach(showImpact);
@@ -351,6 +400,7 @@ function showImpact(e: SimEvent): void {
   if (reducedMotion) return;
   const { me } = match;
   if (e.type === 'knockout' && (e.by === me || e.car === me)) impact.hit(clock.now(), 1);
+  if (e.type === 'hurt' && e.car === me && SHOCKS[e.how]) impact.hit(clock.now(), SHOCKS[e.how]!);
   if (e.type !== 'bump' || (e.a !== me && e.b !== me) || e.speed < IMPACT_SPEED) return;
   impact.hit(clock.now(), Math.min(1, (e.speed - IMPACT_SPEED) / IMPACT_SPEED));
 }
@@ -390,11 +440,23 @@ function follow(alpha: number, dt: number, look: { yaw: number; pitch: number })
   };
 }
 
+/** One frame of the lobby. */
+function drawLobby(dt: number): void {
+  const { tuning } = match;
+  for (staged += Math.min(dt, 0.1); staged >= DT; staged -= DT) view.tick(showroom.world, showroom.tick(), tuning, 0);
+  const alpha = staged / DT;
+  const { before, world, car } = showroom;
+  view.draw({
+    before, world, poses: [interpolate(before[0], car, alpha)], lag: (1 - alpha) * DT, dt, me: 0, rig: showroom.rig,
+    aim: { yaw: car.aimYaw, pitch: car.aimPitch }, roll: 0, tuning,
+  });
+}
+
 function draw(alpha: number, dt: number): void {
   const { before, world, tuning, me } = match;
   const poses = world.cars.map((_, i) => poseOf(i, alpha));
   view.draw({ before, world, poses, lag: (1 - alpha) * DT, dt: running() ? dt : 0, me, rig, aim, roll: impact.roll(dt), tuning });
-  hud.update({ items: world.items, cars: world.cars, poses, tuning, dt, stuck: stuck >= STUCK_TICKS, viewYaw: rig.yaw, aimedAt, sees, spot });
+  hud.update({ items: world.items, cars: world.cars, poses, tuning, dt, stuck: stuck >= STUCK_TICKS, inLava: wades(arena, world.cars[me]), viewYaw: rig.yaw, aimedAt, sees, spot });
   netSign.show(online);
   sounds.hum(battleSounds.hums(world, tuning, me), ear());
 }
@@ -402,6 +464,8 @@ function draw(alpha: number, dt: number): void {
 const NO_LOOK = { yaw: 0, pitch: 0 };
 let last = clock.now();
 const frames = { count: 0, busy: 0, since: last };
+/** When the list of who is in the room was last looked at. */
+let seated = 0;
 
 function frame(): void {
   const now = clock.now();
@@ -420,7 +484,13 @@ function frame(): void {
   }
   if (owed >= DT) owed %= DT;
   follow(owed / DT, dt, look);
-  draw(owed / DT, dt);
+  if (inShowroom) drawLobby(dt);
+  else draw(owed / DT, dt);
+
+  if (inShowroom && online && now - seated > 0.5) {
+    seated = now;
+    showSeats();
+  }
 
   if (!debug) return;
   frames.count++;
@@ -454,9 +524,15 @@ if (manual) {
   follow(1, 0, NO_LOOK);
   draw(1, 0);
 } else {
+  const pictures = await view.portraits(tuning, 320, 240);
+  menu.setPictures(pictures);
+  hud.setPictures(pictures);
   await rehearse(hud, arena, tuning, modelOf(settings.car));
   showCars();
-  if (!controls.active) menu.show(true); // a quick player may have clicked already
+  if (!controls.active) { // a quick player may have clicked already
+    menu.show(true);
+    showLobby(true);
+  }
   view.engine.runRenderLoop(carryOn);
 }
 

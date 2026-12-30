@@ -9,7 +9,7 @@ Pháo Quần Áo
   on a wall: ball 4×0.8 #def, bundle 1×1.0 #bd9, drop 33×0.6 #aef, hoop 2×0.9 #f53, scrap 2×0.2 #fee, shirt 1×0.4 #fc6, soap 1×0.9 #fff, splat 2×0.8 #dff, star 2×0.7 #fff, suds 11×0.5 #fce
   into the air: ball 4×0.9 #def, bundle 2×1.0 #cd9, drop 26×0.6 #aef, hoop 5×0.9 #f53, scrap 1×0.2 #fff, shirt 2×0.7 #ed7, soap 1×0.9 #fff, star 1×0.7 #fff, suds 29×0.5 #fce
   on a shield: ball 5×0.8 #def, bundle 1×1.0 #cd9, drop 27×0.6 #aef, glint 16×0.6 #fd8, hoop 7×1.9 #eb9, scrap 7×0.3 #ccd, shirt 2×0.6 #ed7, skillet 1×3.0 #fff, soap 1×0.9 #fff, star 3×0.8 #dec, suds 17×0.4 #fde
-  on a strong shield like its own: ball 5×1.0 #eff, bundle 2×1.0 #dd8, drop 75×0.7 #aef, hoop 8×4.1 #d88, soap 1×0.9 #fff, splash 2×3.6 #8ef, splat 6×0.4 #9df, star 2×0.7 #cef, suds 17×0.4 #fee, swirl 1×4.0 #fff, wall 1×4.1 #aef, whirl 3×3.9 #bef
+  on a strong shield like its own: ball 4×0.7 #def, bundle 4×1.0 #ada, cyclone 1×4.7 #4ce, dashes 1×9.5 #8ef, drop 77×0.7 #aef, hoop 8×4.1 #d88, shirt 11×0.9 #eaa, soap 1×0.9 #fff, splash 2×3.6 #8ef, splat 7×0.4 #9df, star 2×0.7 #cef, suds 23×0.8 #fce, wall 1×4.1 #aef, whirl 2×9.5 #cef
 
 Bóng Quần Áo Khổng Lồ
   on the roof: auraSpark 1×3.4 #f33, thing 1×0.4 #fff
@@ -57,13 +57,13 @@ Khiên Xoáy Nước
   after that: drop 16×0.5 #9df, glint 6×0.8 #cef, splat 11×0.4 #aef, suds 5×0.6 #fce
 
 Khiên Xoáy Nước (Nộ)
-  begins: auraWind 1×3.4 #fd2, drop 31×0.5 #aef, hoop 3×1.3 #8df, splash 1×3.6 #8ef, star 1×0.5 #fff, swirl 1×1.0 #fff, wall 1×0.9 #4ce, whirl 3×2.9 #bef
-  and then: ball 5×1.0 #eff, drop 31×0.7 #aef, hoop 3×3.0 #8df, splash 1×3.6 #8ef, star 1×0.9 #fff, swirl 1×2.8 #fff, wall 1×2.9 #4ce, whirl 3×2.9 #bef
-  goes on: ball 8×1.2 #eff, drop 49×0.9 #aef, hoop 3×5.0 #6cf, splash 1×3.6 #8ef, splat 3×0.4 #9df, star 1×0.1 #fff, swirl 1×4.2 #fff, wall 1×4.3 #4ce, whirl 3×4.1 #bef
-  is hit: ball 3×0.9 #def, chicken 1×1.3 #fff, drop 48×0.7 #aef, flake 3×0.5 #fff, hoop 6×4.1 #6bf, splash 1×3.6 #8ef, splat 7×0.4 #8df, star 1×0.7 #8ef, suds 2×0.3 #fee, swirl 1×4.0 #fff, wall 1×4.1 #cef, whirl 3×3.9 #bef
-  until it ends: ball 3×1.0 #eff, drop 48×0.6 #aef, hoop 1×1.7 #8ef, splat 12×0.4 #8df, suds 6×0.4 #fce
-  is over: ball 3×1.0 #def, drop 46×0.7 #9df, hoop 1×3.4 #8ef, splat 12×0.4 #8df, suds 6×0.5 #fce
-  after that: ball 2×0.6 #def, drop 37×0.6 #9df, hoop 1×4.0 #8ef, splat 26×0.4 #9df, suds 6×0.6 #fce
+  begins: auraWind 1×3.4 #fd2, bundle 2×0.2 #8eb, cyclone 1×0.9 #4ce, dashes 1×2.2 #8ef, drop 31×0.5 #aef, hoop 3×1.3 #8df, shirt 11×0.2 #eaa, splash 1×3.6 #8ef, star 1×0.5 #fff, wall 1×0.9 #4ce, whirl 2×2.2 #cef
+  and then: ball 5×1.0 #eff, bundle 2×0.5 #8eb, cyclone 1×2.9 #4ce, dashes 1×6.8 #8ef, drop 31×0.7 #aef, hoop 3×3.0 #8df, shirt 11×0.7 #eaa, splash 1×3.6 #8ef, star 1×0.9 #fff, suds 1×0.2 #f9c, wall 1×2.9 #4ce, whirl 2×6.8 #cef
+  goes on: ball 7×1.2 #eff, bundle 2×0.8 #8eb, cyclone 1×4.3 #4ce, dashes 1×10.2 #8ef, drop 50×0.9 #aef, hoop 3×5.0 #6cf, shirt 11×1.0 #eaa, splash 1×3.6 #8ef, splat 2×0.4 #aef, star 1×0.1 #fff, suds 6×0.8 #fad, wall 1×4.3 #4ce, whirl 2×10.2 #cef
+  is hit: ball 1×0.6 #cee, bundle 2×0.8 #8eb, chicken 1×1.3 #fff, cyclone 1×4.1 #4ce, dashes 1×9.5 #8ef, drop 52×0.7 #aef, flake 3×0.4 #fff, hoop 6×4.1 #6bf, shirt 11×0.9 #eaa, splash 1×3.6 #8ef, splat 7×0.4 #aef, star 1×0.7 #8ef, suds 8×0.8 #fde, wall 1×4.1 #cef, whirl 2×9.5 #cef
+  until it ends: ball 2×0.6 #cef, drop 50×0.7 #aef, hoop 1×1.7 #8ef, shirt 5×0.7 #cba, splat 12×0.3 #aef, suds 11×0.7 #fcd
+  is over: ball 2×0.7 #def, drop 46×0.7 #aef, hoop 1×3.4 #8ef, shirt 5×0.7 #cba, splat 12×0.4 #aef, suds 11×0.7 #fcd
+  after that: ball 1×0.7 #dff, drop 39×0.6 #aef, hoop 1×4.0 #8ef, shirt 5×0.7 #db9, splat 25×0.4 #aef, suds 9×0.9 #fcd
 
 Tăng Tốc Xoay
   begins: drop 20×0.4 #bef, hoop 2×1.1 #cef, jet 2×0.8 #fff, star 2×0.6 #8ef, suds 6×0.0 #fce

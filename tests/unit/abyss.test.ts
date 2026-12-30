@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { BOTTOM, buildArena, castRay, firmAt, groundAt, levelAt, march, overlap, type Arena, type Solid } from '../../src/game/arena';
 import { neutralInput, type CarState } from '../../src/game/car';
-import { give } from '../../src/game/effects';
+import { blame, hurt } from '../../src/game/damage';
+import { give, has } from '../../src/game/effects';
 import type { SimEvent } from '../../src/game/events';
 import { dropItem } from '../../src/game/items';
 import { landingOf } from '../../src/game/mines';
 import { findFreeSpot } from '../../src/game/unstick';
+import { DEFENSE, GIANT, HAZARDS, KINDS, MOVE, type HurlSkill } from '../../src/game/tuning';
 import { createWorld, standAt, stepWorld } from '../../src/game/world';
 import { CLOUD, PLAYER_COLORS, SOOT, rgb } from '../../src/render/palette';
 import { SINKS, sunk } from '../../src/render/sinking';
-import { ALL_CARS, Stage, count, flat, jupiter, moon, newCar, rafts, random, spec, step, ticksUntil, timeUntil, tuning } from './helpers';
-import { PAN, TOILET } from './nine';
+import { ALL_CARS, Stage, aimAt, count, flat, jupiter, moon, newCar, rafts, random, spec, step, ticksUntil, timeUntil, tuning } from './helpers';
+import { BLENDER, FRIDGE, LAVABO, PAN, TOILET, WASHER, boost } from './nine';
 import { Radio } from './radio';
 import { Show, puffs } from './show';
 
@@ -156,6 +158,51 @@ describe('who gets the credit for a fall', () => {
     }
   });
 
+  it('[R13] whoever has thrown or dragged it there with a shield that hurts nobody', () => {
+    // Bồn Cầu throws. Máy Giặt and Máy Xay drag a car in before they throw it.
+    for (const [m, far] of [[TOILET, 3], [WASHER, 7], [BLENDER, 7]] as const) {
+      const s = new Stage([[LAVABO, 7, 0, EAST], [m, 7 - far, 0, EAST]], rafts);
+      boost(s, 1, DEFENSE);
+      s.tap(1, 'defense');
+      s.run(12);
+      expect(s.car(0).hitBy, tuning.cars[m].id).toBe(1);
+      expect(count(s.events, 'hurt')).toBe(0);
+      expect(by(s), tuning.cars[m].id).toEqual([1]);
+      expect(s.car(1).knockouts).toBe(1);
+    }
+    // Lavabo: the dishes that fly off when its water is gone.
+    const s = new Stage([[TOILET, 7, 0, EAST], [LAVABO, 3, 0, EAST]], rafts);
+    boost(s, 1, DEFENSE);
+    s.tap(1, 'defense');
+    s.until(() => count(s.events, 'blast') > 0);
+    expect(count(s.events, 'hurt')).toBe(0);
+    expect(by(s)).toEqual([1]);
+  });
+
+  it('[R13] whoever has thrown it there with the whirl of a giant toilet, although the fall came a second after the hit', () => {
+    // The whirl takes it out of its middle the way its nose points, half around, and throws it out there: over the edge in the east.
+    const s = new Stage([[FRIDGE, 6, 0, -EAST], [TOILET, -8, 0, EAST]], rafts);
+    boost(s, 1, GIANT);
+    s.car(1).aimYaw = EAST;
+    s.car(1).aimPitch = -0.1;
+    s.run(1, {}, { attack: true });
+    s.until(() => count(s.events, 'smash') > 0);
+    expect(s.world.pools).toHaveLength(1);
+    s.car(0).hitTime = 1; // long ago
+    s.run(2);
+    expect(s.car(0).hitTime).toBeGreaterThan(creditTime - 30); // the whirl has it
+    expect(by(s)).toEqual([1]);
+  });
+
+  it('[R13] where nobody can fall off, being thrown by a shield is nothing either', () => {
+    const s = new Stage([[LAVABO, 3, 0], [TOILET, 0, 0]], flat);
+    boost(s, 1, DEFENSE);
+    s.tap(1, 'defense');
+    expect(count(s.events, 'tossed')).toBe(1);
+    expect([s.car(0).hitBy, s.car(0).hitTime]).toEqual([-1, 0]);
+    expect(has(s.car(1), 'invulnerable')).toBe(true);
+  });
+
   it('[R13] where nobody can fall off, a push that does not hurt is nothing', () => {
     for (const [arena, credit] of [[rafts, 1], [flat, -1]] as const) {
       const s = new Stage([[TOILET, 0, 0, EAST], [PAN, -3.5, 0, EAST]], arena);
@@ -163,6 +210,76 @@ describe('who gets the credit for a fall', () => {
       expect(s.car(0).x).toBeGreaterThan(0.3);
       expect(count(s.events, 'hurt')).toBe(0);
       expect(s.car(0).hitTime > 0 ? s.car(0).hitBy : -1, arena.id).toBe(credit);
+    }
+  });
+
+  it('[R13] where nobody can fall off, being carried off by a whirl or thrown by a blast that does not hurt is nothing either', () => {
+    // Too far from the hit to be hurt by it, and near enough for the whirl.
+    const { blast, whirl } = tuning.cars[TOILET].boosted[GIANT] as HurlSkill;
+    const { radius } = tuning.cars[LAVABO];
+    const far = radius + blast.area + 0.1;
+    expect(far).toBeLessThan(whirl!.radius + 0.6 * radius);
+    for (const [arena, credit] of [[rafts, 1], [flat, -1]] as const) {
+      const s = new Stage([[LAVABO, far, 4], [TOILET, 0, -8], [PAN, 0, 4]], arena);
+      boost(s, 1, GIANT);
+      aimAt(s, 1, 2);
+      s.run(1, {}, { attack: true });
+      s.until(() => count(s.events, 'smash') > 0);
+      s.run(5);
+      expect(has(s.car(0), 'launch'), arena.id).toBe(true);
+      expect(s.car(0).hitTime > 0 ? s.car(0).hitBy : -1, arena.id).toBe(credit);
+      s.until(() => count(s.events, 'blast') > 0);
+      expect(s.events.filter((e) => e.type === 'hurt').map((e) => e.car)).toEqual([2]);
+      expect(s.car(0).hitTime > 0 ? s.car(0).hitBy : -1, arena.id).toBe(credit);
+    }
+    // The dishes of Lavabo.
+    const s = new Stage([[TOILET, 4, 0], [LAVABO, 0, 0]], flat);
+    boost(s, 1, DEFENSE);
+    s.tap(1, 'defense');
+    s.until(() => count(s.events, 'blast') > 0);
+    expect(s.car(0).vx).toBeGreaterThan(10);
+    expect([s.car(0).hitBy, s.car(0).hitTime]).toEqual([-1, 0]);
+  });
+
+  it('[R13] whoever has pushed it before a bomb from the sky throws it over the edge: a bomb is nobody\'s, and wipes nobody\'s name off a car', () => {
+    const s = brink([PAN, -8, -8]);
+    Object.assign(s.car(0), { hitBy: 1, hitTime: creditTime - 60 });
+    const bomb = KINDS.length + HAZARDS.indexOf('bomb');
+    dropItem(s.world, bomb, { x: 3.5, y: 1, z: 0 }, 1, rafts, tuning);
+    s.until(() => s.world.items.some((item) => item.fall === 0));
+    s.world.items[0].life = 1; // its time is over
+    s.until(() => count(s.events, 'boom') > 0);
+    expect(s.car(0).vx).toBeGreaterThan(5);
+    expect(s.car(0).hitBy).toBe(1);
+    expect(by(s)).toEqual([1]);
+  });
+
+  it('[R13] a push counts for a little less than a hit, and takes nothing away from the hit before it: a bot tells the two apart', () => {
+    const push = (hitTime: number) => {
+      const c = Object.assign(newCar(TOILET), { hitBy: 2, hitTime });
+      blame(c, 1, tuning);
+      return [c.hitBy, c.hitTime];
+    };
+    const [, gentle] = push(0);
+    expect(gentle).toBeLessThan(creditTime);
+    expect(gentle).toBeGreaterThan(creditTime - 60);
+    expect(push(creditTime)).toEqual([1, creditTime]);
+    expect(push(creditTime - 5)).toEqual([1, creditTime - 5]);
+    // One with an item for its shield puts it up at the first hit. A push is none, however long it goes on.
+    for (const hits of [false, true]) {
+      const world = createWorld(rafts, tuning, 1, [WASHER, TOILET], 1, 'fight', false);
+      const [me, bot] = world.cars;
+      Object.assign(me, { x: -4, z: 0, y: 0 });
+      let raised = 0;
+      for (let i = 0; i < 240; i++) {
+        Object.assign(bot, { x: 0, z: 0, y: 0, vx: 0, vy: 0, vz: 0, hp: 100 }); // it is pushed on every tick, and gets nowhere
+        for (const c of [me, bot]) Object.assign(c.slots[DEFENSE], { boost: 600, kind: DEFENSE });
+        if (i % 60 === 0 && hits) hurt(bot, 1, 0, 'shot', { x: 0, y: 1, z: 0 }, tuning, []);
+        const events = stepWorld(world, [{ ...neutralInput(me.aimYaw), defense: i % 2 === 0 }], rafts, tuning);
+        raised += events.filter((e) => e.type === 'skill' && e.car === 1 && e.slot === DEFENSE && e.on).length;
+      }
+      expect(bot.hitBy).toBe(0);
+      expect(raised > 0, hits ? 'hit' : 'only pushed').toBe(hits);
     }
   });
 });
@@ -314,6 +431,34 @@ describe('Sao Mộc', () => {
     }
   });
 
+  it('[R1] has nothing along its bridges, and nothing on the sides of its floors between two of them, to hold a car', () => {
+    /** Straight out over an edge from 6 m before it. Does it fall? */
+    const falls = (x: number, z: number, yaw: number, back: number) => {
+      const c = newCar(TOILET, x - back * Math.sin(yaw), z - back * Math.cos(yaw), yaw);
+      c.y = groundAt(jupiter, c.x, c.z, 50, stepUpHeight).y;
+      let bumps = 0;
+      timeUntil(() => !c.grounded, () => { bumps += count(step(c, { throttle: 1 }, jupiter), 'wall'); }, 3);
+      return !c.grounded && bumps === 0;
+    };
+    const { bridges } = jupiter.roads!;
+    for (const { ends: [p, q] } of bridges) {
+      const along = Math.atan2(q.x - p.x, q.z - p.z);
+      for (const side of [EAST, -EAST]) expect(falls((p.x + q.x) / 2, (p.z + q.z) / 2, along + side, 0)).toBe(true);
+    }
+    let between = 0;
+    for (const [i, floor] of floors.entries()) {
+      const ways = bridges.filter(({ a, b }) => a === i || b === i).map(({ a, ends }) => (a === i ? ends[0] : ends[1]));
+      for (const e of floor.sides) {
+        // The middle of a side that has the end of a bridge to its left and to its right.
+        const [x, z] = [e.x + (e.nz * e.long) / 2, e.z - (e.nx * e.long) / 2];
+        if (ways.filter((w) => Math.hypot(w.x - x, w.z - z) < 9.5).length < 2 || ways.some((w) => Math.hypot(w.x - x, w.z - z) < 1)) continue;
+        between++;
+        expect(falls(x, z, Math.atan2(e.nx, e.nz), 2.5), `floor ${i} at ${x.toFixed(1)}, ${z.toFixed(1)}`).toBe(true);
+      }
+    }
+    expect(between).toBe(18); // six around the middle, two on each of the others
+  });
+
   it('[R1] gives everybody 8 m of free road at the start, on firm ground, and every item 3 m of room', () => {
     for (const { x, z, yaw } of jupiter.spawns) {
       const y = standAt(jupiter, x, z, tuning);
@@ -349,6 +494,36 @@ describe('Sao Mộc', () => {
       expect(world.cars[1].y).toBeGreaterThan(-1);
     }
     expect(world.cars[1].alive).toBe(true);
+  });
+
+  it('[R13] a bot with the spring of Chảo leaps over a gap to an enemy on another floor, and never to where there is none', () => {
+    for (const [x, y, z, there] of [[0, 2, 40, true], [40, 0, 0, false]] as const) {
+      const world = createWorld(rafts, tuning, 1, [TOILET, PAN], 1, 'fight', false);
+      Object.assign(world.cars[1], { x: 0, y: 0, z: 0, yaw: Math.atan2(x, z), aimYaw: Math.atan2(x, z) });
+      let leaps = 0;
+      for (let i = 0; i < 480; i++) {
+        Object.assign(world.cars[1].slots[MOVE], { boost: 60, kind: MOVE });
+        Object.assign(world.cars[0], { x, y, z, vx: 0, vy: 0, vz: 0, hp: 100 });
+        for (const e of stepWorld(world, [neutralInput()], rafts, tuning)) if (e.type === 'skill' && e.car === 1 && e.slot === MOVE && e.on) leaps++;
+        expect(world.cars[1].y).toBeGreaterThan(-1);
+      }
+      expect(leaps > 0, `${there}`).toBe(there);
+    }
+  });
+
+  it('[R13] a bot that crawls up to an open edge backs away from it, nose or tail first', () => {
+    for (const yaw of [EAST, -EAST]) {
+      const world = createWorld(rafts, tuning, 1, [TOILET], 0, 'roam', false);
+      Object.assign(world.cars[0], { x: 7.4, y: 0, z: 0, yaw, vx: 2 });
+      Object.assign(world.bots[0]!, { targetX: 40, targetZ: 0, patience: 600, reverse: yaw < 0 ? 48 : 0 });
+      let least = 10;
+      for (let i = 0; i < 300; i++) {
+        stepWorld(world, [], rafts, tuning);
+        expect(world.cars[0].y, `tick ${i}`).toBeGreaterThan(-0.5);
+        least = Math.min(least, world.cars[0].x);
+      }
+      expect(least).toBeLessThan(6.5);
+    }
   });
 
   it('is the only arena of the two that one can fall off', () => {

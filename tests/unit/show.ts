@@ -31,7 +31,7 @@ export class Show {
     this.particles = new Particles(arena);
     this.battle = new BattleView(arena, this.sheet.shapes, this.particles);
     this.views = this.stage.world.cars.map((c, i) => ({
-      color: PLAYER_COLORS[i], roof: 2.2, hit: () => (this.flashes[i] = (this.flashes[i] ?? 0) + 1), land: () => undefined, sink: () => this.sinking.push(i),
+      color: PLAYER_COLORS[i % PLAYER_COLORS.length], roof: 2.2, hit: () => (this.flashes[i] = (this.flashes[i] ?? 0) + 1), land: () => undefined, sink: () => this.sinking.push(i),
       kick: (recoil: number, press = 0) => i === 0 && this.kicks.push([recoil, press]),
       throwTrap: (recoil: number, press = 0) => i === 0 && this.throws.push([recoil, press]),
       // Two barrels, 0.6 m to the left and to the right. They throw the trap as well.
@@ -43,6 +43,7 @@ export class Show {
       over: 0,
       cut: () => 1,
       mouth: (pose: Pose) => ahead(pose, [0, 1.1, tuning.cars[c.model].size.length / 2]),
+      feet: (pose: Pose) => [[-0.87, 0.5], [0.87, 0.5], [-0.87, -0.78], [0.87, -0.78]].map(([x, z]) => ({ ...ahead(pose, [x, 0, z]), r: 0.38 })),
       vents: (pose: Pose) => [-0.6, 0.6].map((side) => ahead(pose, [side, 0.72, 0.15 - tuning.cars[c.model].size.length / 2])),
     })) as unknown as CarView[];
   }
@@ -53,6 +54,12 @@ export class Show {
 
   car(i: number) {
     return this.stage.car(i);
+  }
+
+  /** From now on nothing flickers, as somebody has asked for in the menu. */
+  calm(): this {
+    this.battle.setCalm(true);
+    return this;
   }
 
   /** Let the fight and its picture run on. */

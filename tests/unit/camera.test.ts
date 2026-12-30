@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { terrainAt } from '../../src/game/arena';
 import { DEG } from '../../src/game/math';
+import { createWorld, stepWorld } from '../../src/game/world';
 import {
   aimPoint, buildCameraTuning, createRig, hidesCar, updateRig, viewDirection, type CameraRig, type RigTarget,
 } from '../../src/render/cameraRig';
-import { ALL_CARS, flat, newCar, openField, rafts, track, tuning } from './helpers';
+import { ALL_CARS, flat, isle, jupiter, mix, moon, newCar, openField, rafts, track, tuning } from './helpers';
 
 const cam = buildCameraTuning();
 const still = { yaw: 0, pitch: 0 };
@@ -107,6 +108,33 @@ describe('camera', () => {
     expect(fall(settled(-10, target({ x: 14 }), rafts), -6, 0.6, rafts, true)).toBeGreaterThan(-10); // nor with less motion
   });
 
+  it('[R17] looks at a car in the lava as anywhere else, and past the bank beside it, which stays as it is', () => {
+    const swimmer = target({ x: 0, z: -20, y: -2 });
+    const rig = settled(-10, swimmer, isle);
+    expect(rig.pitch / DEG).toBeCloseTo(-10, 5);
+    // With a bank right between the two: the camera is over the land, and the car close to the edge below it.
+    const beside = target({ x: -2.6, z: 4, y: -2, yaw: Math.PI / 2 });
+    expect([...hidesCar(isle, settled(-10, beside, isle), beside)].map((s) => s.kind)).not.toContain('cliff');
+    const steep = target({ x: 0, z: -24, y: -2 - 4 });
+    for (let i = 0; i < 36; i++) updateRig(rig, steep, still, isle, cam, 1 / 60, false);
+    expect(rig.pitch / DEG).toBeLessThan(-50); // over the rim it has fallen
+  });
+
+  it('[R1] has all the room it needs behind everybody at the start, wherever that is, and nobody rolls away from there', () => {
+    for (const arena of [track, moon, jupiter, mix]) {
+      const world = createWorld(arena, tuning, 1, ALL_CARS, 0, 'still', false);
+      for (let i = 0; i < 180; i++) stepWorld(world, [], arena, tuning);
+      arena.spawns.forEach(({ x, z, yaw }, i) => {
+        const car = world.cars[i];
+        expect(Math.hypot(car.x - x, car.z - z), `${arena.id} ${i}`).toBeLessThan(0.1);
+        for (const turn of [-10, 0, 10]) { // a first look around
+          const rig = settled(-10, target({ x, z, y: car.y, yaw: yaw + turn * DEG }), arena);
+          expect(rig.distance, `${arena.id} ${i} ${turn}`).toBeCloseTo(cam.distance, 1);
+        }
+      });
+    }
+  });
+
   it('the outer wall pushes it in, right up to the car', () => {
     for (let z = -50; z >= -58.8; z -= 0.4) {
       for (const pitch of [-35, -10, 15]) {
@@ -196,6 +224,8 @@ describe('aiming', () => {
     expect(hit.z).toBeGreaterThan(18);
     expect(hit.z).toBeLessThan(20);
     expect(aimPoint(rig, 0, [me, { ...other, alive: false }], flat, tuning)).toEqual(ground);
+    // A car that hides is not there to be aimed at: the crosshair lies on whatever is behind it.
+    expect(aimPoint(rig, 0, [me, { ...other, effects: [{ kind: 'cloak', time: 60, amount: 0 }] }], flat, tuning)).toEqual(ground);
 
     const sky = aimPoint(settled(15), 0, [me], flat, tuning);
     expect(Math.hypot(sky.x, sky.y - cam.pivotHeight, sky.z)).toBeCloseTo(60, 5);

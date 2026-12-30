@@ -1,9 +1,10 @@
 import { aimOf, muzzleHeight } from './aim';
-import { BOTTOM, castRay, footing, groundAt, levelAt, rayToCylinder, solidsNear, touch, type Arena } from './arena';
+import { castRay, footing, groundAt, levelAt, rayToCylinder, solidsNear, swallows, touch, type Arena } from './arena';
 import { nextThing, type CarState } from './car';
 import { hurt, type Point } from './damage';
 import { control, has } from './effects';
 import type { SimEvent } from './events';
+import { shieldOf, trapLimit } from './kit';
 import { DT } from './math';
 import { rimAhead, stopping, strain } from './shield';
 import type { MineSkill, ShieldSkill, Tuning } from './tuning';
@@ -74,7 +75,7 @@ function target(world: World, c: CarState, from: Point, range: number, arena: Ar
   const at = { x: from.x + dx * far, y: from.y + dy * far, z: from.z + dz * far };
   if (d <= range) return at;
   const { y } = groundAt(arena, at.x, at.z, at.y, tuning.handling.stepUpHeight);
-  return { ...at, y: y > BOTTOM ? y : levelAt(arena, at.x, at.z) }; // over an abyss it is thrown as if the floor went on
+  return { ...at, y: swallows(arena, y) ? levelAt(arena, at.x, at.z) : y }; // over an abyss it is thrown as if the floor went on
 }
 
 /** Out of the guns and through the air. Nobody has more than a few out there: the oldest make room for one more. */
@@ -85,14 +86,14 @@ export function throwMine(world: World, c: CarState, skill: MineSkill, arena: Ar
   const from = { x: c.x, y: c.y + muzzleHeight(tuning.cars[c.model]), z: c.z };
   const mine: Mine = { id: nextThing(c), owner: c.id, ...from, flying: true, vx: 0, vy: 0, vz: 0, speed, size, arm: mineArmTime, life: mineLife, damage, root, reach };
   throwTo(mine, target(world, c, from, range, arena, tuning), tuning);
-  world.mines = [...makeRoom(world.mines, c.id, tuning), mine];
+  world.mines = [...makeRoom(world, world.mines, c.id, tuning), mine];
   events.push({ type: 'mineThrown', car: c.id, mine: mine.id });
 }
 
 /** The same list without the oldest of this car, if it has as many as it may have. */
-export function makeRoom<T extends { owner: number }>(list: T[], owner: number, tuning: Tuning): T[] {
+export function makeRoom<T extends { owner: number }>(world: World, list: T[], owner: number, tuning: Tuning): T[] {
   const own = list.filter((o) => o.owner === owner);
-  const extra = own.slice(0, Math.max(0, own.length + 1 - tuning.rules.mineLimit));
+  const extra = own.slice(0, Math.max(0, own.length + 1 - trapLimit(world.cars[owner], tuning)));
   return list.filter((o) => !extra.includes(o));
 }
 
@@ -155,15 +156,15 @@ function fly(m: Mine, cars: CarState[], arena: Arena, tuning: Tuning): Met | nul
   return null;
 }
 
-/** Has it missed every floor? Then it never comes down. */
-const lost = (m: Mine): boolean => m.y < LOST;
+/** Has it missed every floor? Then it never comes down. Or has it come down in the lava? That swallows it. */
+const lost = (m: Mine, arena: Arena): boolean => m.y < LOST || (!m.flying && arena.lava !== null && swallows(arena, m.y));
 
 /** Where it comes down if no car gets in its way, and after how many ticks. null: nowhere. For show: the rules find out when it is there. */
 export function landingOf(m: Mine, arena: Arena, tuning: Tuning): (Point & { ticks: number }) | null {
   const ahead = { ...m };
   let ticks = 0;
-  for (; ticks < LONGEST && ahead.flying && !lost(ahead); ticks++) fly(ahead, [], arena, tuning);
-  return lost(ahead) ? null : { x: ahead.x, y: ahead.y, z: ahead.z, ticks };
+  for (; ticks < LONGEST && ahead.flying && !lost(ahead, arena); ticks++) fly(ahead, [], arena, tuning);
+  return lost(ahead, arena) ? null : { x: ahead.x, y: ahead.y, z: ahead.z, ticks };
 }
 
 /** Straight into a car: it goes off at once, unless something around the car has a say in that. */
@@ -171,6 +172,8 @@ function meet(world: World, m: Mine, { car, rim }: Met, arena: Arena, tuning: Tu
   const { id: shot, owner: by, x, y, z } = m;
   if (has(car, 'mirror')) { // back to where its owner is now, and from here on it belongs to the car with the mirror
     events.push({ type: 'mirrored', car: car.id, by, shot, x, y, z });
+    const hit = shieldOf(car, tuning);
+    if (hit) strain(world, car, hit, m, arena, tuning, events);
     const from = world.cars[by];
     m.owner = car.id;
     throwTo(m, { x: from.x, y: from.y, z: from.z }, tuning);
@@ -181,7 +184,7 @@ function meet(world: World, m: Mine, { car, rim }: Met, arena: Arena, tuning: Tu
     world.mines = world.mines.filter((o) => o !== m);
     const d = Math.hypot(m.vx, m.vy, m.vz) || 1;
     events.push({ type: 'stopped', car: car.id, by, shot, model: world.cars[by].model, x, y, z, dx: m.vx / d, dy: m.vy / d, dz: m.vz / d });
-    strain(world, car, shield, m.damage, arena, tuning, events);
+    strain(world, car, shield, m, arena, tuning, events);
     return;
   }
   m.arm = 0;
@@ -210,7 +213,7 @@ export function stepMines(world: World, arena: Arena, tuning: Tuning, events: Si
     if (m.flying) {
       const met = fly(m, world.cars, arena, tuning);
       if (met) meet(world, m, met, arena, tuning, events);
-      else if (lost(m)) world.mines = world.mines.filter((o) => o !== m);
+      else if (lost(m, arena)) world.mines = world.mines.filter((o) => o !== m);
       else if (!m.flying) events.push({ type: 'mineSet', owner: m.owner, mine: m.id, x: m.x, y: m.y, z: m.z });
       continue;
     }

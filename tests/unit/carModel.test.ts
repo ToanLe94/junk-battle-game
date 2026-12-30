@@ -10,7 +10,7 @@ import { Scene } from '@babylonjs/core/scene';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { DEG, wrapAngle } from '../../src/game/math';
 import { launch } from '../../src/game/moves';
-import { FRONT_WHEEL_ANGLE, type BodyFrame } from '../../src/render/carBody';
+import { FRONT_WHEEL_ANGLE, GHOST, type BodyFrame } from '../../src/render/carBody';
 import { ModelBody, buildCarModel, type CarModel } from '../../src/render/carModel';
 import { CarShadows } from '../../src/render/carShadows';
 import { CarView } from '../../src/render/carView';
@@ -478,6 +478,79 @@ describe('a car built from a model', () => {
     }
   });
 
+  it.each([['toilet', true], ['toaster', false]] as const)('[M15] %s: a car that hides is not there for anybody else, and casts no shadow, but for the moment after a hit, when all of it lights up', (id, modelled) => {
+    const model = modelled ? toilet : undefined;
+    const shadows: unknown[] = [];
+    const parts = { wheel: new Mesh('wheel', scene), shadows: { add: (shadow: unknown) => shadows.push(shadow) } as unknown as CarShadows };
+    const view = new CarView(0, tuning.cars.findIndex((c) => c.id === id), tuning, '#ff8a3d', parts, scene, materials, new Map(model ? [[id, model]] : []));
+    seen = view;
+    const now = new Stage([[tuning.cars.findIndex((c) => c.id === id), 3, -2, 0.5]]).car(0);
+    const root = scene.getTransformNodeByName('chassis0')!.parent as TransformNode;
+    const draw = (own = false) => {
+      shadows.length = 0;
+      view.update(now, now, now, 1 / 60, flat, tuning, { x: now.x, y: 5, z: now.z - 5 }, own ? { aim: { yaw: 0, pitch: 0 } } : undefined);
+    };
+    const body = () => root.getChildMeshes(false).filter((m) => !m.name.startsWith('wheel') && !m.name.startsWith('glass'));
+    const paint = model ? model.material : materials.paint;
+    draw();
+    expect([root.isEnabled(), shadows.length]).toEqual([true, 1]);
+    now.effects = [{ kind: 'cloak', time: 600, amount: 0 }];
+    draw();
+    expect([root.isEnabled(), shadows.length]).toEqual([false, 0]);
+    // Something hits it: there it is, white from end to end, for a quarter of a second.
+    view.hit();
+    let lit = 0;
+    for (; lit < 60; lit++) {
+      draw();
+      if (!root.isEnabled()) break;
+      for (const mesh of body()) expect(mesh.material, mesh.name).toBe(materials.white);
+    }
+    expect(lit).toBe(15);
+    // When it shows again it is itself.
+    now.effects = [];
+    draw();
+    expect([root.isEnabled(), shadows.length]).toEqual([true, 1]);
+    for (const mesh of body()) expect(mesh.material, mesh.name).toBe(paint);
+    // One that is out is not hidden: its wreck falls as ever.
+    now.effects = [{ kind: 'cloak', time: 600, amount: 0 }];
+    Object.assign(now, { alive: false });
+    view.sink();
+    draw();
+    expect(root.isEnabled()).toBe(true);
+  });
+
+  it('[M15] what its own driver sees of a car that hides is less than half of it, and enough to know where it is', () => {
+    expect(GHOST).toBeLessThan(0.5);
+    expect(GHOST).toBeGreaterThan(0.2);
+  });
+
+  it.each([['toilet', true], ['toaster', false]] as const)('[M15] %s: its own driver sees through it: only its outside, without wheels, and back to paint when it shows again', (id, modelled) => {
+    const model = modelled ? toilet : undefined;
+    const { view, now, root } = shown(id, model);
+    const draw = () => view.update(now, now, now, 1 / 60, flat, tuning, { x: now.x, y: 5, z: now.z - 5 }, { aim: { yaw: 0, pitch: 0 } });
+    const wheels = () => root.getChildMeshes(false).filter((m) => m.name.startsWith('wheel'));
+    const body = () => root.getChildMeshes(false).filter((m) => !m.name.startsWith('wheel') && !m.name.startsWith('glass'));
+    expect(wheels()).toHaveLength(4);
+    now.effects = [{ kind: 'cloak', time: 600, amount: 0 }];
+    draw();
+    expect(root.isEnabled()).toBe(true);
+    const ghost = model ? model.ghost : materials.fadedPaint;
+    for (const mesh of body()) expect(mesh.material, mesh.name).toBe(ghost);
+    expect(ghost.needDepthPrePass).toBe(true); // or the driver and the seats would show through the body
+    if (model) expect([model.ghost.alpha, model.ghost.diffuseTexture, model.material.alpha]).toEqual([GHOST, model.material.diffuseTexture, 1]);
+    else for (const mesh of body()) expect(mesh.visibility).toBe(GHOST);
+    for (const wheel of wheels()) expect(wheel.isVisible, wheel.name).toBe(false);
+    // A hit still makes it flash.
+    view.hit();
+    draw();
+    for (const mesh of body()) expect(mesh.material, mesh.name).toBe(materials.white);
+    now.effects = [];
+    for (let i = 0; i < 10; i++) draw();
+    for (const mesh of body()) expect(mesh.material, mesh.name).toBe(model ? model.material : materials.paint);
+    for (const mesh of body()) expect(mesh.visibility).toBe(1);
+    for (const wheel of wheels()) expect(wheel.isVisible, wheel.name).toBe(true);
+  });
+
   it('[M9] the drum of Máy Giặt turns as long as one of its skills runs, and comes to rest', () => {
     const { now, frames, part } = shown('washingMachine', washer);
     const angle = () => part('drum').rotation.z;
@@ -661,7 +734,7 @@ describe('a model with turned and scaled parts', () => {
     data.positions = [0, 0, 0, 1, 0, 0, 0, 1, 0];
     data.indices = [0, 1, 2];
     data.applyToMesh(shape);
-    const { body, place, show } = car({ parts, meshes: [shape], near: [3], material: toilet.material, roof: 1 });
+    const { body, place, show } = car({ parts, meshes: [shape], near: [3], material: toilet.material, ghost: toilet.ghost, roof: 1 });
     show({});
     // At rest it points backwards, at half the size.
     near(body.muzzles(0, 0)[0], [0.5 - 0.5 * (0.2 + 0.1), 2 + 0.5 * (0.4 + 0.05), -1 - 0.5 * (0.6 + 1.5)], 'at rest');

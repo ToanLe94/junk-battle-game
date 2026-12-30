@@ -1,5 +1,6 @@
+import { swallows, type Arena } from './arena';
 import type { CarState } from './car';
-import { has, strongest } from './effects';
+import { has, ignite, slow, strongest } from './effects';
 import type { SimEvent } from './events';
 import { shieldOf } from './kit';
 import { DT, toTicks } from './math';
@@ -7,14 +8,15 @@ import type { Tuning } from './tuning';
 
 /**
  * `blast` is anything that goes off, `cone` what comes out of the front of a car, `stab` a knife from a trap, `grind` a shield that
- * hurts whoever comes close. `fall` is the abyss below an arena.
+ * hurts whoever comes close. `fall` is the abyss below an arena, `lava` what runs through one, `bomb` one from the sky, `thunder` the
+ * lightning that somebody has picked up.
  */
-export type Harm = 'shot' | 'mine' | 'blast' | 'ram' | 'thing' | 'burn' | 'cone' | 'stab' | 'grind' | 'fall';
+export type Harm = 'shot' | 'mine' | 'blast' | 'ram' | 'thing' | 'burn' | 'cone' | 'stab' | 'grind' | 'fall' | 'bomb' | 'thunder' | 'lava';
 
 /** Whatever hurts all the time bites once in so many ticks. */
 export const BITE = toTicks(0.5);
 /** And this is what does. It takes a little many times over, so nobody is told about every single time. */
-export const STEADY: ReadonlySet<Harm> = new Set<Harm>(['burn', 'cone', 'grind']);
+export const STEADY: ReadonlySet<Harm> = new Set<Harm>(['burn', 'cone', 'grind', 'lava']);
 
 export interface Point {
   x: number;
@@ -22,13 +24,16 @@ export interface Point {
   z: number;
 }
 
-/** Take health away. `by` is the car that gets the credit. The knockout itself waits until the end of the tick. */
-export function hurt(c: CarState, amount: number, by: number, how: Harm, at: Point, tuning: Tuning, events: SimEvent[]): void {
-  if (!c.alive || c.hp <= 0 || amount <= 0) return; // whoever takes the last bit gets the knockout
+/**
+ * Take health away. `by` is the car that gets the credit, or -1: then it stays with whoever hurt this car last, who may have pushed
+ * it there. The knockout itself waits until the end of the tick. Returns whether any of it got through to the car.
+ */
+export function hurt(c: CarState, amount: number, by: number, how: Harm, at: Point, tuning: Tuning, events: SimEvent[]): boolean {
+  if (!c.alive || c.hp <= 0 || amount <= 0) return false; // whoever takes the last bit gets the knockout
   const { x, y, z } = at;
   if (has(c, 'invulnerable')) {
     events.push({ type: 'blocked', car: c.id, by, x, y, z });
-    return;
+    return false;
   }
   const { cut = 0, absorb } = shieldOf(c, tuning) ?? {};
   amount *= 1 - cut;
@@ -39,19 +44,46 @@ export function hurt(c: CarState, amount: number, by: number, how: Harm, at: Poi
     amount -= taken;
     if (shield.amount <= 0) c.effects = c.effects.filter((e) => e !== shield);
     events.push({ type: 'absorbed', car: c.id, by, left: shield.amount, x, y, z });
-    if (amount <= 0) return;
+    if (amount <= 0) return false;
   }
   c.hp -= Math.min(c.hp, amount);
-  c.hitBy = by;
-  c.hitTime = tuning.rules.creditTime;
+  if (by >= 0) [c.hitBy, c.hitTime] = [by, tuning.rules.creditTime];
   events.push({ type: 'hurt', car: c.id, by, how, amount, x, y, z });
+  return true;
 }
 
-/** What the fire on a car does to it on this tick. The credit goes to whoever lit it. */
+/** Ticks that a push counts for less than a hit. A bot does not take fright at one. */
+const GENTLE = 20;
+
+/**
+ * Whoever pushes, pulls or throws a car gets the credit if it goes over the edge after that, although nothing of it has hurt. Call it
+ * only where there is an edge to go over.
+ */
+export function blame(c: CarState, by: number, tuning: Tuning): void {
+  if (by < 0 || by === c.id) return;
+  c.hitBy = by;
+  c.hitTime = Math.max(c.hitTime, tuning.rules.creditTime - GENTLE);
+}
+
+/** Whoever comes out of the lava goes on burning for so many ticks, so it bites at least once. */
+const AFTERGLOW = toTicks(0.6);
+/** So long after that whoever has pushed a car in still gets the credit. */
+const GUILT = toTicks(1);
+
+/** The lava sets on fire whoever drives in it, and holds them back. How long it takes them to get out is their business, not that of whoever has pushed them in. */
+export function scald(c: CarState, arena: Arena, tuning: Tuning): void {
+  if (!arena.lava || !c.grounded || !swallows(arena, c.y)) return;
+  ignite(c, (tuning.cars[c.model].hp * arena.lava.burn) / 100, AFTERGLOW, -1);
+  slow(c, arena.lava.slow, AFTERGLOW, -1);
+  if (c.hitTime > 0) c.hitTime = Math.max(c.hitTime, GUILT);
+}
+
+/** What the fire on a car does to it on this tick. The credit goes to whoever lit it. Nobody has lit the lava. */
 export function stepBurn(c: CarState, tick: number, tuning: Tuning, events: SimEvent[]): void {
   const fire = strongest(c, 'burn');
   if (!fire || (tick + c.id) % BITE !== 0 || has(c, 'invulnerable')) return;
-  hurt(c, fire.amount * BITE * DT, fire.by ?? -1, 'burn', { x: c.x, y: c.y + 1, z: c.z }, tuning, events);
+  const { by = -1 } = fire;
+  hurt(c, fire.amount * BITE * DT, by, by < 0 ? 'lava' : 'burn', { x: c.x, y: c.y + 1, z: c.z }, tuning, events);
 }
 
 /** Who gets the credit if this car goes out now: the last one that hurt it or pushed it to the edge, if that was not too long ago, or -1. */

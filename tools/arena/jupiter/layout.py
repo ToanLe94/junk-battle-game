@@ -115,6 +115,7 @@ def seen(place):
 
 RINGS = {'south': (0.1, 0.4, 4.6), 'southeast': (0.8, 2.7, 4.0)}                                    # and how wide
 MARKS = {'west': [(4.6, 6.5, 40), (-1.5, -6.0, 100)], 'east': [(6.8, 6.4, 60)], 'hub': [(2.6, -0.6, 70), (4.6, -1.8, 100)]}        # and how they are turned
+TOWERS = {'north': 5.9, 'southeast': -5.1, 'south': 5.8}          # how they are turned, in degrees
 GATE = 187          # the side of the south deck where the ramp comes up that leads into the arena
 
 

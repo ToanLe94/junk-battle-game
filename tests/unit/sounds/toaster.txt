@@ -6,7 +6,7 @@ Pháo Bánh Mì Nướng
   on a car: toast 1/1, toastHit (away) 2× 1/1
   on a wall: toast 1/1, toastWall (away) 2× 1/1
   into the air: toast 1/1
-  on a strong shield like its own: springBack (away) 2× 1/1, toast 1/1, toastHit 2× 1/1
+  on a strong shield like its own: breadBurst (away) 1/1, springBack (away) 2× 1/1, toast 1/1, toastHit 2× 1/1
 
 Bánh Mì Bơ Khổng Lồ
   is hurled: hurl 1/1
@@ -42,7 +42,7 @@ Giáp Vỏ Bánh Mì
 Giáp Vỏ Bánh Mì (Nộ)
   begins: crustUp 1.15/0.85
   goes on: nothing
-  is hit: iceHit (away) 1/1, springBack 1/1
+  is hit: breadBurst 1/1, iceHit (away) 1/1, springBack 1/1
   until it is over: crustDown 1/1
   after that: nothing
 

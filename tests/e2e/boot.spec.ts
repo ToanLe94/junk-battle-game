@@ -19,7 +19,7 @@ test('starts and draws the arena @boot', async ({ page }) => {
 
 test('starts in the menu, and the bots wait until the player has read it @boot', async ({ page }) => {
   await openMenu(page, 'bots=9');
-  const play = page.getByRole('button', { name: 'Bấm để chơi' });
+  const play = page.getByRole('button', { name: 'Vào trận' });
   await expect(play).toBeVisible();
   expect(await page.evaluate(() => window.game!.scene)).toBe('menu');
   await frames(page, 5);
@@ -35,7 +35,7 @@ test.describe('when a frame goes wrong', () => {
     const said: string[] = [];
     page.on('console', (m) => m.type() === 'error' && said.push(m.text()));
     await openMenu(page);
-    await page.getByRole('button', { name: 'Bấm để chơi' }).click();
+    await page.getByRole('button', { name: 'Vào trận' }).click();
     await page.evaluate(() => {
       const { prototype } = WebGL2RenderingContext;
       const { drawElementsInstanced } = prototype;

@@ -1,4 +1,4 @@
-import type { Arena } from './arena';
+import { overlap, type Arena } from './arena';
 import { calm, groundSpeed, type CarState } from './car';
 import { control } from './effects';
 import { DT, approach, toTicks } from './math';
@@ -72,6 +72,23 @@ export function steerLeap(c: CarState, height: number, distance: number, arena: 
 export function drag(c: CarState, vx: number, vz: number): void {
   c.x += vx * DT;
   c.z += vz * DT;
+}
+
+/**
+ * The same, but no deeper into anything solid than the car is: what holds a car for a while would press it into a wall faster than
+ * the wall lets go of it. Where the way is barred it slides along.
+ */
+export function haul(c: CarState, vx: number, vz: number, arena: Arena, tuning: Tuning): void {
+  const { stepUpHeight, bodyHeight } = tuning.handling;
+  const { radius } = tuning.cars[c.model];
+  const deep = (x: number, z: number): number => overlap(arena, x, z, c.y, radius, stepUpHeight, bodyHeight);
+  const now = Math.max(0, deep(c.x, c.z));
+  for (const [dx, dz] of [[vx * DT, vz * DT], [vx * DT, 0], [0, vz * DT]]) {
+    if (deep(c.x + dx, c.z + dz) > now) continue;
+    c.x += dx;
+    c.z += dz;
+    return;
+  }
 }
 
 /** Two drivers trade cars: model, health, skills and whatever is stuck to them. Each stays where they are, as fast as they were. */

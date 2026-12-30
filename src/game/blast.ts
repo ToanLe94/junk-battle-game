@@ -1,6 +1,6 @@
 import type { Arena } from './arena';
 import type { CarState } from './car';
-import { hurt, type Harm, type Point } from './damage';
+import { blame, hurt, type Harm, type Point } from './damage';
 import { slow } from './effects';
 import type { SimEvent } from './events';
 import { DT } from './math';
@@ -42,11 +42,12 @@ export function blast(
     hurt(c, hit ? hit.damage : splash, by, how, { x: c.x, y: c.y + size.height / 2, z: c.z }, tuning, events);
 
     if (!push && !slip) continue;
-    // The one that was hit flies on with the thing, the others away from it. In the very middle, where a whirl holds a car, there
-    // is no such way: it goes where its nose points.
+    // The one that was hit flies on with the thing, the others away from it. In the very middle, where the vortex of a trap has
+    // drawn a car, there is no such way: it goes where its nose points.
     const [wx, wz] = hit ? [hit.dx, hit.dz] : far > 1e-6 ? [dx, dz] : [Math.sin(c.yaw), Math.cos(c.yaw)];
     const flat = Math.hypot(wx, wz) || 1;
     const v = push / mass;
+    if (arena.abyss && push) blame(c, by, tuning);
     impulse(c, (wx / flat) * v, lift / mass, (wz / flat) * v, slip, tuning);
   }
 }

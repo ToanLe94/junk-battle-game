@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { neutralInput, type CarInput } from '../../src/game/car';
-import { slow } from '../../src/game/effects';
+import { slow, strongest } from '../../src/game/effects';
 import type { SimEvent } from '../../src/game/events';
+import { dropItem } from '../../src/game/items';
 import { DT } from '../../src/game/math';
-import { isTrail, type Pool } from '../../src/game/pools';
-import { DEFENSE, FAN, MOVE, TRAP, type ShieldSkill } from '../../src/game/tuning';
+import { isTrail, isWhirl, type Pool } from '../../src/game/pools';
+import { usePower } from '../../src/game/powers';
+import { DEFENSE, FAN, HAZARDS, KINDS, MOVE, RAPID, SHACKLE, THUNDER, TRAP, powerOf, type HazardId, type ShieldSkill } from '../../src/game/tuning';
 import { placeCar } from '../../src/game/unstick';
 import type { World } from '../../src/game/world';
 import { Desk } from '../../src/net/desk';
@@ -219,11 +221,21 @@ describe('telling everything once', () => {
 
   it('[N4] two blasts of one car, two cars in one trap: each of them is news', () => {
     const desk = new Desk();
-    const blast = (slot: 'attack' | 'trap'): SimEvent => ({ type: 'blast', car: 0, model: MICROWAVE, slot, reach: 5, ...at });
+    const blast = (slot: 'attack' | 'trap', pool = 0): SimEvent => ({ type: 'blast', car: 0, model: MICROWAVE, slot, reach: 5, pool, ...at });
     const caught = (car: number): SimEvent => ({ type: 'caught', car, by: 0, pool: 401, ...at });
     expect(desk.news([blast('attack'), caught(1)], 100)).toHaveLength(2);
     expect(desk.news([blast('trap'), caught(2)], 110)).toHaveLength(2);
     expect(desk.news([blast('attack'), blast('trap'), caught(1), caught(2)], 112)).toEqual([]);
+  });
+
+  it('[N4] two whirls of one car that let go half a second apart, or in the same tick: each of them is news, once', () => {
+    const desk = new Desk();
+    const whirl = (pool: number): SimEvent => ({ type: 'blast', car: 0, model: 0, slot: 'attack', reach: 6, pool, ...at });
+    expect(desk.news([whirl(501)], 100)).toHaveLength(1);
+    expect(desk.news([whirl(501)], 112)).toEqual([]); // told again by the server
+    expect(desk.news([whirl(502)], 130)).toHaveLength(1); // with Hồi Chiêu Liên Tục it throws one every 30 ticks
+    expect(desk.news([whirl(503), whirl(504)], 131)).toHaveLength(2);
+    expect(desk.news([whirl(502), whirl(503), whirl(504)], 140)).toEqual([]);
   });
 
   it('[N4] a skill that has begun again is news, also when only the server knew of it', () => {
@@ -231,6 +243,17 @@ describe('telling everything once', () => {
     expect(guess(desk, [skill(true, MOVE)], 100)).toHaveLength(1);
     expect(desk.news([skill(true, MOVE)], 103)).toEqual([]); // that was the one
     expect(desk.news([skill(true, MOVE)], 115)).toHaveLength(1);
+  });
+
+  it('[N4] a car that is thrown out by a shield is told of once, and again when it is thrown again as soon as it is down', () => {
+    const desk = new Desk();
+    const about = (type: 'tossed' | 'held', car = 1): SimEvent => ({ type, car, by: 0, ...at });
+    expect(guess(desk, [about('tossed'), about('held')], 100)).toHaveLength(2);
+    expect(desk.news([about('tossed'), about('held')], 109)).toEqual([]); // the server, a little later
+    expect(desk.news([about('tossed', 2), about('held', 2)], 110)).toHaveLength(2); // that is another car
+    // Against a wall a heavy car is in the air for 17 ticks. Wheels that are held stay so for longer than a second.
+    expect(guess(desk, [about('tossed')], 118)).toHaveLength(1);
+    expect(guess(desk, [about('held')], 118)).toEqual([]);
   });
 
   it('[N4] health is only told by the server, so it is always news', () => {
@@ -403,7 +426,7 @@ describe('a match over a bad connection', () => {
   });
 
   it('[N2] traps lie in the same place for everybody', () => {
-    let looks = 0;
+    let [looks, early] = [0, 0];
     for (const m of matches) {
       for (const { pools } of m.clients) {
         for (const [tick, seen] of pools) {
@@ -413,7 +436,12 @@ describe('a match over a bad connection', () => {
           for (const p of real) {
             if (p.age < 48) continue;
             const q = seen.find((o) => o.id === p.id)!;
-            expect(q, `${p.id} at ${tick}`).toBeDefined();
+            if (!q) {
+              // Whoever has as many as they may loses the oldest with the next one, and that can open here a moment before it does there.
+              expect(real.find((o) => !isTrail(o) && o.owner === p.owner)!.id, `${p.id} at ${tick}`).toBe(p.id);
+              early++;
+              continue;
+            }
             expect([q.age, q.grow, q.owner, q.model, q.slot, q.strong]).toEqual([p.age, p.grow, p.owner, p.model, p.slot, p.strong]);
             expect(Math.max(Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z), Math.hypot(p.x2 - q.x2, p.y2 - q.y2, p.z2 - q.z2))).toBeLessThan(0.15);
             looks++;
@@ -422,6 +450,7 @@ describe('a match over a bad connection', () => {
       }
     }
     expect(looks).toBeGreaterThan(10_000);
+    expect(early / looks).toBeLessThan(0.002);
   });
 
   it('[N2] a trail of fire or ice grows behind its car on every screen, and nobody sees one that is not there', () => {
@@ -478,12 +507,13 @@ describe('a match without a delay', () => {
     expect(share(own, 0.98)).toBeLessThan(0.01);
     expect(share(m.errors(false, 1, 0), 0.9)).toBeLessThan(0.06);
     // An own trap is there as soon as it is thrown, one of the others a few ticks later. So is what an item makes possible: only
-    // the server knows who has picked one up, until the next snapshot.
+    // the server knows who has picked one up, until the next snapshot. And so is the whirl of a giant thing, also one's own: where
+    // that breaks depends on where the others are.
     const fresh = (car: number, tick: number) => m.events.some(({ e, tick: t }) => e.type === 'taken' && e.car === car && tick >= t && tick - t < 12);
     for (const { pools, seat } of m.clients) {
       for (const [tick, seen] of pools) {
         for (const p of m.pools.get(tick) ?? []) {
-          if ((p.owner !== seat && p.age < 12) || fresh(p.owner, tick)) continue;
+          if (((p.owner !== seat || isWhirl(p)) && p.age < 12) || fresh(p.owner, tick)) continue;
           const q = seen.find((o) => o.id === p.id)!;
           expect(q, `${p.id} at ${tick}`).toBeDefined();
           expect(Math.max(Math.hypot(p.x - q.x, p.z - q.z), Math.hypot(p.x2 - q.x2, p.z2 - q.z2))).toBeLessThan(0.2);
@@ -541,9 +571,10 @@ describe('a trail over a jump', () => {
 
 describe('one car against another', () => {
   const line = { ping: 0.15, jitter: 0, loss: 0 };
-  /** The first two stand this far apart, nose to nose, and the third one looks on. Then each does this. */
+  /** The first two stand this far apart, nose to nose, and the third one looks on. `prepare` changes something about their match. Then each does this. */
   function face(
     models: number[], apart: number, inputs: (seat: number, since: number) => Partial<CarInput>, seconds = 2.5, rage: Partial<Record<number, number>> = {},
+    prepare: (world: World) => void = () => undefined,
   ): NetMatch {
     let start = Infinity;
     const m = new NetMatch({
@@ -552,6 +583,7 @@ describe('one car against another', () => {
     }).run(1);
     m.host.world.cars.slice(0, 2).forEach((c, i) => placeCar(c, { x: 0, y: 0, z: 40 + i * apart, yaw: i * Math.PI }));
     for (const [seat, kind] of Object.entries(rage)) m.rage(Number(seat), kind!);
+    prepare(m.host.world);
     m.run(0.5);
     start = m.host.world.tick + 20;
     return m.run(seconds);
@@ -625,6 +657,27 @@ describe('one car against another', () => {
     for (const i of [0, 2]) expect(screens[i][0]).toBeGreaterThan(real[0] + 5);
   });
 
+  it('[N4] a ball of water throws somebody out: the two see it at once, the third one when the server says so, and everybody once', () => {
+    const drive = (seat: number, since: number) => ({ defense: seat === 0 && since === 0, throttle: seat === 1 && since > 0 && since < 60 ? 1 : 0 });
+    const m = face([ARMED, PAN, 3], 16, drive, 3, { 0: DEFENSE });
+    const { real, screens } = told(m, 'tossed');
+    expect(real).toHaveLength(1);
+    expect(screens.map((ticks) => ticks.length)).toEqual([1, 1, 1]);
+    for (const i of [0, 1]) expect(Math.abs(screens[i][0] - real[0]), `screen ${i}`).toBeLessThan(3);
+    expect(screens[2][0]).toBeGreaterThan(real[0] + 5);
+    expect(screens[2][0]).toBeLessThan(real[0] + 25);
+    for (const { guest } of m.clients) expect(guest.world.cars[1].z).toBeCloseTo(m.host.world.cars[1].z, 0);
+  });
+
+  it('[N4] the ice of Tủ Lạnh takes hold of a car at once on its own screen, and on the others when the server says so', () => {
+    const m = face([FRIDGE, PAN, 3], 12, (seat, since) => ({ defense: seat === 0 && since === 0, throttle: seat === 1 && since > 0 ? 1 : 0 }), 2.5, { 0: DEFENSE });
+    const { real, screens } = told(m, 'held');
+    expect(real).toHaveLength(1);
+    expect(screens.map((ticks) => ticks.length)).toEqual([1, 1, 1]);
+    expect(Math.abs(screens[1][0] - real[0])).toBeLessThan(3);
+    for (const i of [0, 2]) expect(screens[i][0]).toBeGreaterThan(real[0] + 5);
+  });
+
   it('[N4] knives that jump out are told of when they do, and not twice', () => {
     const m = face([BOARD, ARMED, 3], 14, (seat, since) => ({ trap: seat === 0 && since === 0, throttle: seat === 1 && since > 20 ? 1 : 0 }), 4, { 0: TRAP });
     const { real, screens } = told(m, 'stab');
@@ -649,8 +702,8 @@ describe('one car against another', () => {
     const at = { x: 3, y: 50, z: 30 }; // up there nothing else happens
     const about: SimEvent[] = [
       { type: 'laid', car: 0, pool: 77_001, shot: 77_101, model: 1, strong: false, ...at }, { type: 'taken', car: 0, kind: 1, ...at },
-      { type: 'blast', car: 0, model: MICROWAVE, slot: 'attack', reach: 4, ...at }, { type: 'blast', car: 0, model: MICROWAVE, slot: 'trap', reach: 4, ...at },
-      { type: 'blast', car: 0, model: MICROWAVE, slot: 'defense', reach: 4, ...at }, { type: 'hurt', car: 0, by: 1, how: 'shot', amount: 1, ...at },
+      { type: 'blast', car: 0, model: MICROWAVE, slot: 'attack', reach: 4, pool: 0, ...at }, { type: 'blast', car: 0, model: MICROWAVE, slot: 'trap', reach: 4, pool: 70001, ...at },
+      { type: 'blast', car: 0, model: MICROWAVE, slot: 'defense', reach: 4, pool: 0, ...at }, { type: 'hurt', car: 0, by: 1, how: 'shot', amount: 1, ...at },
     ];
     for (const seat of (m.host as unknown as { seats: { events: SimEvent[] }[] }).seats) seat.events.push(...about);
     m.run(0.3);
@@ -727,7 +780,7 @@ describe('one car against another', () => {
     expect(hits.screens.map((ticks) => ticks.length)).toEqual([1, 1, 1].map(() => hits.real.length));
   });
 
-  it.each([['leaps', TOASTER, 3], ['hops along', PAN, 2], ['flies', BASIN, 5]] as const)('[N1] a car that %s goes up and down on the screens of the others too, without a jerk', (_, model, high) => {
+  it.each([['leaps', TOASTER, 3], ['leaps over everybody', PAN, 6], ['flies', BASIN, 5]] as const)('[N1] a car that %s goes up and down on the screens of the others too, without a jerk', (_, model, high) => {
     const m = face([model, 3, 3], 40, (seat, since) => ({ move: seat === 0 && since === 0, throttle: seat === 0 && since > 0 ? 1 : 0 }), 3, { 0: MOVE });
     const { drawn } = m.clients[2];
     const { tick: from } = m.events.find(({ e }) => e.type === 'skill')!;
@@ -810,6 +863,169 @@ describe('one car against another', () => {
     expect(slides).toBeGreaterThan(20);
     expect(m.errors(true, 1.5, 0).at(-1)).toBeLessThan(0.02);
   });
+
+  /** A trap from the sky that has just landed between the first two, on their line or a little to the side. */
+  const fallen = (id: HazardId, z: number, x = 0, life = Infinity) => (world: World): void => {
+    dropItem(world, KINDS.length + HAZARDS.indexOf(id), { x, y: 0, z }, 1, track, tuning);
+    const item = world.items.at(-1)!;
+    item.life = Math.min(item.life, life);
+  };
+  const root = (m: { world: World }, car: number) => strongest(m.world.cars[car], 'root');
+
+  it.each(['gum', 'rope', 'chain'] as const)('[I25] %s from the sky ties a car up at once on its own screen, and on the others when the server says so, for as long as there', (id) => {
+    const m = face([ARMED, ARMED, 3], 17, (seat, since) => ({ throttle: seat === 1 && since > 20 ? 1 : 0 }), 2.5, {}, fallen(id, 47));
+    const { real, screens } = told(m, 'snared');
+    expect(real).toHaveLength(1);
+    expect(screens.map((ticks) => ticks.length)).toEqual([1, 1, 1]);
+    expect(Math.abs(screens[1][0] - real[0])).toBeLessThan(3);
+    for (const i of [0, 2]) {
+      expect(screens[i][0]).toBeGreaterThan(real[0] + 5);
+      expect(screens[i][0]).toBeLessThan(real[0] + 25);
+    }
+    const ends = m.host.world.tick + root(m.host, 1)!.time;
+    for (const { guest, shown } of m.clients) {
+      expect(guest.world.items).toEqual([]);
+      expect(root(guest, 1)).toMatchObject({ amount: KINDS.length + HAZARDS.indexOf(id), by: -1 }); // so every screen draws the right thing around it
+      expect(guest.world.tick + root(guest, 1)!.time).toBe(ends);
+      expect(shown.find(({ e }) => e.type === 'snared')!.e).toMatchObject({ car: 1, held: true, x: 0, z: 47 }); // where it lay, and not where the car is
+    }
+    expect(m.errors(true, 1.5, 0).at(-1)).toBeLessThan(0.02);
+  });
+
+  it('[I25] a bomb goes off at once for whoever drives into it and for the others when the server says so, once each. What it costs the server says', () => {
+    const m = face([ARMED, ARMED, 3], 17, (seat, since) => ({ throttle: seat === 1 && since > 20 ? 1 : 0 }), 2.5, {}, fallen('bomb', 50.5)); // the first one is out of its reach
+    const { real, screens } = told(m, 'boom');
+    expect(real).toHaveLength(1);
+    expect(screens.map((ticks) => ticks.length)).toEqual([1, 1, 1]);
+    expect(Math.abs(screens[1][0] - real[0])).toBeLessThan(3);
+    for (const i of [0, 2]) {
+      expect(screens[i][0]).toBeGreaterThan(real[0] + 5);
+      expect(screens[i][0]).toBeLessThan(real[0] + 25);
+    }
+    const hurt = told(m, 'hurt', (e) => e.type === 'hurt' && e.how === 'bomb');
+    expect(hurt.real).toHaveLength(1);
+    for (const ticks of hurt.screens) {
+      expect(ticks).toHaveLength(1);
+      expect(ticks[0]).toBeGreaterThan(real[0] + 5);
+    }
+    expect(m.host.world.cars[1].hp).toBe(70);
+    for (const { guest } of m.clients) expect([guest.world.cars[1].hp, guest.world.items]).toEqual([70, []]);
+  });
+
+  it('[I25] a bomb whose time is over goes off on every screen on the same tick as on the server', () => {
+    const m = face([ARMED, FRIDGE, 3], 10, () => ({}), 2.5, {}, fallen('bomb', 45, 4, 100));
+    const { real, screens } = told(m, 'boom');
+    expect(real).toHaveLength(1);
+    for (const ticks of screens) {
+      expect(ticks).toHaveLength(1);
+      expect(Math.abs(ticks[0] - real[0])).toBeLessThan(2);
+    }
+    // Both were in its reach. Their own screens throw them away from it on that same tick, too.
+    expect(told(m, 'hurt').real).toHaveLength(2);
+    expect(m.errors(true, 1.5, 0).at(-1)).toBeLessThan(0.02);
+  });
+
+  it('[I25] somebody drives at a bomb and brakes at the last moment: it goes off on no screen, though the others have seen them touch it', () => {
+    const reach = tuning.cars[ARMED].radius + tuning.hazardRules.reach;
+    const closest = (ticks: Iterable<{ x: number; z: number }[]>) => Math.min(...[...ticks].map((cars) => Math.hypot(cars[1].x, cars[1].z - 44)));
+    let fooled = 0;
+    for (let brake = 60; brake < 100; brake++) {
+      const m = face([ARMED, ARMED, 3], 17, (seat, since) => ({ throttle: seat === 1 && since > 10 ? (since > brake ? -1 : 1) : 0 }), 2, {}, fallen('bomb', 44));
+      const { real, screens } = told(m, 'boom');
+      if (real.length > 0) break; // that was too late
+      expect(closest(m.truth.values()), `${brake}`).toBeGreaterThan(reach);
+      if (closest(m.clients[0].drawn.values()) < reach) fooled++;
+      expect(screens, `${brake}`).toEqual([[], [], []]);
+      for (const { guest } of m.clients) expect(guest.world.items).toHaveLength(1);
+    }
+    expect(fooled).toBeGreaterThan(0);
+  });
+
+  /** Car `i` has just picked one of these up. */
+  const picked = (i: number, kind: number) => (world: World): void => usePower(world, world.cars[i], kind, tuning);
+  /** Whoever takes it is in the middle, the second drives past, and the third stands there. */
+  const past = (seat: number): Partial<CarInput> => ({ throttle: seat === 1 ? 1 : 0, steer: seat === 1 ? 0.4 : 0 });
+
+  it.each([['Sét Đánh', THUNDER], ['Trói Chân Tất Cả', SHACKLE]] as const)('[I36] %s comes down on every screen on the same tick as on the server, once on every car', (_, kind) => {
+    const m = face([ARMED, PAN, 3], 25, past, 2.5, {}, picked(0, kind));
+    const { real, screens } = told(m, 'struck');
+    expect(real).toHaveLength(2);
+    expect(real[0]).toBe(real[1]);
+    // That is long enough for everybody to have heard of it before. A screen counts the tick on which it shows it, the server the one before that.
+    for (const ticks of screens) expect(ticks).toEqual([real[0] + 1, real[0] + 1]);
+    for (const { shown } of m.clients) {
+      const list = shown.flatMap(({ e }) => (e.type === 'struck' ? [[e.kind, e.car, e.by, e.safe]] : []));
+      expect(list.sort()).toEqual([[kind, 1, 0, false], [kind, 2, 0, false]]);
+    }
+    // Whoever drives sees their own car stop on that very tick, and nothing has to be put right afterwards.
+    expect(m.truth.get(real[0])![1].vz).toBeLessThan(-8);
+    expect(m.errors(true, 1.5, 0).at(-1)).toBeLessThan(0.02);
+  });
+
+  it('[I36] what the lightning costs the server says, once, a moment later', () => {
+    const m = face([ARMED, PAN, 3], 25, past, 2.5, {}, picked(0, THUNDER));
+    const [when] = told(m, 'struck').real;
+    const { real, screens } = told(m, 'hurt', (e) => e.type === 'hurt' && e.how === 'thunder' && e.by === 0);
+    expect(real).toEqual([when, when]);
+    for (const ticks of screens) {
+      expect(ticks).toHaveLength(2);
+      for (const tick of ticks) {
+        expect(tick).toBeGreaterThan(when + 5);
+        expect(tick).toBeLessThan(when + 25);
+      }
+    }
+    const { damage } = powerOf(THUNDER, tuning)!;
+    for (const { guest } of m.clients) expect(guest.world.cars.map((c, i) => tuning.cars[c.model].hp - c.hp - (i ? damage : 0))).toEqual([0, 0, 0]);
+  });
+
+  it('[I36] a lid that is closed at the last moment stops it on the screen of its driver at once, and on the others when they hear of it', () => {
+    const m = face([ARMED, ARMED, 3], 25, (seat, since) => ({ defense: seat === 1 && since >= -6 }), 2.5, {}, picked(0, THUNDER));
+    const [when] = told(m, 'struck').real;
+    expect(told(m, 'skill').real[0]).toBeLessThan(when); // in time
+    for (const [i, { shown, guest }] of m.clients.entries()) {
+      const mine = shown.filter(({ e }) => e.type === 'struck' && e.car === 1);
+      expect(mine).toHaveLength(1);
+      if (i === 1) expect(mine[0]).toMatchObject({ tick: when + 1, e: { safe: true } });
+      expect(shown.filter(({ e }) => e.type === 'hurt' && e.car === 1)).toEqual([]);
+      expect(guest.world.cars[1].hp).toBe(tuning.cars[ARMED].hp);
+    }
+  });
+
+  it('[I36] the irons hold for as long as on the server, and every screen knows what holds whom', () => {
+    const m = face([ARMED, PAN, 3], 25, past, 1.5, {}, picked(0, SHACKLE));
+    for (const car of [1, 2]) {
+      const ends = m.host.world.tick + root(m.host, car)!.time;
+      for (const { guest } of m.clients) {
+        expect(root(guest, car)).toMatchObject({ amount: SHACKLE, by: 0 });
+        expect(guest.world.tick + root(guest, car)!.time).toBe(ends);
+      }
+    }
+    for (const { guest } of m.clients) expect(root(guest, 0)).toBeUndefined();
+  });
+
+  it('[I36] whoever has every skill ready again in no time uses them on the same ticks as on the server, and everybody sees how long that lasts', () => {
+    // A trap, a dash and a lid again and again, as fast as they come.
+    const busy = (seat: number, since: number): Partial<CarInput> => (seat === 0 && since > -10 ? { trap: since % 4 < 2, defense: since % 4 < 2, aimYaw: since / 30, aimPitch: -0.1 } : {});
+    for (const model of [ARMED, BASIN]) {
+      const m = face([model, PAN, 3], 25, busy, 6, {}, picked(0, RAPID));
+      const mine = (list: { tick: number; e: SimEvent }[]) => list.flatMap(({ tick, e }) =>
+        (e.type === 'mineThrown' || e.type === 'sown' || (e.type === 'skill' && e.on)) && e.car === 0 ? [[tick, e.type]] : []);
+      const really = mine(m.events);
+      expect(really.filter(([, type]) => type !== 'skill').length).toBeGreaterThan(10);
+      expect(really.filter(([, type]) => type === 'skill').length).toBeGreaterThan(1);
+      // What happens at the very end has not arrived yet, or not happened there.
+      const last = m.host.world.tick - 30;
+      const until = (list: (string | number)[][], shift: number) => list.map(([tick, type]) => [Number(tick) - shift, type]).filter(([tick]) => Number(tick) < last);
+      expect(until(mine(m.clients[0].shown), 1)).toEqual(until(really, 0));
+      for (const { guest } of m.clients) {
+        const [here, there] = [guest, m.host].map(({ world }) => world.tick + strongest(world.cars[0], 'rapid')!.time);
+        expect(here).toBe(there);
+        const traps = (world: World) => [...world.mines, ...world.pools].filter((o) => o.owner === 0).length;
+        expect(traps(m.host.world)).toBe(5);
+        expect(Math.abs(traps(guest.world) - 5)).toBeLessThan(2);
+      }
+    }
+  });
 });
 
 describe('only the server decides', () => {
@@ -875,7 +1091,7 @@ describe('only the server decides', () => {
   });
 
   it('[N6] an item that is about to fall is a secret, and one that falls lands for everybody at the same time', () => {
-    const m = new NetMatch({ line: { ping: 0.15, jitter: 0, loss: 0 }, people: 2, models: [2, 2], arena: track, drive: () => neutralInput() }).run(12);
+    const m = new NetMatch({ line: { ping: 0.15, jitter: 0, loss: 0 }, people: 2, models: [2, 2], arena: track, drive: () => neutralInput() }).run(11.5);
     const landed = m.clients.map(({ shown }) => shown.filter(({ e }) => e.type === 'landed'));
     const really = m.events.length; // items that land do not travel: each client counts for itself
     expect(really).toBeGreaterThan(0);
@@ -884,7 +1100,7 @@ describe('only the server decides', () => {
     expect(landed[0][0].tick - 1).toBe(tuning.drops.first + tuning.drops.warning - 1);
     for (const { guest } of m.clients) {
       expect(guest.world.items.map(({ id, kind, life }) => [id, kind, life > 0])).toEqual(m.host.world.items.map(({ id, kind }) => [id, kind, true]));
-      expect(guest.world).toMatchObject({ bag: [], dropTime: 0, rngState: 0 });
+      expect(guest.world).toMatchObject({ bag: [], dropTime: 0, hazardBag: [], hazardTime: 0, powerBag: [], powerTime: 0, rngState: 0 });
     }
   });
 });

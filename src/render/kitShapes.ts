@@ -1,6 +1,6 @@
 import type { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
-import { cutout, mirrored, type Corner } from './moulds';
-import { BREAD, WOOD, type Rgb } from './palette';
+import { cutout, lathe, layer, mirrored, type Corner } from './moulds';
+import { BREAD, BUTTER, STEEL, WOOD, type Rgb } from './palette';
 import { HOT, Sculpt, TURN, WHITE, up, type Vec3 } from './sculpt';
 
 // Bread and wood, the way a blade went, and a coil (design/systems/effects.md, section 3). About 1 m big, like all shapes. What is
@@ -8,34 +8,52 @@ import { HOT, Sculpt, TURN, WHITE, up, type Vec3 } from './sculpt';
 
 const SLICE = mirrored([[0, -0.5], [0.4, -0.5], [0.46, -0.43], [0.44, 0.06], [0.5, 0.19], [0.48, 0.35], [0.38, 0.46], [0.22, 0.5], [0.07, 0.47], [0, 0.44]]);
 
-/** A slice of toast, 1 m wide and high, standing upright: a dark crust, and the marks of the grill. */
-export function toastData(): VertexData {
+const HEART: Corner = [0, -0.02];
+const THICK = 0.2;
+
+/** The crust with its line, and on both sides of it the bread. */
+function slice(line: number): Sculpt {
   const s = new Sculpt();
-  cutout(s, SLICE, [0, -0.02], 0.2, BREAD[2], [[1, BREAD[2]], [0.84, BREAD[1]], [0.62, BREAD[0]]]);
-  s.line(0.04, '#5a3015');
-  return s.data();
+  cutout(s, SLICE, HEART, THICK, BREAD[2], [[1, BREAD[2]]]);
+  s.line(line, '#5a3015');
+  for (const side of [-1, 1]) {
+    layer(s, SLICE, HEART, side * (THICK / 2 + 0.004), 0.84, BREAD[1]);
+    layer(s, SLICE, HEART, side * (THICK / 2 + 0.008), 0.62, BREAD[0]);
+  }
+  return s;
 }
 
-/** The crust of the same slice, with nothing in it: for whoever has to see through it. */
-export function crustData(): VertexData {
-  const s = new Sculpt();
-  const thick = 0.2;
-  const inner = SLICE.map(([x, y]): Corner => [0.86 * x, -0.02 + 0.88 * (y + 0.02)]);
-  const strip = (from: Corner[], to: Corner[], z1: number, z2: number, color: string) => {
-    for (let i = 0; i < from.length; i++) {
-      const k = (i + 1) % from.length;
-      s.face([[...from[i], z1], [...from[k], z1], [...to[k], z2], [...to[i], z2]], color);
-    }
-  };
-  s.outside = (x, y) => [x, y + 0.02, 0];
-  strip(SLICE, SLICE, -thick / 2, thick / 2, BREAD[2]);
-  s.outside = (x, y) => [-x, -y - 0.02, 0];
-  strip(inner, inner, -thick / 2, thick / 2, BREAD[1]);
-  for (const side of [-1, 1]) {
-    s.outside = () => [0, 0, side];
-    strip(SLICE, inner, (side * thick) / 2, (side * thick) / 2, BREAD[2]);
-  }
-  s.line(0.022, '#5a3015');
+/** A slice of toast, 1 m wide and high, standing upright, with a dark crust. */
+export const toastData = (): VertexData => slice(0.04).data();
+
+/** Butter that has melted on a slice, around the pat it comes from: two drops of it run down. */
+const MOLTEN: Corner[] = [
+  [0, 0.2], [0.14, 0.23], [0.25, 0.14], [0.27, 0], [0.22, -0.12], [0.21, -0.28], [0.17, -0.36], [0.11, -0.36], [0.08, -0.29], [0.045, -0.17],
+  [-0.03, -0.18], [-0.07, -0.4], [-0.09, -0.5], [-0.13, -0.54], [-0.18, -0.5], [-0.2, -0.4], [-0.2, -0.2], [-0.27, -0.08], [-0.29, 0.05], [-0.22, 0.17], [-0.11, 0.22],
+];
+
+/** A giant one for an armor: molten butter on its front, to +z, with a pat that has not melted yet, and the marks of the grill on its back. */
+export function slabData(): VertexData {
+  const s = slice(0.03);
+  const [front, heart] = [THICK / 2 + 0.012, [0.01, 0.12] as Corner];
+  const pool = MOLTEN.map(([x, y]): Corner => [heart[0] + x, heart[1] + y]);
+  layer(s, pool, heart, front, 1.13, BUTTER[2]);
+  layer(s, pool, heart, front + 0.006, 1, BUTTER[1]);
+  s.face([[-0.2, 0.2, front + 0.012], [-0.17, 0.25, front + 0.012], [-0.17, 0.05, front + 0.012], [-0.2, 0.08, front + 0.012]], '#fffbe0'); // it is wet
+  // The pat, a little askew
+  const corner = (x: number, y: number, z: number): Vec3 => [heart[0] + 0.03 + x - 0.25 * y, heart[1] + 0.02 + y + 0.25 * x, z];
+  const [a, b, z] = [0.12, 0.09, front + 0.09];
+  const pat: [number, number][] = [[-a, -b], [a, -b], [a, b], [-a, b]];
+  pat.forEach(([x, y], i) => {
+    const [u, v] = pat[(i + 1) % 4];
+    s.outside = () => [x + u, y + v, 0];
+    s.face([corner(1.12 * x, 1.12 * y, front), corner(1.12 * u, 1.12 * v, front), corner(u, v, z), corner(x, y, z)], BUTTER[2]);
+  });
+  s.outside = () => [0, 0, 1];
+  s.face(pat.map(([x, y]) => corner(x, y, z)), BUTTER[0]);
+  const back = -front;
+  s.outside = () => [0, 0, -1];
+  for (const x of [-0.18, 0, 0.18]) s.face([[x - 0.12, -0.24, back], [x - 0.07, -0.24, back], [x + 0.12, 0.24, back], [x + 0.07, 0.24, back]], BREAD[2]);
   return s.data();
 }
 
@@ -83,16 +101,21 @@ export function crescentData(): VertexData {
   return s.data({ normal: up });
 }
 
-/** What Chảo turns into: a coil 1 m high and wide, standing on 0. */
+const WIRE = '#ff8a2b';
+/**
+ * What Chảo has under its tail: a coil 1 m high and wide that stands on its foot, a plate of steel, at 0. It gets pressed together and
+ * drawn out a lot, and its wire with it, which is round when it is about as long as it is wide.
+ */
 export function springData(): VertexData {
   const s = new Sculpt();
-  const [turns, around, sides, thick] = [3.5, 10, 5, 0.075];
+  const [turns, around, sides, thick, high, foot] = [3.5, 12, 4, 0.085, 0.058, 0.05];
   const count = turns * around;
-  const middle = (i: number): Vec3 => [0.42 * Math.sin((i / around) * TURN), thick + (1 - 2 * thick) * (i / count), 0.42 * Math.cos((i / around) * TURN)];
+  const [first, rise] = [foot + high, 1 - foot - 2 * high];
+  const middle = (i: number): Vec3 => [0.4 * Math.sin((i / around) * TURN), first + rise * (i / count), 0.4 * Math.cos((i / around) * TURN)];
   s.outside = (x, y, z) => {
     // Away from the nearest place on the wire: the turn it belongs to follows from its height.
     const a = Math.atan2(x, z);
-    const height = ((y - thick) / (1 - 2 * thick)) * turns;
+    const height = ((y - first) / rise) * turns;
     const turn = Math.round(height - a / TURN) + a / TURN;
     const [mx, my, mz] = middle(turn * around);
     return [x - mx, y - my, z - mz];
@@ -101,11 +124,12 @@ export function springData(): VertexData {
     const [mx, my, mz] = middle(i);
     const a = (i / around) * TURN;
     return Array.from({ length: sides }, (_, k) => {
-      const b = (k / sides) * TURN;
-      return s.point(mx + thick * Math.cos(b) * Math.sin(a), my + thick * Math.sin(b), mz + thick * Math.cos(b) * Math.cos(a));
+      const b = ((k + 0.5) / sides) * TURN;
+      return s.point(mx + thick * Math.cos(b) * Math.sin(a), my + high * Math.sin(b), mz + thick * Math.cos(b) * Math.cos(a), WIRE);
     });
   });
   for (let i = 0; i < count; i++) for (let k = 0; k < sides; k++) s.quad(rings[i][k], rings[i][(k + 1) % sides], rings[i + 1][(k + 1) % sides], rings[i + 1][k]);
+  lathe(s, [[0, 0, STEEL[2]], [0.476, 0, STEEL[1]], [0.476, foot, '#4a5068'], [0, foot, '#4a5068']], around);
   s.line(0.03, '#3a4057');
   return s.data();
 }

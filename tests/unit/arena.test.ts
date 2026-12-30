@@ -7,13 +7,13 @@ import type { CarInput, CarState } from '../../src/game/car';
 import { control } from '../../src/game/effects';
 import { DEG } from '../../src/game/math';
 import { MOST_THINGS } from '../../src/render/arenaToon';
-import { ALL_CARS, drive, jupiter, moon, newCar, openField, random, step, timeUntil, track, tuning } from './helpers';
+import { ALL_CARS, drive, jupiter, mix, moon, newCar, openField, random, step, timeUntil, track, tuning } from './helpers';
 
 // What cars drive on and hit, in every arena: design/systems/car-handling.md, sections 3.11 and 7. [R1] to [R3] are
-// criteria in design/systems/arenas.md, section 7. Floors in the air and the bridges between them: abyss.test.ts.
+// criteria in design/systems/arenas.md, section 7. Floors in the air and the bridges between them: abyss.test.ts. Lava: lava.test.ts.
 
 const { stepUpHeight, bodyHeight } = tuning.handling;
-const ARENAS = [track, moon, jupiter];
+const ARENAS = [track, moon, jupiter, mix];
 
 /** Places all over an arena, the same ones every run. */
 function* places(arena: Arena, count: number): Generator<{ x: number; z: number }> {
@@ -28,7 +28,7 @@ function* places(arena: Arena, count: number): Generator<{ x: number; z: number 
 /** A point in the axes of a solid: `along` metres ahead of its middle and `across` to its right. */
 const from = (s: Solid, along: number, across = 0) => ({ x: s.x + s.sin * along + s.cos * across, z: s.z + s.cos * along - s.sin * across });
 const ofKind = (arena: Arena, kind: Solid['kind']) => arena.solids.filter((s) => s.kind === kind);
-const thingsOf = (arena: Arena): { look: string }[] => (arena === track ? [] : (arena === moon ? arenas.moon : arenas.jupiter).things);
+const thingsOf = (arena: Arena): { look: string }[] => (arena === track ? [] : arenas[arena.id as 'moon' | 'jupiter' | 'mix'].things);
 const lookOf = (arena: Arena, s: Solid) => thingsOf(arena)[s.thing]?.look ?? '';
 
 describe('the bare ground', () => {
@@ -249,7 +249,7 @@ function* gaps(arena: Arena, widest: number): Generator<{ x: number; z: number; 
     const { nx, nz, depth } = touch(s, p.x, p.z, { y: -1e3, gx: 0, gz: 0 }, 1e3, 0, 1e6)!;
     return { x: p.x + nx * (depth - 1e3), z: p.z + nz * (depth - 1e3) };
   };
-  const solids = arena.solids.filter((s) => s.base < bodyHeight && s.kind !== 'floor');
+  const solids = arena.solids.filter((s) => s.base < bodyHeight && s.kind !== 'floor' && s.kind !== 'cliff');
   for (const [i, a] of solids.entries()) {
     for (const b of solids.slice(i + 1)) {
       if (a.thing === b.thing && a.thing >= 0) continue;
@@ -288,6 +288,11 @@ describe.each(ARENAS)('$name', (arena) => {
       for (let along = -0.5; along <= 0.5; along += 0.1) {
         for (const across of [-0.5, 0, 0.5]) {
           const { x, z } = from(deck, along * deck.length, across * deck.width);
+          // The end of a bridge over lava lies on the bank. Under that there is room for nobody, and it is as solid as a wall.
+          if (arena.lava && terrainAt(arena, x, z).y > arena.lava.level) {
+            expect(deck.base - terrainAt(arena, x, z).y).toBeLessThan(bodyHeight);
+            continue;
+          }
           expect(deck.base - terrainAt(arena, x, z).y).toBeGreaterThan((lookOf(arena, deck).startsWith('pipe') ? bodyHeight + 0.75 : 4) - 1e-9);
         }
       }
@@ -297,7 +302,7 @@ describe.each(ARENAS)('$name', (arena) => {
   it('[R1] has no place between things that a car can fall into and not drive out of', () => {
     // Anywhere with two things no more than 2 m away, and all along the narrowest part of every gap.
     const between = [...places(arena, 60_000)].filter(({ x, z }) => {
-      const close = solidsNear(arena, x, z).filter((s) => s.kind !== 'floor' && touch(s, x, z, { y: -1e3, gx: 0, gz: 0 }, 2, 0, 1e6));
+      const close = solidsNear(arena, x, z).filter((s) => s.kind !== 'floor' && s.kind !== 'cliff' && touch(s, x, z, { y: -1e3, gx: 0, gz: 0 }, 2, 0, 1e6));
       return new Set(close.map((s) => (s.thing < 0 ? s : s.thing))).size > 1;
     });
     const spots = [...between.map(({ x, z }) => ({ x, z, yaw: x })), ...gaps(arena, 3)].filter(({ x, z }) => groundAt(arena, x, z, 100, 0).y > BOTTOM);
@@ -327,13 +332,13 @@ describe.each(ARENAS)('$name', (arena) => {
 
   it('[R1] starts everybody equally far from the middle, facing it, on free ground', () => {
     expect(arena.spawns).toHaveLength(10);
-    const far = new Map([[track, 48], [moon, 46], [jupiter, 42]]).get(arena)!;
+    const far = new Map([[track, 48], [moon, 46], [jupiter, 42], [mix, 45]]).get(arena)!;
     for (const s of arena.spawns) {
       const { x, z, yaw } = s;
       expect(Math.hypot(x, z)).toBeCloseTo(far, 9);
-      // On floors in the air it is turned a little, to where there is a road.
+      // On floors in the air, and between rivers of lava, it is turned a little, to where there is a road.
       const inwards = -(x * Math.sin(yaw) + z * Math.cos(yaw)) / far;
-      expect(inwards).toBeGreaterThan(arena.abyss ? Math.cos(61 * DEG) : 1 - 1e-9);
+      expect(inwards).toBeGreaterThan(arena.abyss ? Math.cos(66 * DEG) : 1 - 1e-9);
       const y = levelAt(arena, x, z);
       expect(overlap(arena, x, z, y, 1.5, stepUpHeight, bodyHeight)).toBeLessThan(0);
       for (const other of arena.spawns) if (other !== s) expect(Math.hypot(other.x - x, other.z - z)).toBeGreaterThan(20);

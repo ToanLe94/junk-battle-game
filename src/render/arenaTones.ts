@@ -1,12 +1,12 @@
 // What gives every arena a light of its own. The numbers are those of the scripts its model was built with, so the game looks
-// like the pictures it was approved from: tools/arena/kit.py for the Moon, tools/arena/jupiter/look.py for Jupiter.
+// like the pictures it was approved from: tools/arena/kit.py for the Moon, tools/arena/jupiter/look.py for Jupiter, tools/arena/mix/look.py for the rock with the lava.
 
 export interface ArenaTone {
   /**
    * What the shaders of arenaToon.ts and arenaAir.ts need to know, by name. `SHADE`, `MID` and `BRIGHT` are what a colour is
    * multiplied with in the shade, in the light, and where the sun shines straight on it. `LINE` is the colour of the ink, and `LAMP` how much brighter a lamp is than its colour.
-   * Only an arena in the clouds has the others: `SOFT` is the shade on a side that looks to `FILL`, where the clouds throw some
-   * light back. What is far away takes on the colour of the `AIR`, what is deep that of the `DEEP`, and in the `HAZE` it ends.
+   * Only arenas with nothing around them have the others: `SOFT` is the shade on a side that looks to `FILL`, where the clouds throw some
+   * light back, or whatever there is. What is far away takes on the colour of the `AIR`, what is deep that of the `DEEP`, and in the `HAZE` it ends.
    */
   defines: Record<string, string>;
   /** Where the light on a surface goes one step up, as the cosine of its angle to the sun. */
@@ -33,6 +33,14 @@ const TONES: Record<string, ArenaTone> = {
     },
     steps: { thing: [0.13, 0.63], ground: [0.13, 0.63], plain: [0.13, 0.63] },
     clear: '#a0664b',
+  },
+  mix: {
+    defines: {
+      SHADE: 'vec3(0.420, 0.445, 0.520)', MID: 'vec3(0.800, 0.810, 0.835)', BRIGHT: 'vec3(1.0)', LINE: vec3('#141620'), LAMP: '1.0',
+      SOFT: 'vec3(0.545, 0.585, 0.665)', FILL: 'vec3(-0.690, 0.450, 0.566)', AIR: vec3('#5b5566'), DEEP: vec3('#1b2136'), HAZE: vec3('#1b2136'),
+    },
+    steps: { thing: [0.13, 0.63], ground: [0.13, 0.63], plain: [0.13, 0.63] },
+    clear: '#0a1120',
   },
 };
 
