@@ -1,5 +1,5 @@
 import type { BotMode } from '../game/bots';
-import { HAZARDS, KINDS, RAPID, powerOf, strikesAll, type Tuning } from '../game/tuning';
+import { GOLD_KINDS, HAZARDS, KINDS, POWERS, RAPID, WEAPONS, gearOf, isGold, powerOf, strikesAll, type Tuning } from '../game/tuning';
 import { SEATS } from '../net/lobby';
 import { KIND_COLORS } from '../render/palette';
 import { MOST_BOTS, prefersReducedMotion, type Settings } from '../settings';
@@ -27,16 +27,22 @@ const CONTROLS: [keys: string[], what: string][] = [
   [['Chuột phải', 'Q'], 'Đặt bẫy'],
   [['E'], 'Khiên'],
   [['Shift'], 'Lao nhanh'],
+  [['F'], 'Hoán Đổi: giữ và ngắm một xe (khi đã nhặt món vàng này)'],
   [['R'], 'Gỡ kẹt: dừng xe rồi bấm'],
   [['Tab'], 'Xem điểm của trận'],
   [['1', '…', '0'], 'Đổi xe (chỉ có ở bản thử)'],
   [['Esc'], 'Tạm dừng và về sảnh'],
 ];
 
-/** Brings each item and each trap at once while the game is being made: those for skills in the order of KINDS, then RAPID, those that strike everybody, and those of HAZARDS. */
+/** Brings each item and each trap at once while the game is being made: those for skills in the order of KINDS, then RAPID, those that strike everybody, those of HAZARDS, and those of GEAR: first what is not golden. */
 const ITEM_KEYS = ['T', 'Y', 'U', 'I', 'O', 'P'];
 const POWER_KEYS = ['N', 'M'];
 const HAZARD_KEYS = ['G', 'H', 'J', 'K'];
+const GEAR_KEYS = ['Z', 'X', 'C', 'V', 'B', 'L', ';'];
+const GOLD_KEYS = [',', '.', '/'];
+
+/** Where GEAR begins among all that falls. */
+const FIRST_GEAR = KINDS.length + HAZARDS.length + POWERS.length;
 
 /** Radians that the car in the middle turns by for each pixel of dragging. */
 const DRAG = 0.009;
@@ -46,6 +52,11 @@ const drop = (kind: number, name: string, text: string): HTMLElement => el(
   'div', { className: 'drop', style: `--slot: ${KIND_COLORS[kind]}` },
   el('dt', { className: 'badge' }, svg('0 0 48 48', ITEM_ICONS[kind])), el('dd', {}, el('b', {}, name), `: ${text}`),
 );
+/** What a car keeps. */
+const gearDrop = (kind: number, tuning: Tuning): HTMLElement => {
+  const { name, text, amount, time } = gearOf(kind, tuning)!;
+  return drop(kind, name, `${WEAPONS.includes(kind) || isGold(kind) ? '' : `+${amount}. `}${text}${isGold(kind) && amount > 1 ? ` (${time / 60} giây)` : ''}.`);
+};
 /** An item that is not for one skill. */
 const powerDrop = (kind: number, tuning: Tuning): HTMLElement => {
   const power = powerOf(kind, tuning)!;
@@ -181,6 +192,10 @@ export class Menu {
         el('p', {}, `Cột sáng to, khoảng ${tuning.powerRules.every / 60} giây một món. Ai nhặt được thì mọi xe khác lãnh đủ, nên phải giành.`),
         el('dl', { className: 'powers' }, ...tuning.powers.flatMap((_, i) => (strikesAll(RAPID + i) ? [powerDrop(RAPID + i, tuning)] : []))),
         alone(practice(POWER_KEYS)),
+        heading('radar', 'Đồ vàng'),
+        el('p', {}, `Khoảng ${tuning.goldRules.every / 60} giây một món, rơi gần giữa vòm. Cả sân đều được báo.`),
+        el('dl', { className: 'gold' }, ...GOLD_KINDS.map((kind) => gearDrop(kind, tuning))),
+        alone(practice(GOLD_KEYS)),
       ),
       el(
         'div', {},
@@ -189,6 +204,13 @@ export class Menu {
         el('dl', { className: 'harms' }, ...tuning.hazards.map(({ name, text, life, root, blast }, i) =>
           drop(KINDS.length + i, name, `${blast ? `nổ sau ${life / 60} giây` : `trói ${root / 60} giây`}. ${text}`))),
         alone(practice(HAZARD_KEYS.slice(0, HAZARDS.length))),
+      ),
+      el(
+        'div', {},
+        heading('cube', 'Đồ tiếp tế'),
+        el('p', {}, 'Rơi gần các xe. Vũ khí thay chuột trái cho tới khi hết đạn.'),
+        el('dl', { className: 'gear' }, ...tuning.gear.flatMap((_, i) => (isGold(FIRST_GEAR + i) ? [] : [gearDrop(FIRST_GEAR + i, tuning)]))),
+        alone(practice(GEAR_KEYS)),
       ),
     );
     const keys = el(

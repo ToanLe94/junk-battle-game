@@ -2,9 +2,10 @@ import type { Arena } from '../game/arena';
 import { control } from '../game/effects';
 import type { SimEvent } from '../game/events';
 import { toTicks } from '../game/math';
+import { takeGear } from '../game/gear';
 import { usePower } from '../game/powers';
 import { createMatch } from '../game/rounds';
-import { ATTACK, DEFENSE, FAN, GIANT, KINDS, MOVE, RAPID, SHACKLE, THUNDER, TRAP, type Tuning } from '../game/tuning';
+import { ARMOR, ATTACK, DEFENSE, DISC, FAN, GIANT, KINDS, MOVE, OVERLOAD, RAPID, SHACKLE, SWAP, THUNDER, TRAP, type Tuning } from '../game/tuning';
 import { createWorld } from '../game/world';
 import type { Hud } from './hud';
 
@@ -31,16 +32,18 @@ export async function rehearse(hud: Hud, arena: Arena, tuning: Tuning, car: numb
         me.hp = other.hp = 20;
         usePower(world, me, RAPID, tuning);
         usePower(world, other, THUNDER, tuning);
+        for (const c of cars) for (const kind of [ARMOR, DISC, SWAP]) takeGear(c, kind, tuning);
         me.slots[TRAP].wait = 600;
         me.slots[DEFENSE].active = 30;
         me.slots.forEach((slot, i) => Object.assign(slot, { boost: 300, kind: tuning.items.findIndex((item) => item.slot === i) }));
-        items.push(...[...tuning.items, ...tuning.hazards, ...tuning.powers].map((_, kind) => ({ id: kind + 1, kind, x: me.x, y: 0, z: me.z, fall: 0, life: 600 })));
+        items.push(...[...tuning.items, ...tuning.hazards, ...tuning.powers, ...tuning.gear].map((_, kind) => ({ id: kind + 1, kind, x: me.x, y: 0, z: me.z, fall: 0, life: 600 })));
       },
       events: [
         { type: 'hurt', car: 0, by: 1, how: 'shot', amount: 5, ...at }, { type: 'hurt', car: 1, by: 0, how: 'shot', amount: 5, ...at },
         { type: 'taken', car: 0, kind: GIANT, ...at }, { type: 'smash', shot: 0, thing: 0, by: 0, car: 1, ...at },
         { type: 'snared', item: 0, kind: KINDS.length + 1, car: 0, held: true, ...at }, { type: 'boom', item: 0, kind: KINDS.length, car: -1, ...at },
         { type: 'taken', car: 1, kind: SHACKLE, ...at }, { type: 'struck', kind: THUNDER, car: 0, by: 1, safe: false, ...at },
+        { type: 'taken', car: 1, kind: OVERLOAD, ...at },
       ],
       aimedAt: 1,
     },
@@ -52,6 +55,7 @@ export async function rehearse(hud: Hud, arena: Arena, tuning: Tuning, car: numb
       events: [{ type: 'blocked', car: 1, by: 0, ...at }],
       aimedAt: -1,
     },
+    { set: () => { me.slots[ATTACK].boost = 0; }, events: [], aimedAt: 1 }, // the weapon it has picked up
     { set: () => { me.alive = false; }, events: [{ type: 'knockout', car: 1, by: 0, ...at }], aimedAt: -1 },
   ];
 

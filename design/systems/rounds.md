@@ -110,13 +110,32 @@ Số trong ngoặc vuông của tên test là tiêu chí tương ứng (`tests/u
 
 ## 6. Đã đo (2026-12-31)
 
-- Trận trọn vẹn với 10 bot, ba sân, mỗi sân hai lần: không lỗi. Round dài **20–77 giây**. Vòm bắt đầu co ở giây 30, nên với bot nó ít khi quyết định.
+- Trận trọn vẹn với 10 bot, ba sân, mỗi sân hai lần: không lỗi. Round dài **20–77 giây**. Vòm bắt đầu co ở giây 30, nên với bot nó ít khi quyết định. Từ khi có
+  hồi máu và giáp thì round dài hơn một chút: `items.md` mục 13.7. Muốn vòm vào sớm hơn hay xe trâu hơn: mục 7.
 - Bot được cho máu gấp 20 lần để gần như không ai chết: round nào cũng xong ở khoảng 183 giây, dưới giới hạn 210 giây.
 - Bốn người giả lập và 6 bot qua mạng xấu, ba sân: không lỗi, khoảng 8 kB/giây tải xuống cho mỗi người.
 
-## 7. Chưa làm
+## 7. Chỉnh nhanh (2027-01-01)
 
-- **Phần còn lại của mốc 4:** vũ khí nhặt, hồi máu và giáp, pod vàng (Quá Tải, Bùa Hồi Sinh, Hoán Đổi). Vì vậy luật "hai người cuối bảng bắt đầu với một
-  vũ khí" cũng chưa có.
-- **Tiếng riêng** cho đếm ngược, vòm và chiến thắng, và nhạc dồn khi đấu tay đôi. Tốn credit ElevenLabs: hỏi trước.
-- **Bản đồ nhỏ** có vòm.
+Trên cùng của **bảng chỉnh số** (menu, trang Cài đặt, nút "Mở bảng chỉnh số"; có ở `npm run dev`, hoặc thêm `?debug=1` vào địa chỉ), nhóm "Vòm và máu"
+và "Máu từng xe" mở sẵn:
+
+| Thông số | Ở đâu trong `data/` | Mặc định |
+| --- | --- | --- |
+| Vòm bắt đầu co sau (s) | `match.json`, `quick.first` | 30 |
+| Vòm co nhanh gấp (×) | `match.json`, `quick.pace` | 1 |
+| Nhân máu của mọi xe (×) | `match.json`, `quick.health` | 1 |
+| Máu từng xe | `cars.json`, `hp` | 80 – 135 |
+
+- Đổi là có tác dụng ngay trong trận đang chơi, và trình duyệt nhớ. Xe đang mất bao nhiêu phần máu thì vẫn mất bấy nhiêu phần.
+- **Phòng chơi mạng không đọc bảng này,** vì mọi người phải chơi cùng một bộ số. Ưng số nào thì bấm "Chép các số đã đổi" rồi ghi vào `data/`,
+  và chạy lại `npm run host`.
+
+## 8. Tiếng của vòng đấu
+
+`src/audio/matchSounds.ts`: mỗi số đếm ngược một tiếng, CHẠY, chuông khi còn hai xe (trầm hơn khi là match point), còi khi vòm bắt đầu co, tiếng điện rè
+chừng nào còn ở ngoài vòm, nhạc ngắn khi thắng round, nhạc dài khi thắng trận, và một tiếng khác khi người khác thắng. File và số đo: `effects.md` mục 3.22.
+
+## 9. Để sau
+
+- **Nhạc dồn** khi đấu tay đôi: gói ElevenLabs hiện tại không gen được nhạc nền.

@@ -27,7 +27,10 @@ function nameOf(e: SimEvent): [name: string, same: number] | null {
     case 'sown': return [`sown ${e.shot}`, SURELY_SAME];
     case 'laid': return [`laid ${e.pool}`, SURELY_SAME];
     case 'caught': return [`caught ${e.pool} ${e.car}`, SURELY_SAME]; // nothing takes hold of the same car again for longer than this
-    case 'boom': return [`boom ${e.item}`, SURELY_SAME];
+    case 'boom': return [`boom ${e.kind} ${e.item}`, SURELY_SAME];
+    case 'bounced': return [`bounce ${e.shot} ${e.left}`, SURELY_SAME];
+    case 'beam': return [`beam ${e.shot}`, SURELY_SAME];
+    case 'called': return [`called ${e.item}`, SURELY_SAME];
     case 'snared': return [`snared ${e.item} ${e.car}`, SURELY_SAME];
     case 'struck': return [`struck ${e.kind} ${e.by} ${e.car}`, SURELY_SAME]; // that a car finds two of a kind takes longer
     case 'skill': return [`skill ${e.car} ${e.slot} ${e.on}`, 0]; // these are counted, see `another`

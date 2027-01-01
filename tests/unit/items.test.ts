@@ -20,8 +20,8 @@ const [TOILET, LAVABO, PAN, FRIDGE, WASHER, TOASTER, BLENDER] = ['toilet', 'lava
 const { drops, boostTime } = tuning;
 const idle = (world: { cars: CarState[] }) => world.cars.map((c) => neutralInput(c.aimYaw));
 
-/** Only what is for the skills of whoever finds it: the traps and what strikes everybody else have tests of their own (fallingTraps.test.ts, powerItems.test.ts). */
-const forSkills = (world: World): World => Object.assign(world, { hazardTime: 0, powerTime: 0 });
+/** Only what is for the skills of whoever finds it: the traps, what strikes everybody else and what a car keeps have tests of their own (fallingTraps.test.ts, powerItems.test.ts, gear.test.ts). */
+const forSkills = (world: World): World => Object.assign(world, { hazardTime: 0, powerTime: 0, supplyTime: 0, goldTime: 0 });
 
 /** An item of this kind lands on a car right now. TRAP, DEFENSE and MOVE have the same number as their slot. */
 function give(s: Stage, i: number, kind: number): void {

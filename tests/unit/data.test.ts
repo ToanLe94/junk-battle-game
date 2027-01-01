@@ -8,7 +8,7 @@ import net from '../../data/net.json';
 import skills from '../../data/skills.json';
 import { DEG } from '../../src/game/math';
 import {
-  FAN, GIANT, HAZARDS, KINDS, POWERS, RAPID, SHACKLE, SLOTS, THUNDER, powerOf, type HurlSkill, type Impact, type Knob, type Skill,
+  FAN, GEAR, GIANT, HAZARDS, KINDS, POWERS, RAPID, SHACKLE, SLOTS, THUNDER, powerOf, type HurlSkill, type Impact, type Knob, type Skill,
 } from '../../src/game/tuning';
 import { LOOKS } from '../../src/render/smashes';
 import { PICKUPS, THINGS } from '../../src/render/things';
@@ -67,7 +67,7 @@ describe('data/*.json', () => {
     const ids = tuning.cars.map((c) => c.id).sort();
     for (const table of [THINGS, LOOKS, items.things]) expect(Object.keys(table).sort()).toEqual(ids);
     expect(Object.keys(items.kinds)).toEqual([...KINDS]);
-    expect(PICKUPS).toHaveLength(KINDS.length + HAZARDS.length + POWERS.length);
+    expect(PICKUPS).toHaveLength(KINDS.length + HAZARDS.length + POWERS.length + GEAR.length + 1);
     expect(tuning.items).toEqual([
       { name: 'Nộ Cấp 1', slot: 0 }, { name: 'Trap Khổng Lồ', slot: 1 }, { name: 'Khiên Vàng', slot: 2 }, { name: 'Siêu Tốc', slot: 3 }, { name: 'Nộ Cấp 2', slot: 0 },
     ]);

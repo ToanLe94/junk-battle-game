@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { neutralInput, type CarInput } from '../../src/game/car';
 import { slow, strongest } from '../../src/game/effects';
 import type { SimEvent } from '../../src/game/events';
+import { takeGear } from '../../src/game/gear';
 import { dropItem } from '../../src/game/items';
 import { DT } from '../../src/game/math';
 import { isTrail, isWhirl, type Pool } from '../../src/game/pools';
 import { usePower } from '../../src/game/powers';
-import { DEFENSE, FAN, HAZARDS, KINDS, MOVE, RAPID, SHACKLE, THUNDER, TRAP, powerOf, type HazardId, type ShieldSkill } from '../../src/game/tuning';
+import {
+  BEACON, DEFENSE, DISC, FAN, FLAME, HAZARDS, KINDS, LASER, MOVE, RAPID, REVIVE, ROCKET, SHACKLE, SWAP, THUNDER, TRAP, gearOf, powerOf, type HazardId, type ShieldSkill,
+} from '../../src/game/tuning';
 import { placeCar } from '../../src/game/unstick';
 import type { World } from '../../src/game/world';
 import { Desk } from '../../src/net/desk';
@@ -1025,6 +1028,81 @@ describe('one car against another', () => {
         expect(Math.abs(traps(guest.world) - 5)).toBeLessThan(2);
       }
     }
+  });
+
+  /** Car `i` has just picked one of these up. */
+  const armed = (i: number, kind: number, more: Partial<World['cars'][number]> = {}) => (world: World): void => {
+    takeGear(world.cars[i], kind, tuning);
+    Object.assign(world.cars[i], more);
+  };
+  const fire = (from: number, until = from) => (seat: number, since: number): Partial<CarInput> => ({ attack: seat === 0 && since >= from && since <= until, aimPitch: -0.05 });
+
+  it.each([['a gas bottle', ROCKET, 'boom'], ['a plate', DISC, 'hit'], ['a laser', LASER, 'beam']] as const)('[G21] %s: everybody sees it once, the shooter at once, and all know how many are left', (_, kind, type) => {
+    const m = face([PAN, ARMED, 3], 20, fire(0), 2.5, {}, armed(0, kind));
+    const { real, screens } = told(m, type);
+    expect(real).toHaveLength(1);
+    for (const ticks of screens) expect(ticks).toHaveLength(1);
+    expect(Math.abs(screens[0][0] - real[0])).toBeLessThan(4);
+    const hurt = told(m, 'hurt', (e) => e.type === 'hurt' && e.by === 0);
+    expect(hurt.real.length).toBeGreaterThan(0);
+    for (const ticks of hurt.screens) expect(ticks).toHaveLength(hurt.real.length);
+    for (const { guest } of m.clients) {
+      expect(guest.world.cars[0]).toMatchObject({ weapon: kind, ammo: m.host.world.cars[0].ammo });
+      expect(guest.world.cars[1].hp).toBeCloseTo(m.host.world.cars[1].hp, 1);
+    }
+    expect(m.host.world.cars[0].ammo).toBe(gearOf(kind, tuning)!.ammo - 1);
+  });
+
+  it('[G21] the flame burns whoever is in it, and is empty on every screen when it is on the server', () => {
+    const m = face([PAN, ARMED, 3], 8, fire(0, 400), 6, {}, armed(0, FLAME));
+    expect(m.host.world.cars[0]).toMatchObject({ weapon: -1, ammo: 0 });
+    expect(m.host.world.cars[1].hp).toBeLessThan(tuning.cars[ARMED].hp - 20);
+    for (const { guest } of m.clients) {
+      expect(guest.world.cars[0]).toMatchObject({ weapon: -1, ammo: 0 });
+      expect(guest.world.cars[1].hp).toBeCloseTo(m.host.world.cars[1].hp, 1);
+    }
+  });
+
+  it('[G21] what is called down is announced to everybody and comes down on every screen on the same tick as on the server', () => {
+    const m = face([PAN, ARMED, 3], 20, fire(0), 3.5, {}, armed(0, BEACON));
+    for (const type of ['called', 'boom'] as const) {
+      const { real, screens } = told(m, type);
+      expect(real).toHaveLength(1);
+      for (const ticks of screens) expect(ticks).toHaveLength(1);
+      if (type === 'boom') for (const [tick] of screens) expect(Math.abs(tick - real[0])).toBeLessThan(3);
+    }
+    for (const { guest } of m.clients) {
+      expect(guest.world.items).toEqual([]);
+      expect(guest.world.cars[1].hp).toBeCloseTo(m.host.world.cars[1].hp, 1);
+    }
+  });
+
+  it('[G21] only the server swaps two cars. Everybody is told once, and sees both where they are now', () => {
+    const m = face([PAN, ARMED, 3], 20, (seat, since) => ({ use: seat === 0 && since >= 0 && since < 90 }), 3, {}, armed(0, SWAP));
+    const { real, screens } = told(m, 'swapped');
+    expect(real).toHaveLength(1);
+    for (const ticks of screens) {
+      expect(ticks).toHaveLength(1);
+      expect(ticks[0]).toBeGreaterThan(real[0]);
+    }
+    expect(m.host.world.cars.map((c) => c.model)).toEqual([ARMED, PAN, 3]);
+    for (const { guest } of m.clients) {
+      expect(guest.world.cars.map((c) => c.model)).toEqual([ARMED, PAN, 3]);
+      expect(guest.world.cars[0].swap).toBe(false);
+      guest.world.cars.forEach((c, i) => expect(Math.hypot(c.x - m.host.world.cars[i].x, c.z - m.host.world.cars[i].z)).toBeLessThan(0.1));
+    }
+  });
+
+  it('[G21] whoever has the charm is not out on any screen: they get up, and everybody is told once', () => {
+    const m = face([PAN, ARMED, 3], 20, fire(0), 2.5, {}, (world) => {
+      armed(0, ROCKET)(world);
+      armed(1, REVIVE, { hp: 5 })(world);
+    });
+    expect(told(m, 'knockout').real).toEqual([]);
+    const { real, screens } = told(m, 'revived');
+    expect(real).toHaveLength(1);
+    for (const ticks of screens) expect(ticks).toHaveLength(1);
+    for (const { guest } of m.clients) expect(guest.world.cars[1]).toMatchObject({ alive: true, charm: false, hp: m.host.world.cars[1].hp });
   });
 });
 

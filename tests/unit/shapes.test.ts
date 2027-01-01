@@ -6,7 +6,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { Scene } from '@babylonjs/core/scene';
 import { describe, expect, it } from 'vitest';
-import { HAZARDS, KINDS, POWERS } from '../../src/game/tuning';
+import { GEAR, HAZARDS, KINDS, POWERS } from '../../src/game/tuning';
 import { SEATS } from '../../src/net/lobby';
 import { AURA_GAPS, AURA_OF, OUTWARDS, auraData } from '../../src/render/aura';
 import { AURA_KINDS } from '../../src/render/auraKinds';
@@ -345,6 +345,7 @@ describe('the shapes as the game has them', () => {
       egg: 500, fish: 1200, chicken: 1500, popcorn: 900, banana: 220, strawberry: 700, apple: 640, rice: 1350, butter: 190,
       skillet: 1000, dish: 400, pot: 1000, cutlery: 270, knife: 450, blade: 110, bundle: 1050, shirt: 120, door: 270, roller: 1600,
       gummy: 900, rope: 900, bow: 700, chain: 1920, lock: 760, thunder: 420, fetter: 1100,
+      gas: 1400, plate: 400, ray: 60, plating: 700,
     };
     const names = Object.keys(shapes).filter((name) => !['things', 'pickups', 'puddles', 'show', 'preload'].includes(name));
     expect(names.sort()).toEqual(Object.keys(most).sort());
@@ -356,7 +357,7 @@ describe('the shapes as the game has them', () => {
       12 * triangles('splash') + 2 * triangles('tornado') + 20 * triangles('jet') + 8 * triangles('swirl');
     expect(busy).toBeLessThan(150_000);
     // Giant things, one on a roof and one in the air for each car, and what is picked up: a few at a time.
-    expect(shapes.pickups).toHaveLength(KINDS.length + HAZARDS.length + POWERS.length);
+    expect(shapes.pickups).toHaveLength(KINDS.length + HAZARDS.length + POWERS.length + GEAR.length + 1);
     shapes.pickups.forEach((_, i) => expect(triangles(`pickup${i}`), `item ${i}`).toBeLessThanOrEqual(3000));
     for (const id of Object.keys(shapes.things)) expect(triangles(`thing-${id}`), id).toBeLessThanOrEqual(4200);
   });

@@ -8,8 +8,8 @@ import { clamp } from '../game/math';
 import type { Mine } from '../game/mines';
 import { isTrail, isWhirl, type Pool } from '../game/pools';
 import type { MatchState } from '../game/rounds';
-import { SEED, STRONG_SEED, isSeed, type Projectile } from '../game/projectiles';
-import { ATTACK, MOVE, SLOTS, TRAP } from '../game/tuning';
+import { GAS, PLATE, SEED, STRONG_SEED, isSeed, type Projectile } from '../game/projectiles';
+import { ATTACK, MOVE, SLOTS, STRIKE, TRAP } from '../game/tuning';
 import type { Pipe } from './wire';
 
 // What goes over the wire (design/systems/network.md). Each function describes one kind of message, for both ends.
@@ -26,10 +26,10 @@ export interface InputMail {
 }
 
 const input = (p: Pipe, i: CarInput): CarInput => {
-  const [drift, unstick, attack, trap, defense, move] = p.flags(i.drift, i.unstick, i.attack, i.trap, i.defense, i.move);
+  const [drift, unstick, attack, trap, defense, move, use] = p.flags(i.drift, i.unstick, i.attack, i.trap, i.defense, i.move, i.use);
   return {
     throttle: p.unit(i.throttle), steer: p.unit(i.steer), aimYaw: p.angle(i.aimYaw), aimPitch: p.angle(i.aimPitch),
-    drift, unstick, attack, trap, defense, move,
+    drift, unstick, attack, trap, defense, move, use,
   };
 };
 
@@ -77,7 +77,7 @@ export function snapshot(p: Pipe, s: Snapshot, old: Snapshot | null): Snapshot {
     const state = car(p, c, id, own, before[id]);
     id++;
     if (own) return { c: state, held: neutralInput(state.aimYaw, state.aimPitch) }; // its driver knows better
-    const doing = input(p, { ...held, attack: false, trap: false, defense: false, move: false, unstick: false });
+    const doing = input(p, { ...held, attack: false, trap: false, defense: false, move: false, unstick: false, use: false });
     return { c: { ...state, aimYaw: doing.aimYaw, aimPitch: doing.aimPitch }, held: doing };
   });
   return {
@@ -114,7 +114,7 @@ function match(p: Pipe, m: MatchState | null, old: MatchState | null): MatchStat
 /** Every kind has to be in here: the type sees to that. Its place in the list is its number on the wire. */
 const EFFECTS = Object.keys({
   root: 1, freeze: 1, launch: 1, spin: 1, steady: 1, slow: 1, speed: 1, invulnerable: 1, mirror: 1, burn: 1, shield: 1, rush: 1, fly: 1, rapid: 1, doom: 1,
-  cloak: 1,
+  cloak: 1, overload: 1, lock: 1, guarded: 1,
 } satisfies Record<EffectKind, 1>) as EffectKind[];
 
 /** What an effect may have besides its kind. The byte that says which kind it is has room for these. */
@@ -150,23 +150,31 @@ function slot(p: Pipe, s: SlotState, own: boolean): SlotState {
 
 const QUIET: SlotState = { wait: 0, active: 0, press: 0, down: false, boost: 0, kind: -1, strong: -1 };
 
-/** What does not change on most ticks, besides the health. That is told in hundredths. */
-const SELDOM = ['model', 'teleports', 'knockouts', 'deaths'] as const;
+/** What does not change on most ticks, besides the health and the armour. Those are told in hundredths, and so is damage: with the numbers of the tuning panel a car may have hundreds. */
+const SELDOM = ['model', 'teleports', 'knockouts', 'deaths', 'weapon', 'ammo', 'charm', 'swap'] as const;
 const cents = (hp: number): number => Math.round(hp * 100);
+const health = (p: Pipe, hp: number): number => p.uint(cents(hp)) / 100;
+
+type Gear = Pick<CarState, 'armor' | 'weapon' | 'ammo' | 'charm' | 'swap'>;
+/** One byte for a car that has picked up nothing. */
+function gear(p: Pipe, c: Gear): Gear {
+  const [armored, armed, charm, swap] = p.flags(c.armor > 0, c.weapon >= 0, c.charm, c.swap);
+  return { charm, swap, armor: armored ? health(p, c.armor) : 0, weapon: armed ? p.u8(c.weapon) : -1, ammo: armed ? p.uint(c.ammo) : 0 };
+}
 
 /** Its driver works out the next ticks from this, so that car is sent as exactly as possible, together with what only its driver may know. */
 function car(p: Pipe, c: CarState, id: number, own: boolean, old: CarState | undefined): CarState {
   const at = own ? (v: number) => p.f32(v) : (v: number) => p.fix(v, FINE);
   const [alive, grounded, drifting, news, sliding, boosting, marked, busy] = p.flags(
     c.alive, c.grounded, c.drifting,
-    !old || cents(c.hp) !== cents(old.hp) || SELDOM.some((key) => c[key] !== old[key]),
+    !old || cents(c.hp) !== cents(old.hp) || cents(c.armor) !== cents(old.armor) || SELDOM.some((key) => c[key] !== old[key]),
     c.slipTime > 0, c.boostTime > 0, c.effects?.length > 0, c.slots?.some((s) => s.active > 0 || s.boost > 0),
   );
-  const { hp, model, teleports, knockouts, deaths } = news
-    ? { hp: p.fix(c.hp, 100), model: p.u8(c.model), teleports: p.uint(c.teleports), knockouts: p.uint(c.knockouts), deaths: p.uint(c.deaths) }
+  const { hp, model, teleports, knockouts, deaths, armor, weapon, ammo, charm, swap } = news
+    ? { hp: health(p, c.hp), model: p.u8(c.model), teleports: p.uint(c.teleports), knockouts: p.uint(c.knockouts), deaths: p.uint(c.deaths), ...gear(p, c) }
     : old!;
   return {
-    id, alive, grounded, drifting, hp, model, teleports, knockouts, deaths,
+    id, alive, grounded, drifting, hp, model, teleports, knockouts, deaths, armor, weapon, ammo, charm, swap,
     x: at(c.x), y: at(c.y), z: at(c.z),
     vx: at(c.vx), vy: grounded ? 0 : at(c.vy), vz: at(c.vz), // on the ground it goes up and down with the slope
     yaw: own ? p.f32(c.yaw) : p.angle(c.yaw),
@@ -202,13 +210,14 @@ function way(p: Pipe, o: Way): Way {
 
 /** There are more of these than of anything else, so they are kept short. */
 function shot(p: Pipe, o: Projectile): Projectile {
-  const [giant, seed, strong, pushes] = p.flags(o.thing >= 0, isSeed(o), o.thing === STRONG_SEED, o.push > 0);
+  const [giant, seed, strong, pushes, gas, plate] = p.flags(o.thing >= 0, isSeed(o), o.thing === STRONG_SEED, o.push > 0, o.thing === GAS, o.thing === PLATE);
   return {
     id: p.uint(o.id), owner: p.u8(o.owner), model: p.u8(o.model), ...spot(p, o), ...way(p, o),
-    thing: giant ? p.u8(o.thing) : !seed ? -1 : strong ? STRONG_SEED : SEED,
+    thing: giant ? p.u8(o.thing) : gas ? GAS : plate ? PLATE : !seed ? -1 : strong ? STRONG_SEED : SEED,
     speed: p.fix(o.speed, 100), flown: p.fix(o.flown, FINE), left: p.fix(o.left, FINE), thickness: p.fix(o.thickness, 1000),
     damage: 1, // only the server takes health away. This is enough to tell what a shield stops
     push: pushes ? p.fix(o.push, 1000) : 0,
+    ...(plate ? { bounces: p.u8(o.bounces ?? 0) } : {}),
   };
 }
 
@@ -232,11 +241,21 @@ function pool(p: Pipe, o: Pool): Pool {
   return { ...near, x2: x, y2: y, z2: z, age: p.uint(o.age), grow: grows ? p.uint(o.grow) : 0, rest: rests ? p.uint(o.rest) : 0 };
 }
 
-const item = (p: Pipe, o: Item): Item => ({ id: p.uint(o.id), kind: p.u8(o.kind), ...spot(p, o), fall: p.uint(o.fall), life: p.uint(o.life) });
+function item(p: Pipe, o: Item): Item {
+  const kind = p.u8(o.kind);
+  return { kind, id: p.uint(o.id), ...spot(p, o), fall: p.uint(o.fall), life: p.uint(o.life), ...(kind === STRIKE ? { by: p.i8(o.by ?? -1) } : {}) };
+}
 
 // --- what happened ---
 
-const HARMS = ['shot', 'mine', 'blast', 'ram', 'thing', 'burn', 'cone', 'stab', 'grind', 'fall', 'bomb', 'thunder', 'lava', 'dome'] as const;
+const HARMS = ['shot', 'mine', 'blast', 'ram', 'thing', 'burn', 'cone', 'stab', 'grind', 'fall', 'bomb', 'thunder', 'lava', 'dome', 'rocket', 'disc', 'laser', 'flame', 'orbit'] as const;
+
+/** The car model of a shot that has ended. The same byte says whether it was a plate. */
+const PLATED = 128;
+function maker(p: Pipe, e: { model: number; thing?: number }): { model: number; thing?: number } {
+  const what = p.u8(e.model + (e.thing === PLATE ? PLATED : 0));
+  return { model: what % PLATED, ...(what >= PLATED ? { thing: PLATE } : {}) };
+}
 
 type Of<T extends SimEvent['type']> = Extract<SimEvent, { type: T }>;
 type Codec<T extends SimEvent['type']> = (p: Pipe, e: Of<T>) => Omit<Of<T>, 'type'>;
@@ -248,16 +267,17 @@ const EVENTS: { [T in SimEvent['type']]: Codec<T> | null } = {
   land: null,
   boost: null,
   landed: null,
+  bounced: null,
   unstick: (p, e) => ({ car: p.u8(e.car) }),
   shot: (p, e) => ({ car: p.u8(e.car), barrel: p.u8(e.barrel), shot: p.uint(e.shot), together: p.u8(e.together) }),
-  spark: (p, e) => ({ shot: p.uint(e.shot), model: p.u8(e.model), ...spot(p, e), ...way(p, e) }),
-  hit: (p, e) => ({ shot: p.uint(e.shot), car: p.u8(e.car), by: p.u8(e.by), model: p.u8(e.model), ...spot(p, e), ...way(p, e) }),
-  spent: (p, e) => ({ shot: p.uint(e.shot), model: p.u8(e.model), ...spot(p, e), ...way(p, e) }),
-  hurt: (p, e) => ({ car: p.u8(e.car), by: p.i8(e.by), how: HARMS[p.u8(HARMS.indexOf(e.how))], amount: p.fix(e.amount, 100), ...spot(p, e) }),
+  spark: (p, e) => ({ shot: p.uint(e.shot), ...maker(p, e), ...spot(p, e), ...way(p, e) }),
+  hit: (p, e) => ({ shot: p.uint(e.shot), car: p.u8(e.car), by: p.u8(e.by), ...maker(p, e), ...spot(p, e), ...way(p, e) }),
+  spent: (p, e) => ({ shot: p.uint(e.shot), ...maker(p, e), ...spot(p, e), ...way(p, e) }),
+  hurt: (p, e) => ({ car: p.u8(e.car), by: p.i8(e.by), how: HARMS[p.u8(HARMS.indexOf(e.how))], amount: health(p, e.amount), ...spot(p, e) }),
   blocked: (p, e) => ({ car: p.u8(e.car), by: p.i8(e.by), ...spot(p, e) }),
   mirrored: (p, e) => ({ car: p.u8(e.car), by: p.u8(e.by), shot: p.uint(e.shot), ...spot(p, e) }),
   glanced: (p, e) => ({ car: p.u8(e.car), by: p.u8(e.by), shot: p.uint(e.shot), ...spot(p, e) }),
-  stopped: (p, e) => ({ car: p.u8(e.car), by: p.u8(e.by), shot: p.uint(e.shot), model: p.u8(e.model), ...spot(p, e), ...way(p, e) }),
+  stopped: (p, e) => ({ car: p.u8(e.car), by: p.u8(e.by), shot: p.uint(e.shot), ...maker(p, e), ...spot(p, e), ...way(p, e) }),
   smash: (p, e) => ({ shot: p.uint(e.shot), thing: p.u8(e.thing), by: p.u8(e.by), car: p.i8(e.car), ...spot(p, e) }),
   taken: (p, e) => ({ car: p.u8(e.car), kind: p.u8(e.kind), ...spot(p, e) }),
   boom: (p, e) => ({ item: p.uint(e.item), kind: p.u8(e.kind), car: p.i8(e.car), ...spot(p, e) }),
@@ -290,6 +310,10 @@ const EVENTS: { [T in SimEvent['type']]: Codec<T> | null } = {
   absorbed: (p, e) => ({ car: p.u8(e.car), by: p.i8(e.by), left: p.fix(e.left, 100), ...spot(p, e) }),
   knockout: (p, e) => ({ car: p.u8(e.car), by: p.i8(e.by), ...spot(p, e) }),
   respawn: (p, e) => ({ car: p.u8(e.car) }),
+  beam: (p, e) => ({ car: p.u8(e.car), shot: p.uint(e.shot), hit: p.i8(e.hit), ...spot(p, e) }),
+  called: (p, e) => ({ car: p.u8(e.car), item: p.uint(e.item), ...spot(p, e) }),
+  revived: (p, e) => ({ car: p.u8(e.car), by: p.i8(e.by), ...spot(p, e) }),
+  swapped: (p, e) => ({ car: p.u8(e.car), by: p.u8(e.by), ...spot(p, e) }),
 };
 const TYPES = Object.keys(EVENTS) as SimEvent['type'][];
 

@@ -6,12 +6,15 @@ import { hazardOf } from '../game/items';
 import { lastIn, pressureOf, runningIn, shieldOf } from '../game/kit';
 import { DT, clamp, lerp } from '../game/math';
 import { inPool, isTrail, isWhirl, sizeOf, sourceOf, type Pool } from '../game/pools';
-import { isSeed } from '../game/projectiles';
-import { ATTACK, DEFENSE, FAN, GIANT, MOVE, RAPID, SLOTS, THUNDER, powerOf, strikesAll, type Skill, type SlotName, type Tuning } from '../game/tuning';
+import { PLATE, isSeed } from '../game/projectiles';
+import {
+  ARMOR, ATTACK, DEFENSE, FAN, GIANT, MOVE, OVERLOAD, RAPID, REPAIR, ROCKET, SLOTS, STRIKE, SWAP, THUNDER, gearOf, isGold, isWeapon, powerOf, strikesAll,
+  type Skill, type SlotName, type Tuning,
+} from '../game/tuning';
 import type { World } from '../game/world';
 import { HURRY, ticksLeft } from '../render/fuse';
 import { SINKS, fell } from '../render/sinking';
-import { kitSound, tieSound, type SkillSound, type TrapSound } from './skillSounds';
+import { GEAR_SOUNDS, kitSound, tieSound, type SkillSound, type TrapSound } from './skillSounds';
 import { voiceOf, type SoundId } from './sounds';
 
 // What a fight sounds like, read from the simulation the same way battleView.ts reads what it looks like, and with the
@@ -69,10 +72,14 @@ const THUNDERCLAP = ['thunderClap', 'thunderRoll', 'thunderFizz'] as const;
 /** What each slot has to say while it is at work: the slot, and what its hums are called. */
 const SLOT_HUMS = [[ATTACK, 'gun'], [DEFENSE, 'shield'], [MOVE, 'rush']] as const;
 
+/** What somebody who picks something up hears of it. */
+const TAKES: Partial<Record<number, SoundId>> = { [REPAIR]: 'heal', [ARMOR]: 'armorOn', [OVERLOAD]: 'overload' };
+
 /** What the skill used last in a slot sounds like. */
 function soundIn(c: CarState, slot: number, tuning: Tuning): SkillSound {
   const { cone, defense, move } = kitSound(tuning.cars[c.model].id);
   const { strong } = c.slots[slot];
+  if (isWeapon(strong)) return GEAR_SOUNDS[strong] ?? {};
   const pair = slot === DEFENSE ? defense : slot === MOVE ? move : null;
   if (pair) return pair[strong >= 0 ? 1 : 0];
   return (lastIn(c, slot, tuning)?.template === 'cone' && cone) || {};
@@ -119,8 +126,11 @@ export class BattleSounds {
   private sinking: (Place & { car: number; left: number })[] = [];
   /** The bombs that lie there, and how often each was still going to tick. */
   private readonly fuses = new Map<number, number>();
-  /** The items for the whole arena that have announced themselves. */
+  /** The items for the whole arena, and the golden ones, that have announced themselves. */
   private readonly signalled = new Set<number>();
+  /** How much armour each car had a tick ago, and when that was last heard to take a knock. */
+  private armor: number[] = [];
+  private readonly rung: number[] = [];
   /** How often the clock of the player's car was still going to tick. */
   private ending = 0;
 
@@ -144,7 +154,7 @@ export class BattleSounds {
       this.struck = null;
       if (!struck) return;
       const own = struck.car === me;
-      if (!this.seeds.has(struck.shot)) say(voiceOf(idOf(struck.model)).hit, struck, own);
+      if (!this.seeds.has(struck.shot)) say(struck.thing === PLATE ? 'discHit' : voiceOf(idOf(struck.model)).hit, struck, own);
     };
     /** What hurts without a pause is only heard now and then. */
     const due = (last: number[], car: number): boolean => {
@@ -175,6 +185,7 @@ export class BattleSounds {
           const c = cars[e.car];
           const { strong } = c.slots[ATTACK];
           if (strong === GIANT) say('hurl', c, e.car === me);
+          else if (isWeapon(strong)) say(GEAR_SOUNDS[strong]?.shot, c, e.car === me);
           else if (banged !== c.id) {
             const { volume, rate } = strong === FAN ? VOLLEY : { volume: 1, rate: 1 };
             say(voiceOf(idOf(c.model)).shot, c, e.car === me, volume, rate);
@@ -189,7 +200,8 @@ export class BattleSounds {
         case 'hurt':
           if (!STEADY.has(e.how) && shieldOf(cars[e.car], tuning)?.cut) { // its shield has taken most of that
             if (knocks(e.car)) shield(e);
-          } else if (e.how === 'shot' && this.struck?.car === e.car) land();
+          } else if ((e.how === 'shot' || e.how === 'disc') && this.struck?.car === e.car) land();
+          else if (e.how === 'laser') say('laserHit', e, e.car === me);
           else if (e.how === 'cone' && due(this.hurting, e.car)) say(kitSound(idOf(cars[e.by].model)).cone?.hit, e, e.car === me);
           else if (e.how === 'grind' && due(this.hurting, e.car)) say(soundIn(cars[e.by], DEFENSE, tuning).hit, e, e.car === me);
           break;
@@ -209,7 +221,17 @@ export class BattleSounds {
           say(soundIn(cars[e.car], DEFENSE, tuning).mirrors, e, e.car === me);
           break;
         case 'spark':
-          if (!this.seeds.has(e.shot)) say(voiceOf(idOf(e.model)).hitWall, e);
+          if (!this.seeds.has(e.shot)) say(e.thing === PLATE ? 'discWall' : voiceOf(idOf(e.model)).hitWall, e);
+          break;
+        case 'bounced':
+          say('discPing', e);
+          break;
+        case 'beam':
+          say('laser', cars[e.car], e.car === me);
+          break;
+        case 'called': // and what comes is heard where it will come down
+          say('beacon', cars[e.car], e.car === me);
+          say('orbitFall', e);
           break;
         case 'smash':
           for (const sound of voiceOf(idOf(e.thing)).smash ?? []) say(sound, e, e.car === me);
@@ -268,12 +290,19 @@ export class BattleSounds {
         case 'taken':
           if (strikesAll(e.kind)) say('signal', e, true); // whoever it is: it goes for everybody
           else if (e.kind === RAPID) for (const sound of ['rapidUp', 'bell'] as const) say(sound, e, e.car === me);
+          else say(TAKES[e.kind] ?? (isWeapon(e.kind) ? 'weaponUp' : isGold(e.kind) ? 'goldUp' : undefined), e, e.car === me);
+          break;
+        case 'revived':
+          say('revive', e, e.car === me);
+          break;
+        case 'swapped':
+          say('swap', e, e.car === me || e.by === me);
           break;
         case 'struck':
           strikes.push(e);
           break;
         case 'boom':
-          say('bombBlast', e);
+          say(e.kind === ROCKET ? 'rocketBlast' : e.kind === STRIKE ? 'orbitBlast' : 'bombBlast', e, e.car === me);
           break;
         case 'snared': { // a car that is safe from it tears it to pieces
           const { caught, frees } = tieSound(hazardOf(e.kind, tuning)!.id);
@@ -320,11 +349,20 @@ export class BattleSounds {
     }
     for (const id of this.fuses.keys()) if (!world.items.some((i) => i.id === id)) this.fuses.delete(id);
     for (const item of world.items) {
-      if (!strikesAll(item.kind) || this.signalled.has(item.id)) continue;
+      if (!(strikesAll(item.kind) || isGold(item.kind)) || this.signalled.has(item.id)) continue;
       this.signalled.add(item.id);
-      say('signal', item, true, COMING.volume, COMING.rate);
+      if (isGold(item.kind)) say('goldComes', item, true);
+      else say('signal', item, true, COMING.volume, COMING.rate);
     }
     for (const id of this.signalled) if (!world.items.some((i) => i.id === id)) this.signalled.delete(id);
+    for (const c of cars) {
+      const had = this.armor[c.id] ?? 0;
+      const swaps = events.some((e) => e.type === 'swapped' && (e.car === c.id || e.by === c.id)); // then it is the armour of another car
+      if (!c.alive || swaps || c.armor >= had) continue;
+      if (c.armor === 0) say('armorOff', c, c.id === me);
+      else if (due(this.rung, c.id)) say('armorTing', c, c.id === me);
+    }
+    this.armor = cars.map((c) => c.armor);
     const left = (cars[me].alive ? strongest(cars[me], 'rapid')?.time ?? 0 : 0) * DT;
     const beats = Math.ceil(ENDING.rate * left);
     if (beats < this.ending && beats > 0 && left <= ENDING.from) say('hurry', cars[me], true);
@@ -407,6 +445,14 @@ export class BattleSounds {
       const t = doom ? clamp(1 - doom.time / Math.max(1, tuning.powerRules.delay), 0, 1) : 0;
       return doom ? { sound: 'storm', volume: 0.6 + 0.9 * t, rate: 0.8 + 0.9 * t } : null;
     });
+
+    // Somebody is about to take a car: both drivers hear how near that is.
+    for (const c of cars) {
+      const lock = c.alive && c.effects.find((e) => e.kind === 'lock');
+      if (!lock || (c.id !== me && lock.by !== me)) continue;
+      const t = clamp(1 - lock.time / gearOf(SWAP, tuning)!.time, 0, 1);
+      hum('lock', c, { sound: 'charging', volume: 0.7 + 0.6 * t, rate: 0.9 + 0.9 * t }, true);
+    }
 
     // The nearest traps that have something to say. One that goes off at the end gets higher and higher until it does.
     const toneFor = (p: Pool): Tone | null => {

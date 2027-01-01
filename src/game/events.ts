@@ -18,12 +18,12 @@ export type SimEvent =
    * `shot` is the id of the projectile, `together` how many left on this very tick.
    */
   | { type: 'shot'; car: number; barrel: number; shot: number; together: number }
-  /** A shot ended on something solid. `dx, dy, dz` is the way it was flying, `model` the car model that fired it, `shot` its id. */
-  | { type: 'spark'; shot: number; model: number; x: number; y: number; z: number; dx: number; dy: number; dz: number }
+  /** A shot ended on something solid. `dx, dy, dz` is the way it was flying, `model` the car model that fired it, `shot` its id. `thing` is there only for a disc, see `Projectile`. */
+  | { type: 'spark'; shot: number; model: number; thing?: number; x: number; y: number; z: number; dx: number; dy: number; dz: number }
   /** A shot ran into a car. Whether that hurt follows right behind, as `hurt` or `blocked`. */
-  | { type: 'hit'; shot: number; car: number; by: number; model: number; x: number; y: number; z: number; dx: number; dy: number; dz: number }
+  | { type: 'hit'; shot: number; car: number; by: number; model: number; thing?: number; x: number; y: number; z: number; dx: number; dy: number; dz: number }
   /** A shot came to the end of its range without meeting anything. */
-  | { type: 'spent'; shot: number; model: number; x: number; y: number; z: number; dx: number; dy: number; dz: number }
+  | { type: 'spent'; shot: number; model: number; thing?: number; x: number; y: number; z: number; dx: number; dy: number; dz: number }
   /** A car lost health. */
   | { type: 'hurt'; car: number; by: number; how: Harm; amount: number; x: number; y: number; z: number }
   /**
@@ -36,13 +36,26 @@ export type SimEvent =
   /** It turns it away, and it flies on somewhere else. */
   | { type: 'glanced'; car: number; by: number; shot: number; x: number; y: number; z: number }
   /** It ends there. `model` is the car model that fired it, and `dx, dy, dz` the way it was flying. */
-  | { type: 'stopped'; car: number; by: number; shot: number; model: number; x: number; y: number; z: number; dx: number; dy: number; dz: number }
+  | { type: 'stopped'; car: number; by: number; shot: number; model: number; thing?: number; x: number; y: number; z: number; dx: number; dy: number; dz: number }
   /** A giant thing broke. `thing` is the car model it came from, `car` the one it hit, or -1. */
   | { type: 'smash'; shot: number; thing: number; by: number; car: number; x: number; y: number; z: number }
   /** Something from the sky reached the ground, or somebody picked it up. `kind` is what it is, see `Item`. */
   | { type: 'landed'; kind: number; x: number; y: number; z: number }
   | { type: 'taken'; car: number; kind: number; x: number; y: number; z: number }
-  /** A bomb from the sky went off. `item` is its id, `car` the one that drove into it, or -1 when its time was over. */
+  /** A disc bounced off something solid, and can do that `left` times more. */
+  | { type: 'bounced'; shot: number; left: number; x: number; y: number; z: number }
+  /** A line of light from the gun of `car` to this spot. `shot` is its id, `hit` the car it ended on, or -1. Whether that hurt follows right behind. */
+  | { type: 'beam'; car: number; shot: number; hit: number; x: number; y: number; z: number }
+  /** A car has called something down on this spot. `item` is the id of what comes. */
+  | { type: 'called'; car: number; item: number; x: number; y: number; z: number }
+  /** A car out of health got up again. `by` has the credit for it, or -1. */
+  | { type: 'revived'; car: number; by: number; x: number; y: number; z: number }
+  /** `by` swapped cars with `car`. */
+  | { type: 'swapped'; car: number; by: number; x: number; y: number; z: number }
+  /**
+   * A bomb from the sky went off, a rocket, or what somebody has called down: `kind` says which. `item` is its id, `car` the one that
+   * drove into it or that it flew into, or -1.
+   */
   | { type: 'boom'; item: number; kind: number; car: number; x: number; y: number; z: number }
   /** A trap from the sky closed around the car that drove into it. `held` is false when that car was safe from it. */
   | { type: 'snared'; item: number; kind: number; car: number; held: boolean; x: number; y: number; z: number }

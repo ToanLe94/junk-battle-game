@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import sfx from '../../tools/sfx.json' with { type: 'json' };
+import { ICONS } from '../../src/ui/skillIcons';
 import { DEG, aimAtCar, colours, drawnFov, expect, noLateShaders, openMenu, openStepped, pixels, step, test, watchShaders, type Point, turnTo } from './helpers';
 
 // What is drawn where and for whom is checked in tests/unit/effects.test.ts, and which sound is asked for when in
@@ -523,19 +524,21 @@ test.describe('the other nine cars', () => {
   }
 });
 
-test('[E9] the tile of the guns shows the heap they fire, a flame for the giant toilet and six dots for a cone of shots', async ({ page }) => {
+test('[E9] the tile of the guns shows the heap they fire, and something else for the giant toilet and for a cone of shots', async ({ page }) => {
   await openStepped(page);
   const tile = page.locator('.skill').first();
+  const drawn = () => tile.locator('svg').first().innerHTML().then((html) => /d="([^"]+)"/.exec(html)![1]);
+  const pictures = ['poo', 'giant', 'fan'].map((icon) => /d="([^"]+)"/.exec(ICONS[icon])![1]);
+  expect(new Set(pictures).size).toBe(3);
   await step(page, 1);
-  await expect(tile.locator('svg ellipse')).toHaveCount(3); // its three rings
+  expect(await drawn()).toBe(pictures[0]);
   await page.keyboard.press('KeyT');
   await step(page, 31);
   await expect(tile).toHaveClass(/boosted/);
-  await expect(tile.locator('svg ellipse')).toHaveCount(0);
-  await expect(tile.locator('svg circle')).toHaveCount(0);
+  expect(await drawn()).toBe(pictures[1]);
   await page.keyboard.press('KeyO');
   await step(page, 31);
-  await expect(tile.locator('svg circle')).toHaveCount(6);
+  expect(await drawn()).toBe(pictures[2]);
 });
 
 test('[A6] every sound file is read by the browser, and none is missing', async ({ page }) => {

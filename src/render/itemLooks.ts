@@ -1,6 +1,6 @@
 import { hazardOf, type Item } from '../game/items';
 import { DT, clamp } from '../game/math';
-import { RAPID, SHACKLE, THUNDER, strikesAll, type Hazard, type Tuning } from '../game/tuning';
+import { BEACON, RAPID, SHACKLE, STRIKE, THUNDER, gearOf, isGold, strikesAll, type BeaconSkill, type Hazard, type Tuning } from '../game/tuning';
 import { out, pop } from './ease';
 import { HURRY, PANIC, ticksLeft } from './fuse';
 import type { Fx } from './fx';
@@ -25,8 +25,12 @@ const FADING = 240;
 const CLEAR = 0.3;
 /** Traps are drawn this many times as big as they are made: they have to be seen in time, from a car that comes at them. */
 const BIG = 1.25;
-/** The same for an item that strikes everybody else, because all of them run for it. */
+/** The same for an item that strikes everybody else, and for a golden one, because all of them run for it. */
 const GREAT = 1.45;
+/** Does everybody run for it? Then it shows from all over the arena. */
+const isGreat = (kind: number): boolean => strikesAll(kind) || isGold(kind);
+/** What is called down comes as fast as this, metres a second, and this big. */
+const JUNK = { speed: 46, size: 2.1 };
 /** Bits come off a trap only this near to the player, metres. */
 const NEAR = 45;
 
@@ -116,6 +120,7 @@ export function drawItems(pen: Pen, items: Item[], eye: Point, tuning: Tuning, n
   for (const item of items) {
     const hazard = hazardOf(item.kind, tuning);
     if (hazard) drawTrap(pen, item, hazard, eye, tuning, now, lag);
+    else if (item.kind === STRIKE) drawStrike(pen, item, tuning, now, lag);
     else drawItem(pen, item, eye, tuning, now, lag);
   }
 }
@@ -125,7 +130,7 @@ function drawItem(pen: Pen, item: Item, eye: Point, tuning: Tuning, now: number,
   const { wall, pickups } = pen.shapes;
   const { kind, x, y, z, fall, life: left } = item;
   const color = rgb(KIND_COLORS[kind]);
-  const all = strikesAll(kind);
+  const all = isGreat(kind);
   const away = Math.hypot(x - eye.x, z - eye.z);
   const far = clamp((away - 5) / 10, 0, 1);
   const beat = 0.5 + 0.5 * Math.sin(now * 5);
@@ -183,6 +188,30 @@ function drawSignal(pen: Pen, at: Point, reach: number, color: Rgb, away: number
   }
 }
 
+/** Where something has been called down: how far it will reach, a ring that closes until it is there, and the thing itself on its way with fire behind it. */
+function drawStrike(pen: Pen, { id, x, y, z, fall }: Item, tuning: Tuning, now: number, lag: number): void {
+  const { shapes } = pen;
+  const { blast, delay } = gearOf(BEACON, tuning)!.skill as BeaconSkill;
+  const mark = { x, y: y + 0.07, z };
+  const red = rgb(DANGER);
+  const left = Math.max(0, fall * DT + lag);
+  const t = clamp(1 - left / (delay * DT), 0, 1);
+  const beat = (now * (3 + 6 * t)) % 1 < 0.5 ? 1 : 0.45;
+  pen.ring(shapes.rim, mark, blast.area, 1, red, 1, now * 0.5);
+  pen.ring(shapes.wall, mark, blast.area, 0.5 + 0.7 * t, red, 0.25 + 0.35 * t * beat);
+  pen.ring(shapes.dashes, mark, 1.1 + (blast.area - 1.1) * (1 - t), 1, red, 0.95, -now * 3);
+  pen.ring(shapes.dashes, mark, 1.1, 1, red, beat, now * 4);
+  shapes.wall.add(x, y, z, 0.5, 45, 0.5, red, 0.65 * beat);
+  // It comes down at a slant, so that nobody takes it for an item.
+  const high = JUNK.speed * left;
+  const aside = 0.35 * high;
+  const way = id * 2.4;
+  const at = { x: x + aside * Math.sin(way), y: y + high + 1, z: z + aside * Math.cos(way) };
+  shapes.pickups[STRIKE].add(at.x, at.y, at.z, JUNK.size, JUNK.size, JUNK.size, [1.15, 1, 0.92], 1, now * 5, now * 3.1);
+  const [long, tilt] = [8 * (1 + 0.1 * Math.sin(now * 47)), -Math.atan(0.35)];
+  for (const [wide, far, color] of [[4.2, 1, FIRE[2]], [2.7, 0.7, FIRE[1]], [1.4, 0.42, FIRE[0]]] as const) shapes.flame.add(at.x, at.y + 0.3, at.z, wide, long * far, wide, rgb(color), 1, way, tilt, now * 8);
+}
+
 function drawTrap(pen: Pen, item: Item, hazard: Hazard, eye: Point, tuning: Tuning, now: number, lag: number): void {
   const { shapes } = pen;
   const { id, kind, x, y, z, fall, life } = item;
@@ -222,6 +251,12 @@ function drawBlast(pen: Pen, at: Point, area: number, left: number, life: number
 /** Sparks from a fuse, and bubbles that burst. `tick` counts on. */
 export function tickItems(fx: Fx, items: Item[], eye: Point, tuning: Tuning, now: number, tick: number): void {
   for (const item of items) {
+    if (item.kind === STRIKE) {
+      const high = JUNK.speed * item.fall * DT;
+      const [x, z] = [item.x + 0.35 * high * Math.sin(item.id * 2.4), item.z + 0.35 * high * Math.cos(item.id * 2.4)];
+      for (let i = 0; i < 2; i++) fx.add('smoke', { x: x + fx.random(-0.8, 0.8), y: item.y + high + fx.random(1, 3), z: z + fx.random(-0.8, 0.8), vy: 2, size: fx.random(1.4, 2.6), life: 0.9, color: i ? SOOT : SMOKE });
+      continue;
+    }
     const hazard = hazardOf(item.kind, tuning);
     if (!hazard || item.fall > 0 || Math.hypot(item.x - eye.x, item.z - eye.z) > NEAR) continue;
     if (hazard.blast) {
@@ -246,7 +281,7 @@ export function tickItems(fx: Fx, items: Item[], eye: Point, tuning: Tuning, now
 /** It comes down: a wave over the ground, and dust. */
 export function lands(fx: Fx, at: Point, kind: number, tuning: Tuning): void {
   const hazard = hazardOf(kind, tuning);
-  fx.ring(at, strikesAll(kind) ? 9 : 4, hazard ? DANGER : KIND_COLORS[kind], 0.9);
+  fx.ring(at, isGreat(kind) ? 9 : 4, hazard ? DANGER : KIND_COLORS[kind], 0.9);
   fx.burst('smoke', at, 14, [DUST, SMOKE], { speed: 6, up: 2, size: 1.1, life: 0.6, height: 0.2 });
   if (hazard) fx.hoop(over(at, 0.08), 2.2, '#ffffff', 0.24);
 }

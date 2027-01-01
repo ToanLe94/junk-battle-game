@@ -1,5 +1,6 @@
 import type { Arena } from '../game/arena';
 import { neutralInput, type CarInput, type CarState } from '../game/car';
+import { has } from '../game/effects';
 import type { SimEvent } from '../game/events';
 import { stepItems } from '../game/items';
 import { runningIn, shieldOf } from '../game/kit';
@@ -29,13 +30,14 @@ const TURN = 0.35;
 const LEAP_SHOWN = 15;
 
 /** What happens where something lies, even when a car has a part in it. */
-const PLACED: ReadonlySet<SimEvent['type']> = new Set<SimEvent['type']>(['taken', 'laid', 'boom', 'snared']);
+const PLACED: ReadonlySet<SimEvent['type']> = new Set<SimEvent['type']>(['taken', 'laid', 'boom', 'snared', 'beam', 'called']);
 
 const copyCar = (c: CarState): CarState => ({ ...c, effects: c.effects.map((e) => ({ ...e })), slots: c.slots.map((s) => ({ ...s })) });
 const copies = <T>(list: T[]): T[] => list.map((o) => ({ ...o }));
 
 /** The buttons that somebody else is holding down for something that lasts as long as they do. */
-const holding = (c: CarState): Partial<CarInput> => Object.fromEntries(SLOTS.map((name, i) => [name, c.slots[i].active > 0 && c.slots[i].down]));
+const holding = (c: CarState): Partial<CarInput> =>
+  ({ ...Object.fromEntries(SLOTS.map((name, i) => [name, c.slots[i].active > 0 && c.slots[i].down])), use: has(c, 'lock') });
 
 /** What is new takes the place of the old: whoever has too many traps loses the oldest, so their order counts. */
 function renew<T extends { id: number }>(old: T[], now: T[], gone: Set<number>): T[] {
@@ -83,7 +85,7 @@ export class Guest {
   constructor(
     private readonly arena: Arena, private readonly tuning: Tuning, private readonly net: NetRules, private readonly send: (bytes: Uint8Array) => void,
   ) {
-    this.rules = { ...tuning, drops: { ...tuning.drops, reach: -Infinity }, handling: { ...tuning.handling, fallDepth: Infinity } };
+    this.rules = { ...tuning, sure: false, drops: { ...tuning.drops, reach: -Infinity }, handling: { ...tuning.handling, fallDepth: Infinity } };
   }
 
   get ready(): boolean {
@@ -150,7 +152,7 @@ export class Guest {
     this.sure = {
       tick: s.tick, rngState: 0, cars: [], bots: s.cars.map(() => null), botMode: 'still',
       projectiles: [], mines: [], pools: [], pairs: [], items: [], dropTime: 0, bag: [], hazardTime: 0, hazardBag: [],
-      powerTime: 0, powerBag: [], nextItem: 0, domeRadius: this.arena.dome.sizes[0], match: null,
+      powerTime: 0, powerBag: [], supplyTime: 0, supplyBag: [], goldTime: 0, goldBag: [], nextItem: 0, domeRadius: this.arena.dome.sizes[0], match: null,
     };
     this.last = null;
     this.next = s.tick + START;
@@ -298,7 +300,7 @@ export class Guest {
       const { held } = this.last!;
       return { ...(silent ? neutralInput(held[i].aimYaw, held[i].aimPitch) : held[i]), ...holding(c) };
     });
-    const health = cars.map((c) => c.hp);
+    const health = cars.map(({ hp, armor }) => ({ hp, armor }));
     // Nor can anybody take back a shield that has broken.
     const shells = cars.flatMap((c) => (shieldOf(c, this.rules)?.absorb ? c.effects.filter((e) => e.kind === 'shield') : []));
     const strength = shells.map((e) => e.amount);
@@ -308,7 +310,7 @@ export class Guest {
       else c.respawnTime = Math.max(2, c.respawnTime);
     }
     const events = advance(world, used, this.arena, this.rules);
-    cars.forEach((c, i) => { c.hp = health[i]; });
+    cars.forEach((c, i) => void Object.assign(c, health[i]));
     shells.forEach((e, i) => { e.amount = strength[i]; });
     this.tell(events, tick, (e) => this.mayTell(e, newest), newest);
   }
@@ -323,6 +325,7 @@ export class Guest {
       case 'respawn': return false;
       case 'wall':
       case 'land': return newest; // they have no name to know them by when a tick is worked out again
+      case 'beam': // where the others aim exactly only the server knows
       case 'caught':
       case 'held':
       case 'snared': return e.car === this.me;

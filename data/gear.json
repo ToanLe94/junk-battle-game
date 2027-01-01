@@ -1,0 +1,153 @@
+{
+  "supplies": {
+    "label": "Đồ tiếp tế (vũ khí, hồi máu, giáp)",
+    "knobs": {
+      "first": { "value": 10, "min": 1, "max": 60, "step": 1, "label": "Đợt đầu báo sau (s)" },
+      "every": { "value": 12, "min": 2, "max": 60, "step": 1, "label": "Mỗi đợt cách nhau (s)" },
+      "carsPerItem": { "value": 4, "min": 1, "max": 10, "step": 1, "label": "Mỗi đợt rơi 1 món cho mấy xe còn sống" },
+      "weapons": { "value": 55, "min": 0, "max": 100, "step": 5, "label": "Phần của vũ khí" },
+      "repairs": { "value": 30, "min": 0, "max": 100, "step": 5, "label": "Phần của hồi máu" },
+      "armors": { "value": 15, "min": 0, "max": 100, "step": 5, "label": "Phần của giáp" }
+    }
+  },
+  "gold": {
+    "label": "Đồ vàng",
+    "knobs": {
+      "first": { "value": 50, "min": 1, "max": 120, "step": 1, "label": "Món đầu báo sau (s)" },
+      "every": { "value": 60, "min": 5, "max": 180, "step": 5, "label": "Mỗi món cách nhau (s)" }
+    }
+  },
+  "kinds": {
+    "repair": {
+      "name": "Hồi Máu",
+      "tag": "+máu",
+      "text": "Cộng máu ngay. Xe đang đầy máu chạy qua thì món này vẫn nằm đó",
+      "knobs": { "amount": { "value": 35, "min": 5, "max": 200, "step": 5, "label": "Hồi máu" } }
+    },
+    "armor": {
+      "name": "Giáp Phế Liệu",
+      "tag": "Giáp",
+      "text": "Chịu đòn thay máu cho tới khi vỡ. Vòm và cú rơi thì nó không đỡ",
+      "knobs": { "amount": { "value": 30, "min": 5, "max": 200, "step": 5, "label": "Giáp (nhặt nữa cũng chỉ tới mức này)" } }
+    },
+    "rocket": {
+      "name": "Tên Lửa Bình Gas",
+      "tag": "Vũ khí",
+      "text": "Bay khá chậm, chạm đâu nổ đó, xe đứng gần cũng dính",
+      "template": "launcher",
+      "icon": "gas",
+      "word": "BÙM!",
+      "knobs": {
+        "ammo": { "value": 3, "min": 1, "max": 20, "step": 1, "label": "Số quả" },
+        "damage": { "value": 26, "min": 0, "max": 100, "step": 1, "label": "Sát thương lên xe trúng thẳng" },
+        "speed": { "value": 30, "min": 10, "max": 120, "step": 5, "label": "Tốc độ bay (m/s)" },
+        "range": { "value": 60, "min": 10, "max": 90, "step": 5, "label": "Tầm bay (m)" },
+        "thickness": { "value": 0.45, "min": 0.1, "max": 2, "step": 0.05, "label": "Bán kính lúc xét trúng xe (m)" },
+        "cooldown": { "value": 0.9, "min": 0.2, "max": 5, "step": 0.1, "label": "Giữa hai quả (s)" }
+      },
+      "blast": {
+        "area": { "value": 4, "min": 1, "max": 15, "step": 0.5, "label": "Nổ lan tới mép xe cách (m)" },
+        "splash": { "value": 14, "min": 0, "max": 100, "step": 1, "label": "Sát thương lan" },
+        "push": { "value": 10, "min": 0, "max": 40, "step": 1, "label": "Đẩy văng (m/s, xe vừa)" },
+        "lift": { "value": 3, "min": 0, "max": 15, "step": 0.5, "label": "Hất lên (m/s, xe vừa)" },
+        "slip": { "value": 0.4, "min": 0, "max": 5, "step": 0.1, "label": "Trượt bánh (s)" }
+      }
+    },
+    "disc": {
+      "name": "Súng Bắn Đĩa",
+      "tag": "Vũ khí",
+      "text": "Đĩa sứ nảy tường tối đa ba lần: bắn vòng qua góc được",
+      "template": "launcher",
+      "icon": "disc",
+      "knobs": {
+        "ammo": { "value": 6, "min": 1, "max": 40, "step": 1, "label": "Số đĩa" },
+        "damage": { "value": 9, "min": 0, "max": 100, "step": 1, "label": "Sát thương mỗi đĩa" },
+        "speed": { "value": 50, "min": 10, "max": 120, "step": 5, "label": "Tốc độ bay (m/s)" },
+        "range": { "value": 60, "min": 10, "max": 90, "step": 5, "label": "Bay tổng cộng (m)" },
+        "thickness": { "value": 0.45, "min": 0.1, "max": 2, "step": 0.05, "label": "Bán kính lúc xét trúng xe (m)" },
+        "cooldown": { "value": 0.35, "min": 0.1, "max": 5, "step": 0.05, "label": "Giữa hai đĩa (s)" },
+        "bounces": { "value": 3, "min": 0, "max": 10, "step": 1, "label": "Số lần nảy" }
+      }
+    },
+    "laser": {
+      "name": "Laze Remote",
+      "tag": "Vũ khí",
+      "text": "Bắn tỉa, trúng tức thì. Lúc nạp có vạch đỏ cho cả sân thấy",
+      "template": "beam",
+      "icon": "laser",
+      "knobs": {
+        "ammo": { "value": 3, "min": 1, "max": 20, "step": 1, "label": "Số phát" },
+        "damage": { "value": 22, "min": 0, "max": 100, "step": 1, "label": "Sát thương" },
+        "range": { "value": 80, "min": 10, "max": 120, "step": 5, "label": "Tầm bắn (m)" },
+        "windup": { "value": 0.4, "min": 0, "max": 2, "step": 0.05, "label": "Nạp trước khi bắn (s)" },
+        "cooldown": { "value": 0.8, "min": 0.1, "max": 5, "step": 0.1, "label": "Bắn xong chờ (s)" }
+      }
+    },
+    "flame": {
+      "name": "Bình Xịt Lửa",
+      "tag": "Vũ khí",
+      "text": "Giữ nút để phun lửa ở cự ly gần. Ai dính còn cháy thêm một lúc",
+      "template": "cone",
+      "icon": "torch",
+      "knobs": {
+        "duration": { "value": 4, "min": 1, "max": 20, "step": 0.5, "label": "Lửa trong bình (s)" },
+        "damage": { "value": 16, "min": 0, "max": 100, "step": 1, "label": "Sát thương mỗi giây" },
+        "range": { "value": 10, "min": 3, "max": 25, "step": 0.5, "label": "Tầm phun (m)" },
+        "angle": { "value": 16, "min": 5, "max": 60, "step": 1, "label": "Nửa góc phun (độ)" },
+        "burn": { "value": 4, "min": 0, "max": 30, "step": 1, "label": "Cháy: sát thương mỗi giây" },
+        "burnTime": { "value": 2, "min": 0, "max": 10, "step": 0.5, "label": "Cháy thêm (s)" },
+        "cooldown": { "value": 0.3, "min": 0.1, "max": 3, "step": 0.1, "label": "Nhả nút rồi chờ (s)" }
+      }
+    },
+    "beacon": {
+      "name": "Đèn Hiệu Vệ Tinh",
+      "tag": "Vũ khí",
+      "text": "Gọi vệ tinh rác rơi xuống chỗ đang ngắm. Vòng đỏ hiện cho cả sân thấy",
+      "template": "beacon",
+      "icon": "beacon",
+      "word": "RẦM!",
+      "knobs": {
+        "ammo": { "value": 1, "min": 1, "max": 10, "step": 1, "label": "Số lần gọi" },
+        "range": { "value": 40, "min": 10, "max": 90, "step": 5, "label": "Gọi xa tới (m)" },
+        "delay": { "value": 1.8, "min": 0.5, "max": 6, "step": 0.1, "label": "Bao lâu thì rơi tới nơi (s)" },
+        "cooldown": { "value": 0.5, "min": 0.1, "max": 5, "step": 0.1, "label": "Giữa hai lần gọi (s)" }
+      },
+      "blast": {
+        "area": { "value": 8, "min": 1, "max": 20, "step": 0.5, "label": "Nổ tới mép xe cách (m)" },
+        "splash": { "value": 45, "min": 0, "max": 200, "step": 1, "label": "Sát thương ở tâm" },
+        "fade": { "value": 0.5, "min": 0, "max": 1, "step": 0.1, "label": "Ra tới mép thì mất mấy phần sát thương" },
+        "push": { "value": 14, "min": 0, "max": 40, "step": 1, "label": "Đẩy văng (m/s, xe vừa)" },
+        "lift": { "value": 6, "min": 0, "max": 15, "step": 0.5, "label": "Hất lên (m/s, xe vừa)" },
+        "slip": { "value": 0.6, "min": 0, "max": 5, "step": 0.1, "label": "Trượt bánh (s)" }
+      }
+    },
+    "overload": {
+      "name": "Quá Tải",
+      "tag": "Vàng",
+      "text": "Mọi đòn đau gấp rưỡi, và không gì trói hay đóng băng được xe",
+      "knobs": {
+        "time": { "value": 12, "min": 2, "max": 60, "step": 1, "label": "Hiệu lực (s)" },
+        "amount": { "value": 1.5, "min": 1, "max": 4, "step": 0.1, "label": "Sát thương gây ra (×)" }
+      }
+    },
+    "revive": {
+      "name": "Bùa Hồi Sinh",
+      "tag": "Vàng",
+      "text": "Hết máu thì đứng dậy tại chỗ, chỉ một lần. Hết round là mất",
+      "knobs": {
+        "amount": { "value": 0.5, "min": 0.1, "max": 1, "step": 0.1, "label": "Đứng dậy với mấy phần máu" },
+        "time": { "value": 2, "min": 0, "max": 10, "step": 0.5, "label": "Bất tử sau đó (s)" }
+      }
+    },
+    "swap": {
+      "name": "Hoán Đổi",
+      "tag": "Vàng",
+      "text": "Giữ F và ngắm một xe địch: hai người đổi xe cho nhau, cả máu, giáp, skill và vũ khí",
+      "knobs": {
+        "time": { "value": 1, "min": 0.2, "max": 5, "step": 0.1, "label": "Phải giữ tâm ngắm (s)" },
+        "range": { "value": 40, "min": 10, "max": 90, "step": 5, "label": "Xa tới (m)" },
+        "guard": { "value": 10, "min": 0, "max": 60, "step": 1, "label": "Sau đó không bị đổi nữa trong (s)" }
+      }
+    }
+  }
+}

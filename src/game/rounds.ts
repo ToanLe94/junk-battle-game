@@ -2,6 +2,7 @@ import type { Arena } from './arena';
 import { createBot } from './bots';
 import { repair, type CarState } from './car';
 import type { SimEvent } from './events';
+import { armAtRandom } from './gear';
 import { nextRandom } from './rng';
 import { takePlaces } from './start';
 import type { Tuning } from './tuning';
@@ -33,6 +34,8 @@ export interface MatchState {
   drops: boolean;
 }
 
+/** With so many cars or more, the last so many of the table begin the next round with a weapon. */
+const HELP = { cars: 5, last: 2 };
 /** Ticks until a car without a driver comes back: never. */
 export const NEVER = 1e9;
 
@@ -97,6 +100,7 @@ export function referee(world: World, events: SimEvent[], plays: (i: number) => 
     match.scores[i].points += points;
     match.scores[i].gained += points;
   };
+  for (const e of events) if (e.type === 'revived' && e.by >= 0 && e.by !== e.car) give(e.by, perKnockout); // as good as a knockout
   for (const { car, by } of out) {
     match.scores[car].place = living.length + 1;
     for (const c of living) give(c.id, perOut);
@@ -115,7 +119,7 @@ function endRound(world: World, last: number[], tuning: Tuning, give: (i: number
     world.cars[i].hitTime = 0; // what happens to them from here on is nobody's doing
   }
   if (last.length === 1) match.scores[last[0]].wins++;
-  world.dropTime = world.hazardTime = world.powerTime = 0;
+  world.dropTime = world.hazardTime = world.powerTime = world.supplyTime = world.goldTime = 0;
 }
 
 /** Nobody is left to play against. */
@@ -131,11 +135,15 @@ function startRound(world: World, players: CarState[], modelOf: (i: number) => n
   match.start = world.tick + countdown;
   match.end = 0;
   match.scores.forEach((s, i) => Object.assign(s, { gained: 0, place: players.includes(world.cars[i]) ? 0 : -1 }));
-  Object.assign(world, { projectiles: [], mines: [], pools: [], pairs: [], items: [], bag: [], hazardBag: [], powerBag: [] });
+  Object.assign(world, { projectiles: [], mines: [], pools: [], pairs: [], items: [], bag: [], hazardBag: [], powerBag: [], supplyBag: [], goldBag: [] });
   // Nothing falls before the start.
-  const [drop, hazard, power] = match.drops ? [tuning.drops.first, tuning.hazardRules.first, tuning.powerRules.first].map((t) => t + countdown) : [0, 0, 0];
-  Object.assign(world, { dropTime: drop, hazardTime: hazard, powerTime: power });
+  const { drops, hazardRules, powerRules, supplyRules, goldRules } = tuning;
+  const [dropTime, hazardTime, powerTime, supplyTime, goldTime] =
+    [drops, hazardRules, powerRules, supplyRules, goldRules].map(({ first }) => (match.drops ? first + countdown : 0));
+  Object.assign(world, { dropTime, hazardTime, powerTime, supplyTime, goldTime });
 
+  // Whoever is last gets something to begin with.
+  const last = match.drops && match.round > 1 && players.length >= HELP.cars ? ranking(match, world.cars, tuning).filter((i) => match.scores[i].place === 0).slice(-HELP.last) : [];
   for (const c of world.cars) [c.alive, c.respawnTime] = [false, NEVER];
   // Nobody starts from the same place, next to the same neighbours, every time.
   const order = [...players];
@@ -147,6 +155,7 @@ function startRound(world: World, players: CarState[], modelOf: (i: number) => n
     c.model = modelOf(c.id);
     repair(c, tuning);
     c.unstickWait = 0;
+    if (last.includes(c.id)) armAtRandom(c, world, tuning);
     c.alive = true;
     const bot = world.bots[c.id];
     if (bot) Object.assign(bot, createBot());

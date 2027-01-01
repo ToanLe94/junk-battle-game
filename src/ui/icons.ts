@@ -72,8 +72,25 @@ const POWER_ICONS = [
     <circle fill="var(--tile)" cx="35" cy="36.5" r="2.8"/><path fill="var(--tile)" d="M33.7 37h2.6l1.2 6.5h-5z"/></g>`,
 ];
 
-/** One for each place in KINDS: what the item turns the skill into. Then what falls from the sky as a trap, and the items that are not for one skill. */
-export const ITEM_ICONS = [ICONS.giant, ...BOOST_ICONS, ...HAZARD_ICONS, ...POWER_ICONS];
+/** What a car keeps, in the order of GEAR: health, armour, the five weapons, a battery, a heart with a halo and two arrows. Last comes what a beacon calls down. */
+const GEAR_ICONS = [
+  `<path fill="currentColor" d="M16 3h16v4.5h-4V7h-8v4h-4z"/><rect fill="currentColor" x="2" y="10" width="44" height="34" rx="5"/>
+    <path fill="var(--lit, var(--tile))" stroke="var(--tile)" stroke-width="2" d="M19 15h10v7h7v10h-7v7H19v-7h-7V22h7z"/>`,
+  `<path fill="currentColor" d="M6 5l12 2 6-5 6 5 12-2v20c0 10-8 17-18 22C14 42 6 35 6 25z"/><path fill="none" stroke="var(--tile)" stroke-width="6" d="M5 31L40 8"/>
+    <path fill="none" stroke="var(--lit, currentColor)" stroke-width="3" stroke-dasharray="5 3" d="M7 30L40 8"/>
+    ${[[13, 13], [35, 21], [16, 33], [29, 37]].map(([x, y]) => `<circle fill="var(--tile)" cx="${x}" cy="${y}" r="2.8"/>`).join('')}`,
+  ICONS.gas, ICONS.disc, ICONS.laser, ICONS.torch, ICONS.beacon,
+  `<path fill="currentColor" d="M18 0h12v5h6a4 4 0 0 1 4 4v35a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4h6z"/><path fill="var(--tile)" d="M12 21h24v23H12z" opacity=".55"/>
+    <path fill="var(--lit, var(--tile))" stroke="var(--tile)" stroke-width="2" stroke-linejoin="round" d="M27 9L14 29h8l-3 14 15-20h-9z"/>`,
+  `<ellipse fill="none" stroke="var(--lit, currentColor)" stroke-width="3.4" cx="24" cy="6" rx="12" ry="4"/>
+    <path fill="currentColor" d="M24 47C9 37 3 30 3 22.5 3 16 8 12 13.5 12c4.5 0 8 2.5 10.5 6 2.5-3.5 6-6 10.5-6C40 12 45 16 45 22.5 45 30 39 37 24 47z"/>
+    <path fill="none" stroke="var(--tile)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" d="M9 27h8l3.5-6 5 12 3.5-6h10"/>`,
+  `${around('<path fill="none" stroke="currentColor" stroke-width="7" d="M7 30A18 18 0 0 1 32 8"/><path fill="var(--lit, currentColor)" stroke="var(--tile)" stroke-width="1.5" d="M29-3l16 12-17 10z"/>', 180)}<circle fill="currentColor" cx="24" cy="24" r="5"/>`,
+  `<path fill="currentColor" d="M14 20a13 13 0 1 1 0 18 13 13 0 0 1 0-18z"/><path fill="var(--tile)" d="M17 25h12v8H17z"/><path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M33 15L45 3M25 11l5-8M38 23l8-5"/>`,
+];
+
+/** One for each place in KINDS: what the item turns the skill into. Then what falls from the sky as a trap, the items that are not for one skill, and what a car keeps. */
+export const ITEM_ICONS = [ICONS.giant, ...BOOST_ICONS, ...HAZARD_ICONS, ...POWER_ICONS, ...GEAR_ICONS];
 
 /** What stands in front of a heading, in lines of light. */
 const EMBLEMS = {

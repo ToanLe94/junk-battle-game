@@ -1,7 +1,7 @@
 import type { CarState } from '../game/car';
 import { strongest, type Effect, type EffectKind } from '../game/effects';
 import { shieldOf } from '../game/kit';
-import { THUNDER, type Power, type PowerId, type Tuning } from '../game/tuning';
+import { REVIVE, SWAP, THUNDER, gearOf, type Power, type PowerId, type Tuning } from '../game/tuning';
 
 const NAMES: Record<EffectKind, string> = {
   root: 'Bị trói bánh',
@@ -20,6 +20,9 @@ const NAMES: Record<EffectKind, string> = {
   rapid: 'Hồi chiêu liên tục',
   doom: 'Sắp bị trói',
   cloak: 'Tàng hình',
+  overload: 'Quá Tải',
+  lock: 'Đang hoán đổi',
+  guarded: 'Không bị đổi xe',
 };
 const nameOf = ({ kind, amount }: Effect): string => (kind === 'doom' && amount === THUNDER ? 'Sét sắp đánh' : NAMES[kind]);
 const BAD: readonly EffectKind[] = ['root', 'freeze', 'launch', 'spin', 'slow', 'burn', 'doom'];
@@ -34,6 +37,10 @@ export function effectText(c: CarState, tuning: Tuning): { name: string; good: b
   for (const e of c.effects) if (e.time > (longest.get(nameOf(e))?.time ?? -1)) longest.set(nameOf(e), e);
   return [...longest].map(([name, { kind, time }]) => ({ name: name + leftOf(c, kind, tuning), good: !BAD.includes(kind), seconds: time / 60 }));
 }
+
+/** What a car keeps until it uses it, for everybody to read: a weapon, the charm and the swap. */
+export const keeps = ({ weapon, charm, swap }: CarState, tuning: Tuning): string[] =>
+  [weapon, charm ? REVIVE : -1, swap ? SWAP : -1].flatMap((kind) => gearOf(kind, tuning)?.name ?? []);
 
 const DOES: Record<PowerId, (p: Power) => string> = {
   rapid: ({ cooldown, duration }) => `hồi chiêu ${cooldown / 60} giây, trong ${duration / 60} giây`,

@@ -10,7 +10,7 @@ import { inPool, sourceOf } from '../game/pools';
 import { hazardOf } from '../game/items';
 import { isSeed, type Projectile } from '../game/projectiles';
 import {
-  ATTACK, DEFENSE, FAN, GIANT, MOVE, SLOTS, TRAP, powerOf, strikesAll, type CarSpec, type HurlSkill, type Skill, type Tuning,
+  ARMOR, ATTACK, DEFENSE, FAN, GIANT, MOVE, REPAIR, SLOTS, STRIKE, TRAP, isGold, isWeapon, powerOf, strikeBlast, strikesAll, type CarSpec, type HurlSkill, type Skill, type Tuning,
 } from '../game/tuning';
 import type { World } from '../game/world';
 import { AURA_GAPS, AURA_OF, OUTWARDS, packAura } from './aura';
@@ -18,6 +18,7 @@ import { ahead, type CarView, type Pose } from './carView';
 import { Cones, middleOf, tipOf } from './cones';
 import { out, pop } from './ease';
 import { Fx, UP } from './fx';
+import { GEAR_SHOTS, Gear, fires, takes, weaponTip } from './gearLooks';
 import { facing, lie, type Point, type Way } from './ground';
 import { GRIP, LAVA, cutOpen, drawHarm, letGo, tickHarm, type Harm } from './harmLooks';
 import { drawItems, explode, lands, snap, tickItems } from './itemLooks';
@@ -35,8 +36,8 @@ import { THING_RADIUS } from './things';
 import { Traps, isTrapEvent } from './traps';
 
 // What there is to see of a fight, read from the simulation: hits, giant things, shields and moves, and what shots leave on a car.
-// The rest has files of its own: shots.ts, cones.ts, traps.ts, itemLooks.ts, powerLooks.ts and harmLooks.ts. How the skills of each car
-// look is in kits/*.ts (design/systems/effects.md).
+// The rest has files of its own: shots.ts, cones.ts, traps.ts, itemLooks.ts, powerLooks.ts, gearLooks.ts and harmLooks.ts. How the skills
+// of each car look is in kits/*.ts (design/systems/effects.md).
 
 const PLAIN: Rgb = [1, 1, 1];
 /** Below this share of its health a car starts to smoke. */
@@ -92,6 +93,7 @@ export class BattleView {
   private readonly cones: Cones;
   private readonly traps: Traps;
   private readonly powers: Powers;
+  private readonly gear: Gear;
   /** The shots that open a trap, by their id: what ends does not say that it was one. */
   private readonly seeds = new Set<number>();
   /** Where the shield of each car has just stopped something, and how many seconds that stays lit. */
@@ -125,6 +127,7 @@ export class BattleView {
     this.cones = new Cones(this.pen, this.fx, arena);
     this.traps = new Traps(this.pen, this.fx);
     this.powers = new Powers(this.pen, this.fx);
+    this.gear = new Gear(this.pen, this.fx, arena);
   }
 
   /** Nothing is to flicker. */
@@ -142,7 +145,7 @@ export class BattleView {
     for (const p of world.projectiles) {
       if (isSeed(p)) this.seeds.add(p.id);
       if (p.thing >= 0) LOOKS[tuning.cars[p.thing].id].trail(this.fx, p);
-      else this.shotOf(p.id, p.model, tuning)?.trail(this.fx, p, world.tick + p.id);
+      else this.shotOf(p.id, p.model, tuning, p.thing)?.trail(this.fx, p, world.tick + p.id);
     }
     for (const e of events) this.react(e, events, world, views, tuning, me, standOf);
     if (this.struck) this.land(this.struck, false, world, views, tuning); // the car was out of health already
@@ -150,6 +153,7 @@ export class BattleView {
     this.cones.tick(world, standOf, tuning, this.time);
     this.traps.tick(world, views, tuning, me, this.time);
     this.powers.tick(this.time);
+    this.gear.tick(this.time);
     tickItems(this.fx, world.items, world.cars[me], tuning, this.time, world.tick);
     this.shots.tick(world);
     this.watchGrips(world, views, tuning, standOf);
@@ -171,6 +175,7 @@ export class BattleView {
     this.traps.draw(world, poses, views, tuning, me, this.time, lag);
     drawItems(this.pen, world.items, poses[me], tuning, now, lag);
     this.powers.draw(now);
+    this.gear.draw(now);
     world.cars.forEach((c, i) => {
       const stand = { c, pose: poses[i], spec: tuning.cars[c.model], view: views[i], now, own: i === me };
       this.cones.draw(stand, i === me ? aim : undefined);
@@ -181,11 +186,14 @@ export class BattleView {
       // Of a car that hides, what it does can be seen, and what holds it. What it has and what sticks to it cannot.
       if (hides(c, i === me)) return;
       this.drawBoosts(stand, tuning, lag);
+      this.gear.drawOn(i === me && aim ? { ...stand, c: { ...c, aimYaw: aim.yaw, aimPitch: aim.pitch } } : stand, world.cars, poses, tuning, lag);
       this.drawStains(i, poses[i], views[i], lag);
     });
   }
 
-  private shotOf(id: number, model: number, tuning: Tuning) {
+  private shotOf(id: number, model: number, tuning: Tuning, thing = -1) {
+    const gear = GEAR_SHOTS[thing];
+    if (gear) return gear;
     const kit = kitOf(tuning.cars[model].id);
     return this.seeds.has(id) ? kit.seed : kit.shot;
   }
@@ -226,7 +234,8 @@ export class BattleView {
 
     // What a driver builds up before it lets go: at the end of the gun, and at the exhausts
     const [gun, engine] = [pressureOf(c, ATTACK, tuning), pressureOf(c, MOVE, tuning)];
-    if (gun !== null) drawPressure(this.pen, [tipOf(view, c, pose)], gun, now, '#ffffff', view.color);
+    if (gun !== null && fires(c)) this.gear.drawAim(s, tuning, gun);
+    else if (gun !== null) drawPressure(this.pen, [tipOf(view, c, pose)], gun, now, '#ffffff', view.color);
     if (engine !== null) return drawPressure(this.pen, view.vents(pose), engine, now, '#ffffff', view.color);
     const skill = runningIn(c, MOVE, tuning);
     if (!skill) return;
@@ -335,6 +344,7 @@ export class BattleView {
     }
     tickHarm(fx, stand, this.harmOf(c, world, tuning), turn);
     this.powers.tickOn(stand, this.time, turn);
+    this.gear.tickOn(stand, tuning, turn);
     if (hides(c, stand.own)) return; // no smoke gives it away
     if (c.grounded && turn % 2 === 0) {
       for (const side of c.drifting ? [-1, 1] : []) {
@@ -364,7 +374,7 @@ export class BattleView {
     const { fx } = this;
     if (runningIn(c, DEFENSE, tuning)) this.lookIn(c, DEFENSE, tuning)?.runs?.(fx, stand, turn);
     const [gun, engine] = [pressureOf(c, ATTACK, tuning), pressureOf(c, MOVE, tuning)];
-    if (gun !== null) leak(fx, [tipOf(stand.view, c)], gun, turn, stand.view.color);
+    if (gun !== null) leak(fx, [fires(c) ? weaponTip(stand.view, c) : tipOf(stand.view, c)], gun, turn, fires(c) ? '#ff2f3e' : stand.view.color);
     if (engine !== null) leak(fx, stand.view.vents(c), engine, turn, stand.view.color);
     else if (runningIn(c, MOVE, tuning)) {
       const look = this.lookIn(c, MOVE, tuning);
@@ -435,10 +445,10 @@ export class BattleView {
         this.muzzle(world, e, views[e.car], tuning);
         break;
       case 'spark':
-        this.shotOf(e.shot, e.model, tuning)?.hitWall(fx, { ...e, id: e.shot }, fx.surface(e, { x: e.dx, y: e.dy, z: e.dz }));
+        this.shotOf(e.shot, e.model, tuning, e.thing)?.hitWall(fx, { ...e, id: e.shot }, fx.surface(e, { x: e.dx, y: e.dy, z: e.dz }));
         break;
       case 'spent':
-        this.shotOf(e.shot, e.model, tuning)?.spent(fx, { ...e, id: e.shot }, { x: e.dx, y: e.dy, z: e.dz });
+        this.shotOf(e.shot, e.model, tuning, e.thing)?.spent(fx, { ...e, id: e.shot }, { x: e.dx, y: e.dy, z: e.dz });
         break;
       case 'hit':
         if (this.struck) this.land(this.struck, false, world, views, tuning);
@@ -466,16 +476,16 @@ export class BattleView {
         const away = this.awayFrom(cars[e.car], e, tuning);
         this.ring(e.car, e, standOf, tuning);
         if (this.traps.flies(e.shot)) MINE.breaks(fx, e, 1, views[e.by].color);
-        else this.shotOf(e.shot, e.model, tuning)?.blocked(fx, { ...e, id: e.shot }, away);
+        else this.shotOf(e.shot, e.model, tuning, e.thing)?.blocked(fx, { ...e, id: e.shot }, away);
         break;
       }
       case 'hurt':
         if (e.how === 'fall') break; // see `knockout`
         this.wound(e, cars[e.car], standOf, tuning);
         if (!STEADY.has(e.how) && shieldOf(cars[e.car], tuning)?.cut) this.ring(e.car, e, standOf, tuning); // it has taken a share of that
-        if (e.how === 'shot' && this.struck?.car === e.car) this.land(this.struck, false, world, views, tuning);
+        if ((e.how === 'shot' || e.how === 'disc') && this.struck?.car === e.car) this.land(this.struck, false, world, views, tuning);
         if (e.how === 'stab') cutOpen(fx, e, views[e.car].color);
-        if (e.how !== 'mine' && e.how !== 'blast' && e.how !== 'bomb') break; // the rest is on screen already
+        if (e.how !== 'mine' && e.how !== 'blast' && e.how !== 'bomb' && e.how !== 'rocket' && e.how !== 'orbit' && e.how !== 'laser') break; // the rest is on screen already
         fx.flash(e, 1.5, '#ff8a5c', 0.12);
         fx.burst('scrap', e, 4, [views[e.car].color, CAR.porcelain, CAR.metalLight], { speed: 5, up: 5, size: 0.2, life: 0.5 });
         break;
@@ -527,7 +537,31 @@ export class BattleView {
         lands(fx, e, e.kind, tuning);
         break;
       case 'boom':
-        explode(fx, e, hazardOf(e.kind, tuning)!.blast!.area);
+        explode(fx, e, (hazardOf(e.kind, tuning)?.blast ?? strikeBlast(e.kind, tuning)!).area);
+        if (e.kind === STRIKE) { // it was 2 m of scrap
+          fx.column(e, 3, 34, '#ffb13d', 0.5);
+          fx.burst('scrap', { x: e.x, y: e.y + 1, z: e.z }, 30, [CAR.metalLight, CAR.metal, '#eef2fb', '#3b6fe0', '#b9632c'], { speed: 17, up: 19, size: 1, life: 1.9 });
+        }
+        break;
+      case 'bounced':
+        this.shots.deflected(e.shot);
+        this.gear.bounced(e);
+        break;
+      case 'beam':
+        this.gear.fired(e, standOf(e.car), this.time);
+        break;
+      case 'called':
+        this.gear.called(weaponTip(views[e.car], cars[e.car]));
+        break;
+      case 'revived':
+        this.stains[e.car] = [];
+        this.gear.revived(e, e.car === me);
+        break;
+      case 'swapped':
+        for (const i of [e.car, e.by]) {
+          this.stains[i] = [];
+          this.gear.swapped(cars[i], i === me);
+        }
         break;
       case 'snared':
         snap(fx, e, e.kind, e.held, tuning);
@@ -535,6 +569,14 @@ export class BattleView {
       case 'taken': {
         const { x, y, z } = cars[e.car];
         const color = KIND_COLORS[e.kind];
+        const grand = strikesAll(e.kind) || isGold(e.kind);
+        if (e.kind === REPAIR || e.kind === ARMOR || isWeapon(e.kind)) {
+          // A smaller thing: no fire, and no light in the sky
+          fx.flash({ x: e.x, y: e.y + 1, z: e.z }, 2, '#ffffff', 0.12);
+          fx.hoop({ x, y: y + 0.1, z }, 4, color, 0.4);
+          takes(fx, standOf(e.car), color, e.kind === REPAIR ? 16 : 9);
+          break;
+        }
         // Power up: the fire flares, a wave runs over the ground, and the others see light shoot into the sky.
         this.fuelled[e.car] = this.time;
         fx.flash({ x: e.x, y: e.y + 1.2, z: e.z }, 3, '#ffffff', 0.14);
@@ -543,8 +585,8 @@ export class BattleView {
         fx.hoop({ x, y: y + 0.1, z }, 5, color, 0.5);
         fx.burst('scrap', { x, y: y + 0.2, z }, 8, [DUST, SOOT], { speed: 6, up: 9, size: 0.24, life: 0.7 });
         fx.glints({ x, y: y + 1, z }, 14, [color, '#ffffff'], { reach: 2.6, size: 1, life: 0.5 });
-        if (!strikesAll(e.kind)) break;
-        // It reaches out to everybody else.
+        if (!grand) break;
+        // It reaches out to everybody else, or all of them should know.
         fx.ring({ x, y, z }, 16, color, 1.4, 0.6);
         fx.hoop({ x, y: y + 0.12, z }, 20, color, 0.7);
         break;
@@ -634,7 +676,7 @@ export class BattleView {
     this.struck = null;
     const c = world.cars[hit.car];
     const spec = tuning.cars[c.model];
-    const look = this.shotOf(hit.shot, hit.model, tuning);
+    const look = this.shotOf(hit.shot, hit.model, tuning, hit.thing);
     if (!look) return;
     const away = this.awayFrom(c, hit, tuning);
     const at = { ...hit, id: hit.shot };
@@ -659,6 +701,13 @@ export class BattleView {
   private muzzle(world: World, e: Of<'shot'>, view: CarView, tuning: Tuning): void {
     const c = world.cars[e.car];
     const p = world.projectiles.find((o) => o.id === e.shot); // gone if it hit something on its very first tick
+    const gear = p ? GEAR_SHOTS[p.thing] : undefined;
+    if (gear) {
+      const tip = weaponTip(view, c);
+      view.kick(0, gear.kick[1]);
+      gear.muzzle(this.fx, tip, aimOf(c.aimYaw, c.aimPitch), c, view.color);
+      return this.shots.fired(p!, tip);
+    }
     const look = kitOf(tuning.cars[c.model].id).shot;
     if (look.swings) view.cut();
     if (p && p.thing >= 0) {

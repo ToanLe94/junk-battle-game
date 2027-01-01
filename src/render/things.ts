@@ -1,6 +1,7 @@
 import { spikeData } from './skillShapes';
 import { appleData, bananaData, eggData, popcornData, riceData, strawberryData } from './foodShapes';
 import { buildBomb, buildChain, buildGum, buildRope } from './hazardShapes';
+import { buildAid, buildArmor, buildBattery, buildBeacon, buildCharm, buildDiscGun, buildJunk, buildRemote, buildRocket, buildSprayer, buildSwap } from './gearShapes';
 import { toastData } from './kitShapes';
 import type { MeshKit } from './meshKit';
 import { BUTTER, CAR, CLOTHES, WATER } from './palette';
@@ -111,7 +112,7 @@ export const THINGS: Record<string, (kit: MeshKit) => MeshKit> = {
 
 /**
  * What falls from the sky: one for each place in KINDS, about 1.4 m big with its middle at 0, then one for each in HAZARDS, which stand
- * on 0, and one for each in POWERS, which are like the first.
+ * on 0, one for each in POWERS and one for each in GEAR, which are like the first, and last what a beacon calls down.
  */
 export const PICKUPS: ((kit: MeshKit) => MeshKit)[] = [
   // A red-hot chili
@@ -174,4 +175,5 @@ export const PICKUPS: ((kit: MeshKit) => MeshKit)[] = [
   },
   buildBomb, buildGum, buildRope, buildChain,
   buildClock, buildStorm, buildShackle,
+  buildAid, buildArmor, buildRocket, buildDiscGun, buildRemote, buildSprayer, buildBeacon, buildBattery, buildCharm, buildSwap, buildJunk,
 ];

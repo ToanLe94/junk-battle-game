@@ -1,7 +1,7 @@
 import type { CarState, SlotState } from '../game/car';
 import { strongest } from '../game/effects';
 import { allowed, pressureOf, ready, runningIn, skillIn } from '../game/kit';
-import { ATTACK, RAPID, SLOTS, powerOf, type Skill, type Tuning } from '../game/tuning';
+import { ATTACK, FLAME, RAPID, SLOTS, gearOf, powerOf, type Skill, type Tuning } from '../game/tuning';
 import { KIND_COLORS } from '../render/palette';
 import { el, setText } from './dom';
 import { ICONS, ITEM_ICONS, keyCap, svg } from './icons';
@@ -12,6 +12,8 @@ interface Tile {
   /** Covers the part of the wait that is still to come. */
   cover: HTMLElement;
   seconds: HTMLElement;
+  /** How many shots a weapon from the sky still has. */
+  ammo: HTMLElement;
   /** How much longer an item makes this skill stronger, and the item whose colour it has: a place in KINDS. */
   boost: HTMLElement;
   kind: number;
@@ -86,6 +88,11 @@ function updateTile(tile: Tile, car: CarState, slot: SlotState, skill: Skill, i:
     if (tile.kind !== slot.kind) element.style.setProperty('--slot', KIND_COLORS[(tile.kind = slot.kind)]);
   }
 
+  const weapon = i === ATTACK && slot.boost === 0 ? gearOf(car.weapon, tuning) : null;
+  element.classList.toggle('armed', !!weapon);
+  if (weapon) element.style.setProperty('--slot', KIND_COLORS[(tile.kind = car.weapon)]);
+  setText(tile.ammo, !weapon ? '' : car.weapon === FLAME ? `${(car.ammo / 60).toFixed(1)}s` : `×${car.ammo}`);
+
   const usable = ready(slot);
   if (usable && !tile.usable && i !== ATTACK) {
     element.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.16)', offset: 0.3 }, { transform: 'scale(1)' }], { duration: 320, easing: 'ease-out' });
@@ -123,12 +130,13 @@ function buildTile(i: number): Tile {
   const cover = el('i', {});
   const seconds = el('b', {});
   const boost = el('i', {});
+  const ammo = el('em', {});
   const icon = svg('0 0 48 48', '');
   const element = el(
     'div', { className: 'skill', hidden: true },
     el('div', { className: 'left' }, boost),
-    el('div', { className: 'face' }, icon, cover, seconds),
+    el('div', { className: 'face' }, icon, cover, seconds), ammo,
     keyCap(SLOTS[i]),
   );
-  return { element, icon, cover, seconds, boost, kind: -1, picture: '', full: 0, usable: true, down: false };
+  return { element, icon, cover, seconds, ammo, boost, kind: -1, picture: '', full: 0, usable: true, down: false };
 }

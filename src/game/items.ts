@@ -4,19 +4,21 @@ import { groundSpeed, type CarState } from './car';
 import type { Point } from './damage';
 import { control } from './effects';
 import type { SimEvent } from './events';
+import { impact, needs, takeGear } from './gear';
 import { DT, lerp } from './math';
 import { usePower } from './powers';
 import { nextRandom } from './rng';
-import { KINDS, RAPID, SHACKLE, THUNDER, powerOf, type Hazard, type Tuning } from './tuning';
+import { ARMOR, GOLD_KINDS, KINDS, RAPID, REPAIR, SHACKLE, STRIKE, THUNDER, WEAPONS, gearOf, powerOf, type Hazard, type Tuning } from './tuning';
 import type { World } from './world';
 
 // Two sorts of things fall from the sky (items.md). Items land on the pads of the arena, and whoever touches one gets a stronger
 // skill for a while, or something for all their skills. Now and then there is one that comes down on everybody else instead. Traps
-// land on open ground not far from the cars, belong to nobody, and do harm to whoever touches them.
+// land on open ground not far from the cars, belong to nobody, and do harm to whoever touches them. Weapons, health and armour land on
+// such ground too, and the golden items on the pad nearest to the middle.
 
 export interface Item {
   id: number;
-  /** What it is: a place in KINDS, or for a trap one in HAZARDS, counted on from the end of KINDS, and from there on one in POWERS. */
+  /** What it is: a place in KINDS, or for a trap one in HAZARDS, counted on from the end of KINDS, and from there on one in POWERS and then in GEAR. STRIKE is the last. */
   kind: number;
   /** Where it lands. */
   x: number;
@@ -26,6 +28,8 @@ export interface Item {
   fall: number;
   /** Ticks it lies there, counted from the moment it lands. */
   life: number;
+  /** The car that has called it down. Only a STRIKE has one. */
+  by?: number;
 }
 
 /** A car this much higher or lower does not reach it. */
@@ -130,13 +134,37 @@ function finder(world: World, item: Item, reach: number, only: number, tuning: T
   let best: CarState | null = null;
   let gap = reach;
   for (const c of world.cars) {
-    if (!c.alive || (only >= 0 && c.id !== only) || Math.abs(c.y - item.y) >= LEVEL) continue;
+    if (!c.alive || (only >= 0 && c.id !== only) || Math.abs(c.y - item.y) >= LEVEL || !needs(c, item.kind, tuning)) continue;
     const d = Math.hypot(c.x - item.x, c.z - item.z) - tuning.cars[c.model].radius;
     if (d >= gap) continue;
     gap = d;
     best = c;
   }
   return best;
+}
+
+/** Weapons, health and armour, near the cars. No weapon comes again before every other one has had its turn. */
+function dropSupplies(world: World, arena: Arena, tuning: Tuning): void {
+  const { carsPerItem, weapons, repairs, armors } = tuning.supplyRules;
+  for (let n = share(world, carsPerItem); n > 0; n--) {
+    const at = openGround(world, arena, tuning);
+    if (!at) continue;
+    const draw = nextRandom(world) * (weapons + repairs + armors);
+    if (draw < weapons && world.supplyBag.length === 0) world.supplyBag = [...WEAPONS];
+    const kind = draw < weapons ? pick(world, world.supplyBag) : draw < weapons + repairs ? REPAIR : ARMOR;
+    dropItem(world, kind, at, tuning.drops.warning, arena, tuning);
+  }
+}
+
+/** A golden one, on the free pad that is nearest to the middle of the dome: there is a fight for it. Returns whether there was one. */
+function dropGold(world: World, arena: Arena, tuning: Tuning): boolean {
+  const off = ({ x, z }: { x: number; z: number }) => Math.hypot(x - arena.dome.x, z - arena.dome.z);
+  const free = arena.pads.filter((p) => inDome(world, arena, p.x, p.z) && !world.items.some((i) => Math.hypot(i.x - p.x, i.z - p.z) < 1));
+  if (free.length === 0) return false;
+  const { x, z } = free.reduce((best, p) => (off(p) < off(best) - 1e-6 ? p : best));
+  if (world.goldBag.length === 0) world.goldBag = [...GOLD_KINDS];
+  dropItem(world, pick(world, world.goldBag), { x, y: levelAt(arena, x, z), z }, tuning.drops.warning, arena, tuning);
+  return true;
 }
 
 /** A car has touched a trap, or its time is over. `null`: then a bomb goes off all the same, and the others are just gone. */
@@ -157,6 +185,10 @@ export function stepItems(world: World, arena: Arena, tuning: Tuning, events: Si
     const hazard = hazardOf(kind, tuning);
     if (item.fall > 0) {
       if (--item.fall > 0) return true;
+      if (kind === STRIKE) {
+        impact(world, item, arena, tuning, events);
+        return false;
+      }
       events.push({ type: 'landed', kind, x, y, z });
     } else if (--item.life <= 0) {
       if (hazard) spring(world, item, hazard, null, arena, tuning, events);
@@ -168,6 +200,7 @@ export function stepItems(world: World, arena: Arena, tuning: Tuning, events: Si
     else {
       // Ready at once: a skill that is still cooling down would sleep through most of its ten seconds.
       if (kind < KINDS.length) Object.assign(c.slots[tuning.items[kind].slot], { boost: tuning.boostTime, kind, wait: 0 });
+      else if (gearOf(kind, tuning)) takeGear(c, kind, tuning);
       else usePower(world, c, kind, tuning);
       events.push({ type: 'taken', car: c.id, kind, x, y, z });
     }
@@ -187,4 +220,9 @@ export function stepItems(world: World, arena: Arena, tuning: Tuning, events: Si
     if (world.powerBag.length === 0) world.powerBag = fill([THUNDER, SHACKLE], tuning);
     world.powerTime = dropOnPad(world, world.powerBag, arena, tuning) ? tuning.powerRules.every : LATER;
   }
+  if (world.supplyTime > 0 && --world.supplyTime === 0) {
+    if (arena.pads.length > 0) dropSupplies(world, arena, tuning);
+    world.supplyTime = tuning.supplyRules.every;
+  }
+  if (world.goldTime > 0 && --world.goldTime === 0) world.goldTime = dropGold(world, arena, tuning) ? tuning.goldRules.every : LATER;
 }

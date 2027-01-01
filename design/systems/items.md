@@ -1,6 +1,7 @@
 # Vật phẩm rơi, bẫy rơi và Nộ (Items, falling traps and rage)
 
-Trạng thái: **đã code** (v6.3, 2026-12-30), chờ bạn chơi thử. Bản 6.3 theo yêu cầu của bạn: Khiên Vàng của **Máy Giặt** hút xe ở gần vào rồi
+Trạng thái: **đã code** (v7.0, 2027-01-01), chờ bạn chơi thử. Bản 7.0 thêm phần còn lại của mốc 4: **đồ tiếp tế** (hồi máu, giáp, năm vũ khí
+nhặt) và **đồ vàng** (Quá Tải, Bùa Hồi Sinh, Hoán Đổi), mục 13. Bản 6.3 theo yêu cầu của bạn: Khiên Vàng của **Máy Giặt** hút xe ở gần vào rồi
 hất văng ra xa, không lấy máu (mục 3.7). Bản 6.2 cũng theo yêu cầu của bạn: Khiên Vàng của **Lò Nướng Bánh** là bảy lát bánh mì xoay quanh
 xe, lát nào bị bắn hay bị chạm thì bật ra và nổ (mục 3.7); Siêu Tốc của **Chảo** nhảy cao 8 m, mỗi lần bấm một cú (mục 3.8). Bản 6.1 theo yêu
 cầu của bạn: bốn bản có Nộ của **Bồn Cầu** làm lại (món đồ khổng lồ vỡ thành vòng xoáy, phao to gấp ba, Khiên Cầu Nước, Xả Nước Tàng Hình),
@@ -10,7 +11,6 @@ Giờ, và ba thứ trói xe là Kẹo Cao Su, Dây Thừng, Xích Sắt (mục 
 ném đi (`skills.md` mục 3.6). Bản 4.0 theo tài liệu kỹ năng của chín xe (`Mockup-References/Cars/Define-Skills-9-Cars.docx`): mỗi xe có chiêu
 riêng cho "Nộ cấp 1", "Nộ cấp 2 (Ultimate)" và "Khi có Nộ" của bẫy, khiên, di chuyển, thay vì một công thức nhân chung. Bồn Cầu không có
 trong tài liệu đó, nên tới bản 6.1 mới đổi. Kết quả kiểm ở cuối mục 9.
-Hồi máu, giáp, vũ khí nhặt và pod vàng trong brief chưa làm, vẫn ở mốc 4.
 
 Đọc kèm `skills.md`: khung 4 ô skill, hiệu ứng, sát thương và luật của từng khuôn nằm ở đó.
 
@@ -982,15 +982,89 @@ phút:
 | **Bắn cho bom nổ**, nổ dây chuyền | Đạn trúng bom thì nổ ngay, bom gần đó nổ theo | Bom thành vũ khí của người bắn giỏi. Đổi luật "chỉ nổ khi chạm hoặc hết giờ" | Rẻ |
 
 **Nên làm trước:** Vỏ Chuối và Hộp Quà Bí Ẩn, vì rẻ và vui ngay cả khi chơi với bot. Sau đó là Khoai Tây Nóng, món đáng công nhất khi có đông
-người chơi. Hồi máu, Hoán Đổi và Bùa Hồi Sinh đã nằm trong kế hoạch của mốc 4.
+người chơi. Hồi máu, Hoán Đổi và Bùa Hồi Sinh đã có (mục 13).
 
 ### 12.2 Việc khác
 
-- **Hồi máu, giáp, vũ khí nhặt, pod vàng** (Quá Tải, Bùa Hồi Sinh, Hoán Đổi): mốc 4, dùng chung bệ đáp và cách rơi này. Lúc đó
-  phải chia lại tỉ lệ giữa các loại, vì brief mới tính vũ khí 55%, hồi máu 30%, giáp 15%.
-- **Quá Tải đã có người thay:** trong brief, Quá Tải là "cả bốn skill hồi nhanh trong 30 giây". Hồi Chiêu Liên Tục làm đúng việc đó, mạnh hơn
-  và ngắn hơn. Khi làm mốc 4 nên bỏ Quá Tải, hoặc đổi thành "cả bốn ô cùng mạnh lên một lúc".
 - **Nộ tự tích lũy:** nếu bạn muốn Nộ cấp 1 rồi cấp 2 đến từ việc gây và chịu sát thương thay vì nhặt đồ, thì chỉ cần đổi chỗ bật
   `boost` của ô tấn công. Skill và hình giữ nguyên.
 - **Xe mới:** viết đủ bốn skill trong `strong` của nó, một món trong `things`, và test như ở `skills.md` mục 10.
-- **Âm thanh** cho lúc rơi và lúc nhặt: mốc 5. Mười món đồ khổng lồ đều đã có tiếng vỡ riêng (`effects.md` mục 3.7).
+- **Âm thanh** cho lúc rơi và lúc nhặt: mốc 5. Mười món đồ khổng lồ đều đã có tiếng vỡ riêng (`effects.md` mục 3.7), đồ tiếp tế và đồ vàng đã có tiếng lúc nhặt (mục 3.22 ở đó).
+
+## 13. Đồ tiếp tế và đồ vàng (Gear)
+
+Khác mọi món ở trên: xe **giữ** chúng, hoặc dùng hết ngay, chứ không làm skill mạnh lên. Luật ở `src/game/gear.ts`, số ở `data/gear.json`.
+
+### 13.1 Chỗ brief chưa nói rõ, và lựa chọn trong bản này
+
+| Chỗ | Chọn | Vì sao |
+| --- | --- | --- |
+| Nút bắn vũ khí nhặt | **Chuột trái**, thay súng của xe tới khi hết đạn. Đang có Nộ thì Nộ đi trước, vũ khí chờ phía sau | Đề xuất của brief. Không thêm nút mới |
+| Quá Tải | **Mọi đòn đau gấp rưỡi, không gì trói, đóng băng hay làm xoay được xe, trong 12 giây** | Việc cũ của nó (hồi chiêu nhanh) Hồi Chiêu Liên Tục đã làm |
+| Bùa Hồi Sinh | Đứng dậy **ngay lập tức**, không chờ 1.5 giây. Trong dung nham, ngoài vòm hoặc rơi khỏi sân thì đứng dậy ở chỗ an toàn gần nhất | Chờ nằm đó thì mạng và vòng đấu phải có thêm một trạng thái nửa sống nửa chết. Đứng dậy ngay trong dung nham thì bùa mất oan |
+| Đồ tiếp tế rơi ở đâu | Đất trống **gần các xe**, không phải bệ | Bệ đã kín vật phẩm cho skill. Gần xe thì ai cũng có phần |
+| Đồ vàng rơi ở đâu | Bệ trống **gần tâm vòm nhất** | Giữa Mặt Trăng là chiếc tủ lạnh, không có chỗ cho một bệ |
+| Xe đầy máu chạm Hồi Máu | Món đó **vẫn nằm lại** | Không phí của người đang cần |
+
+### 13.2 Mười món
+
+| Món | Số khởi điểm |
+| --- | --- |
+| **Hồi Máu** | +35 máu |
+| **Giáp Phế Liệu** | 30 giáp, chịu đòn thay máu, không cộng dồn. Vòm và cú rơi khỏi sân thì nó không đỡ |
+| **Tên Lửa Bình Gas** | 3 quả. 26 ST xe trúng thẳng, 14 ST xe đứng trong 4 m, hất văng. 30 m/s |
+| **Súng Bắn Đĩa** | 6 đĩa. 9 ST mỗi đĩa, nảy tường tối đa ba lần, bay tổng cộng 60 m |
+| **Laze Remote** | 3 phát. Nạp 0.4 giây có vạch đỏ cho cả sân thấy, rồi 22 ST tức thì, tầm 80 m |
+| **Bình Xịt Lửa** | 4 giây lửa. 16 ST mỗi giây trong 10 m, và cháy thêm 2 giây. Nhả nút thì lửa không hao |
+| **Đèn Hiệu Vệ Tinh** | 1 lần. 1.8 giây sau vệ tinh rác rơi xuống chỗ đã ngắm (tới 40 m): 45 ST ở tâm, còn một nửa ở mép 8 m. Người gọi không bị thương |
+| **Quá Tải** (vàng) | 12 giây, ST ×1.5, không bị khống chế |
+| **Bùa Hồi Sinh** (vàng) | Hết máu thì đứng dậy với 50% máu và 2 giây bất tử, một lần. Người hạ vẫn được điểm |
+| **Hoán Đổi** (vàng) | Giữ `F` (tay cầm: phím chữ thập lên) và ngắm một xe trong 40 m suốt 1 giây: hai người đổi xe, cả máu, giáp, skill, vũ khí, hiệu ứng. Vị trí, tên, điểm và bùa ở lại. Sau đó 10 giây hai xe không bị đổi nữa. Round sau ai về xe nấy |
+
+Khiên nào chặn được đạn thì cũng chặn tên lửa, đĩa và laze. Gương (Nộ) bật tên lửa và đĩa lại.
+
+### 13.3 Rơi lúc nào
+
+- **Đồ tiếp tế:** đợt đầu ở giây 10, rồi 12 giây một đợt, mỗi đợt một món cho bốn xe còn sống. Vũ khí 55%, hồi máu 30%, giáp 15%.
+- **Đồ vàng:** món đầu ở giây 50, rồi mỗi phút một món. Ba món đi hết một lượt mới lặp lại. Cả sân được báo.
+- **Từ round 2,** có năm xe trở lên thì hai người cuối bảng bắt đầu với một vũ khí đầy đạn.
+
+### 13.4 Bot
+
+Bot dưới 80% máu thì đi tìm Hồi Máu, chạy đua giành đồ vàng, né vòng đỏ của vệ tinh, và dùng được cả năm vũ khí. Có Hoán Đổi thì nó ngắm thẳng vào xe
+nào nhiều máu hơn nó từ 20 trở lên cho tới khi đổi được.
+
+### 13.5 Người chơi thấy gì
+
+- Ô chuột trái đổi sang hình vũ khí, kèm số đạn. Thứ đang giữ hiện cạnh tên xe. Giáp là lớp sáng trên thanh máu, và là mấy tấm tôn bắt trên xe.
+- Xe có bùa thì có vòng sáng trên đầu, ai cũng thấy. Người bị ngắm để đổi xe được báo, và nghe tiếng nạp cao dần.
+- **Bản đồ nhỏ** ở góc trái trên: `ui.md` mục 3.
+
+### 13.6 Chỉ có khi chơi thử
+
+Gọi ngay từng món: `Z X C V B L ;` cho hồi máu, giáp và năm vũ khí, `, . /` cho ba món vàng.
+
+### 13.7 Đo được gì (2027-01-01)
+
+Trận trọn vẹn toàn bot, ba sân, 6, 10 và 20 xe, tổng cộng 590 round: không lỗi nào.
+
+| Sân, 10 xe | Round dài (ngắn nhất / giữa / dài nhất) | Round mà vòm đã bắt đầu co |
+| --- | --- | --- |
+| Mặt Trăng | 25 / 44 / 104 giây | 59 trên 63 |
+| Sao Mộc | 18 / 32 / 78 giây | 38 trên 67 |
+| Đảo Dung Nham | 30 / 46 / 108 giây | 41 trên 41 |
+
+- Với 10 xe trên Mặt Trăng, mỗi round có chừng hai lần nhặt vũ khí. Vũ khí nhặt gây khoảng 7% sát thương của trận; súng của xe vẫn là chính, hơn 60%.
+- Đồ vàng hiếm với bot, vì nhiều round xong trước giây 50. Muốn thấy nhiều hơn thì giảm "Món đầu báo sau" trong bảng chỉnh số.
+
+### 13.8 Thêm một món
+
+1. Một khóa trong `kinds` của `data/gear.json`, tên đó trong `GEAR` (`src/game/tuning.ts`), và việc nó làm trong `takeGear` hoặc một khuôn skill.
+2. Hình: `src/render/gearShapes.ts`, `things.ts`, màu trong `palette.ts`. Biểu tượng: `src/ui/icons.ts`, vũ khí thì thêm `skillIcons.ts`.
+3. Tiếng: `GEAR_SOUNDS` trong `src/audio/skillSounds.ts`, hoặc `TAKES` trong `battleSounds.ts`.
+4. Phím thử: `ITEM_KEYS` trong `src/main.ts` và `GEAR_KEYS` trong `src/ui/menu.ts`. Mạng: `network.md` mục 9.
+
+### 13.9 Tiêu chí
+
+[G1] – [G20] trong `tests/unit/gear.test.ts`, [G21] (mạng) trong `net.test.ts`, hình và bản đồ trong `gearLooks.test.ts`, tiếng trong
+`gearSounds.test.ts`, trong trình duyệt `tests/e2e/gear.spec.ts`.

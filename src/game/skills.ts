@@ -3,13 +3,14 @@ import type { CarInput, CarState, SlotState } from './car';
 import { spray } from './cone';
 import { give, has, strongest } from './effects';
 import type { SimEvent } from './events';
+import { call, shine, spend } from './gear';
 import { allowed, coolDown, ready, runningIn, skillIn } from './kit';
 import { throwMine } from './mines';
 import { jump, steerLeap } from './moves';
 import { PIECE, layTrail } from './pools';
-import { hurl, shoot, sow } from './projectiles';
+import { hurl, launch, shoot, sow } from './projectiles';
 import { burst, keepOff, runShield } from './shield';
-import { ATTACK, SLOTS, type FlySkill, type GunSkill, type LeapSkill, type Skill, type SprintSkill, type Tuning } from './tuning';
+import { ATTACK, SLOTS, isWeapon, type FlySkill, type GunSkill, type LeapSkill, type Skill, type SprintSkill, type Tuning } from './tuning';
 import type { World } from './world';
 
 export { allowed, lastIn, pressureOf, ready, runningIn, shieldOf, skillIn } from './kit';
@@ -52,7 +53,7 @@ export function stepSkills(world: World, c: CarState, input: CarInput, arena: Ar
     const skill = skillIn(c, i, tuning);
     if (!skill || !wanted || !ready(slot) || slot.active > 0 || !allowed(c, i)) return;
     slot.press = 0;
-    slot.strong = slot.boost > 0 ? slot.kind : -1;
+    slot.strong = slot.boost > 0 ? slot.kind : i === ATTACK ? c.weapon : -1;
     begin({ world, c, slot, i, arena, tuning, events }, skill);
   });
 }
@@ -77,6 +78,16 @@ function begin(use: Use, skill: Skill): void {
       slot.wait = coolDown(c, skill, tuning);
       events.push({ type: 'sown', car: c.id, shot: sow(world, c, slot.strong >= 0, tuning) });
       break;
+    case 'launcher':
+      slot.wait = coolDown(c, skill, tuning);
+      spend(c, slot.strong);
+      launch(world, c, skill, tuning, events);
+      break;
+    case 'beacon':
+      slot.wait = coolDown(c, skill, tuning);
+      spend(c, slot.strong);
+      call(world, c, skill, arena, tuning, events);
+      break;
     default: // these last a while
       slot.active = 1;
       events.push({ type: 'skill', car: c.id, slot: i, on: true });
@@ -100,7 +111,7 @@ function fire({ world, c, tuning, events }: Use, skill: GunSkill, round: number)
 }
 
 type Of<T extends Skill['template']> = Extract<Skill, { template: T }>;
-type Lasts = Exclude<Skill, { template: 'gun' | 'hurl' | 'mine' | 'pool' }>;
+type Lasts = Exclude<Skill, { template: 'gun' | 'hurl' | 'mine' | 'pool' | 'launcher' | 'beacon' }>;
 
 /** The first tick of a skill that lasts a while. */
 function start(use: Use, skill: Lasts): void {
@@ -164,6 +175,11 @@ function run(use: Use, skill: Skill, since: number): void {
     case 'cone':
       flow(use, skill, since);
       break;
+    case 'beam':
+      if (since < skill.windup && allowed(c, i) && c.weapon === slot.strong) break;
+      if (since >= skill.windup && allowed(c, i) && spend(c, slot.strong)) shine(world, c, skill, arena, tuning, events);
+      turnOff(use, skill);
+      break;
     case 'shield':
       if (since < skill.duration && has(c, 'shield')) runShield(world, c, skill, arena, tuning, events);
       else drop(use, skill);
@@ -198,7 +214,7 @@ function flow(use: Use, skill: Of<'cone'>, since: number): void {
   const { world, c, slot, i, arena, tuning, events } = use;
   const { windup = 0, duration } = skill;
   const out = since - windup;
-  const on = allowed(c, i) && (windup > 0 || slot.down) && out < duration;
+  const on = allowed(c, i) && (windup > 0 || slot.down) && out < duration && (!isWeapon(slot.strong) || spend(c, slot.strong)); // what sprays gets empty
   if (!on) return turnOff(use, skill, clampShare(out / duration)); // it only has to cool down from as hot as it got
   if (out >= 0) spray(world, c, skill, out, arena, tuning, events);
 }

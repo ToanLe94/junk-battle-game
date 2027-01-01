@@ -11,12 +11,14 @@ const SKILL_KEYS: Record<SlotName, string[]> = {
   defense: ['KeyE'],
   move: ['ShiftLeft', 'ShiftRight'],
 };
+/** What a car keeps for the right moment: Hoán Đổi. */
+const USE_KEY = 'KeyF';
 
 /** Keys the browser would otherwise use for scrolling, focus or quick find. */
 const GAME_KEYS = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'Slash', 'Quote']);
 
 // Standard gamepad mapping.
-const PAD = { drift: 0, defense: 1, trap: 2, move: 3, attack: 5, brake: 6, gas: 7, start: 9, unstick: 13 };
+const PAD = { drift: 0, defense: 1, trap: 2, move: 3, attack: 5, brake: 6, gas: 7, start: 9, use: 12, unstick: 13 };
 const STICK_DEAD_ZONE = 0.16;
 /** Radians per second with the right stick held all the way. */
 const PAD_LOOK_SPEED = { yaw: 3.2, pitch: 1.6 };
@@ -146,6 +148,7 @@ export class Controls {
     input.steer = axis(down('KeyD', 'ArrowRight'), down('KeyA', 'ArrowLeft'));
     input.drift = down('Space');
     input.unstick = this.pressed.has('KeyR');
+    input.use = down(USE_KEY);
     for (const slot of SLOTS) input[slot] = down(...SKILL_KEYS[slot]);
 
     const pad = this.pad();
@@ -156,6 +159,7 @@ export class Controls {
       input.steer = clamp(input.steer + stick(pad.axes[0]), -1, 1);
       input.drift ||= pressed(PAD.drift);
       input.unstick ||= pressed(PAD.unstick);
+      input.use ||= pressed(PAD.use);
       for (const slot of SLOTS) input[slot] ||= pressed(PAD[slot]);
     }
     this.pressed.clear();

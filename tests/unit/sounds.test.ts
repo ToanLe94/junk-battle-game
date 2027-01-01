@@ -36,7 +36,7 @@ describe('the sound files', () => {
     expect(filesOf((s) => !s.loop).filter((file) => loops.includes(file))).toEqual([]); // it is cut in another way
     for (const s of sfx.sounds) {
       expect(s.seconds, s.name).toBeGreaterThanOrEqual(0.5); // ElevenLabs makes nothing shorter
-      expect(s.prompt, s.name).toMatch(/no music, no voice$/);
+      expect(s.prompt, s.name).toMatch(/(no music, no voice|jingle, no voice( words)?)$/); // only who has won is told with a tune
     }
   });
 });

@@ -1,10 +1,12 @@
 import cameraJson from '../data/camera.json';
 import carsJson from '../data/cars.json';
+import gearJson from '../data/gear.json';
 import handlingJson from '../data/handling.json';
 import itemsJson from '../data/items.json';
 import matchJson from '../data/match.json';
 import skillsJson from '../data/skills.json';
 import { BattleSounds } from './audio/battleSounds';
+import { MatchSounds } from './audio/matchSounds';
 import { MenuAudio } from './audio/menuAudio';
 import { SoundPlayer, type Ear } from './audio/soundPlayer';
 import { Controls } from './controls';
@@ -46,10 +48,10 @@ const MAX_TICKS_LIVE = 15;
 const IMPACT_SPEED = 20;
 /** Ticks of stepping on it without moving before the HUD mentions the R key. */
 const STUCK_TICKS = 60;
-/** While the game is being made: these keys bring an item at once, one for each place in KINDS, then a trap for each in HAZARDS, and then one for each in POWERS. */
-const ITEM_KEYS = ['KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyP', 'KeyN', 'KeyM'];
+/** While the game is being made: these keys bring an item at once, one for each place in KINDS, then a trap for each in HAZARDS, one for each in POWERS, and one for each in GEAR. */
+const ITEM_KEYS = ['KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyP', 'KeyN', 'KeyM', 'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyL', 'Semicolon', 'Comma', 'Period', 'Slash'];
 /** How strong the impact frame is when one of these catches the player, of 1. */
-const SHOCKS: Partial<Record<Harm, number>> = { bomb: 0.6, thunder: 0.6 };
+const SHOCKS: Partial<Record<Harm, number>> = { bomb: 0.6, thunder: 0.6, rocket: 0.4, orbit: 0.9 };
 /** Where matches with others take place: on the server this page came from. `npm run dev` serves the page only, the server is a program of its own then. */
 const SERVER: string = import.meta.env.VITE_SERVER ?? (import.meta.env.DEV ? `${location.protocol}//${location.hostname}:2567` : location.origin);
 const REFUSED: Record<Exclude<Refusal['why'], 'elsewhere'>, string> = {
@@ -66,7 +68,7 @@ const arenaId = Object.keys(arenaData).find((id) => id === params.get('arena')) 
 
 // --- numbers: a private copy of data/*.json that the tuning panel may change ---
 const data = structuredClone({
-  handling: handlingJson, cars: carsJson, skills: skillsJson, items: itemsJson, match: matchJson, camera: cameraJson, arena: arenaData[arenaId],
+  handling: handlingJson, cars: carsJson, skills: skillsJson, items: itemsJson, match: matchJson, gear: gearJson, camera: cameraJson, arena: arenaData[arenaId],
 });
 /** One number of every car, named after the car. */
 const perCar = (key: 'topSpeed' | 'hp') => Object.fromEntries(data.cars.cars.map((c) => [c.id, Object.assign(c[key], { label: c.name })]));
@@ -79,6 +81,8 @@ const ofSkill = (whose: string, { name, knobs, blast, last, whirl }: { name: str
   ...(whirl ? [{ label: `${whose}: ${name}, vòng xoáy`, path: `${path}.whirl`, knobs: whirl }] : []),
 ];
 const knobGroups: KnobGroup[] = [
+  { label: data.match.quick.label, path: 'match.quick', knobs: data.match.quick.knobs, open: true },
+  { label: 'Máu từng xe', path: 'cars.hp', knobs: perCar('hp'), open: true },
   ...Object.entries(data.skills.kits).flatMap(([id, kit]) => {
     const car = data.cars.cars.find((c) => c.id === id)!.name;
     return [
@@ -88,7 +92,7 @@ const knobGroups: KnobGroup[] = [
   }),
   { label: data.skills.rules.label, path: 'skills.rules', knobs: data.skills.rules.knobs },
   { label: data.match.rules.label, path: 'match.rules', knobs: data.match.rules.knobs },
-  ...data.match.dome.stages.map(({ knobs }, i): KnobGroup => ({ label: `${data.match.dome.label}, lần ${i + 1}`, path: `match.dome.${i}`, knobs })),
+  ...data.match.dome.stages.map(({ knobs }, i): KnobGroup => ({ label: `${data.match.dome.label}, lần ${i + 1}`, path: `match.dome.${i}`, knobs: knobs as Knobs })),
   { label: data.items.drops.label, path: 'items.drops', knobs: data.items.drops.knobs },
   { label: data.items.boost.label, path: 'items.boost', knobs: data.items.boost.knobs },
   { label: `Vật phẩm ${data.items.kinds.giant.name}`, path: 'items.kinds.giant', knobs: data.items.kinds.giant.knobs },
@@ -97,7 +101,9 @@ const knobGroups: KnobGroup[] = [
   ...Object.entries(data.items.powers.kinds).map(([id, { name, knobs }]): KnobGroup => ({ label: `Vật phẩm ${name}`, path: `items.powers.kinds.${id}`, knobs })),
   { label: data.items.hazards.label, path: 'items.hazards', knobs: data.items.hazards.knobs },
   ...Object.entries(data.items.hazards.kinds).flatMap(([id, trap]) => ofSkill(data.items.hazards.label, trap, `items.hazards.kinds.${id}`)),
-  { label: 'Máu từng xe', path: 'cars.hp', knobs: perCar('hp') },
+  { label: data.gear.supplies.label, path: 'gear.supplies', knobs: data.gear.supplies.knobs },
+  { label: data.gear.gold.label, path: 'gear.gold', knobs: data.gear.gold.knobs },
+  ...Object.entries(data.gear.kinds).flatMap(([id, item]) => ofSkill('Đồ nhặt', item, `gear.kinds.${id}`)),
   ...Object.entries(data.handling).map(([id, g]) => ({ label: g.label, path: `handling.${id}`, knobs: g.knobs })),
   ...Object.entries(data.cars.classes).map(([id, c]) => ({ label: `Xe hạng ${c.label.toLowerCase()}`, path: `cars.classes.${id}`, knobs: c.knobs })),
   { label: 'Tốc độ tối đa từng xe (m/s)', path: 'cars.topSpeed', knobs: perCar('topSpeed') },
@@ -105,15 +111,15 @@ const knobGroups: KnobGroup[] = [
   { label: `Sân đấu: ${data.arena.name}`, path: `arenas.${arenaId}`, knobs: { gravity: data.arena.gravity } },
 ];
 const tuningPanel = debug && !manual ? new TuningPanel(knobGroups, applyTuning) : null;
-let tuning = buildTuning(data.handling, data.cars, data.skills, data.items, data.match);
+let tuning = buildTuning(data.handling, data.cars, data.skills, data.items, data.match, data.gear);
 let cam = buildCameraTuning(data.camera);
 const arena = buildArena(arenaId, data.arena);
 
 function applyTuning(): void {
-  tuning = buildTuning(data.handling, data.cars, data.skills, data.items, data.match);
+  tuning = buildTuning(data.handling, data.cars, data.skills, data.items, data.match, data.gear);
   cam = buildCameraTuning(data.camera);
   arena.gravity = data.arena.gravity.value;
-  if (match instanceof LocalMatch) match.tuning = tuning;
+  if (match instanceof LocalMatch) match.retune(tuning);
   showroom.choose(modelOf(settings.car), tuning, true);
   menu.retune(tuning);
 }
@@ -187,6 +193,7 @@ const menuAudio = new MenuAudio();
 menuAudio.setVolume(settings.volume);
 void menuAudio.load();
 let battleSounds = new BattleSounds();
+let matchSounds = new MatchSounds();
 const lobby = isArena(arenaId) ? new Lobby(arenaId, settings.name, {
   rename: (name) => change({ name }),
   create: () => void goOnline({ to: 'new', bots: Math.min(settings.bots, SEATS - 1) }),
@@ -336,6 +343,7 @@ function enter(next: Match): void {
   teleports = match.world.cars[match.me].teleports;
   stuck = owed = 0;
   battleSounds = new BattleSounds();
+  matchSounds = new MatchSounds();
   showCars();
 }
 
@@ -422,7 +430,7 @@ function tick(): void {
   else if (drive.throttle !== 0) stuck++;
   if (drive.attack || drive.trap) rig.idle = 0; // aiming with a still hand: the view must not turn away
   if (!inShowroom) view.tick(world, events, tuning, eye);
-  sounds.play(battleSounds.tick(world, events, tuning, eye), ear());
+  sounds.play([...battleSounds.tick(world, events, tuning, eye), ...matchSounds.tick(world, arena, tuning, me, eye)], ear());
   hud.show(events, world.cars, tuning, spot);
   events.forEach(showImpact);
   if (events.some((e) => e.type === 'respawn' && e.car === me)) rig = createRig(followed(1), cam);
@@ -504,7 +512,7 @@ function draw(alpha: number, dt: number): void {
   view.draw({ before, world, poses, lag: (1 - alpha) * DT, dt: running() ? dt : 0, me: eye, rig, aim: eye === me ? aim : { yaw: aimYaw, pitch: aimPitch }, roll: impact.roll(dt), tuning });
   hud.update({ world, arena, eye, table: controls.isHeld('Tab'), poses, tuning, dt, stuck: stuck >= STUCK_TICKS, inLava: wades(arena, world.cars[me]), viewYaw: rig.yaw, aimedAt, sees, spot });
   netSign.show(online);
-  sounds.hum(battleSounds.hums(world, tuning, eye), ear());
+  sounds.hum([...battleSounds.hums(world, tuning, eye), ...matchSounds.hums(world, arena, tuning, eye)], ear());
 }
 
 const NO_LOOK = { yaw: 0, pitch: 0 };

@@ -1,20 +1,22 @@
 import type { CarState, SlotState } from './car';
 import { has } from './effects';
-import { DEFENSE, MOVE, RAPID, powerOf, type RushSkill, type ShieldSkill, type Skill, type Tuning } from './tuning';
+import { ATTACK, DEFENSE, KINDS, MOVE, RAPID, gearOf, powerOf, type RushSkill, type ShieldSkill, type Skill, type Tuning } from './tuning';
 
 // What the four buttons of a car do right now, and what is running behind them. Nothing in here changes anything.
 
-/** What the button of a slot does right now: the car's own skill, or something stronger while an item lasts. null is nothing. */
+/** What the button of a slot does right now: the car's own skill, something stronger while an item lasts, or the weapon it has picked up. null is nothing. */
 export function skillIn(c: CarState, i: number, tuning: Tuning): Skill | null {
   const { kit, boosted } = tuning.cars[c.model];
   const { boost, kind } = c.slots[i];
-  return boost > 0 ? boosted[kind] : kit?.[i] ?? null;
+  if (boost > 0) return boosted[kind];
+  return (i === ATTACK && gearOf(c.weapon, tuning)?.skill) || (kit?.[i] ?? null);
 }
 
 /** What was used last in a slot. It ends the way it began, whatever happens to the item in the meantime. */
 export function lastIn(c: CarState, i: number, tuning: Tuning): Skill | null {
   const { kit, boosted } = tuning.cars[c.model];
   const { strong } = c.slots[i];
+  if (strong >= KINDS.length) return gearOf(strong, tuning)!.skill;
   return strong >= 0 ? boosted[strong] : kit?.[i] ?? null;
 }
 

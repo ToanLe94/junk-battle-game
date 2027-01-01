@@ -71,6 +71,7 @@ export class Host {
     Object.assign(c, { model, alive: false, respawnTime: 1, effects: [], knockouts: 0, deaths: 0, hitBy: -1, hitTime: 0 });
     world.mines = world.mines.filter((m) => m.owner !== c.id);
     world.pools = world.pools.filter((p) => p.owner !== c.id);
+    world.items = world.items.filter((i) => i.by !== c.id);
     for (const o of world.cars) { // what the car has done to others was somebody else
       if (o.hitBy === c.id) o.hitBy = -1;
       for (const e of o.effects) if (e.by === c.id) e.by = -1;

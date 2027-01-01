@@ -1,4 +1,4 @@
-import { HAZARDS, KINDS, POWERS } from '../../src/game/tuning';
+import { GEAR, HAZARDS, KINDS, POWERS } from '../../src/game/tuning';
 import type { Puddle } from '../../src/render/puddles';
 import type { Shapes } from '../../src/render/shapes';
 
@@ -34,7 +34,7 @@ export function paper() {
   });
   const shapes = new Proxy<Record<string, unknown>>({
     things: new Proxy({}, { get: () => pen('thing') }),
-    pickups: [...KINDS, ...HAZARDS, ...POWERS].map((_, kind) => pen('pickup', kind)),
+    pickups: [...KINDS, ...HAZARDS, ...POWERS, ...GEAR, 'strike'].map((_, kind) => pen('pickup', kind)),
     puddles: { add: (p: Puddle) => pools.push(p) },
   }, { get: (own, name: string) => own[name] ?? pen(name as ShapeName) });
   return { drawn, pools, shapes: shapes as unknown as Shapes };

@@ -196,10 +196,12 @@ describe('what the server sends', () => {
       laid: { car: 1, pool: 404, shot: 504, model: 6, strong: true, ...at },
       caught: { car: 1, by: 2, pool: 404, ...at }, stab: { pool: 404, owner: 1, ...at }, blast: { car: 1, model: 6, slot: 'defense', reach: 7, pool: 70404, ...at },
       slam: { car: 1, by: 2, ...at }, tossed: { car: 1, by: 2, ...at }, held: { car: 2, by: 1, ...at }, absorbed: { car: 1, by: 2, left: 140.25, ...at }, knockout: { car: 1, by: -1, ...at }, respawn: { car: 9 },
+      bounced: { shot: 101, left: 2, ...at }, beam: { car: 1, shot: 505, hit: -1, ...at }, called: { car: 1, item: 1000605, ...at }, revived: { car: 1, by: -1, ...at },
+      swapped: { car: 1, by: 2, ...at },
     };
-    const harms = ['shot', 'mine', 'blast', 'ram', 'burn', 'cone', 'stab', 'grind', 'fall', 'bomb', 'thunder'] as const;
+    const harms = ['shot', 'mine', 'blast', 'ram', 'burn', 'cone', 'stab', 'grind', 'fall', 'bomb', 'thunder', 'rocket', 'disc', 'laser', 'flame', 'orbit'] as const;
     const events = [...Object.entries(all).map(([type, e]) => ({ type, ...e }) as SimEvent), ...harms.map((how): SimEvent => ({ type: 'hurt', ...all.hurt, how }))];
-    expect(events.filter((e) => !travels(e)).map((e) => e.type)).toEqual(['wall', 'land', 'boost', 'landed']);
+    expect(events.filter((e) => !travels(e)).map((e) => e.type)).toEqual(['wall', 'land', 'boost', 'landed', 'bounced']);
     const travelling = events.filter(travels);
     const { got } = over({ ...busy(), events: travelling }, (p, m) => snapshot(p, m, null));
     const close = (e: SimEvent) => Object.entries(e).map(([key, v]) => [key, typeof v === 'number' ? +v.toFixed(3) : v]);

@@ -2,11 +2,12 @@ import { aimOf, muzzleHeight } from '../game/aim';
 import { castRay, type Arena } from '../game/arena';
 import type { CarState } from '../game/car';
 import { pressureOf, runningIn } from '../game/kit';
-import { ATTACK, type ConeSkill, type Tuning } from '../game/tuning';
+import { ATTACK, FLAME, type ConeSkill, type Tuning } from '../game/tuning';
 import type { World } from '../game/world';
 import type { CarView } from './carView';
 import { CONE_TAIL, type ConeLook, type ConePose } from './coneKit';
 import type { Fx } from './fx';
+import { TORCH } from './gearLooks';
 import type { Point } from './ground';
 import { kitOf } from './kits';
 import type { Pen } from './pen';
@@ -43,7 +44,7 @@ export class Cones {
   tick(world: World, standOf: (i: number) => Stand, tuning: Tuning, time: number): void {
     for (const c of world.cars) {
       const skill = c.alive ? runningIn(c, ATTACK, tuning) : null;
-      const look = kitOf(tuning.cars[c.model].id).cone;
+      const look = c.slots[ATTACK].strong === FLAME ? TORCH : kitOf(tuning.cars[c.model].id).cone;
       const on = skill?.template === 'cone' && look && pressureOf(c, ATTACK, tuning) === null ? { skill, look } : null;
       const blow = this.blows[c.id];
       const s = standOf(c.id);

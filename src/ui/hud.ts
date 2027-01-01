@@ -8,7 +8,7 @@ import { coolDown, pressureOf, runningIn, skillIn } from '../game/kit';
 import { clamp } from '../game/math';
 import { CONE_HEIGHT } from '../game/projectiles';
 import { comeBack } from '../game/rounds';
-import { ATTACK, FAN, GIANT, MOVE, THUNDER, powerOf, strikesAll, type HurlSkill, type Skill, type Tuning } from '../game/tuning';
+import { ATTACK, BEACON, FAN, FLAME, GIANT, MOVE, STRIKE, SWAP, THUNDER, gearOf, isGold, powerOf, strikesAll, type HurlSkill, type Skill, type Tuning } from '../game/tuning';
 import type { World } from '../game/world';
 import type { AimPoint } from '../render/cameraRig';
 import type { Pose } from '../render/carView';
@@ -16,8 +16,9 @@ import { FIRE, KIND_COLORS, RUSH_COLORS } from '../render/palette';
 import { LOOKS } from '../render/smashes';
 import { Crosshair } from './crosshair';
 import { el, setText } from './dom';
-import { effectText, hintText, powerText } from './effectText';
+import { effectText, hintText, keeps, powerText } from './effectText';
 import { svg } from './icons';
+import { Minimap } from './minimap';
 import { Plates } from './plates';
 import { RoundBoard } from './roundBoard';
 import { SkillBar } from './skillBar';
@@ -32,6 +33,7 @@ interface Cause {
 const HOW: Record<Harm, (name: string) => string> = {
   shot: () => 'súng', mine: () => 'mìn', blast: () => 'nổ', ram: () => 'đâm xe', thing: (name) => name, burn: () => 'bỏng', cone: (name) => name, stab: () => 'dao bẫy', grind: () => 'khiên',
   fall: () => 'rơi khỏi sân', bomb: () => 'bom', thunder: () => 'sét đánh', lava: () => 'dung nham', dome: () => 'vòm',
+  rocket: () => 'tên lửa', disc: () => 'đĩa', laser: () => 'laze', flame: () => 'bình xịt lửa', orbit: () => 'rác vệ tinh',
 };
 const KILLED_BY: Record<Harm, (who: string, name: string) => string> = {
   shot: (who) => `${who} bắn hạ bạn. `,
@@ -48,6 +50,11 @@ const KILLED_BY: Record<Harm, (who: string, name: string) => string> = {
   thunder: (who) => `${who} gọi sét đánh hạ bạn. `,
   lava: (who) => `${who} dồn bạn xuống dung nham. `,
   dome: (who) => `${who} giữ bạn ngoài vòm. `,
+  rocket: (who) => `${who} bắn tên lửa trúng bạn. `,
+  disc: (who) => `${who} phóng đĩa hạ bạn. `,
+  laser: (who) => `${who} bắn tỉa hạ bạn. `,
+  flame: (who) => `${who} phun lửa hạ bạn. `,
+  orbit: (who) => `${who} gọi rác vệ tinh rơi trúng bạn. `,
 };
 /** What becomes of a car when nobody gets the credit for it. */
 const ALONE: Partial<Record<Harm, string>> = { fall: 'rơi khỏi sân', bomb: 'trúng bom', lava: 'cháy trong dung nham', dome: 'cháy ngoài vòm' };
@@ -112,6 +119,8 @@ export class Hud {
   private readonly hp = el('span', { className: 'hp' });
   private readonly health = el('i', {});
   private readonly lost = el('i', { className: 'lost' });
+  private readonly armor = el('i', { className: 'armor' });
+  private readonly map = new Minimap();
   private readonly unstick = el('p', { className: 'unstick' });
   private readonly tip = el('p', { className: 'tip' });
   private readonly speed = el('b', {}, '0');
@@ -143,6 +152,9 @@ export class Hud {
   private killer = '';
   private wait = 0;
   private viewYaw = 0;
+  /** The golden thing that was announced last, and whoever is about to take the player's car: their number, or -1. */
+  private gold = -1;
+  private thief = -1;
   /** The model whose colour the edges have. */
   private model = -1;
 
@@ -158,7 +170,7 @@ export class Hud {
         el(
           'div', { className: 'vitals' },
           this.portrait, el('p', { className: 'title' }, this.name, this.score),
-          el('div', { className: 'healthbar' }, this.lost, this.health, this.hp),
+          el('div', { className: 'healthbar' }, this.lost, this.health, this.armor, this.hp),
         ),
       ),
       el(
@@ -167,7 +179,7 @@ export class Hud {
         el('div', { className: 'drive' }, this.dial, this.driftText, el('p', { className: 'speed' }, this.speed, el('span', {}, 'm/s'))),
         this.skills.element,
       ),
-      this.feed, ...this.rounds.elements,
+      this.map.element, this.feed, ...this.rounds.elements,
       ...(this.frames ? [this.frames] : []),
     );
   }
@@ -180,6 +192,8 @@ export class Hud {
     this.causes = [];
     this.feed.replaceChildren();
     this.element.style.setProperty('--mine', colors[me]);
+    this.gold = this.thief = -1;
+    this.map.reset(colors);
     this.plates.reset(names, colors);
     this.rounds.reset(names, colors);
   }
@@ -210,9 +224,19 @@ export class Hud {
           break;
         }
         case 'taken':
-          if (strikesAll(e.kind)) this.tell(this.who(e.car), ' nhặt ', el('b', { style: `color: ${KIND_COLORS[e.kind]}` }, powerOf(e.kind, tuning)!.name));
+          if (strikesAll(e.kind) || isGold(e.kind)) this.tell(this.who(e.car), ' nhặt ', this.thingOf(e.kind, tuning));
           if (e.car === this.me) this.showItem(e.kind, mine, tuning);
           else if (strikesAll(e.kind) && mine.alive) this.shout(`${this.names[e.car]} ${e.kind === THUNDER ? 'gọi sét!' : 'trói cả sân!'}`, KIND_COLORS[e.kind]);
+          else if (isGold(e.kind) && mine.alive) this.shout(`${this.names[e.car]} nhặt ${gearOf(e.kind, tuning)!.name}!`, KIND_COLORS[e.kind]);
+          break;
+        case 'revived':
+          this.tell(...(e.by >= 0 ? [this.who(e.by), ' hạ '] : []), this.who(e.car), ', nhưng bùa dựng dậy');
+          if (e.car === this.me) this.shout('Sống lại!', KIND_COLORS[SWAP]);
+          break;
+        case 'swapped':
+          this.tell(this.who(e.by), ' đổi xe với ', this.who(e.car));
+          if (e.by === this.me) this.shout(`Đã lấy xe của ${this.names[e.car]}!`, KIND_COLORS[SWAP]);
+          else if (e.car === this.me) this.shout(`${this.names[e.by]} đổi xe với bạn!`, KIND_COLORS[SWAP]);
           break;
         case 'snared':
           if (e.car === this.me && e.held) this.showTie(e.kind, hazardOf(e.kind, tuning)!);
@@ -222,7 +246,7 @@ export class Hud {
           break;
         case 'boom': {
           const distance = Math.hypot(e.x - mine.x, e.z - mine.z);
-          if (distance < LOUD) this.words.show(hazardOf(e.kind, tuning)!.word, FIRE[1], spot(e.x, e.y + 3.4, e.z), distance);
+          if (distance < LOUD) this.words.show(hazardOf(e.kind, tuning)?.word ?? gearOf(e.kind === STRIKE ? BEACON : e.kind, tuning)!.word, FIRE[1], spot(e.x, e.y + 3.4, e.z), distance);
           break;
         }
         case 'hurt':
@@ -257,7 +281,13 @@ export class Hud {
     if (other) this.crosshair.hurtFrom(Math.atan2(other.x - mine.x, other.z - mine.z) - this.viewYaw);
   }
 
+  private thingOf(kind: number, tuning: Tuning): HTMLElement {
+    return el('b', { style: `color: ${KIND_COLORS[kind]}` }, (powerOf(kind, tuning) ?? gearOf(kind, tuning))!.name);
+  }
+
   private showItem(kind: number, mine: CarState, tuning: Tuning): void {
+    const gear = gearOf(kind, tuning);
+    if (gear) return this.announce(gear.name, KIND_COLORS[kind], gear.name, gear.text);
     const power = powerOf(kind, tuning);
     if (power) {
       const does = powerText(power);
@@ -325,7 +355,9 @@ export class Hud {
     const car = cars[this.me];
     const spec = tuning.cars[car.model];
     this.plates.update(cars, poses, this.me, eye, tuning, dt, sees, spot);
-    this.tags.update(items, poses[eye], viewYaw, tuning, sees, spot);
+    this.tags.update(items, cars[eye], poses[eye], viewYaw, tuning, sees, spot);
+    this.map.draw({ world, arena, eye, me: this.me, poses, tuning, viewYaw, sees });
+    this.warn(world);
     this.skills.update(car, tuning);
     this.rounds.update({ world, arena, tuning, me: this.me, eye, viewYaw, table });
 
@@ -340,7 +372,8 @@ export class Hud {
     if (this.health.style.transform !== share) this.health.style.transform = this.lost.style.transform = share;
     this.element.classList.toggle('low', car.hp < LOW * spec.hp);
     this.element.classList.toggle('out', !car.alive);
-    setText(this.hp, `${Math.ceil(car.hp)} / ${spec.hp}`);
+    this.armor.style.transform = `scaleX(${Math.min(1, car.armor / spec.hp).toFixed(3)})`;
+    setText(this.hp, `${Math.ceil(car.hp)} / ${spec.hp}${car.armor > 0 ? ` +${Math.ceil(car.armor)} giáp` : ''}`);
     this.element.classList.toggle('rushing', car.alive && !!runningIn(car, MOVE, tuning) && pressureOf(car, MOVE, tuning) === null);
     if (this.model !== car.model) {
       this.model = car.model;
@@ -375,8 +408,21 @@ export class Hud {
     setText(this.driftText, boosting ? 'Tăng tốc!' : charge >= 1 ? 'Nhả Space!' : car.drifting ? 'Đang drift' : '');
     setText(this.unstick, hintText(car, stuck, inLava));
     this.effects.replaceChildren(
+      ...keeps({ ...car, weapon: -1 }, tuning).map((name) => el('span', { className: 'gold' }, car.swap && name === gearOf(SWAP, tuning)!.name ? `${name}: giữ F` : name)),
       ...effectText(car, tuning).map((e) => el('span', { className: e.good ? 'good' : 'bad' }, `${e.name} ${e.seconds.toFixed(1)}s`)),
     );
+  }
+
+  /** What nobody should miss: something golden is on its way, and somebody is about to take the player's car. */
+  private warn({ items, cars }: World): void {
+    const gold = items.find((i) => isGold(i.kind));
+    if (gold && gold.id !== this.gold) {
+      this.gold = gold.id;
+      if (gold.fall > 0) this.shout('Đồ vàng đang rơi!', KIND_COLORS[gold.kind]);
+    }
+    const thief = cars.findIndex((c) => c.alive && c.effects.some((e) => e.kind === 'lock' && e.by === this.me));
+    if (thief >= 0 && thief !== this.thief) this.shout(`${this.names[thief]} đang đổi xe với bạn! Nấp đi`, KIND_COLORS[SWAP]);
+    this.thief = thief;
   }
 
   setFrames(text: string): void {
@@ -391,8 +437,11 @@ const rangeOf = (gun: Skill): number => ('range' in gun ? gun.range : 0);
 function loadedOf(car: CarState, gun: Skill | null, tuning: Tuning): number {
   const pressure = pressureOf(car, ATTACK, tuning);
   if (pressure !== null) return pressure;
+  const lock = car.effects.find((e) => e.kind === 'lock');
+  if (lock) return clamp(1 - lock.time / gearOf(SWAP, tuning)!.time, 0, 1);
   const { active, wait } = car.slots[ATTACK];
   const running = runningIn(car, ATTACK, tuning);
+  if (running?.template === 'cone' && car.slots[ATTACK].strong === FLAME) return car.ammo / gearOf(FLAME, tuning)!.ammo;
   if (running?.template === 'cone') return Math.max(0, 1 - (active - (running.windup ?? 0)) / running.duration);
   return gun ? clamp(1 - wait / coolDown(car, gun, tuning), 0, 1) : 1;
 }

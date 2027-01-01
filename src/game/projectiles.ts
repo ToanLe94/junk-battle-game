@@ -1,8 +1,8 @@
 import { aimOf, muzzleHeight } from './aim';
-import { castRay, rayToCylinder, type Arena } from './arena';
+import { castRay, facingAt, rayToCylinder, type Arena } from './arena';
 import { blast } from './blast';
 import { nextThing, type CarState } from './car';
-import { hurt } from './damage';
+import { forceOf, hurt } from './damage';
 import { has, strongest } from './effects';
 import type { SimEvent } from './events';
 import { shieldOf } from './kit';
@@ -11,7 +11,7 @@ import { MINE_HEIGHT, MINE_RADIUS, burstMine, type Mine } from './mines';
 import { nudge } from './moves';
 import { openTrap, openWhirl } from './pools';
 import { rimAhead, stopping, strain } from './shield';
-import { GIANT, STRAIGHT, type GunSkill, type HurlSkill, type ShieldSkill, type Tuning } from './tuning';
+import { GIANT, ROCKET, STRAIGHT, gearOf, type GunSkill, type HurlSkill, type LauncherSkill, type ShieldSkill, type Tuning } from './tuning';
 import type { World } from './world';
 
 /** A shot, or a giant thing, flying in a straight line. */
@@ -34,8 +34,10 @@ export interface Projectile {
   push: number;
   /** Metres from the middle to the edge. */
   thickness: number;
-  /** For a giant thing: the car model it belongs to. -1 for an ordinary shot, SEED or STRONG_SEED for the one that carries a trap. */
+  /** For a giant thing: the car model it belongs to. -1 for an ordinary shot, SEED or STRONG_SEED for the one that carries a trap, GAS or PLATE for what weapons from the sky fire. */
   thing: number;
+  /** It can bounce off something solid so many times. Only a plate does. */
+  bounces?: number;
   /** The car model that fired it. A mirror sends it back as what it is. Only what it looks and sounds like depends on this. */
   model: number;
 }
@@ -44,6 +46,9 @@ export interface Projectile {
 export const SEED = -2;
 export const STRONG_SEED = -3;
 export const isSeed = (p: Pick<Projectile, 'thing'>): boolean => p.thing === SEED || p.thing === STRONG_SEED;
+/** What the two weapons fire that shoot something: a gas bottle that flies, and a plate. */
+export const GAS = -4;
+export const PLATE = -5;
 /** Metres from its middle to its edge. */
 const SEED_SIZE = 0.4;
 
@@ -71,7 +76,7 @@ function inCone(shot: number, { shots, flat, volleys = 1 }: GunSkill): { right: 
 }
 
 /** What it takes to send something off, apart from where it goes. */
-type Load = Pick<Projectile, 'speed' | 'damage' | 'thickness'> & Partial<Pick<Projectile, 'push' | 'thing'>> & { range: number };
+type Load = Pick<Projectile, 'speed' | 'damage' | 'thickness'> & Partial<Pick<Projectile, 'push' | 'thing' | 'bounces'>> & { range: number };
 
 /**
  * Something leaves a car the way it aims, or this much to the right and up. It starts on the axis of the car, not at the end
@@ -95,6 +100,12 @@ function sendOff(world: World, c: CarState, { range, ...load }: Load, tuning: Tu
 export function hurl(world: World, c: CarState, { speed, range, damage, size: thickness, whirl }: HurlSkill, tuning: Tuning, events: SimEvent[]): void {
   const shot = sendOff(world, c, { speed, range, damage, thickness, thing: c.model }, tuning);
   if (whirl) nextThing(c);
+  events.push({ type: 'shot', car: c.id, barrel: 0, shot, together: 1 });
+}
+
+/** What a weapon from the sky fires. */
+export function launch(world: World, c: CarState, { kind, speed, range, damage, thickness, bounces }: LauncherSkill, tuning: Tuning, events: SimEvent[]): void {
+  const shot = sendOff(world, c, { speed, range, damage, thickness, ...(kind === ROCKET ? { thing: GAS } : { thing: PLATE, bounces }) }, tuning);
   events.push({ type: 'shot', car: c.id, barrel: 0, shot, together: 1 });
 }
 
@@ -124,7 +135,7 @@ interface Met {
 }
 
 /** What a shot runs into within so many metres. Its own car does not count. Giant things are as thick upwards as they are sideways. */
-function firstOn(world: World, p: Projectile, reach: number, arena: Arena, tuning: Tuning): Met | null {
+export function firstOn(world: World, p: Pick<Projectile, 'owner' | 'x' | 'y' | 'z' | 'dx' | 'dy' | 'dz' | 'thickness' | 'thing'>, reach: number, arena: Arena, tuning: Tuning): Met | null {
   const { x, y, z, dx, dy, dz, thickness } = p;
   const over = p.thing >= 0 ? thickness : 0;
   let met: Met = { distance: castRay(arena, x, y, z, dx, dy, dz, reach) };
@@ -186,9 +197,40 @@ function fend(world: World, p: Projectile, c: CarState, shield: ShieldSkill, are
   if (shield.aside) {
     events.push({ type: 'glanced', ...what });
     turnAside(p, c, shield.aside, tuning);
-  } else events.push({ type: 'stopped', ...what, model, dx, dy, dz });
+  } else if (p.thing === GAS) explode(world, p, null, c, arena, tuning, events);
+  else events.push({ type: 'stopped', ...what, model, dx, dy, dz, ...plate(p) });
   strain(world, c, shield, { x, z, damage: p.damage }, arena, tuning, events);
   return !!shield.aside;
+}
+
+/** Tells a plate from what the car itself fires. */
+const plate = ({ thing }: Projectile): { thing?: number } => (thing === PLATE ? { thing } : {});
+
+/** A gas bottle goes off wherever it ends. `spared`: a shield has stopped it there. */
+function explode(world: World, p: Projectile, hit: CarState | null, spared: CarState | null, arena: Arena, tuning: Tuning, events: SimEvent[]): void {
+  const { x, y, z, dx, dz, damage, owner: by } = p;
+  events.push({ type: 'boom', item: p.id, kind: ROCKET, car: hit?.id ?? -1, x, y, z });
+  if (spared) events.push({ type: 'blocked', car: spared.id, by, x, y, z });
+  const { blast: impact } = gearOf(ROCKET, tuning)!.skill as LauncherSkill;
+  blast(world, p, by, impact!, 'rocket', arena, tuning, events, hit && { car: hit, damage, dx, dz }, spared);
+}
+
+/** A bounce starts this far from the wall, and a wall that leans by less than this is as good as upright: a plate stays level. */
+const BOUNCE = { back: 0.06, lean: 0.5 };
+
+/** It flies on, turned around by whatever solid it has met. */
+function bounce(p: Projectile, arena: Arena, events: SimEvent[]): void {
+  let n = facingAt(arena, p) ?? { x: -p.dx, y: -p.dy, z: -p.dz };
+  const flat = Math.hypot(n.x, n.z);
+  if (Math.abs(n.y) < BOUNCE.lean) n = { x: n.x / flat, y: 0, z: n.z / flat };
+  const into = p.dx * n.x + p.dy * n.y + p.dz * n.z;
+  if (into < 0) Object.assign(p, { dx: p.dx - 2 * into * n.x, dy: p.dy - 2 * into * n.y, dz: p.dz - 2 * into * n.z });
+  else Object.assign(p, { dx: n.x, dy: n.y, dz: n.z }); // grazing a corner
+  const long = Math.hypot(p.dx, p.dy, p.dz);
+  Object.assign(p, { dx: p.dx / long, dy: p.dy / long, dz: p.dz / long, x: p.x + n.x * BOUNCE.back, y: p.y + n.y * BOUNCE.back, z: p.z + n.z * BOUNCE.back });
+  const left = p.bounces! - 1;
+  p.bounces = left;
+  events.push({ type: 'bounced', shot: p.id, left, x: p.x, y: p.y, z: p.z });
 }
 
 /** Move every shot by one tick and see what it runs into first: a shield, something solid, a car or a mine. */
@@ -226,7 +268,15 @@ export function stepProjectiles(world: World, arena: Arena, tuning: Tuning, even
       if (car && shield) strain(world, car, shield, p, arena, tuning, events);
       return false;
     }
-    const end = { shot: p.id, model: p.model, x: p.x, y: p.y, z: p.z, dx: p.dx, dy: p.dy, dz: p.dz };
+    if (p.thing === GAS) {
+      explode(world, p, car, null, arena, tuning, events);
+      return false;
+    }
+    if (met && !car && !mine && p.bounces && p.left > 1e-6) {
+      bounce(p, arena, events);
+      return true;
+    }
+    const end = { shot: p.id, model: p.model, x: p.x, y: p.y, z: p.z, dx: p.dx, dy: p.dy, dz: p.dz, ...plate(p) };
     if (mine) {
       // the mine going off says it all
     } else if (!met) events.push({ type: 'spent', ...end });
@@ -234,7 +284,7 @@ export function stepProjectiles(world: World, arena: Arena, tuning: Tuning, even
     else {
       events.push({ type: 'hit', car: car.id, by: p.owner, ...end });
       if (p.push) nudge(car, (p.dx * p.push) / tuning.cars[car.model].mass, (p.dz * p.push) / tuning.cars[car.model].mass);
-      hurt(car, p.damage, p.owner, 'shot', p, tuning, events);
+      hurt(car, p.damage * forceOf(world.cars[p.owner], tuning), p.owner, p.thing === PLATE ? 'disc' : 'shot', p, tuning, events);
     }
     // Whatever it has ended on, short of a shield: there its trap opens.
     if (isSeed(p)) openTrap(world, { ...p, strong: p.thing === STRONG_SEED }, car, arena, tuning, events);

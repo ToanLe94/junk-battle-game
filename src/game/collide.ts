@@ -1,5 +1,5 @@
 import type { CarState } from './car';
-import { blame, hurt, type Point } from './damage';
+import { blame, forceOf, hurt, type Point } from './damage';
 import type { SimEvent } from './events';
 import { rushOf } from './kit';
 import { lerp } from './math';
@@ -38,7 +38,7 @@ function fling(a: CarState, b: CarState, nx: number, nz: number, closing: number
   const [dx, dz] = skill.apart ? [fz * side, -fx * side] : [nx, nz];
   const v = (skill.apart ? 0 : closing) + skill.push / mass;
   impulse(b, dx * v, skill.lift / mass, dz * v, skill.slip, tuning);
-  hurt(b, skill.damage, a.id, 'ram', at, tuning, events);
+  hurt(b, skill.damage * forceOf(a, tuning), a.id, 'ram', at, tuning, events);
   return true;
 }
 
@@ -95,8 +95,8 @@ export function collideCars(a: CarState, b: CarState, pairs: RamPair[], tuning: 
   wait();
   const ownA = Math.max(0, speedA);
   const ownB = Math.max(0, -speedB);
-  hurt(a, ramDamage(closing, specA.mass, specB.mass, ownA, ownB, h), b.id, 'ram', at, tuning, events);
-  hurt(b, ramDamage(closing, specB.mass, specA.mass, ownB, ownA, h), a.id, 'ram', at, tuning, events);
+  hurt(a, ramDamage(closing, specA.mass, specB.mass, ownA, ownB, h) * forceOf(b, tuning), b.id, 'ram', at, tuning, events);
+  hurt(b, ramDamage(closing, specB.mass, specA.mass, ownB, ownA, h) * forceOf(a, tuning), a.id, 'ram', at, tuning, events);
 }
 
 /** Count down, and forget the pairs that may hurt each other again. */

@@ -30,7 +30,13 @@ export type EffectKind =
   /** Nobody else sees the car. */
   | 'cloak'
   /** Somebody else has picked up what comes down on this car when the time is over. */
-  | 'doom';
+  | 'doom'
+  /** Everything it does hurts more, and no control can take hold. */
+  | 'overload'
+  /** It is about to swap with the car `by`. */
+  | 'lock'
+  /** It has just been swapped: nobody can do that again yet. */
+  | 'guarded';
 
 export interface Effect {
   kind: EffectKind;
@@ -86,7 +92,7 @@ export const slow = (c: CarState, amount: number, time: number, by: number): boo
 export const ignite = (c: CarState, amount: number, time: number, by: number): boolean => renew(c, 'burn', amount, time, by);
 
 /** With one of these no control takes hold. */
-const IMMUNE: readonly EffectKind[] = ['steady', 'invulnerable'];
+const IMMUNE: readonly EffectKind[] = ['steady', 'invulnerable', 'overload'];
 
 /** Take control away. Never works twice in a row: not during another control, nor for a while after it. `trap`: the kind of what has fallen from the sky and does it. */
 export function control(c: CarState, kind: ControlKind, time: number, by: number, trap = 0): boolean {

@@ -3,13 +3,14 @@ import { castRay, firmAt, groundAt, levelAt, march, swallows, wades, type Arena 
 import { groundSpeed, neutralInput, type CarInput, type CarState } from './car';
 import { domeOf, fromMiddle } from './dome';
 import { has, stuck } from './effects';
+import { needs } from './gear';
 import { hazardOf, type Item } from './items';
 import { ready, skillIn } from './kit';
 import { DT, clamp, lerp, wrapAngle } from './math';
 import { nextRandom } from './rng';
 import { nextStop } from './roads';
 import { nearBeach, nextTurn } from './trails';
-import { ATTACK, DEFENSE, MOVE, THUNDER, TRAP, strikesAll, type Tuning } from './tuning';
+import { ATTACK, BEACON, DEFENSE, MOVE, REPAIR, STRIKE, SWAP, THUNDER, TRAP, gearOf, isGold, strikesAll, type BeaconSkill, type Tuning } from './tuning';
 import type { World } from './world';
 
 // Drivers for the test track. They get no more than a player: what is in plain sight, and the same input.
@@ -116,6 +117,9 @@ const LEAP = 15;
 const GREED = { share: 0.5, distance: 60 };
 /** The same for those that strike everybody but their finder: for these there is a race. */
 const RACE = { share: 0.7, distance: 90 };
+/** With less of its health than this it drives to where it gets some more, and it goes for no other car than one that has this much more than itself. */
+const HUNGRY = 0.8;
+const ENVY = 20;
 /** With so many ticks left until lightning strikes, one in so many raises its shield. */
 const BRACE = { time: 25, oneIn: 3 };
 /** It runs to an item that is further away than this. */
@@ -146,8 +150,8 @@ const isIn = (haven: Haven | null, x: number, z: number): boolean => !haven || M
 /** What it shoots with right now: how far and how fast that is. null: it has nothing, and has to run people over. */
 function gunOf(c: CarState, tuning: Tuning): { range: number; speed: number } | null {
   const skill = skillIn(c, ATTACK, tuning);
-  if (skill?.template === 'cone') return { range: skill.range, speed: Infinity };
-  return skill?.template === 'gun' || skill?.template === 'hurl' ? skill : null;
+  if (skill?.template === 'cone' || skill?.template === 'beam' || skill?.template === 'beacon') return { range: skill.range, speed: Infinity };
+  return skill?.template === 'gun' || skill?.template === 'hurl' || skill?.template === 'launcher' ? skill : null;
 }
 
 /**
@@ -206,34 +210,38 @@ function pickTarget(bot: BotState, c: CarState, enemy: CarState | null, haven: H
 
 /**
  * Make up its mind about every new item once, and forget the one it wanted when it is gone. Another one only takes its place if that
- * is nearer, or strikes everybody else. Traps from the sky it does not want.
+ * is nearer, or strikes everybody else, or is a golden one. Traps from the sky it does not want, nor what it has no use for.
  */
 function watchItems(bot: BotState, c: CarState, haven: Haven | null, world: World, tuning: Tuning): void {
-  if (bot.item >= 0 && !world.items.some((i) => i.id === bot.item && isIn(haven, i.x, i.z))) {
+  if (bot.item >= 0 && !world.items.some((i) => i.id === bot.item && isIn(haven, i.x, i.z) && needs(c, i.kind, tuning))) {
     bot.item = -1;
     bot.patience = 0;
   }
   for (const { id, kind, x, z } of world.items) {
-    if (id <= bot.news) continue;
+    if (kind === STRIKE || id <= bot.news) continue; // what somebody has called down has an id of another kind
     bot.news = id;
-    if (hazardOf(kind, tuning) || !isIn(haven, x, z)) continue;
-    const { share, distance } = strikesAll(kind) ? RACE : GREED;
+    if (hazardOf(kind, tuning) || !isIn(haven, x, z) || (kind === REPAIR ? c.hp >= HUNGRY * tuning.cars[c.model].hp : !needs(c, kind, tuning))) continue;
+    const race = strikesAll(kind) || isGold(kind);
+    const { share, distance } = race ? RACE : GREED;
     const far = Math.hypot(x - c.x, z - c.z);
     if (nextRandom(world) >= share || far > distance) continue;
-    if (bot.item >= 0 && !strikesAll(kind) && far > Math.hypot(bot.targetX - c.x, bot.targetZ - c.z)) continue;
+    if (bot.item >= 0 && !race && far > Math.hypot(bot.targetX - c.x, bot.targetZ - c.z)) continue;
     Object.assign(bot, { item: id, targetX: x, targetZ: z });
   }
 }
 
 /** The traps from the sky that it has noticed, on the ground or about to land there. Now and then it overlooks one, as people do. */
 const noticed = (c: CarState, world: World, tuning: Tuning): Item[] =>
-  world.items.filter((i) => hazardOf(i.kind, tuning) && Math.abs(i.y - c.y) < WARY.level && (i.id + c.id) % WARY.overlooks !== 0);
+  world.items.filter((i) => (hazardOf(i.kind, tuning) || (i.kind === STRIKE && i.by !== c.id)) && Math.abs(i.y - c.y) < WARY.level && (i.id + c.id) % WARY.overlooks !== 0);
 
 /** Does this go off any moment now? */
-const ticking = ({ kind, fall, life }: Item, tuning: Tuning): boolean => !!hazardOf(kind, tuning)!.blast && fall === 0 && life < WARY.run;
+const ticking = ({ kind, fall, life }: Item, tuning: Tuning): boolean => kind === STRIKE || (!!hazardOf(kind, tuning)!.blast && fall === 0 && life < WARY.run);
+/** How far it reaches when it goes off. */
+const reachOf = ({ kind }: Item, tuning: Tuning): number =>
+  (kind === STRIKE ? (gearOf(BEACON, tuning)!.skill as BeaconSkill).blast : hazardOf(kind, tuning)!.blast!).area;
 /** How far away from it the middle of a car should stay. */
 const berth = (trap: Item, c: CarState, tuning: Tuning): number =>
-  tuning.cars[c.model].radius + WARY.gap + (ticking(trap, tuning) ? hazardOf(trap.kind, tuning)!.blast!.area : tuning.hazardRules.reach);
+  tuning.cars[c.model].radius + WARY.gap + (ticking(trap, tuning) ? reachOf(trap, tuning) : tuning.hazardRules.reach);
 
 /** How far it gets this way before it is too close to one of these. It looks no further than `WARY.ahead`. */
 function roomTo(traps: Item[], c: CarState, yaw: number, tuning: Tuning): number {
@@ -451,15 +459,20 @@ function fight(bot: BotState, c: CarState, enemy: CarState, input: CarInput, wor
   const dz = enemy.z - c.z;
   const distance = Math.hypot(dx, dz);
   const thrown = throwOf(c, tuning);
-  const throwing = !!thrown && bot.seen > REACTION && distance > thrown.near && distance < thrown.range * THROW.share;
+  /** A better car than its own, close enough to take it: for that it has to look straight at it for a while. */
+  const takes = c.swap && distance < gearOf(SWAP, tuning)!.range && enemy.hp + enemy.armor > c.hp + c.armor + ENVY;
+  const throwing = !takes && !!thrown && bot.seen > REACTION && distance > thrown.near && distance < thrown.range * THROW.share;
+  /** What comes down on a spot is aimed at the ground, at where they will be by then. */
+  const weapon = skillIn(c, ATTACK, tuning);
+  const calls = weapon?.template === 'beacon' && !throwing && !takes ? weapon.delay * DT : 0;
 
   // Aim at where the enemy will be, a little off, and no faster than a hand can. A mine or a trap has to come down at its feet:
   // then it is not lost when it misses the car itself.
-  const flight = distance / (throwing ? thrown.speed : gun?.speed ?? Infinity);
+  const flight = takes ? 0 : calls || distance / (throwing ? thrown.speed : gun?.speed ?? Infinity);
   const ahead = { x: dx + enemy.vx * flight, z: dz + enemy.vz * flight };
-  const yaw = Math.atan2(ahead.x, ahead.z) + bot.error * (throwing ? THROW.error : 1);
-  const at = enemy.y + (throwing ? 0 : tuning.cars[enemy.model].size.height / 2);
-  const pitch = Math.atan2(at - c.y - muzzleHeight(spec), throwing ? Math.hypot(ahead.x, ahead.z) : distance);
+  const yaw = Math.atan2(ahead.x, ahead.z) + bot.error * (takes ? 0 : throwing ? THROW.error : 1);
+  const at = enemy.y + (throwing || calls ? 0 : tuning.cars[enemy.model].size.height / 2);
+  const pitch = Math.atan2(at - c.y - muzzleHeight(spec), throwing || calls ? Math.hypot(ahead.x, ahead.z) : distance);
   const off = wrapAngle(yaw - c.aimYaw);
   const step = TURRET_SPEED * DT;
   input.aimYaw = wrapAngle(c.aimYaw + clamp(off, -step, step));
@@ -475,6 +488,7 @@ function fight(bot: BotState, c: CarState, enemy: CarState, input: CarInput, wor
   }
   const inRange = !!gun && distance < gun.range * 0.9;
   input.attack = inRange && !bot.rest && !throwing && bot.seen > REACTION && Math.abs(off) < 0.2;
+  input.use = takes;
 
   if (!tapping(world)) return;
   const health = c.hp / spec.hp;

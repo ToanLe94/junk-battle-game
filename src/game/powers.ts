@@ -1,5 +1,5 @@
 import type { CarState } from './car';
-import { hurt } from './damage';
+import { forceOf, hurt } from './damage';
 import { control, give, has } from './effects';
 import type { SimEvent } from './events';
 import { RAPID, THUNDER, powerOf, type Tuning } from './tuning';
@@ -27,16 +27,16 @@ export function stepDooms(world: World, tuning: Tuning, events: SimEvent[]): voi
     const due = c.alive ? c.effects.filter((e) => e.kind === 'doom' && e.time === 1) : [];
     if (due.length === 0) continue;
     c.effects = c.effects.filter((e) => !due.includes(e));
-    for (const { amount, by = -1 } of due) strike(c, amount, by, tuning, events);
+    for (const { amount, by = -1 } of due) strike(c, amount, by, world.cars, tuning, events);
   }
 }
 
-function strike(c: CarState, kind: number, by: number, tuning: Tuning, events: SimEvent[]): void {
+function strike(c: CarState, kind: number, by: number, cars: CarState[], tuning: Tuning, events: SimEvent[]): void {
   const { damage, keep, root } = powerOf(kind, tuning)!;
   const { x, y, z } = c;
   if (kind === THUNDER) {
     events.push({ type: 'struck', kind, car: c.id, by, safe: has(c, 'invulnerable'), x, y, z });
-    const through = hurt(c, damage, by, 'thunder', { x, y: y + tuning.cars[c.model].size.height / 2, z }, tuning, events);
+    const through = hurt(c, damage * forceOf(cars[by], tuning), by, 'thunder', { x, y: y + tuning.cars[c.model].size.height / 2, z }, tuning, events);
     // It almost stops. Not in the air, where that could be the end of a jump from one floor to the next.
     if (!through || !c.grounded) return;
     c.vx *= keep;

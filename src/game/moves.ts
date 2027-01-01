@@ -91,9 +91,11 @@ export function haul(c: CarState, vx: number, vz: number, arena: Arena, tuning: 
   }
 }
 
-/** Two drivers trade cars: model, health, skills and whatever is stuck to them. Each stays where they are, as fast as they were. */
+/** Two drivers trade cars: model, health, armour, weapon, skills and whatever is stuck to them. Each stays where they are, as fast as they were, and what is about to come down on them still does. */
 export function swapCars(a: CarState, b: CarState, tuning: Tuning): void {
-  for (const key of ['model', 'hp', 'effects', 'slots'] as const) swapField(a, b, key);
+  const dooms = [a, b].map((c) => c.effects.filter((e) => e.kind === 'doom'));
+  for (const key of ['model', 'hp', 'armor', 'weapon', 'ammo', 'effects', 'slots'] as const) swapField(a, b, key);
+  [a, b].forEach((c, i) => { c.effects = [...c.effects.filter((e) => e.kind !== 'doom'), ...dooms[i]]; });
   a.slots.forEach((slot, i) => {
     [slot.down, b.slots[i].down] = [b.slots[i].down, slot.down]; // the fingers stay with the driver
   });

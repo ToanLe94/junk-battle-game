@@ -276,6 +276,45 @@ export const SOUNDS = {
   rapidUp: { files: ['guard-up'], volume: 0.6, rate: 1.25, range: 80 },
   bell: { files: ['mirror-ping'], volume: 0.55, rate: 1.3, range: 80 },
   hurry: { files: ['bomb-tick'], part: [0, 0.1], volume: 0.5, rate: 1.15, range: 30 },
+
+  // What a car picks up and keeps. Something golden is heard by everybody when it appears, and higher when somebody has it.
+  heal: { files: ['smoothie-up'], volume: 0.7, rate: 1.15, range: 60 },
+  armorOn: { files: ['armor-on'], volume: 0.75, range: 70 },
+  armorTing: { files: ['shard-hit'], volume: 0.45, rate: 0.75, jitter: 0.1, range: 60 },
+  armorOff: { files: ['armor-on'], volume: 0.8, rate: 0.75, range: 80 },
+  weaponUp: { files: ['weapon-up'], volume: 0.7, range: 60 },
+  goldComes: { files: ['gold-drop'], volume: 0.7 },
+  goldUp: { files: ['gold-drop'], volume: 0.75, rate: 1.3, range: 160 },
+  overload: { files: ['overload'], volume: 0.85, range: 130 },
+  revive: { files: ['revive'], volume: 0.9, range: 130 },
+  swap: { files: ['swap-cars'], volume: 0.9, range: 120 },
+  // Tên Lửa Bình Gas
+  rocket: { files: ['rocket-launch'], volume: 0.75, jitter: 0.05, range: 100 },
+  rocketBlast: { files: ['rocket-hit'], volume: 1, rate: 0.85, jitter: 0.05, range: 130 },
+  // Súng Bắn Đĩa: it rings on every wall, and breaks at the end
+  disc: { files: ['disc-shot'], volume: 0.6, jitter: 0.06, range: 90 },
+  discPing: { files: ['mirror-ping'], volume: 0.4, rate: 1.7, jitter: 0.1, range: 60 },
+  discHit: { files: ['dishes-burst'], volume: 0.6, rate: 1.7, jitter: 0.08 },
+  discWall: { files: ['dishes-burst'], volume: 0.28, rate: 1.95, jitter: 0.1, range: 50 },
+  // Laze Remote
+  laser: { files: ['laser-shot'], volume: 0.8, jitter: 0.03, range: 130 },
+  laserHit: { files: ['shard-hit'], volume: 0.8, rate: 1.1, jitter: 0.06, range: 90 },
+  // Bình Xịt Lửa: it roars like the fire of Chảo
+  torch: { files: ['burner-start'], volume: 0.45, rate: 1.4, jitter: 0.05, range: 70 },
+  // Đèn Hiệu Vệ Tinh: a call, a whistle from high up where it comes down, and a crash
+  beacon: { files: ['mirror-ping'], volume: 0.6, rate: 0.8, range: 80 },
+  orbitFall: { files: ['orbit-fall'], volume: 0.75, rate: 0.8, range: 120 },
+  orbitBlast: { files: ['bomb-blast'], volume: 1, rate: 0.72, range: 200 },
+
+  // A match in rounds (matchSounds.ts)
+  count: { files: ['round-count'], volume: 0.6 },
+  go: { files: ['round-go'], volume: 0.75 },
+  duel: { files: ['round-duel'], volume: 0.7 },
+  domeAlarm: { files: ['dome-alarm'], volume: 0.65 },
+  domeBurn: { files: ['dome-burn'], volume: 0.6, loop: true },
+  roundWin: { files: ['round-win'], volume: 0.8 },
+  roundOver: { files: ['round-over'], volume: 0.65 },
+  victory: { files: ['match-win'], volume: 0.85 },
 } satisfies Record<string, Sound>;
 
 export type SoundId = keyof typeof SOUNDS;

@@ -1,6 +1,8 @@
+import type { CarState } from '../game/car';
+import { needs } from '../game/gear';
 import { hazardOf, type Item } from '../game/items';
 import { DT, wrapAngle } from '../game/math';
-import { SLOTS, powerOf, strikesAll, type Tuning } from '../game/tuning';
+import { SLOTS, STRIKE, gearOf, isGold, powerOf, strikesAll, type Tuning } from '../game/tuning';
 import { PANIC, ticksLeft } from '../render/fuse';
 import { KIND_COLORS } from '../render/palette';
 import type { Pose } from '../render/carView';
@@ -8,9 +10,12 @@ import { el, setText } from './dom';
 import { ITEM_ICONS, keyCap, svg } from './icons';
 import type { Spot } from './words';
 
-/** Further away than this, the column of light has to do. What strikes everybody is named from further away: for that one there is a race. */
+/** Further away than this, the column of light has to do. What strikes everybody, and what is golden, is named from further away: for those there is a race. */
 const FAR = 45;
 const RACE = 90;
+const isRace = (kind: number): boolean => strikesAll(kind) || isGold(kind);
+/** Does it harm whoever is there when it comes? */
+const isHarm = (kind: number, tuning: Tuning): boolean => kind === STRIKE || !!hazardOf(kind, tuning);
 /** Metres above the ground, and ticks before it lands. A trap is named as soon as it is on its way. */
 const ABOVE = 2.7;
 const EARLY = 30;
@@ -19,7 +24,7 @@ const EDGE = 40;
 
 /**
  * Over every item: the picture and the key of the skill it makes stronger, or who it is for. At the side of the picture: where to turn
- * for the nearest one, or for the one that strikes everybody. Over every trap: what it is, and how many seconds a bomb still has.
+ * for the nearest one that is of any use, or for the one everybody runs for. Over every trap: what it is, and how many seconds a bomb still has.
  */
 export class Tags {
   readonly element = el('div', { className: 'tags' });
@@ -39,12 +44,12 @@ export class Tags {
     });
   }
 
-  /** `eye` is the player's car and `viewYaw` the direction of the view, radians. */
+  /** `mine` is the player's car, `eye` where it is drawn and `viewYaw` the direction of the view, radians. */
   update(
-    items: Item[], eye: Pose, viewYaw: number, tuning: Tuning,
+    items: Item[], mine: CarState, eye: Pose, viewYaw: number, tuning: Tuning,
     sees: (x: number, y: number, z: number) => boolean, spot: (x: number, y: number, z: number) => Spot,
   ): void {
-    this.pointAside(items.filter((i) => !hazardOf(i.kind, tuning)), eye, viewYaw, tuning, spot);
+    this.pointAside(items.filter((i) => !isHarm(i.kind, tuning) && needs(mine, i.kind, tuning)), eye, viewYaw, tuning, spot);
     for (const [id, tag] of this.tags) {
       if (items.some((i) => i.id === id)) continue;
       tag.remove();
@@ -53,8 +58,8 @@ export class Tags {
     for (const { id, kind, x, y, z, fall, life } of items) {
       const hazard = hazardOf(kind, tuning);
       const distance = Math.hypot(x - eye.x, z - eye.z);
-      const all = strikesAll(kind);
-      const at = (hazard || all || fall < EARLY) && distance < (all ? RACE : FAR) && sees(x, y + 1.2, z) ? spot(x, y + ABOVE, z) : null;
+      const all = isRace(kind);
+      const at = (isHarm(kind, tuning) || all || fall < EARLY) && distance < (all ? RACE : FAR) && sees(x, y + 1.2, z) ? spot(x, y + ABOVE, z) : null;
       let tag = this.tags.get(id);
       if (!tag) {
         if (!at) continue;
@@ -79,8 +84,8 @@ export class Tags {
       return !!at && at.x > EDGE && at.x < this.width - EDGE && at.y > EDGE && at.y < this.height;
     };
     const far = (item: Item): number => Math.hypot(item.x - eye.x, item.z - eye.z);
-    const [nearest] = items.filter((i) => !strikesAll(i.kind)).sort((a, b) => far(a) - far(b));
-    const wanted = items.find((i) => strikesAll(i.kind) && !inside(i)) ?? nearest;
+    const [nearest] = items.filter((i) => !isRace(i.kind)).sort((a, b) => far(a) - far(b));
+    const wanted = items.find((i) => isRace(i.kind) && !inside(i)) ?? nearest;
     this.aside.hidden = !wanted || inside(wanted);
     if (this.aside.hidden) return;
     const angle = wrapAngle(Math.atan2(wanted.x - eye.x, wanted.z - eye.z) - viewYaw);
@@ -95,9 +100,10 @@ export class Tags {
 
 function buildTag(kind: number, tuning: Tuning): HTMLElement {
   const power = powerOf(kind, tuning);
-  const word = hazardOf(kind, tuning) ? '!' : power && (power.cooldown ? `${power.cooldown / 60}s` : 'Cả sân');
+  const harm = isHarm(kind, tuning);
+  const word = harm ? '!' : gearOf(kind, tuning)?.tag ?? (power && (power.cooldown ? `${power.cooldown / 60}s` : 'Cả sân'));
   return el(
-    'div', { className: `tag${hazardOf(kind, tuning) ? ' trap' : strikesAll(kind) ? ' all' : ''}`, style: `--slot: ${KIND_COLORS[kind]}` },
+    'div', { className: `tag${harm ? ' trap' : isRace(kind) ? ' all' : ''}`, style: `--slot: ${KIND_COLORS[kind]}` },
     svg('0 0 48 48', ITEM_ICONS[kind]), word ? el('b', {}, word) : keyCap(SLOTS[tuning.items[kind].slot]),
   );
 }

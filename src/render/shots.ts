@@ -3,6 +3,7 @@ import { isSeed, type Projectile } from '../game/projectiles';
 import type { Tuning } from '../game/tuning';
 import type { World } from '../game/world';
 import type { CarView } from './carView';
+import { GEAR_SHOTS } from './gearLooks';
 import type { Point } from './ground';
 import { kitOf } from './kits';
 import { rgb } from './palette';
@@ -52,7 +53,7 @@ export class Shots {
       if (flown <= far) continue; // still in the barrel
       const off = start ? 1 - clamp((flown - far) / STRAIGHTEN, 0, 1) : 0;
       const kit = kitOf(tuning.cars[p.model].id);
-      (isSeed(p) ? kit.seed : kit.shot)?.draw(shapes, {
+      (GEAR_SHOTS[p.thing] ?? (isSeed(p) ? kit.seed : kit.shot))?.draw(shapes, {
         x: p.x - p.dx * back + (start?.x ?? 0) * off, y: p.y - p.dy * back + (start?.y ?? 0) * off, z: p.z - p.dz * back + (start?.z ?? 0) * off,
         yaw: Math.atan2(p.dx, p.dz), pitch: Math.asin(clamp(p.dy, -1, 1)), flown: flown - far, speed: p.speed, id: p.id, now,
       }, rgb(views[p.owner].color));

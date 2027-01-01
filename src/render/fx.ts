@@ -1,4 +1,4 @@
-import { isSolidAt, type Arena } from '../game/arena';
+import { facingAt, type Arena } from '../game/arena';
 import { nextRandom } from '../game/rng';
 import { below, facing, lie, type Point, type Way } from './ground';
 import type { ParticleKind, ParticleOptions, Particles } from './particles';
@@ -164,25 +164,6 @@ export class Fx {
    * free room around the point. Straight back when that tells nothing.
    */
   surface(at: Point, way: Way): Way {
-    const reach = 0.35;
-    let [x, y, z] = [0, 0, 0];
-    for (const [dx, dy, dz] of AROUND) {
-      if (isSolidAt(this.arena, at.x + dx * reach, at.y + dy * reach, at.z + dz * reach)) continue;
-      x += dx;
-      y += dy;
-      z += dz;
-    }
-    const long = Math.hypot(x, y, z);
-    // Free on all sides, or on none: the point is at an edge, or deep inside.
-    if (long < 0.5) return { x: -way.x, y: -way.y, z: -way.z };
-    return { x: x / long, y: y / long, z: z / long };
+    return facingAt(this.arena, at) ?? { x: -way.x, y: -way.y, z: -way.z };
   }
 }
-
-/** The corners, edges and faces of a cube: 26 ways to look. */
-const AROUND: [number, number, number][] = [-1, 0, 1].flatMap((x) => [-1, 0, 1].flatMap((y) => [-1, 0, 1].map((z): [number, number, number] => [x, y, z])))
-  .filter(([x, y, z]) => x || y || z)
-  .map(([x, y, z]) => {
-    const long = Math.hypot(x, y, z);
-    return [x / long, y / long, z / long];
-  });

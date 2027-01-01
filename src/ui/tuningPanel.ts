@@ -10,6 +10,8 @@ export interface KnobGroup {
   /** Where the group sits in data/, for example `handling.drift`. */
   path: string;
   knobs: Record<string, Knob>;
+  /** It is open from the start. */
+  open?: boolean;
 }
 
 const KEY = 'junk-battle.tuning';
@@ -31,7 +33,7 @@ export class TuningPanel {
       el('h2', {}, 'Bảng chỉnh số'),
       this.summary,
       el('div', { className: 'buttons' }, copy, el('button', { className: 'plain', onclick: () => this.reset() }, 'Về số gốc')),
-      ...groups.map((g) => el('details', {}, el('summary', {}, g.label), ...Object.entries(g.knobs).map(([name, knob]) => this.row(g.path, name, knob, saved)))),
+      ...groups.map((g) => el('details', { open: !!g.open }, el('summary', {}, g.label), ...Object.entries(g.knobs).map(([name, knob]) => this.row(g.path, name, knob, saved)))),
     );
     this.refreshSummary();
   }

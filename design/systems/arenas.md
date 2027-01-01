@@ -475,8 +475,7 @@ Chưa kiểm ở cả ba sân: trình duyệt khác ngoài Chromium, card tích 
 
 - **Trọng lực thấp cho Mặt Trăng.** Brief hẹn bật khi có arena thứ hai, tức là từ bây giờ. Chưa bật: nó đổi cảm giác lái, tầm nhảy và cân
   bằng của sân mà bạn đang thử. **Chờ bạn quyết.** Chỉnh thử được ngay bằng bảng chỉnh số, thông số "Trọng lực (m/s²)".
-- **Pod vàng** (mốc 4) theo brief rơi ở giữa arena, nhưng giữa Mặt Trăng là tủ lạnh. Cần chọn chỗ khác, ví dụ trên vành đá. Trên Sao Mộc thì
-  giữa sân trống, bán kính 3.7 m.
+- **Đồ vàng** đã có: rơi xuống bệ trống gần tâm vòm nhất (`items.md` mục 13). Arena mới không phải làm gì thêm.
 - **Vòm co lại** đã có (`rounds.md` mục 2.3). Arena mới cần trường `dome`: tâm và bốn cỡ. Mọi chỗ xuất phát nằm trong cỡ đầu, và quanh tâm có đất trống
   cho cỡ cuối, thêm ít nhất một bệ. Test [R13] kiểm điều đó.
 - **Âm nền** của ba sân, tiếng riêng cho cú rơi vào mây, tiếng dung nham sôi. Hỏi trước khi gen.

@@ -2,14 +2,14 @@ import { aimOf, muzzleHeight } from './aim';
 import { castRay, type Arena } from './arena';
 import { blast } from './blast';
 import type { CarState } from './car';
-import { hurt, type Point } from './damage';
-import { control, has, slow } from './effects';
+import { forceOf, hurt, type Point } from './damage';
+import { control, has, ignite, slow } from './effects';
 import type { SimEvent } from './events';
 import { DT, toTicks, wrapAngle } from './math';
 import { burstMine } from './mines';
 import { drag, impulse } from './moves';
 import { stopping, strain } from './shield';
-import type { ConeSkill, Tuning } from './tuning';
+import { ATTACK, FLAME, type ConeSkill, type Tuning } from './tuning';
 import type { World } from './world';
 
 // What comes out of the front of a car and works on everybody in a cone (skills.md, 3.9). It follows the aim, and has nothing
@@ -50,7 +50,7 @@ export function spray(world: World, c: CarState, skill: ConeSkill, since: number
   const bites = since % CONE_BITE === 0;
   if (!bites && !skill.pull) return;
   const inside = within(world, c, skill, arena, tuning);
-  const { damage, push = 0, pull = 0, slow: share = 0, slowTime = 0, freeze = 0, range } = skill;
+  const { damage, push = 0, pull = 0, slow: share = 0, slowTime = 0, freeze = 0, burn = 0, burnTime = 0, range } = skill;
   const axis = axisOf(c, tuning);
   for (const { car, far } of inside) {
     const [dx, dz] = [(car.x - c.x) / far, (car.z - c.z) / far];
@@ -75,7 +75,8 @@ export function spray(world: World, c: CarState, skill: ConeSkill, since: number
     if (share) slow(car, share, slowTime, c.id);
     const v = (push * CONE_BITE * DT) / mass;
     if (push) impulse(car, dx * v, 0, dz * v, HOLD, tuning);
-    hurt(car, damage * CONE_BITE * DT, c.id, 'cone', at, tuning, events);
+    if (burn) ignite(car, burn, burnTime, c.id);
+    hurt(car, damage * CONE_BITE * DT * forceOf(c, tuning), c.id, c.slots[ATTACK].strong === FLAME ? 'flame' : 'cone', at, tuning, events);
   }
   if (since === 0 && skill.blast) explode(world, c, skill, inside, arena, tuning, events);
   if (bites) sweep(world, c, skill, tuning, events);

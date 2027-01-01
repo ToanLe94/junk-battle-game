@@ -1,7 +1,7 @@
 import { aimOf, muzzleHeight } from './aim';
 import { castRay, footing, groundAt, levelAt, rayToCylinder, solidsNear, swallows, touch, type Arena } from './arena';
 import { nextThing, type CarState } from './car';
-import { hurt, type Point } from './damage';
+import { forceOf, hurt, type Point } from './damage';
 import { control, has } from './effects';
 import type { SimEvent } from './events';
 import { shieldOf, trapLimit } from './kit';
@@ -63,7 +63,7 @@ function throwTo(m: Mine, to: Point, tuning: Tuning): void {
 }
 
 /** What the driver aims at: something solid, a car, or else the ground as far out as the throw goes. */
-function target(world: World, c: CarState, from: Point, range: number, arena: Arena, tuning: Tuning): Point {
+export function target(world: World, c: CarState, from: Point, range: number, arena: Arena, tuning: Tuning): Point {
   const { x: dx, y: dy, z: dz } = aimOf(c.aimYaw, c.aimPitch);
   let d = castRay(arena, from.x, from.y, from.z, dx, dy, dz, range);
   for (const o of world.cars) {
@@ -204,7 +204,7 @@ export function burstMine(world: World, m: Mine, tuning: Tuning, events: SimEven
   events.push({ type: 'mineBurst', mine: m.id, owner: m.owner, caught: caught.length, size: m.size, x: m.x, y: m.y, z: m.z });
   for (const c of caught) {
     control(c, 'root', m.root, m.owner); // before the damage: a closed lid stops both
-    hurt(c, m.damage, m.owner, 'mine', { x: c.x, y: c.y + 1, z: c.z }, tuning, events);
+    hurt(c, m.damage * forceOf(world.cars[m.owner], tuning), m.owner, 'mine', { x: c.x, y: c.y + 1, z: c.z }, tuning, events);
   }
 }
 

@@ -1,6 +1,6 @@
 import type { Arena } from './arena';
 import type { CarState } from './car';
-import { blame, hurt, type Harm, type Point } from './damage';
+import { blame, forceOf, hurt, type Harm, type Point } from './damage';
 import { slow } from './effects';
 import type { SimEvent } from './events';
 import { DT } from './math';
@@ -24,7 +24,8 @@ export function blast(
   world: World, at: Point, by: number, impact: Impact, how: Harm, arena: Arena, tuning: Tuning, events: SimEvent[],
   struck: Struck | null = null, spared: CarState | null = null,
 ): void {
-  const { area, splash, push, lift, slip, slow: share, slowTime, launch: high } = impact;
+  const { area, splash, push, lift, slip, slow: share, slowTime, launch: high, fade = 0 } = impact;
+  const force = forceOf(world.cars[by], tuning);
   for (const c of world.cars) {
     if (!c.alive || c.id === by || c === spared) continue;
     const { radius, mass, size } = tuning.cars[c.model];
@@ -39,7 +40,8 @@ export function blast(
     // Before the damage: a closed lid stops both.
     if (high) launch(c, high * DT, by, arena, tuning);
     if (share) slow(c, share, slowTime, by);
-    hurt(c, hit ? hit.damage : splash, by, how, { x: c.x, y: c.y + size.height / 2, z: c.z }, tuning, events);
+    const left = 1 - fade * Math.min(1, Math.max(0, far - radius) / (area || 1));
+    hurt(c, force * (hit ? hit.damage : splash * left), by, how, { x: c.x, y: c.y + size.height / 2, z: c.z }, tuning, events);
 
     if (!push && !slip) continue;
     // The one that was hit flies on with the thing, the others away from it. In the very middle, where the vortex of a trap has

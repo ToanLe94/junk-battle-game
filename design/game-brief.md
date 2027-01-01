@@ -167,7 +167,7 @@ theo tâm ngắm, thân xe lái riêng bằng WASD, nên bắn ngang và bắn r
 | Ngắm, xoay camera | Chuột | Cần phải (aim assist nhẹ, chỉ gamepad) |
 | Skill tấn công | Chuột trái | RB |
 | Skill trap (bắn ra chỗ đang ngắm) | Chuột phải hoặc `Q` | X |
-| Vũ khí nhặt được | Chốt ở mốc 4, vì chuột phải giờ là trap | LB |
+| Vũ khí nhặt được | Chuột trái, thay súng của xe tới khi hết đạn | RB |
 | Skill phòng thủ | `E` | B |
 | Skill di chuyển | `Shift` | Y |
 | Item chủ động (Hoán Đổi) | `F` | D-pad lên |
@@ -380,7 +380,7 @@ mục 10 và 12.
 | --- | --- | --- |
 | Hồi máu | +35 HP, dùng ngay khi nhặt | Canh bệ đáp, cướp trước |
 | Giáp phế liệu | +30 giáp, chịu đòn thay máu, không tự hồi | Sát thương theo thời gian (bỏng) vẫn bào được |
-| Quá Tải | 30 s, kích hoạt ngay khi nhặt. Skill tấn công bắn nhanh gấp đôi; trap, phòng thủ, di chuyển giảm 80% hồi chiêu (tối thiểu 1 s). Xe phát sáng, cả phòng được báo. Nếu chơi thử thấy quá mạnh: rút xuống 20 s. **Hồi Chiêu Liên Tục đã làm gần đúng việc này,** nên tới mốc 4 thì bỏ món này hoặc đổi nó thành việc khác | Né trong 30 s, khống chế, hoặc Hoán Đổi cướp luôn chiếc xe đang Quá Tải |
+| Quá Tải | 30 s, kích hoạt ngay khi nhặt. Skill tấn công bắn nhanh gấp đôi; trap, phòng thủ, di chuyển giảm 80% hồi chiêu (tối thiểu 1 s). Xe phát sáng, cả phòng được báo. Nếu chơi thử thấy quá mạnh: rút xuống 20 s. **Hồi Chiêu Liên Tục đã làm gần đúng việc này,** nên bản đã code làm việc khác: đòn đau gấp rưỡi và không bị khống chế trong 12 s (`design/systems/items.md` mục 13) | Né trong 30 s, khống chế, hoặc Hoán Đổi cướp luôn chiếc xe đang Quá Tải |
 | Bùa Hồi Sinh | Thêm 1 mạng trong round. Hết máu thì 1.5 s sau xe ráp lại tại chỗ với 50% HP và 2 s bất tử. Giữ tối đa 1 bùa, hết round là mất. Người hạ vẫn được điểm hạ gục | Biểu tượng bùa hiện trên đầu xe; để dành sát thương cho lần hạ thứ hai |
 | Hoán Đổi | Item chủ động (`F`). Giữ tâm ngắm trên một xe địch trong 40 m suốt 1 s, hai xe đổi cho nhau nguyên chiếc tại chỗ: loại xe, máu, giáp, 4 skill kèm hồi chiêu đang chạy, vũ khí nhặt, hiệu ứng đang dính. Giữ nguyên: vị trí, điểm số, tên và màu người chơi, Bùa Hồi Sinh | Mục tiêu thấy tia cảnh báo: nấp sau vật cản, bật bất tử, miễn hiệu ứng. Sau khi đổi, 10 s không bị đổi lần nữa |
 
@@ -539,7 +539,8 @@ mỗi phòng ở một sân. Chờ bạn lái thử. (2026-12-30) Arena thứ ba
 Phần chính của mốc 4 (2026-12-31): **vòng đấu** với loại xe, vòm co lại, tính điểm, camera theo dõi và bảng điểm
 (`design/systems/rounds.md`). Chờ bạn chơi thử.
 
-**Tiếp theo:** phần còn lại của mốc 4, tức vũ khí nhặt, hồi máu, giáp và pod vàng.
+**Mốc 4 đã code đủ** (2027-01-01): năm vũ khí nhặt, hồi máu, giáp, ba món vàng (`design/systems/items.md` mục 13), bản đồ nhỏ, và tiếng cho vòng
+đấu. Quá Tải làm việc khác với bảng ở trên, và Bùa Hồi Sinh dựng xe dậy ngay. Chờ bạn chơi thử.
 
 ## Rủi ro chính
 

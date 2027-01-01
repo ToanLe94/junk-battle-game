@@ -51,6 +51,9 @@ Vị trí mọi thứ giữ như cũ, chỉ đổi hình:
   sáng khi sẵn sàng, xám khi đang hồi.
 - Tâm ngắm chia bốn phần. Tin hạ gục có viền xanh khi bạn hạ được xe, viền cam khi bạn bị hạ. Biển ROOTED! màu cam.
 - Vòng đấu: dòng trên cùng, đếm ngược, cảnh báo ngoài vòm, "Đang xem …" và bảng điểm (`src/ui/roundBoard.ts`, `rounds.md` mục 3).
+- **Bản đồ nhỏ** (`src/ui/minimap.ts`), góc trái trên: hướng đang nhìn là phía trên. Có mặt đất, dung nham, vòm đang co, vòng đứt là cỡ kế tiếp, vật phẩm và
+  bẫy. Xe địch chỉ hiện khi ở gần (24 m) hoặc đang thấy được, xe tàng hình thì không. Món cả sân và món vàng ở xa thì nằm ở mép bản đồ.
+- Vũ khí nhặt, giáp, bùa và Hoán Đổi: `items.md` mục 13.5.
 
 ## 4. Tiêu chí
 

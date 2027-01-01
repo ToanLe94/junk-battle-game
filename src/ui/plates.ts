@@ -3,7 +3,7 @@ import { culprit, hides } from '../game/effects';
 import type { Tuning } from '../game/tuning';
 import type { Pose } from '../render/carView';
 import { el, setText } from './dom';
-import { effectText } from './effectText';
+import { effectText, keeps } from './effectText';
 import { svg } from './icons';
 import type { Spot } from './words';
 
@@ -22,6 +22,7 @@ interface Plate {
   name: HTMLElement;
   bar: HTMLElement;
   lost: HTMLElement;
+  armor: HTMLElement;
   effects: HTMLElement;
   rooted: HTMLElement;
 }
@@ -43,11 +44,11 @@ export class Plates {
     this.totals.clear();
     this.plates = names.map((name, i) => {
       const plate = {
-        name: el('b', {}, name), bar: el('i', {}), lost: el('i', { className: 'lost' }), effects: el('span', {}),
+        name: el('b', {}, name), bar: el('i', {}), lost: el('i', { className: 'lost' }), armor: el('i', { className: 'armor' }), effects: el('span', {}),
         rooted: el('div', { className: 'rooted', hidden: true }, svg('0 0 24 30', PADLOCK), 'ROOTED!'),
         element: el('div', { className: 'plate', hidden: true, style: `--color: ${colors[i]}` }),
       };
-      plate.element.append(plate.rooted, plate.name, el('div', { className: 'bar' }, plate.lost, plate.bar), plate.effects);
+      plate.element.append(plate.rooted, plate.name, el('div', { className: 'bar' }, plate.lost, plate.bar, plate.armor), plate.effects);
       return plate;
     });
     this.element.replaceChildren(...this.plates.map((p) => p.element));
@@ -78,8 +79,9 @@ export class Plates {
       plate.element.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -100%) scale(${scale.toFixed(3)})`;
       const share = `scaleX(${(c.hp / hp).toFixed(3)})`;
       if (plate.bar.style.transform !== share) plate.bar.style.transform = plate.lost.style.transform = share;
+      plate.armor.style.transform = `scaleX(${Math.min(1, c.armor / hp).toFixed(3)})`;
       const items = c.slots.flatMap(({ boost, kind }) => (boost > 0 ? [tuning.items[kind].name] : []));
-      setText(plate.effects, [...items, ...effectText(c, tuning).map((e) => e.name)].join(' · '));
+      setText(plate.effects, [...items, ...keeps(c, tuning), ...effectText(c, tuning).map((e) => e.name)].join(' · '));
     });
 
     for (const [id, total] of this.totals) {

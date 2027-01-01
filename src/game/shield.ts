@@ -1,7 +1,7 @@
 import type { Arena } from './arena';
 import { blast, type Struck } from './blast';
 import type { CarState } from './car';
-import { BITE, blame, hurt, type Point } from './damage';
+import { BITE, blame, forceOf, hurt, type Point } from './damage';
 import { control, strongest } from './effects';
 import type { SimEvent } from './events';
 import { shieldOf } from './kit';
@@ -155,7 +155,7 @@ export function keepOff(world: World, c: CarState, skill: Shield, arena: Arena, 
     }
     if (root && control(o, 'root', root, c.id)) events.push({ type: 'held', car: o.id, by: c.id, x: o.x, y: o.y, z: o.z });
     if (fling) toss(o, c, dx / far, dz / far, { fling, lift, slip }, tuning, events);
-    if (grind && (world.tick + o.id) % BITE === 0) hurt(o, grind * BITE * DT, c.id, 'grind', { x: o.x, y: o.y + 1, z: o.z }, tuning, events);
+    if (grind && (world.tick + o.id) % BITE === 0) hurt(o, grind * BITE * DT * forceOf(c, tuning), c.id, 'grind', { x: o.x, y: o.y + 1, z: o.z }, tuning, events);
   }
 }
 

@@ -42,7 +42,7 @@ describe('items for the whole arena: when and where', () => {
   function announced(arena: Arena, cars: number, seconds: number, { seed = 1, rules = tuning, skills = false, clear = true, on = true } = {}): [number, number][] {
     const world = createWorld(arena, rules, seed, Array.from({ length: cars }, () => TOILET), cars, 'still', on);
     if (!skills) world.dropTime = 0;
-    world.hazardTime = 0;
+    world.hazardTime = world.supplyTime = world.goldTime = 0;
     const found: [number, number][] = [];
     for (let i = 1; i <= 60 * seconds; i++) {
       for (const c of world.cars) Object.assign(c, { y: 100, vy: 0 });
@@ -78,7 +78,7 @@ describe('items for the whole arena: when and where', () => {
 
   it('[I31] when there is something on every pad it waits for the first that gets free, and the next one comes 20 s after that', () => {
     const world = createWorld(track, tuning, 1, [TOILET], 1, 'still');
-    Object.assign(world, { dropTime: 0, hazardTime: 0 });
+    Object.assign(world, { dropTime: 0, hazardTime: 0, supplyTime: 0, goldTime: 0 });
     for (const { x, z } of track.pads) dropItem(world, TRAP, { x, y: 0, z }, 1, track, tuning);
     for (const item of world.items) item.life = 1e6;
     const at: number[] = [];
@@ -102,7 +102,7 @@ describe('items for the whole arena: when and where', () => {
     expect(kinds(track, sharing({ thunder: 0, shackle: 0 }))).toEqual([]);
     /** How many of the first items for skills are of the first kind of these. */
     const rapids = (rules: Tuning, among: number) => {
-      const world = createWorld(track, rules, 4, [TOILET], 1, 'still');
+      const world = Object.assign(createWorld(track, rules, 4, [TOILET], 1, 'still'), { supplyTime: 0, goldTime: 0 });
       let [n, known, found] = [0, 0, 0];
       while (n < among) {
         Object.assign(world.cars[0], { y: 100, vy: 0 });

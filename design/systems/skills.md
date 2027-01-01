@@ -111,7 +111,7 @@ Các lựa chọn cũ của luật chung và của Bồn Cầu, vẫn như vậy
 | Bất tử chặn những gì | Sát thương, làm chậm, bỏng và khống chế. Không chặn lực đẩy | Đang bất tử mà vẫn dính trói thì mở nắp ra là chết. Bị xe nặng húc văng thì vẫn hợp lý |
 | Bị trói thì làm được gì | Vẫn bắn, đặt bẫy, bật khiên. Chỉ không dùng được skill di chuyển | Người bị trói vẫn còn việc để làm |
 | Phao rơi ở đâu | Đúng chỗ tâm ngắm chỉ, dù là mặt đất, vật cứng hay xe. Trong 28 m không có gì thì rơi ở 28 m | Nhìn đâu rơi đó, không phải tự canh góc ném |
-| Phím trap | Chuột phải hoặc `Q` | Brief dành chuột phải cho vũ khí nhặt, nên mốc 4 phải tìm chỗ khác cho nó (mục 10) |
+| Phím trap | Chuột phải hoặc `Q` | Brief dành chuột phải cho vũ khí nhặt, nên vũ khí nhặt dùng chuột trái, thay súng tới khi hết đạn (`items.md` mục 13) |
 | Bấm sớm | Bấm trước khi hồi xong tối đa 0.15 giây vẫn tính | Không để phím bị "nuốt" |
 | Ai bắn mìn thì mìn nổ | Đạn của ai cũng được, kể cả chủ. Chưa kích hoạt thì chỉ vỡ, không hại ai. Đang bay thì không bắn rơi được | Có cách gỡ mìn từ xa |
 | Chủ đã bị hạ | Bẫy và đạn đã ra khỏi xe vẫn có tác dụng, vẫn tính hạ gục cho chủ | Viên đạn đang bay mà biến mất thì trông như lỗi |

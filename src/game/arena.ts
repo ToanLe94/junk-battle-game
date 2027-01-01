@@ -843,6 +843,29 @@ export function castRay(
   return Infinity;
 }
 
+/** The corners, edges and faces of a cube: 26 ways to look. */
+const AROUND: [number, number, number][] = [-1, 0, 1].flatMap((x) => [-1, 0, 1].flatMap((y) => [-1, 0, 1].map((z): [number, number, number] => [x, y, z])))
+  .filter(([x, y, z]) => x || y || z)
+  .map(([x, y, z]) => {
+    const long = Math.hypot(x, y, z);
+    return [x / long, y / long, z / long];
+  });
+/** It looks this far, metres. */
+const FEEL = 0.35;
+
+/** Which way the surface faces that is at this point: felt out by looking for free space all around. null when it is free on all sides, or on none: at an edge, or deep inside. */
+export function facingAt(arena: Arena, at: { x: number; y: number; z: number }): { x: number; y: number; z: number } | null {
+  let [x, y, z] = [0, 0, 0];
+  for (const [dx, dy, dz] of AROUND) {
+    if (isSolidAt(arena, at.x + dx * FEEL, at.y + dy * FEEL, at.z + dz * FEEL)) continue;
+    x += dx;
+    y += dy;
+    z += dz;
+  }
+  const long = Math.hypot(x, y, z);
+  return long < 0.5 ? null : { x: x / long, y: y / long, z: z / long };
+}
+
 /** Distance along a unit direction to an upright cylinder standing at (x, y, z), or Infinity. */
 export function rayToCylinder(
   ox: number, oy: number, oz: number,

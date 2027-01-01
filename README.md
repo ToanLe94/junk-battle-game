@@ -71,6 +71,19 @@ and whoever touches it sets it off.
 
 A car that is tied up can still shoot, throw its trap and raise its shield.
 
+Supplies fall near the cars: health (+35), armour that takes 30 damage first, and five weapons that take the place of the left mouse button
+until they are empty: rockets made of gas bottles, plates that bounce off walls, a laser, a fire sprayer and a beacon that calls a satellite
+down. About once a minute something golden comes down near the middle of the dome, and everybody is told:
+
+| Golden | |
+| --- | --- |
+| Quá Tải (overload) | For 12 seconds everything hurts half as much again, and nothing takes hold of the car |
+| Bùa Hồi Sinh (charm) | Out of health? Up again at once with half of it, one time |
+| Hoán Đổi (swap) | Hold `F` with the crosshair on a car for a second: you trade cars, with all that is in them |
+
+Rules and numbers: `design/systems/items.md` section 13, `data/gear.json`. When the dome begins to close in, and how much health cars have, are the
+first sliders of the tuning panel. They are for matches on this computer: a room on a server goes by `data/`.
+
 There are three arenas to choose from in the menu:
 
 - **Mặt Trăng** (the Moon): a bowl full of household scrap, with a fence around it. Nobody can fall off.
@@ -96,11 +109,14 @@ ground under a car is the colour of its player. Every effect is drawn with a too
 | Right button or `Q` | X | Trap. It is thrown: it opens where its shot comes down, right under a car it hits |
 | `E` | B | Defense. You can go on shooting |
 | `Shift` | Y | Move, with guns and skills as usual |
+| `F` | D-pad up | Hoán Đổi: hold it with the crosshair on a car |
 | `R` | D-pad down | Unstick a car that stands still |
 | `1` to `0` | | Switch to another car |
 | `T` `Y` `U` `I` `O` `P` | | Bring an item at once: rage 1, trap, defense, move, rage 2, all skills ready again in half a second |
 | `N` `M` | | Bring an item that strikes everybody else: lightning, irons |
 | `G` `H` `J` `K` | | Bring a trap at once: bomb, gum, rope, chain |
+| `Z` `X` `C` `V` `B` `L` `;` | | Bring supplies at once: health, armour, rocket, plates, laser, fire, beacon |
+| `,` `.` `/` | | Bring something golden at once: overload, charm, swap |
 | `Esc` | Start | Open the menu. It pauses the match, unless you are playing online |
 
 ## Play with others

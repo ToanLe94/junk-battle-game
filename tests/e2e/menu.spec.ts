@@ -145,7 +145,6 @@ test('the tuning panel changes the numbers live, keeps them, and can put them ba
 
   await turnTo(page, 'Cài đặt');
   await page.getByRole('button', { name: 'Mở bảng chỉnh số' }).click();
-  await page.getByText('Máu từng xe').click();
   await page.locator('details', { hasText: 'Máu từng xe' }).getByLabel('Bồn Cầu').fill('150');
   await expect(health).toHaveText('150');
   await expect(page.getByText('Đang dùng 1 số khác với data/')).toBeVisible();

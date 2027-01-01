@@ -86,6 +86,8 @@ Notes:
 - `design/systems/rounds.md`. A match is `World.match` (null in practice); its rules are in `src/game/rounds.ts`, and only a server or a
   local match calls `referee`. The dome (`src/game/dome.ts`) follows from the tick alone, so it is never sent.
 - A new arena needs `dome` in `data/arenas.json`. Browser tests run without rounds unless they ask for them (`rounds=1`).
+- What cars pick up and keep (health, armour, weapons, golden ones): `src/game/gear.ts`, `data/gear.json`, `design/systems/items.md` section 13,
+  with the steps for another one. The quick knobs of the tuning panel (dome, health) are `quick` in `data/match.json`; a room never reads the panel.
 
 ## Arena pipeline
 - `data/arenas.json` is the single source: the rules (`src/game/arena.ts`) and the Blender scripts (`tools/arena/`) both read it.

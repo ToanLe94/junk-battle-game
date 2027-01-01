@@ -1,7 +1,7 @@
 import { groundAt, swallows, type Arena } from './arena';
 import { blast } from './blast';
 import { MAX_CARS, type CarState } from './car';
-import { blame, hurt, type Point } from './damage';
+import { blame, forceOf, hurt, type Point } from './damage';
 import { control, ignite, slow, type ControlKind } from './effects';
 import type { SimEvent } from './events';
 import { DT, clamp, lerp, toTicks } from './math';
@@ -192,12 +192,12 @@ function soak(p: Pool, c: CarState, skill: PoolSkill | SprintSkill, left: number
 }
 
 /** All the knives jump out at once, as soon as somebody is over them. */
-function stab(p: Pool, inside: CarState[], { stab: damage = 0, stabGap = 0 }: PoolSkill, tuning: Tuning, events: SimEvent[]): void {
+function stab(p: Pool, inside: CarState[], owner: CarState, { stab: damage = 0, stabGap = 0 }: PoolSkill, tuning: Tuning, events: SimEvent[]): void {
   if (p.rest > 0) p.rest--;
   if (!damage || p.rest > 0 || p.age < SPREAD || inside.length === 0) return;
   p.rest = stabGap;
   events.push({ type: 'stab', pool: p.id, owner: p.owner, x: p.x, y: p.y, z: p.z });
-  for (const c of inside) hurt(c, damage, p.owner, 'stab', { x: c.x, y: c.y + 0.6, z: c.z }, tuning, events);
+  for (const c of inside) hurt(c, damage * forceOf(owner, tuning), p.owner, 'stab', { x: c.x, y: c.y + 0.6, z: c.z }, tuning, events);
 }
 
 export function stepPools(world: World, arena: Arena, tuning: Tuning, events: SimEvent[]): void {
@@ -218,7 +218,7 @@ export function stepPools(world: World, arena: Arena, tuning: Tuning, events: Si
       return false;
     }
     const inside = world.cars.filter((c) => c.alive && c.id !== p.owner && inPool(p, c, tuning));
-    if (skill.template === 'pool') stab(p, inside, skill, tuning, events);
+    if (skill.template === 'pool') stab(p, inside, world.cars[p.owner], skill, tuning, events);
     for (const c of inside) soak(p, c, skill, life - p.age, arena, tuning, events);
     return true;
   });

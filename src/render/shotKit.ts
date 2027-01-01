@@ -176,7 +176,7 @@ const PLAIN: Rgb = [1, 1, 1];
 const own = (id: number): number => (id * 2.4) % 6.28;
 
 /** Something solid that has a shape of its own: how it flies, `size` metres big, and one like it that waits on the roof. */
-export type Throwable = 'egg' | 'fish' | 'chicken' | 'bundle' | 'soap' | 'toast' | 'banana' | 'strawberry' | 'apple' | 'rice' | 'butter' | 'knife' | 'board' | 'poo';
+export type Throwable = 'egg' | 'fish' | 'chicken' | 'bundle' | 'soap' | 'toast' | 'banana' | 'strawberry' | 'apple' | 'rice' | 'butter' | 'knife' | 'board' | 'poo' | 'plate';
 /** End over end, flat like a frisbee, or with its nose ahead. */
 export type Flight = 'tumble' | 'flat' | 'ahead';
 

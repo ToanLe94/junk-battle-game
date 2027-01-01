@@ -14,6 +14,7 @@ import { buildPoo, glintData, hoopData, jetData, splatData, swirlData, wispData 
 import {
   appleData, bananaData, butterData, chickenData, eggData, fishData, popcornData, riceData, strawberryData,
 } from './foodShapes';
+import { buildFlyingBottle, plateData, platingData, rayData } from './gearShapes';
 import { bowData, chainData, gummyData, lockData, ropeData } from './hazardShapes';
 import { boardData, crescentData, slabData, springData, toastData } from './kitShapes';
 import { liquidData } from './liquid';
@@ -171,12 +172,17 @@ export function createShapes(scene: Scene, materials: Materials, arena: Arena, e
     lock: swarm(sculpted('lock', lockData()), toon, 64),
     /** A cuff, a chain and a ball of iron, for one wheel: from there it reaches 1.4 m away to +z. */
     fetter: common(sculpted('fetter', fetterData()), sculpted('fetterFar', fetterData(true)), toon, 80),
+    /** What weapons from the sky fire, a bottle of gas and a clean plate, 1 m wide or long; a line of light; and armour for one side of a car. */
+    gas: swarm(buildFlyingBottle(new MeshKit(0.05, true)).build('gas', scene), toon, 40),
+    plate: swarm(sculpted('plate', plateData()), toon, 120),
+    ray: swarm(sheer('ray', rayData()), haze, 40),
+    plating: swarm(sculpted('plating', platingData()), toon, 120),
   };
   /** Giant household things, by car id, and what falls from the sky (things.ts). */
   const things = Object.fromEntries(
     Object.entries(THINGS).map(([id, build]) => [id, swarm(build(new MeshKit(0.055, true)).build(`thing-${id}`, scene), toon, 24)]),
   );
-  const pickups = PICKUPS.map((build, i) => swarm(build(new MeshKit(0.05, true)).build(`pickup${i}`, scene), toon, 24));
+  const pickups = PICKUPS.map((build, i) => swarm(build(new MeshKit(0.05, true)).build(`pickup${i}`, scene), toon, 48)); // a weapon is also on the roof of whoever has it
   const all = [...Object.values(shapes), ...Object.values(things), ...pickups];
   /** What lies on the ground: soap, oil and burned strips. */
   const puddles = new Puddles(scene, arena);

@@ -1,3 +1,4 @@
+import { DISC, FLAME, LASER, ROCKET } from '../game/tuning';
 import type { SoundId } from './sounds';
 
 // What the skills of each car sound like: when they begin, for as long as they last, and when they are over, and what comes of
@@ -41,6 +42,14 @@ export interface TrapSound {
   /** It goes off at the end. */
   blast?: SoundId;
 }
+
+/** What weapons from the sky sound like in any car: when they fire, and what goes on meanwhile. What becomes of a shot is in battleSounds.ts. */
+export const GEAR_SOUNDS: Partial<Record<number, SkillSound & { shot?: SoundId }>> = {
+  [ROCKET]: { shot: 'rocket' },
+  [DISC]: { shot: 'disc' },
+  [LASER]: { rises: 'charging' },
+  [FLAME]: { on: 'torch', hum: 'roar' },
+};
 
 /** A pair is a skill as it is, and with an item. Where both have the same sound, the second one is louder and deeper (battleSounds.ts). */
 interface KitSound {

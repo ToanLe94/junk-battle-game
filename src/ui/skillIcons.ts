@@ -136,6 +136,18 @@ export const ICONS: Record<string, string> = {
     <path ${LIT} d="M18 34h12l-2.5 7L24 51l-3.5-10z"/>${dots(CUT, [24, 14.5, 5.2])}${dots(LIT, [24, 14.5, 3])}</g>`,
   steam: `<path ${MAIN} d="M1.5 27H17v12a4 4 0 0 1-4 4H5.5a4 4 0 0 1-4-4z"/>${line('lit', 4.6, 'M3 20.5L15.5 13')}${dots(LIT, [24, 23, 4.8], [32.5, 15.5, 5.8], [32.5, 30, 5.8])}${dots(MAIN, [43, 7.5, 4.8], [43.5, 22.5, 4.5], [43, 37.5, 4.8])}`,
 
+  // The weapons from the sky
+  gas: `<g transform="translate(24 24) rotate(45)"><path ${MAIN} d="M0-25c5.5 2.5 9 6.5 9 12V9a5 5 0 0 1-5 5h-8a5 5 0 0 1-5-5v-22c0-5.5 3.5-9.5 9-12z"/><path ${LIT} ${EDGE} d="M-9.5-7h19V1h-19z"/>
+    <path ${HALF} d="M-11.5 2v11L-18 18V9zM11.5 2v11L18 18V9z"/><path ${LIT} d="M-5 17H5L2.5 21 0 29l-2.5-8z"/></g>${line('half', 3, 'M4 6l7 7M37 42l6 3')}`,
+  disc: `<ellipse ${HALF} cx="14" cy="36" rx="13.5" ry="7.5"/><ellipse ${MAIN} ${EDGE} cx="28.5" cy="18.5" rx="18" ry="11.5" transform="rotate(-20 28.5 18.5)"/>
+    <ellipse ${LIT} ${EDGE} cx="28.5" cy="18.5" rx="10.5" ry="6.200" transform="rotate(-20 28.5 18.5)"/>${line('main', 3.4, 'M2 20l8-6M3 46h13M30 41l12-4')}`,
+  laser: `<g transform="rotate(45 24 24)"><rect ${MAIN} x="15.5" y="14" width="17" height="35" rx="4"/>${dots(CUT, [20.5, 28, 2.1], [27.5, 28, 2.1], [20.5, 35, 2.1], [27.5, 35, 2.1], [24, 42, 2.4])}
+    <rect ${CUT} x="19" y="18" width="10" height="5" rx="1"/>${line('lit', 4.4, 'M24 9.5V-10')}${line('half', 3, 'M15 7l-4-6M33 7l4-6')}</g>`,
+  torch: `<path ${MAIN} d="M3 27h17a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H3a3 3 0 0 1-3-3V30a3 3 0 0 1 3-3z"/><path ${HALF} d="M9 17h8v8H9z"/>${line('cut', 3, 'M6 27v20')}
+    <path ${MAIN} d="M19 13h7v8h-7z"/><path ${LIT} d="M28 17C33 6 38 8 48 1c-2 6 1 8 0 13-.5 3-2.5 4-2 8 .4 3-4 9-10 6-3-1.5-3-7-8-11z"/><path ${CUT} d="M33.5 17.5c3-4 5.5-3.5 9-6-.5 4 .5 9-3.5 10.5-2 .7-3-2.5-5.5-4.5z"/>`,
+  beacon: `<path ${MAIN} d="M10 34a14 14 0 0 1 28 0v4H10z"/><path ${LIT} d="M6 40.5h36V47H6z"/>${line('cut', 3, 'M17 34a7 7 0 0 1 6-7')}
+    <path ${LIT} d="M24 0l4.5 8.5H19.5zM21.5 8h5v6h-5z" transform="rotate(180 24 8)"/>${line('half', 3.8, 'M9 21L2 16M39 21l7-5M13 9L8 2M35 9l5-7')}`,
+
   // Thớt
   knife: `<g transform="translate(24 24) rotate(-40) scale(-1.04 1.3)">${knife}</g>`,
   knives: [[-27, 11], [0, 24], [27, 37]].map(([turn, y]) => `<g transform="translate(24 ${y}) rotate(${turn}) scale(-.96 .95)">${knife}</g>`).join(''),

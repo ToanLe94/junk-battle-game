@@ -992,6 +992,26 @@ Luật nằm ở `skills.md` mục 3.7. **Khiên Xoáy Nước có Nộ:**
   màu của mình.
 - **Không gen âm mới.**
 
+### 3.22 Đồ nhặt được và vòng đấu (2027-01-01)
+
+Hình của đồ nhặt được: `src/render/gearLooks.ts` và `gearShapes.ts`. Vũ khí nằm trên nóc xe cho tới khi hết đạn. Tiếng của chúng ở `battleSounds.ts`, của vòng đấu
+ở `matchSounds.ts`.
+
+| File mới | Giây có tiếng | Dùng cho |
+| --- | --- | --- |
+| `round-count`, `round-go` | 0.2; 1.0 | Đếm ngược, CHẠY |
+| `round-duel` | 0.9 | Còn hai xe; trầm hơn là match point |
+| `dome-alarm`, `dome-burn` (chạy vòng) | 1.6; 2.0 | Vòm bắt đầu co; đang ở ngoài vòm |
+| `round-win`, `round-over`, `match-win` | 1.6; 1.4; 2.9 | Thắng round; người khác thắng; thắng trận |
+| `gold-drop` | 1.0 | Món vàng đang rơi; cao hơn là có người nhặt |
+| `armor-on`, `weapon-up`, `overload` | 0.4; 0.6; 1.1 | Nhặt giáp, vũ khí, Quá Tải |
+| `disc-shot`, `laser-shot`, `orbit-fall` | 0.5; 0.7; 1.4 | Đĩa, laze, vệ tinh đang rơi |
+| `revive`, `swap-cars` | 1.1; 0.6 | Bùa dựng xe dậy; đổi xe |
+
+- **Lấy lại từ kho không dùng** bốn file đã trả tiền: `rocket-launch`, `rocket-hit`, `shard-hit` (laze trúng, giáp đỡ đòn), `smoothie-up` (hồi máu).
+- **Gen lại hai file** sau khi đo: `round-over` bản đầu chỉ có một tiếng gõ 0.2 giây, `gold-drop` bản đầu gần như chỉ có tiếng xì ở 8 kHz.
+- Chưa ai nghe. Nghe thử từng file bằng `tools/soundboard.html`.
+
 ## 4. Con số (Formulas)
 
 ### 4.1 Hình khối
@@ -1241,13 +1261,14 @@ ElevenLabs tính **40 credit mỗi giây** khi đặt độ dài (trang giá và
 | Lavabo, Chảo, Tủ Lạnh, 29 âm | 52.3, tính cả 7 lần gen lại | 2 092 |
 | Sáu xe cuối, 50 âm | 86.7, tính cả 6 lần gen lại | 3 468 |
 | Skill mới của chín xe (bản 5.0), 21 âm | 26.8, tính cả các lần gen lại | 1 072 |
-| Cộng | 186.6 | 7 464 |
+| Đồ nhặt được và vòng đấu, 17 âm | 26.7, tính cả 2 lần gen lại | 1 068 |
+| Cộng | 213.3 | 8 532 |
 
 Để so: gói Free có 10 nghìn credit mỗi tháng, Starter 30 nghìn, Creator 121 nghìn. Khóa API của dự án không có quyền đọc số dư, nên con số
 thật chỉ xem được trên trang ElevenLabs. Âm nào phải gen lại là vì phép đo cho thấy không dùng được: quá nhỏ, gần như chỉ có tiếng trầm,
 hoặc im lặng ở đoạn đầu.
 
-Trong 118 file đã gen cho trận, 104 file đang dùng (2.4 MB) và 14 file cất (cùng tiếng click cũ của menu) ở `assets/audio/unused/` (0.3 MB, không đi theo game). Bẫy rơi (bản 5.7) và
+Trong 135 file đã gen cho trận, 125 file đang dùng (2.9 MB) và 10 file cất (cùng tiếng click cũ của menu) ở `assets/audio/unused/` (0.3 MB, không đi theo game). Bẫy rơi (bản 5.7) và
 ba vật phẩm mới (bản 5.8) không gen file nào.
 
 Một xe mới cần chừng tám tới mười âm (máy nổ, bắn, trúng, bị hạ, món đồ vỡ, và âm cho skill chưa xe nào có), tức 600–700 credit.
@@ -1524,7 +1545,8 @@ Hình và tiếng của bẫy rơi có tiêu chí riêng: I26–I29 trong `items
 - **E10. Không biên dịch muộn.** Dùng cả 4 skill, thường và có Nộ, bắn xuống đất, bẫy bắt xe, cả năm vật phẩm, hạ một xe: không shader nào
   được dựng sau khi trận bắt đầu, và mọi âm của trận đều được gọi. Làm với cả mười xe.
 - **E11. Ngân sách.** 10 xe đánh nhau có vật phẩm, bẫy rơi, sét và cùm: không quá 150 draw call, 300 nghìn tam giác, 700 hạt.
-- **A6. File âm.** Trình duyệt đọc được cả 104 file, không thiếu file nào.
+- **A6. File âm.** Trình duyệt đọc được cả 125 file, không thiếu file nào.
+- **A19, A20, E38, E39 (2027-01-01).** Đồ nhặt được và vòng đấu: nghe gì, thấy gì, và bản đồ nhỏ. `gearSounds.test.ts`, `gearLooks.test.ts`.
 - **A7. Bật và dừng.** Chưa bấm thì chưa có âm. Bấm chơi thì chạy. Mở menu thì dừng ngay, kể cả khi chưa kịp vẽ
   khung hình nào. Bấm chơi tiếp thì chạy lại.
 - **A8. Âm lượng.** Kéo thanh trong menu thì đổi ngay, tải lại trang vẫn giữ.
@@ -1533,7 +1555,7 @@ Hình và tiếng của bẫy rơi có tiêu chí riêng: I26–I29 trong `items
 
 - **E12. Hiệu năng.** Trận 10 xe trên máy dev vẫn trong ngân sách của brief.
 - **A9. Mức âm.** Có tín hiệu thật ở đầu ra khi chơi, không vỡ tiếng.
-- **E13, A10. Mắt và tai của bạn.** Mười kit trông đúng ý. 104 file âm nghe đúng việc của chúng (`tools/soundboard.html`).
+- **E13, A10. Mắt và tai của bạn.** Mười kit trông đúng ý. 125 file âm nghe đúng việc của chúng (`tools/soundboard.html`).
 
 ### Kết quả (2026-12-30)
 

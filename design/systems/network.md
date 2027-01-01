@@ -103,6 +103,9 @@ npm run host      # build game và server, rồi chạy. Mở địa chỉ mà n
   tốn một byte.
 - Trận tới đâu (`match`: round, tick xuất phát, tick kết thúc, điểm từng xe) chỉ gửi khi đổi. Vòm thì không gửi: máy nào cũng tính ra từ tick
   xuất phát.
+- Giáp, vũ khí nhặt, số đạn, bùa và Hoán Đổi (`items.md` mục 13) của mọi xe chỉ gửi khi đổi; xe không giữ gì thì tốn một byte. Bình gas và đĩa là đạn thường
+  thêm một cờ. Vệ tinh đang rơi nằm trong danh sách vật phẩm, kèm người gọi.
+- Máu và giáp gửi theo phần trăm của một điểm, không giới hạn trên, vì bảng chỉnh số cho máu tới hàng trăm.
 - Người đã bị loại được gửi mọi cái bẫy, vì họ đang xem xe khác.
 
 ### 3.3 Ai quyết định
@@ -120,6 +123,7 @@ npm run host      # build game và server, rồi chạy. Mở địa chỉ mà n
 | Xe mình bị khiên hất, hoặc khiên của mình hất xe khác; bánh xe mình bị băng giữ | Xe khác hất nhau; bánh xe khác bị băng giữ |
 | Lát bánh nào của giáp bánh mì nổ, lúc nào, đẩy ai: giáp của mình cũng như của người khác | |
 | Xe mình chạm vào bẫy rơi; bom nổ vì hết giờ | Xe khác chạm vào bom; bom làm mất bao nhiêu máu |
+| Vũ khí nhặt của mình: bắn, nảy, nổ, hết đạn. Vệ tinh rơi ở tick nào, với mọi xe | Hai xe đổi cho nhau; ai được bùa dựng dậy |
 | Sét và cùm tới **mọi xe** ở tick nào, khiên có đỡ được không, xe khựng lại hay bị trói | Ai nhặt được món cả sân; sét làm mất bao nhiêu máu |
 
 Đã hạ gục thì không rút lại được, nên máy người chơi không bao giờ tự nói ai bị hạ. Tiếng nổ của quả bom cũng vậy: xe khác có chạm vào nó hay

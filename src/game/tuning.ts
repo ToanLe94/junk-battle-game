@@ -1,4 +1,5 @@
 import carsJson from '../../data/cars.json';
+import gearJson from '../../data/gear.json';
 import handlingJson from '../../data/handling.json';
 import itemsJson from '../../data/items.json';
 import matchJson from '../../data/match.json';
@@ -19,6 +20,7 @@ export type CarsData = typeof carsJson;
 export type SkillsData = typeof skillsJson;
 export type ItemsData = typeof itemsJson;
 export type MatchData = typeof matchJson;
+export type GearData = typeof gearJson;
 export type ClassId = keyof CarsData['classes'];
 
 type Values<T> = { [K in keyof T]: number };
@@ -45,7 +47,15 @@ export type PowerRules = Values<ItemsData['powers']['knobs']>;
 /** How a match goes, and what one gets points for. Durations are whole ticks. */
 export type MatchRules = Values<MatchData['rules']['knobs']>;
 /** The dome stands still for `hold`, then it closes in for `shrink`, and from then on it burns whoever is outside: per cent of their full health a second. */
-export type DomeStage = Values<MatchData['dome']['stages'][number]['knobs']>;
+export interface DomeStage {
+  hold: number;
+  shrink: number;
+  burn: number;
+}
+/** When weapons, health and armour fall, and how often each of the three does. Durations are whole ticks. */
+export type SupplyRules = Values<GearData['supplies']['knobs']>;
+/** When the golden items fall. Durations are whole ticks. */
+export type GoldRules = Values<GearData['gold']['knobs']>;
 
 // --- skills: a template in skills.ts plus a set of numbers from data/skills.json. Durations are whole ticks. ---
 
@@ -67,6 +77,18 @@ export type HazardId = (typeof HAZARDS)[number];
 export const POWERS = ['rapid', 'thunder', 'shackle'] as const;
 export type PowerId = (typeof POWERS)[number];
 export const [RAPID, THUNDER, SHACKLE] = POWERS.map((_, i) => KINDS.length + HAZARDS.length + i);
+/**
+ * What a car keeps, or uses up at once. Health and armour, five weapons that take the place of its own gun until they are empty, and
+ * three golden ones. Their kinds go on where POWERS ends, in the order of `Tuning.gear`.
+ */
+export const GEAR = ['repair', 'armor', 'rocket', 'disc', 'laser', 'flame', 'beacon', 'overload', 'revive', 'swap'] as const;
+export type GearId = (typeof GEAR)[number];
+const FIRST_GEAR = KINDS.length + HAZARDS.length + POWERS.length;
+export const [REPAIR, ARMOR, ROCKET, DISC, LASER, FLAME, BEACON, OVERLOAD, REVIVE, SWAP] = GEAR.map((_, i) => FIRST_GEAR + i);
+export const WEAPONS = [ROCKET, DISC, LASER, FLAME, BEACON];
+export const GOLD_KINDS = [OVERLOAD, REVIVE, SWAP];
+/** Nobody can pick this one up: the piece of junk from orbit that somebody has called down with a beacon. */
+export const STRIKE = FIRST_GEAR + GEAR.length;
 
 /** What goes off all around a spot: a giant thing that breaks, a trap whose time is over, a shield that bursts, a bomb. 0 leaves something out. Durations are whole ticks. */
 export interface Impact {
@@ -82,6 +104,8 @@ export interface Impact {
   slowTime: number;
   /** It throws them up in the air for so long. */
   launch: number;
+  /** The share of the damage that is gone at the edge. In the middle it is always all of it. */
+  fade?: number;
 }
 
 /** Fires straight shots: one after the other, or a few at once. */
@@ -143,6 +167,9 @@ export interface ConeSkill {
   slow?: number;
   slowTime?: number;
   freeze?: number;
+  /** Damage a second for whoever is on fire after it, and for how long. */
+  burn?: number;
+  burnTime?: number;
   /** It blows up where it first meets something. */
   blast?: Impact;
 }
@@ -296,9 +323,43 @@ export interface LeapSkill {
   cooldown: number;
 }
 
+/** Fires one thing at a time that flies straight on, like a gun, but it is the same for every car. Only a weapon from the sky gives this, like the two below. */
+export interface LauncherSkill {
+  template: 'launcher';
+  /** What flies: ROCKET or DISC. */
+  kind: number;
+  damage: number;
+  speed: number;
+  range: number;
+  thickness: number;
+  cooldown: number;
+  /** It bounces off walls so many times. */
+  bounces?: number;
+  /** It goes off wherever it ends. */
+  blast?: Impact;
+}
+
+/** A line of light that is there at once. Before that it shows for so long where it is going to be. */
+export interface BeamSkill {
+  template: 'beam';
+  damage: number;
+  range: number;
+  windup: number;
+  cooldown: number;
+}
+
+/** Calls something down on the spot the driver aims at. It takes so long to get there. */
+export interface BeaconSkill {
+  template: 'beacon';
+  range: number;
+  delay: number;
+  cooldown: number;
+  blast: Impact;
+}
+
 /** `icon` names its picture in the HUD (src/ui/icons.ts). */
 export type Skill = { name: string; text: string; icon: string } &
-  (GunSkill | HurlSkill | ConeSkill | MineSkill | PoolSkill | WardSkill | ShieldSkill | SprintSkill | RushSkill | FlySkill | LeapSkill);
+  (GunSkill | HurlSkill | LauncherSkill | BeamSkill | BeaconSkill | ConeSkill | MineSkill | PoolSkill | WardSkill | ShieldSkill | SprintSkill | RushSkill | FlySkill | LeapSkill);
 
 /** A trap that falls from the sky and belongs to nobody. Whoever touches it sets it off. Durations are whole ticks. */
 export interface Hazard {
@@ -338,9 +399,31 @@ export interface Power {
   root: number;
 }
 
+/** What a car keeps, or uses up at once. Durations are whole ticks, and what a kind does not have is 0. */
+export interface Gear {
+  id: GearId;
+  name: string;
+  text: string;
+  /** What its sign says from afar, in a word. */
+  tag: string;
+  /** What it sounds like when it goes off, in big letters. */
+  word: string;
+  /** `repair`: health. `armor`: what it takes instead of the car. `overload`: times the damage. `revive`: the share of the full health. */
+  amount: number;
+  /** `overload`: for so long. `revive`: nothing hurts the car for so long. `swap`: so long it takes to do it. */
+  time: number;
+  /** `swap`: how far it reaches, and how long neither of the two can be swapped again. */
+  range: number;
+  guard: number;
+  /** A weapon: how often it fires, or for how many ticks, and what the button does as long as there is some of that left. */
+  ammo: number;
+  skill: Skill | null;
+}
+
 /** Which numbers of a skill or a blast are durations, in any template. */
 const TIMES = [
   'shotGap', 'cooldown', 'duration', 'windup', 'root', 'freeze', 'launch', 'spin', 'slowTime', 'slip', 'life', 'burnTime', 'trailLife', 'stabGap', 'vent',
+  'delay', 'time', 'guard',
 ];
 /** Which are angles. */
 const ANGLES = ['spread', 'angle', 'aside'];
@@ -350,6 +433,7 @@ const NO_IMPACT: Impact = { area: 0, splash: 0, push: 0, lift: 0, slip: 0, slow:
 const DROP_TIMES = ['first', 'every', 'warning', 'life'] as const;
 const HAZARD_TIMES = ['first', 'every'] as const;
 const POWER_TIMES = ['first', 'every', 'delay'] as const;
+const SUPPLY_TIMES = ['first', 'every'] as const;
 const MATCH_TIMES = ['countdown', 'rest', 'finale'] as const;
 const RULE_TIMES = ['controlImmunity', 'creditTime', 'pressBuffer', 'mineArmTime', 'mineLife', 'respawnDelay'] as const;
 
@@ -398,6 +482,12 @@ export interface Tuning {
   powerRules: PowerRules;
   /** The items that are not for one skill, in the order of POWERS. */
   powers: Power[];
+  supplyRules: SupplyRules;
+  goldRules: GoldRules;
+  /** What a car keeps, in the order of GEAR. */
+  gear: Gear[];
+  /** Do these rules have the last word? Not on a client in a match on a server: there nobody trades cars before the server has said so. */
+  sure: boolean;
   match: MatchRules;
   stages: DomeStage[];
   cars: CarSpec[];
@@ -405,6 +495,15 @@ export interface Tuning {
 
 /** What an item of this kind does that is not for one skill, or undefined: it is something else. */
 export const powerOf = (kind: number, tuning: Tuning): Power | undefined => tuning.powers[kind - RAPID];
+/** What an item of this kind is that a car keeps or uses up, or undefined: it is something else. */
+export const gearOf = (kind: number, tuning: Tuning): Gear | undefined => tuning.gear[kind - FIRST_GEAR];
+export const isWeapon = (kind: number): boolean => WEAPONS.includes(kind);
+/** How far what goes off with a bang of its own reaches: a rocket, or what a beacon calls down. */
+export const strikeBlast = (kind: number, tuning: Tuning): Impact | null => {
+  const skill = gearOf(kind === STRIKE ? BEACON : kind, tuning)?.skill;
+  return skill && 'blast' in skill ? (skill.blast as Impact) : null;
+};
+export const isGold = (kind: number): boolean => GOLD_KINDS.includes(kind);
 /** Does it come down on everybody but its finder? */
 export const strikesAll = (kind: number): boolean => kind === THUNDER || kind === SHACKLE;
 
@@ -475,9 +574,26 @@ function buildPower(id: PowerId, { name, text, word = '', knobs }: Omit<HazardDa
   return { id, name, text, word, share: 0, duration: 0, cooldown: 0, traps: 0, damage: 0, keep: 0, root: 0, ...cook(knobs) };
 }
 
+/** What a car keeps, as it is written in data/gear.json. */
+interface GearKindData extends Omit<HazardData, 'word'> {
+  tag: string;
+  word?: string;
+  template?: string;
+  icon?: string;
+}
+
+function buildGear(id: GearId, { name, text, tag, word = '', template, icon, knobs, blast }: GearKindData): Gear {
+  const { ammo = 0, ...numbers } = cook(knobs);
+  const plain = { id, name, text, tag, word, amount: 0, time: 0, range: 0, guard: 0, ammo, skill: null };
+  if (!template || !icon) return { ...plain, ...numbers };
+  const kind = FIRST_GEAR + GEAR.indexOf(id);
+  const skill = { name, text, template, icon, kind, ...numbers, ...(blast ? { blast: impactOf(blast) } : {}) } as unknown as Skill;
+  return { ...plain, ammo: skill.template === 'cone' ? skill.duration : ammo, skill }; // what sprays is counted in ticks
+}
+
 export function buildTuning(
   handlingData: HandlingData = handlingJson, carsData: CarsData = carsJson, skillsData: SkillsData = skillsJson, itemsData: ItemsData = itemsJson,
-  matchData: MatchData = matchJson,
+  matchData: MatchData = matchJson, gearData: GearData = gearJson,
 ): Tuning {
   const handling: Handling = {
     ...flatten(handlingData.drive.knobs),
@@ -515,7 +631,13 @@ export function buildTuning(
 
   const match: MatchRules = flatten(matchData.rules.knobs);
   for (const key of MATCH_TIMES) match[key] = toTicks(match[key]);
-  const stages = matchData.dome.stages.map(({ knobs }): DomeStage => ({ hold: toTicks(knobs.hold.value), shrink: toTicks(knobs.shrink.value), burn: knobs.burn.value }));
+  const { first, pace, health } = flatten(matchData.quick.knobs);
+  const stages = matchData.dome.stages.map(({ knobs }, i): DomeStage => ({
+    hold: toTicks(i > 0 && 'hold' in knobs ? knobs.hold!.value / pace : first), shrink: toTicks(knobs.shrink.value / pace), burn: knobs.burn.value,
+  }));
+  const supplyRules: SupplyRules = flatten(gearData.supplies.knobs);
+  const goldRules: GoldRules = flatten(gearData.gold.knobs);
+  for (const key of SUPPLY_TIMES) [supplyRules[key], goldRules[key]] = [toTicks(supplyRules[key]), toTicks(goldRules[key])];
 
   const kits: Partial<Record<string, KitData>> = skillsData.kits;
   const lent = kits[itemsData.lender]!.strong;
@@ -531,7 +653,7 @@ export function buildTuning(
       role: car.role,
       text: car.text,
       carClass,
-      hp: car.hp.value,
+      hp: Math.round(car.hp.value * health),
       topSpeed: car.topSpeed.value,
       size: car.size,
       kit: kit ? SLOTS.map((slot) => buildSkill(kit[slot])) : null,
@@ -540,9 +662,10 @@ export function buildTuning(
   });
 
   return {
-    handling, ticks, rules, drops, cars, items, hazardRules, powerRules, match, stages,
+    handling, ticks, rules, drops, cars, items, hazardRules, powerRules, match, stages, supplyRules, goldRules, sure: true,
     boostTime: toTicks(itemsData.boost.knobs.duration.value),
     hazards: HAZARDS.map((id) => buildHazard(id, itemsData.hazards.kinds[id])),
     powers: POWERS.map((id) => buildPower(id, itemsData.powers.kinds[id])),
+    gear: GEAR.map((id) => buildGear(id, gearData.kinds[id])),
   };
 }

@@ -42,16 +42,26 @@ export class LocalMatch implements Match {
   world: World;
   before: CarState[];
 
-  /** The car the player wants from the next round on. */
-  private wish: number;
+  /** The car each driver wants from the next round on: in the middle of one they may have swapped with somebody. */
+  private readonly wishes: number[];
 
   /** `rounds`: is it a match, or practice, in which whoever is out comes back? */
-  constructor(private readonly arena: Arena, public tuning: Tuning, seed: number, models: number[], mode: BotMode, items: boolean, rounds: boolean) {
-    this.world = createWorld(arena, tuning, seed, models, 1, mode, items, rounds);
-    [this.wish] = models;
+  constructor(private readonly arena: Arena, private rules: Tuning, seed: number, models: number[], mode: BotMode, items: boolean, rounds: boolean) {
+    this.world = createWorld(arena, rules, seed, models, 1, mode, items, rounds);
+    this.wishes = [...models];
     this.judge([]);
     this.before = this.world.cars.map((c) => ({ ...c }));
     this.names = models.map((_, i) => (i === this.me ? 'Bạn' : `BOT ${i}`));
+  }
+
+  get tuning(): Tuning {
+    return this.rules;
+  }
+
+  /** Other numbers from now on. A car that may have more health now has as much more of it, so a knob shows at once what it does. */
+  retune(tuning: Tuning): void {
+    for (const c of this.world.cars) c.hp *= tuning.cars[c.model].hp / this.rules.cars[c.model].hp;
+    this.rules = tuning;
   }
 
   pace(): number {
@@ -60,20 +70,21 @@ export class LocalMatch implements Match {
 
   tick(input: CarInput): SimEvent[] {
     this.before = this.world.cars.map((c) => ({ ...c }));
+    for (const c of this.world.cars) if (!c.alive && c.respawnTime <= 1) c.model = this.wishes[c.id]; // whoever comes back has their own car again
     const events = stepWorld(this.world, [input], this.arena, this.tuning);
     this.judge(events);
     return events;
   }
 
   private judge(events: SimEvent[]): void {
-    referee(this.world, events, () => true, (i) => (i === this.me ? this.wish : this.world.cars[i].model), this.arena, this.tuning);
+    referee(this.world, events, () => true, (i) => this.wishes[i], this.arena, this.tuning);
   }
 
   settle(): void {}
 
   /** At once in practice, and as long as the cars wait for the start. Otherwise one could have a whole car again in the middle of a round. */
   choose(model: number): void {
-    this.wish = model;
+    this.wishes[this.me] = model;
     if (this.world.match?.round && !isLocked(this.world)) return;
     setModel(this.world.cars[this.me], model, this.tuning);
   }

@@ -6,6 +6,7 @@ import { dropOuts, knockOuts, scald, stepBurn } from './damage';
 import { stepDome } from './dome';
 import { stepEffects } from './effects';
 import type { SimEvent } from './events';
+import { stepSwap } from './gear';
 import { stepItems, type Item } from './items';
 import { stepMines, type Mine } from './mines';
 import { stepPools, type Pool } from './pools';
@@ -46,6 +47,12 @@ export interface World extends RngState {
   /** And for the items that strike everybody else. */
   powerTime: number;
   powerBag: number[];
+  /** For weapons, health and armour: the bag is for the weapons. */
+  supplyTime: number;
+  supplyBag: number[];
+  /** And for the golden ones. */
+  goldTime: number;
+  goldBag: number[];
   nextItem: number;
   /** Radius of the dome around the middle that the arena gives it. As long as there is none it reaches around everything. */
   domeRadius: number;
@@ -80,6 +87,10 @@ export function createWorld(
     hazardBag: [],
     powerTime: drops ? tuning.powerRules.first : 0,
     powerBag: [],
+    supplyTime: drops ? tuning.supplyRules.first : 0,
+    supplyBag: [],
+    goldTime: drops ? tuning.goldRules.first : 0,
+    goldBag: [],
     nextItem: 1,
     domeRadius: arena.dome.sizes[0],
     match: rounds ? createMatch(cars.length, drops) : null,
@@ -127,6 +138,7 @@ export function advance(world: World, used: CarInput[], arena: Arena, tuning: Tu
   stepMines(world, arena, tuning, events);
   stepPools(world, arena, tuning, events);
   for (const c of living) stepSkills(world, c, used[c.id], arena, tuning, events);
+  for (const c of living) stepSwap(world, c, used[c.id], arena, tuning, events);
   stepProjectiles(world, arena, tuning, events);
   stepDome(world, arena, tuning, events);
 
@@ -135,7 +147,7 @@ export function advance(world: World, used: CarInput[], arena: Arena, tuning: Tu
     if (!c.alive && --c.respawnTime <= 0) respawn(c, cars, arena, tuning, events);
   }
   if (arena.abyss) dropOuts(cars, tuning, events);
-  knockOuts(cars, tuning, events);
+  knockOuts(cars, arena, world.domeRadius, tuning, events);
 
   world.tick++;
   return events;

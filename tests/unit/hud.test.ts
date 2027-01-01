@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { HAZARDS, KINDS, POWERS, SHACKLE, THUNDER, type Skill } from '../../src/game/tuning';
+import { GEAR, HAZARDS, KINDS, POWERS, SHACKLE, THUNDER, WEAPONS, isGold, type Skill } from '../../src/game/tuning';
 import { control, give, ignite, slow } from '../../src/game/effects';
 import { KIND_COLORS } from '../../src/render/palette';
 import { effectText, hintText, powerText } from '../../src/ui/effectText';
@@ -11,18 +11,27 @@ import { FRIDGE, LAVABO, PAN, TOILET } from './nine';
 // What the HUD says about skills in pictures and words. [E32] is a criterion in design/systems/effects.md, section 9. Where it stands
 // on the page is checked in the browser: tests/e2e/combat.spec.ts.
 
+const FIRST_GEAR = KINDS.length + HAZARDS.length + POWERS.length;
+
 describe('the pictures of the skills', () => {
   it('[E32] every skill has one, and none is left over', () => {
-    const skills: Skill[] = tuning.cars.flatMap((c) => [...c.kit!, ...c.boosted]);
+    const skills: Skill[] = [...tuning.cars.flatMap((c) => [...c.kit!, ...c.boosted]), ...tuning.gear.flatMap((g) => g.skill ?? [])];
     for (const { name, icon } of skills) expect(ICONS[icon], `${name}: ${icon}`).toBeTruthy();
     const used = new Set(skills.map((s) => ICONS[s.icon]).concat(ITEM_ICONS.slice(0, KINDS.length)));
     expect(Object.keys(ICONS).filter((name) => !used.has(ICONS[name]))).toEqual([]);
   });
 
   it('[I28] whatever falls from the sky has one of its own, and so do the traps', () => {
-    expect(ITEM_ICONS).toHaveLength(KINDS.length + HAZARDS.length + POWERS.length);
+    expect(ITEM_ICONS).toHaveLength(KINDS.length + HAZARDS.length + POWERS.length + GEAR.length + 1);
     expect(new Set(ITEM_ICONS).size).toBe(ITEM_ICONS.length);
-    expect(new Set(KIND_COLORS).size).toBe(ITEM_ICONS.length);
+    // What a car keeps is told apart by its colour in groups: a weapon, something golden, or the red of what falls on a car.
+    expect(KIND_COLORS).toHaveLength(ITEM_ICONS.length);
+    expect(new Set(KIND_COLORS.slice(0, FIRST_GEAR)).size).toBe(FIRST_GEAR);
+    const gear = GEAR.map((_, i) => KIND_COLORS[FIRST_GEAR + i]);
+    gear.forEach((color, i) => gear.forEach((other, j) => {
+      const group = (k: number) => (WEAPONS.includes(FIRST_GEAR + k) ? 'weapon' : isGold(FIRST_GEAR + k) ? 'gold' : k);
+      expect(color === other, `${GEAR[i]} and ${GEAR[j]}`).toBe(group(i) === group(j));
+    }));
   });
 
   it('[E32] no two skills of one car look the same, and neither do the guns of two cars', () => {

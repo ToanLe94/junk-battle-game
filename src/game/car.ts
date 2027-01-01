@@ -16,8 +16,10 @@ export interface CarInput extends Record<SlotName, boolean> {
   /** Where the turret should point, in world space, radians. */
   aimYaw: number;
   aimPitch: number;
-  /** True only on the tick the key goes down. The four skill buttons are true for as long as they are down. */
+  /** True only on the tick the key goes down. The four skill buttons are true for as long as they are down, and so is the one below. */
   unstick: boolean;
+  /** Aim at a car and hold it to swap with that one, if there is the item for it. */
+  use: boolean;
 }
 
 export interface SlotState {
@@ -67,6 +69,16 @@ export interface CarState {
   /** The tyres slide: after a hard bump, a shove or on something slippery. */
   slipTime: number;
 
+  /** What is taken off this first when something hurts it. */
+  armor: number;
+  /** What it has picked up to fire instead of its own gun, a place in the kinds of items, or -1. And how often it still can, or for how many ticks. */
+  weapon: number;
+  ammo: number;
+  /** It gets up once more when it is out of health. */
+  charm: boolean;
+  /** It may swap with another car once. */
+  swap: boolean;
+
   effects: Effect[];
   /** One per skill, in the order of SLOTS. */
   slots: SlotState[];
@@ -97,6 +109,8 @@ export const MAX_CARS = 100;
  */
 export const nextThing = (c: CarState): number => ++c.made * MAX_CARS + c.id;
 
+/** Nothing picked up. */
+const noGear = (): Pick<CarState, 'armor' | 'weapon' | 'ammo' | 'charm' | 'swap'> => ({ armor: 0, weapon: -1, ammo: 0, charm: false, swap: false });
 const freshSlot = (down = false): SlotState => ({ wait: 0, active: 0, press: 0, down, boost: 0, kind: -1, strong: -1 });
 
 export function createCar(id: number, model: number, tuning: Tuning, x = 0, z = 0, yaw = 0): CarState {
@@ -105,14 +119,14 @@ export function createCar(id: number, model: number, tuning: Tuning, x = 0, z = 
     x, y: 0, z, vx: 0, vy: 0, vz: 0, yaw, aimYaw: yaw, aimPitch: 0,
     steer: 0, grip: tuning.cars[model].classGrip, grounded: true, airTime: 0,
     drifting: false, charge: 0, boostTime: 0, boostWait: 0,
-    slipTime: 0, effects: [], slots: SLOTS.map(() => freshSlot()),
+    slipTime: 0, ...noGear(), effects: [], slots: SLOTS.map(() => freshSlot()),
     hitBy: -1, hitTime: 0, knockouts: 0, deaths: 0, respawnTime: 0,
     unstickTime: 0, unstickWait: 0, teleports: 0, made: 0,
   };
 }
 
 export const neutralInput = (aimYaw = 0, aimPitch = 0): CarInput => ({
-  throttle: 0, steer: 0, drift: false, aimYaw, aimPitch, unstick: false,
+  throttle: 0, steer: 0, drift: false, aimYaw, aimPitch, unstick: false, use: false,
   attack: false, trap: false, defense: false, move: false,
 });
 
@@ -127,6 +141,7 @@ export const sanitizeInput = (i: CarInput): CarInput => ({
   aimYaw: angle(i.aimYaw),
   aimPitch: angle(i.aimPitch),
   unstick: i.unstick === true,
+  use: i.use === true,
   attack: i.attack === true,
   trap: i.trap === true,
   defense: i.defense === true,
@@ -148,6 +163,7 @@ export function calm(c: CarState, tuning: Tuning): void {
 export function repair(c: CarState, tuning: Tuning): void {
   calm(c, tuning);
   c.hp = tuning.cars[c.model].hp;
+  Object.assign(c, noGear());
   c.effects = [];
   c.slots = c.slots.map((s) => freshSlot(s.down)); // a button held all along is not a new press
   c.hitBy = -1;
@@ -158,10 +174,12 @@ export function repair(c: CarState, tuning: Tuning): void {
 export function setModel(c: CarState, model: number, tuning: Tuning): void {
   const items = c.slots.map(({ boost, kind }) => ({ boost, kind }));
   const rapid = c.effects.filter((e) => e.kind === 'rapid');
+  const { armor, weapon, ammo, charm, swap } = c;
   c.model = model;
   repair(c, tuning);
   c.slots.forEach((s, i) => Object.assign(s, items[i]));
   c.effects = rapid;
+  Object.assign(c, { armor, weapon, ammo, charm, swap });
 }
 
 export function stepCar(c: CarState, input: CarInput, arena: Arena, tuning: Tuning, events: SimEvent[]): void {

@@ -103,11 +103,19 @@ export const DANGER = '#ff3a24';
 /** Lightning from its core to its edge, and the storm that it comes from. */
 export const BOLT = ['#ffffff', '#c3d8ff', '#5f8bff'];
 export const STORM = ['#7784b8', '#4a5588', '#323a63'];
+/** The golden things that fall only once a minute, from their light to their depth. */
+export const PRIZE = ['#fff3a8', '#ffcb1f', '#e08a00'];
+/** Every weapon from the sky: nothing else that falls has this colour. */
+export const WEAPON = '#ff5fd2';
 /**
- * One for each place in KINDS, then one for each in HAZARDS, and one for each in POWERS. Everything about an item has it: the item
+ * One for each place in KINDS, then one for each in HAZARDS, one for each in POWERS, one for each in GEAR, and one for what a beacon calls
+ * down. Everything about an item has it: the item
  * itself, the moment it is picked up and the HUD. The aura that it lights around the car has AURA_TONES.
  */
-export const KIND_COLORS = ['#ff3b4e', '#c266ff', '#ffc933', '#37e08b', '#ff8a1f', '#ff4a2e', '#ff86cb', '#e6b873', '#a9bfec', '#2fe0ff', BOLT[2], '#c4f52e'];
+export const KIND_COLORS = [
+  '#ff3b4e', '#c266ff', '#ffc933', '#37e08b', '#ff8a1f', '#ff4a2e', '#ff86cb', '#e6b873', '#a9bfec', '#2fe0ff', BOLT[2], '#c4f52e',
+  '#7dffb0', '#b7c6dd', WEAPON, WEAPON, WEAPON, WEAPON, WEAPON, PRIZE[1], PRIZE[1], PRIZE[1], DANGER,
+];
 /**
  * The auras around a car with boosted skills, one for each place in KINDS, like KIND_COLORS: the item that made the skill stronger.
  * Each from the dark edge of what glows to its light heart. The green of the move is measured from the video that the auras are made
