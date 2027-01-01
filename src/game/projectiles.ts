@@ -2,6 +2,7 @@ import { aimOf, muzzleHeight } from './aim';
 import { castRay, facingAt, rayToCylinder, type Arena } from './arena';
 import { blast } from './blast';
 import { nextThing, type CarState } from './car';
+import { chip } from './crystals';
 import { forceOf, hurt } from './damage';
 import { has, strongest } from './effects';
 import type { SimEvent } from './events';
@@ -263,6 +264,7 @@ export function stepProjectiles(world: World, arena: Arena, tuning: Tuning, even
     if (car && shield && !giant) return fend(world, p, car, shield, arena, tuning, events);
 
     if (mine) burstMine(world, mine, tuning, events);
+    if (met && !car && !mine) chip(world, p, p.damage, p.owner, arena, tuning, events);
     if (giant) {
       smash(world, p, car, !!shield, arena, tuning, events);
       if (car && shield) strain(world, car, shield, p, arena, tuning, events);

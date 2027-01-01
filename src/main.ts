@@ -11,7 +11,8 @@ import { MenuAudio } from './audio/menuAudio';
 import { SoundPlayer, type Ear } from './audio/soundPlayer';
 import { Controls } from './controls';
 import { muzzleHeight } from './game/aim';
-import { BOTTOM, arenaData, buildArena, castRay, wades } from './game/arena';
+import { standing } from './game/crystals';
+import { BOTTOM, arenaData, buildArena, castRay, crystalRules, wades } from './game/arena';
 import { groundSpeed, type CarInput } from './game/car';
 import type { Harm } from './game/damage';
 import type { SimEvent } from './game/events';
@@ -80,6 +81,7 @@ const ofSkill = (whose: string, { name, knobs, blast, last, whirl }: { name: str
   ...(last ? [{ label: `${whose}: ${name}, vụ nổ lúc hết giờ`, path: `${path}.last`, knobs: last }] : []),
   ...(whirl ? [{ label: `${whose}: ${name}, vòng xoáy`, path: `${path}.whirl`, knobs: whirl }] : []),
 ];
+const crystalData = data.arena.crystals;
 const knobGroups: KnobGroup[] = [
   { label: data.match.quick.label, path: 'match.quick', knobs: data.match.quick.knobs, open: true },
   { label: 'Máu từng xe', path: 'cars.hp', knobs: perCar('hp'), open: true },
@@ -109,6 +111,7 @@ const knobGroups: KnobGroup[] = [
   { label: 'Tốc độ tối đa từng xe (m/s)', path: 'cars.topSpeed', knobs: perCar('topSpeed') },
   { label: data.camera.camera.label, path: 'camera', knobs: data.camera.camera.knobs },
   { label: `Sân đấu: ${data.arena.name}`, path: `arenas.${arenaId}`, knobs: { gravity: data.arena.gravity } },
+  ...(crystalData ? [{ label: 'Tinh thể', path: `arenas.${arenaId}.crystals`, knobs: { back: crystalData.back, ram: crystalData.ram, keep: crystalData.keep } }] : []),
 ];
 const tuningPanel = debug && !manual ? new TuningPanel(knobGroups, applyTuning) : null;
 let tuning = buildTuning(data.handling, data.cars, data.skills, data.items, data.match, data.gear);
@@ -119,6 +122,7 @@ function applyTuning(): void {
   tuning = buildTuning(data.handling, data.cars, data.skills, data.items, data.match, data.gear);
   cam = buildCameraTuning(data.camera);
   arena.gravity = data.arena.gravity.value;
+  if (crystalData) Object.assign(arena.crystals, crystalRules(crystalData));
   if (match instanceof LocalMatch) match.retune(tuning);
   showroom.choose(modelOf(settings.car), tuning, true);
   menu.retune(tuning);
@@ -470,7 +474,7 @@ function sees(x: number, y: number, z: number): boolean {
   const dy = y - rig.y;
   const dz = z - rig.z;
   const d = Math.hypot(dx, dy, dz);
-  return castRay(arena, rig.x, rig.y, rig.z, dx / d, dy / d, dz / d, d) === Infinity;
+  return castRay(standing(arena, match.world.crystals), rig.x, rig.y, rig.z, dx / d, dy / d, dz / d, d) === Infinity;
 }
 
 /** Move the camera, then see what is under the crosshair. */
@@ -483,8 +487,9 @@ function follow(alpha: number, dt: number, look: { yaw: number; pitch: number })
     teleports = car.teleports;
     snapRig(rig, target, cam);
   }
-  updateRig(rig, target, look, arena, cam, dt, reducedMotion);
-  aimedAt = aimPoint(rig, eye, world.cars, arena, tuning);
+  const now = standing(arena, world.crystals);
+  updateRig(rig, target, look, now, cam, dt, reducedMotion);
+  aimedAt = aimPoint(rig, eye, world.cars, now, tuning);
   const muzzle = target.y + muzzleHeight(tuning.cars[car.model]);
   aim = {
     yaw: Math.atan2(aimedAt.x - target.x, aimedAt.z - target.z),

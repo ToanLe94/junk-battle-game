@@ -11,7 +11,7 @@ import {
   type WardSkill,
 } from '../../src/game/tuning';
 import { createWorld, stepWorld, type World } from '../../src/game/world';
-import { ALL_CARS, Stage, aimAt, aimTo, count, early, flat, jupiter, lay, mix, moon, openField, rafts, spec, throwTrap, track, tuning } from './helpers';
+import { ALL_CARS, Stage, aimAt, aimTo, count, early, flat, ice, jupiter, lay, mix, moon, openField, rafts, spec, throwTrap, track, tuning } from './helpers';
 
 // [I1] and so on are the acceptance criteria in design/systems/items.md, section 9.
 
@@ -111,7 +111,7 @@ describe('items falling', () => {
     expect(off.nextItem).toBe(1);
   });
 
-  it.each([track, moon, jupiter, mix])('[I2] every pad on $name is free ground with room for the biggest car', (arena) => {
+  it.each([track, moon, jupiter, mix, ice])('[I2] every pad on $name is free ground with room for the biggest car', (arena) => {
     const { stepUpHeight, bodyHeight } = tuning.handling;
     expect(arena.pads).toHaveLength(8);
     for (const { x, z } of arena.pads) {

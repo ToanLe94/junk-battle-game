@@ -120,6 +120,9 @@ export const SOUNDS = {
   iceSet: { files: ['ice-mine-set'], volume: 0.7, rate: 0.75 },
   armorUp: { files: ['ice-armor'], volume: 0.95 },
   iceTick: { files: ['ice-hit'], volume: 0.4, rate: 1.4, jitter: 0.12, range: 60 },
+  // A crystal of the arena breaks: a block of ice, much bigger, and the dust of it.
+  crystalBreak: { files: ['ice-hit'], volume: 1, rate: 0.6, jitter: 0.06, range: 130 },
+  crystalDust: { files: ['frost-burst'], volume: 0.6, rate: 1.2, jitter: 0.06, range: 90 },
   iceBurst: { files: ['icecream-smash'], volume: 0.8, rate: 1.2, range: 100 },
   charge: { files: ['ice-charge'], volume: 0.8, range: 100 },
   frostJet: { files: ['blizzard'], volume: 0.5, rate: 1.3, loop: true, range: 60 },

@@ -6,7 +6,7 @@ import { control, give, has } from '../../src/game/effects';
 import { dropItem, hazardOf, orderItem, type Item } from '../../src/game/items';
 import { HAZARDS, KINDS, TRAP, type HazardId } from '../../src/game/tuning';
 import { createWorld, stepWorld, type World } from '../../src/game/world';
-import { ALL_CARS, Stage, count, flat, jupiter, mix, moon, openField, spec, track, tuning } from './helpers';
+import { ALL_CARS, Stage, count, flat, ice, jupiter, mix, moon, openField, spec, track, tuning } from './helpers';
 import { FRIDGE, PAN, TOILET } from './nine';
 
 // The traps that fall from the sky: a bomb, and three things that tie a car up. [I18] and so on are the acceptance criteria in
@@ -34,7 +34,7 @@ function blow(s: Stage): void {
 }
 
 describe('traps from the sky: when and where', () => {
-  it.each([track, moon, jupiter, mix])('[I18] on $name the first is announced after 12 s, then one every 12 s for every five cars, on open ground near a car', (arena) => {
+  it.each([track, moon, jupiter, mix, ice])('[I18] on $name the first is announced after 12 s, then one every 12 s for every five cars, on open ground near a car', (arena) => {
     const { stepUpHeight, bodyHeight } = tuning.handling;
     const ends = arena.roads?.bridges.flatMap((b) => b.ends) ?? [];
     for (const cars of [2, 5, 6, 10]) {

@@ -106,7 +106,7 @@ def grounded(dots):
     dark = np.zeros((DOTS, DOTS), np.float32)
     for thing in layout.THINGS:
         for shape in layout.SHAPES[thing['look']]:
-            if shape['kind'] in ('bridge', 'ramp') or thing.get('y', 0) + shape.get('lift', 0) > 0.6:
+            if shape['kind'] in ('bridge', 'ramp', 'deck') or thing.get('y', 0) + shape.get('lift', 0) > 0.6:
                 continue
             size, turn = thing.get('size', 1), np.radians(thing.get('yaw', 0))
             c, s = np.cos(turn), np.sin(turn)
@@ -254,4 +254,5 @@ def main():
     print(f'[arena] {path}: {os.path.getsize(path) / 1e6:.2f} MB, in {time.time() - began:.1f} s')
 
 
-main()
+if __name__ == '__main__':
+    main()

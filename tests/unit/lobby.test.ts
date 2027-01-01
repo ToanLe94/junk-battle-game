@@ -4,7 +4,7 @@ import type { SimEvent } from '../../src/game/events';
 import { ATTACK, DEFENSE, KINDS, MOVE, SLOTS, TRAP, type CarSpec } from '../../src/game/tuning';
 import { Showroom } from '../../src/showroom';
 import { firepower, reach, skillFacts, statsOf } from '../../src/ui/carStats';
-import { jupiter, moon, track, tuning } from './helpers';
+import { ice, jupiter, mix, moon, track, tuning } from './helpers';
 
 const { cars } = tuning;
 /** The car that has the most of something, or the least. */
@@ -55,10 +55,15 @@ describe('what the lobby says about the cars', () => {
 
 describe('the car in the middle of the lobby', () => {
   it('stands on the ground in every arena, and stays in its place whatever skill it shows', () => {
-    for (const arena of [track, moon, jupiter]) {
+    for (const arena of [track, moon, jupiter, mix, ice]) {
       const show = new Showroom(arena, tuning, 0);
       const { x, y, z } = show.car;
       expect(groundAt(arena, x, z, y, tuning.handling.stepUpHeight).y).toBeCloseTo(y, 1);
+      // And all around it as well: no wheel hangs over the edge of a pit or a floor.
+      for (let i = 0; i < 16; i++) {
+        const way = (i * Math.PI) / 8;
+        expect(Math.abs(groundAt(arena, x + 2.6 * Math.sin(way), z + 2.6 * Math.cos(way), y, 1).y - y), `${i} of 16`).toBeLessThan(0.6);
+      }
       for (let model = 0; model < cars.length; model++) {
         show.choose(model, tuning, true);
         for (let slot = 0; slot < SLOTS.length; slot++) {

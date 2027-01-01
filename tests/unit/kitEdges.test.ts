@@ -238,6 +238,18 @@ describe('traps and trails', () => {
     expect(s.car(1).x).toBeCloseTo(0, 9);
   });
 
+  it('[S21] four of them together do not pull anybody through a barrier, but along it they do', () => {
+    const barrier = openField([{ kind: 'box', x: 0, z: 0, width: 12, length: 1.2, height: 1.65 }]);
+    for (const m of [TOILET, FRIDGE]) {
+      const { radius } = tuning.cars[m];
+      const s = new Stage([[BLENDER, 80, 80], [m, 0, -0.6 - radius]], barrier);
+      for (const x of [1.5, 2, 2.5, 3]) pour(s, BLENDER, x, 1.2);
+      s.run(90);
+      expect(s.car(1).x, named(m)).toBeGreaterThan(1.4);
+      expect(s.car(1).z, named(m)).toBeLessThan(-0.6 - radius + 0.05);
+    }
+  });
+
   it('[S21] the knives of Thớt wait until their board has spread', () => {
     for (const strong of [false, true]) {
       const s = new Stage([[BOARD, 80, 80], [FRIDGE, 0.5, 0]]);

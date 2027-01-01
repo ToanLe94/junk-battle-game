@@ -42,6 +42,7 @@ function nameOf(e: SimEvent): [name: string, same: number] | null {
     case 'held': return [`held ${e.by} ${e.car}`, SURELY_SAME];
     case 'bump': return [`bump ${e.a} ${e.b}`, SAME];
     case 'unstick': return [`unstick ${e.car}`, SAME];
+    case 'shattered': return [`shattered ${e.crystal}`, SURELY_SAME]; // it takes much longer to grow back
     case 'landed': return [`landed ${e.x} ${e.z}`, SAME];
     default: return null;
   }

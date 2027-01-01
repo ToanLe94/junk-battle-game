@@ -226,6 +226,9 @@ export class BattleSounds {
         case 'bounced':
           say('discPing', e);
           break;
+        case 'shattered':
+          for (const sound of ['crystalBreak', 'crystalDust'] as const) say(sound, e, e.by === me);
+          break;
         case 'beam':
           say('laser', cars[e.car], e.car === me);
           break;

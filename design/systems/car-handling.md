@@ -1,6 +1,8 @@
 # Lái xe (Car handling)
 
-Trạng thái: **đã duyệt**, phần của mốc 1 và mốc 2 **đã code** (v1.7, 2026-12-30). Bạn đã lái sân thử và thấy cách di chuyển ổn.
+Trạng thái: **đã duyệt**, phần của mốc 1 và mốc 2 **đã code** (v1.9, 2027-01-01). Bạn đã lái sân thử và thấy cách di chuyển ổn.
+v1.9 thêm **băng trơn** và **húc vỡ tinh thể** (3.4, 3.5, 4.2, 5.3) cho Vệ tinh Băng. Cách lái ở chỗ khác không đổi.
+v1.8 thêm **khe băng** (3.4, 3.7, 3.11) cho Vệ tinh Băng. Cách lái và bốn sân cũ không đổi.
 v1.7 thêm **bờ và dung nham** (3.4, 3.7, 3.11) cho Đảo Dung Nham. Cách lái và ba sân cũ không đổi.
 v1.6 thêm **sân hở** (3.4, 3.11): trên Sao Mộc, rơi khỏi sàn là bị hạ. Cách lái không đổi, và Mặt Trăng chơi y như trước.
 v1.5 đi theo bộ skill mới của chín xe (`skills.md` v5.0): thêm **lao húc** (3.6) và **bay** (3.10), bỏ lướt, dịch chuyển tức thời và đảo
@@ -80,6 +82,9 @@ thêm ở tốc độ tối đa và kích thước.
 - Luôn đáp bằng bánh, không mất máu dù rơi từ đâu. Đáp trúng nóc thùng hàng hay trụ thì đứng và chạy tiếp được trên đó.
 - **Sân hở (Sao Mộc) thì khác:** ngoài sàn và cầu không có đất. Rơi xuống dưới 14 m (`fallDepth`) là bị hạ. Luật đầy đủ: `arenas.md` mục 3.8.
 - **Dung nham (Đảo Dung Nham)** là một mặt phẳng thấp hơn đất 2 m, lái được như đất. Nó đốt xe và làm chậm: `arenas.md` mục 3.11.
+- **Khe băng (Vệ tinh Băng)** sâu 2.4 m, vách đứng. Đáy lái được và không lấy máu, nhưng chỉ lên được bằng dốc tuyết: `arenas.md` mục 3.13.
+- **Băng trơn (Vệ tinh Băng)**: gần như mất bám ngang, phanh còn 35%, ga còn 60%. Tốc độ tối đa và drift như thường. Chỉ trơn khi bánh ở ngay trên mặt băng:
+  `arenas.md` mục 3.14.
 - Lỡ trôi khỏi mép thì vẫn lái được thêm 0.1 giây. Bị hất hoặc bật nhảy thì không có khoảng này.
 - Dốc kéo xe xuống bằng nửa trọng lực. Mọi xe leo được dốc 30° từ đứng yên.
 - Dốc dẫn tới đâu thì xe lên được tới đó, không vấp ở mép mặt cầu. Đâm phải vật cản trên dốc thì xe dừng, không nảy lên.
@@ -93,6 +98,8 @@ Không mất máu. Xe trượt dọc tường và mũi xe tự xoay cho song son
 | Tốc độ còn lại sau 0.5 s | 95–99% | 79–83% | 44–52% | 14–21% | 0% |
 
 Đâm thẳng vào tường rồi lùi, quay ra và đạt 10 m/s mất 1.3–2.0 giây.
+
+Tinh thể trên Vệ tinh Băng cũng là tường, nhưng húc nhanh hơn 8 m/s thì nó mất máu. Cú húc làm nó vỡ thì xe đi tiếp với 80% tốc độ (`arenas.md` mục 3.15).
 
 ### 3.6 Đâm xe
 
@@ -128,9 +135,9 @@ Với skill:
 - Hồi chiêu 5 giây. Không bất tử, không hồi máu.
 - **Chỗ trống** được tìm theo thứ tự khoảng cách 3, 4.5, 6, 8, 10 m, mỗi khoảng cách 16 hướng, bắt đầu từ hướng về
   tâm arena. Một chỗ hợp lệ khi: đường thẳng tới đó không xuyên vật cản hay rơi khỏi mép, cách vật cản ít nhất
-  0.4 m, cách xe khác ít nhất 0.5 m, và nằm trong vòm thu hẹp. Trên sân hở thì quanh xe còn phải có ít nhất 1.5 m sàn.
+  0.4 m, cách xe khác ít nhất 0.5 m, và nằm trong vòm thu hẹp. Trên sân hở và gần khe băng thì quanh xe còn phải có ít nhất 1.5 m đất hay sàn.
 - Riêng sân hở và sân có bờ: không có chỗ nào như vậy thì tìm lần hai trên dải đất hẹp, rồi lần ba xuyên qua vật cản (`arenas.md` mục 3.11).
-  Xe đang trong dung nham thì chỗ mới cũng ở dưới đó.
+  Xe đang trong dung nham hay dưới khe băng thì chỗ mới cũng ở dưới đó.
 - Mũi xe quay về hướng gần tâm arena nhất mà phía trước còn trống 6 m.
 - Không có chỗ nào hợp lệ thì `R` không làm gì và không tốn hồi chiêu.
 
@@ -224,7 +231,7 @@ Arena khai báo va chạm bằng các khối sau trong `data/arenas.json`. Mô h
 | Mặt cầu | tâm, hướng, rộng, dài, cao, dày | Chạy được cả trên lẫn dưới. Gầm cầu cao ít nhất 4 m |
 | Sàn | tâm, hướng, độ cao, các góc | Chỉ có ở sân hở. Đa giác lồi, đặc xuống vô tận: xe rơi sát vách bị đẩy ra, không chui được xuống dưới |
 | Gò | tâm, hướng, rộng, dài, cao | Một ngọn đồi thoải hình bầu dục. Công thức ở `arenas.md` mục 4.1 |
-| Vách bờ | một đoạn đường viền của đất | Tự sinh ra từ `coast`, không ghi tay. Mỏng bằng không: chặn xe ở dưới, xe ở trên thì đi qua được và rơi xuống. Chỗ bờ thoải thì đoạn ngắn dưới 0.75 m, để vách ôm sát mặt đất cong |
+| Vách bờ | một đoạn đường viền của đất | Tự sinh ra từ `coast`, không ghi tay. Mỏng bằng không: chặn xe ở dưới, xe ở trên thì đi qua được và rơi xuống. Chỗ bờ thoải thì đoạn ngắn dưới 0.75 m, để vách ôm sát mặt đất cong. Vách khe băng cũng là loại này |
 | Hộp, trụ | tâm, hướng, kích thước, cao, đáy `base` | Vật cản, đứng được trên nóc. Có `base` thì phần dưới để trống, xe thấp chui qua được. Có thể đánh dấu `blocksCamera` (đẩy camera lại gần xe). `thin` chỉ đổi màu của khối trên sân thử, luật không đọc |
 
 `bridge` trong JSON là cách viết gọn: một mặt cầu và hai dốc nối hai đầu, góc dốc là `rampAngle`. `closed` thì đặc tới đất. `rails`
@@ -235,6 +242,11 @@ sàn, và là một dốc nếu hai sàn cao thấp khác nhau. Xe bay từ dư�
 
 Arena có `coast` là **sân có bờ**: `shore` là đường viền của đất, `rim` là đường viền của cả tảng đá. Giữa hai đường là dung nham, cao `level`.
 Ngoài `rim` là vực, như sân hở. Hố có `flat` có đáy phẳng: đặt ở bờ thì thành bờ thoải.
+
+`coast` có `pits` mà không có `rim` là **sân có khe**: mỗi phần tử của `pits` là đường viền một cái khe, đáy cao `level`, và `slopes` là những dốc
+dẫn lên. Sân đó không có dung nham và không có vực.
+
+`slick` là những hình bầu dục trên mặt đất, trong đó thì trơn. `crystals` cho biết loại đồ nào phá được, máu của nó và bao lâu thì mọc lại.
 
 `shapes` đặt tên cho một loại đồ gồm vài khối, `things` liệt kê món nào đứng ở đâu. Độ cao trong `shapes` tính từ mặt đất chỗ món đồ
 đứng, nên đặt dưới hố hay trên vành đều đúng. Cách dựng hình cho chúng: `arenas.md`.
@@ -283,6 +295,7 @@ if (rooted) vmax = 0
 fwd = (sin yaw, cos yaw); right = (cos yaw, -sin yaw)
 u = dot(v, fwd); w = dot(v, right); speed = hypot(u, w)
 slipping = slipTime > 0
+slick = tâm xe nằm trong một mảng băng trơn, và bánh ở ngay trên mặt đất đó
 
 if (grounded || airTime < coyoteTime) {
   // 4. Drift
@@ -298,12 +311,13 @@ if (grounded || airTime < coyoteTime) {
   // 5. Quay mũi xe
   rate = lerp(turnLow, turnHigh, clamp(speed / topSpeed, 0, 1)) * min(1, speed / pivotSpeed)
   if (drifting) rate *= driftYawMultiplier
-  if (slipping) rate *= slipSteer
+  rate *= min(slipping ? slipSteer : 1, slick ? iceSteer : 1)
   yaw += steer * rate * (u < -reverseThreshold ? -1 : 1) * dt
   // tính lại fwd, right, u, w theo yaw mới
 
   // 6. Máy và phanh
-  a = accel * (speedBuff > 1 ? skillAccel : 1) * (boostTime > 0 ? boostAccelMultiplier : 1) * (slipping ? slipThrottle : 1)
+  a = accel * (speedBuff > 1 ? skillAccel : 1) * (boostTime > 0 ? boostAccelMultiplier : 1) * min(slipping ? slipThrottle : 1, slick ? iceThrottle : 1)
+  // trên băng thì mọi chữ brake, handbrakeDecel và coastDecel dưới đây còn nhân với iceBrake
   total = hypot(u, w)
   if (drift && !drifting && abs(steer) <= driftSteerThreshold) u = approach(u, 0, handbrakeDecel * dt)
   // dưới ngưỡng thì chạy tới luôn: dốc kéo xe đang đỗ lùi một chút mỗi nhịp, chỉ phanh thì không bao giờ lên dốc được
@@ -317,7 +331,7 @@ if (grounded || airTime < coyoteTime) {
   if (rooted) // rút ngắn vectơ (u, w) đi rootDecel * dt, dừng ở 0
 
   // 7. Bám ngang
-  target = slipping ? slipGrip : drifting ? driftGrip : classGrip
+  target = min(slipping ? slipGrip : drifting ? driftGrip : classGrip, slick ? iceGrip : vô cùng)
   grip = target < grip ? target : approach(grip, target, (classGrip - driftGrip) / gripRecoverTime * dt)
   before = hypot(u, w); w *= exp(-grip * dt)
   if (drifting && u > 0) u += (before - hypot(u, w)) * driftSpeedKeep
@@ -514,6 +528,10 @@ tới mức súng của nó dựng thẳng lên còn dưới đường ngắm c�
 | `minSpeedMultiplier` | Làm chậm không xuống dưới mức này | 0.4 | 0.2–0.6 | 0.05 |
 | `skillAccel` | Nhân gia tốc khi có `speedBuff` | 4 | 1–6 | 0.5 |
 | `rootDecel` | Hãm khi bị trói, m/s² | 90 | 40–200 | 10 |
+| **Băng trơn** | | | | |
+| `iceGrip` | Bám ngang | 1.2 | 0.3–8 | 0.1 |
+| `iceThrottle` / `iceBrake` | Ga / phanh còn lại | 0.6 / 0.35 | 0.1–1 | 0.05 |
+| `iceSteer` | Lái còn lại | 0.85 | 0.3–1 | 0.05 |
 | **Gỡ kẹt** | | | | |
 | `unstickMaxSpeed` | Phải chậm hơn mức này, m/s | 3 | 1–6 | 0.5 |
 | `unstickDelay` | Đứng chờ sau khi bấm `R`, s | 0.6 | 0.2–2 | 0.1 |
@@ -595,6 +613,8 @@ skill, và bot có ba kiểu: đứng yên, chạy vòng, đánh trả (`skills.
 | Bị hất khi đang trói | Vẫn bị hất. Chạm đất thì hãm lại nếu còn thời gian trói |
 | Hết drift đúng lúc bị đâm | Không có tăng tốc, mất phần đang tích |
 | Chạy vào hông hoặc đầu cao của dốc | Như đụng tường |
+| Bị bẫy làm trượt khi đang trên băng trơn | Số nào trơn hơn thì lấy, không nhân với nhau |
+| Drift ra khỏi băng trơn | Bám lại dần như khi hết drift, không khựng |
 | Rơi trúng nóc xe khác | Hai xe bị đẩy tách theo chiều ngang. Chỉ tốc độ ngang tính vào sát thương |
 | Hai xe trùng tâm (sau Hoán Đổi) | Đẩy tách theo hướng mũi xe có id nhỏ hơn |
 | Nhiều xe kẹp nhau, hoặc kẹp giữa xe và tường | Xử lý từng cặp theo thứ tự cố định, có thể lún tạm rồi được đẩy ra dần ở các nhịp sau |
@@ -664,13 +684,13 @@ Dựa vào tài liệu này: `skills.md`, `items.md`, `arenas.md`, `network.md`.
    Hai lần có sát thương của cùng một cặp cách nhau ít nhất 1 giây. Lao húc, bay và nhảy: tiêu chí của `skills.md` mục 9.
 10. (Mốc 2) Hiệu ứng: trói dừng xe trong 0.2 giây; hai cái chậm 45% và 20% cho kết quả như một cái 45%; chậm 80% còn
     40% tốc độ; `launch(1.2)` giữ xe trên không 1.2 giây (±0.05) ở trọng lực 9 và 20.
-11. Gỡ kẹt: từ 5000 vị trí ngẫu nhiên trên mỗi sân (sân thử, Mặt Trăng, Sao Mộc, Đảo Dung Nham) với 9 xe khác, chỗ mới không bao giờ chạm vật cản hay
+11. Gỡ kẹt: từ 5000 vị trí ngẫu nhiên trên mỗi sân (sân thử, Mặt Trăng, Sao Mộc, Đảo Dung Nham, Vệ tinh Băng) với 9 xe khác, chỗ mới không bao giờ chạm vật cản hay
     xe khác, và luôn nằm trong vòm. Với vòm 60 m, lúc nào cũng tìm được chỗ.
 12. Cùng seed, cùng input, 10 xe, 60 giây: hai lần chạy cho trạng thái giống hệt nhau.
-13. Trên cả bốn sân, mười xe chạy ngẫu nhiên, từ mốc 2 kèm hiệu ứng ngẫu nhiên, 5 seed, mỗi seed 3 phút: không NaN, không ra khỏi sân,
+13. Trên cả năm sân, mười xe chạy ngẫu nhiên, từ mốc 2 kèm hiệu ứng ngẫu nhiên, 5 seed, mỗi seed 3 phút: không NaN, không ra khỏi sân,
     không chìm quá 0.4 m dưới mặt đất quá 2 nhịp liền, không lún vào vật cản quá 0.3 m lâu hơn 0.5 giây, không kẹt quá
     5 giây.
-14. Mười xe mỗi nhịp hết trung bình dưới 0.1 ms, trên cả bốn sân.
+14. Mười xe mỗi nhịp hết trung bình dưới 0.1 ms, trên cả năm sân.
 
 Lên dốc, qua cầu, đâm trên dốc: tiêu chí R2 của `arenas.md`.
 
@@ -692,11 +712,11 @@ Lên dốc, qua cầu, đâm trên dốc: tiêu chí R2 của `arenas.md`.
     khi mỗi người bấm `R` không quá 1 lần trong 2 phút đó, và trung bình chấm từ 4/5 cho cả hai câu "xe nghe lời tay lái"
     và "muốn lái tiếp". Đây là bản đo được của câu "Lái 2 phút không bực" trong brief v0.1.
 
-### Kết quả tới mốc 2 (2026-12-26, thêm Mặt Trăng 2026-12-27, đủ mười kit 2026-12-28, thêm Sao Mộc 2026-12-29, thêm Đảo Dung Nham 2026-12-30)
+### Kết quả tới mốc 2 (2026-12-26, thêm Mặt Trăng 2026-12-27, đủ mười kit 2026-12-28, thêm Sao Mộc 2026-12-29, thêm Đảo Dung Nham 2026-12-30, thêm Vệ tinh Băng 2026-12-31)
 
 | Tiêu chí | Kết quả |
 | --- | --- |
-| 1–14 | Đạt trong Vitest. 11, 13 và 14 chạy trên cả bốn sân. 13 chạy kèm skill và hiệu ứng ngẫu nhiên. 14: 0.02–0.05 ms mỗi nhịp trên máy dev khi 10 xe đánh nhau bằng mười kit mới |
+| 1–14 | Đạt trong Vitest. 11, 13 và 14 chạy trên cả năm sân. 13 chạy kèm skill và hiệu ứng ngẫu nhiên. 14: 0.02–0.05 ms mỗi nhịp trên máy dev khi 10 xe đánh nhau bằng mười kit mới |
 | 15–20 | Đạt trong Playwright. Mức 70° của 17 kiểm bằng toán trong Vitest |
 | 21 | **Chưa kiểm.** Máy dev không có card tích hợp. Số đo trên máy dev ở `skills.md` mục 9, tiêu chí S13 |
 | 22 | **Chưa kiểm.** Bạn đã lái và thấy ổn. Còn thiếu ba người chưa lái bao giờ |
@@ -711,5 +731,5 @@ Lên dốc, qua cầu, đâm trên dốc: tiêu chí R2 của `arenas.md`.
 
 - **Trọng lực thấp cho Mặt Trăng.** Đã có arena thứ hai nên bật được rồi, nhưng **chưa bật, chờ bạn quyết**. Ở 9 m/s², xe đang Xả Nước bay
   qua dốc 3 m xa tới 91 m, gần hết sân. Lúc bật cần hạ dốc hoặc giới hạn tốc độ lúc rời dốc.
-- **Mặt băng trơn** của arena 4, và phần băng của Đảo Dung Nham nếu bạn muốn: dùng lại `slipTime` theo vùng, chưa chọn số.
+- **Mặt băng trơn** cho phần băng của Đảo Dung Nham, nếu bạn muốn: luật đã có, chỉ cần khai `slick` (`arenas.md` mục 8).
 - **Trợ ngắm cho gamepad:** `skills.md` mục 10.

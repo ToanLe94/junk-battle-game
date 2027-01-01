@@ -15,7 +15,7 @@ from look import SUN
 from nodes import Graph, lin
 
 WIDE, HIGH = 2688, 1512
-LENS = layout.CAMERAS['side4'][3]                        # places in the sky are given in dots of this picture
+LENS = layout.CAMERAS[list(layout.CAMERAS)[-1]][3]                        # places in the sky are given in dots of this picture
 AWAY = 1500.0                                            # how far the sky hangs behind the camera's glass
 
 # name: (place, bearing, degrees down, lens)

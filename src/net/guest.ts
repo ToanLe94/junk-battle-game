@@ -1,5 +1,6 @@
 import type { Arena } from '../game/arena';
 import { neutralInput, type CarInput, type CarState } from '../game/car';
+import { standing, wholeCrystals } from '../game/crystals';
 import { has } from '../game/effects';
 import type { SimEvent } from '../game/events';
 import { stepItems } from '../game/items';
@@ -30,7 +31,7 @@ const TURN = 0.35;
 const LEAP_SHOWN = 15;
 
 /** What happens where something lies, even when a car has a part in it. */
-const PLACED: ReadonlySet<SimEvent['type']> = new Set<SimEvent['type']>(['taken', 'laid', 'boom', 'snared', 'beam', 'called']);
+const PLACED: ReadonlySet<SimEvent['type']> = new Set<SimEvent['type']>(['taken', 'laid', 'boom', 'snared', 'beam', 'called', 'shattered']);
 
 const copyCar = (c: CarState): CarState => ({ ...c, effects: c.effects.map((e) => ({ ...e })), slots: c.slots.map((s) => ({ ...s })) });
 const copies = <T>(list: T[]): T[] => list.map((o) => ({ ...o }));
@@ -119,6 +120,8 @@ export class Guest {
     for (const tick of this.sent.keys()) if (tick < s.newest) this.sent.delete(tick);
     for (const tick of this.inputs.keys()) if (tick < s.tick) this.inputs.delete(tick);
 
+    sure.crystals = wholeCrystals(this.arena);
+    for (const { id, hp } of s.crystals) sure.crystals[id].hp = hp;
     const ends = this.flyUntil(sure, s.tick);
     const gone = new Set(s.gone);
     const goneItems = new Set(s.goneItems);
@@ -148,10 +151,10 @@ export class Guest {
 
   private begin(s: Snapshot): void {
     this.me = s.me;
-    this.rules = { ...this.rules, hazards: this.tuning.hazards.map((h) => (h.blast ? { ...h, only: s.me } : h)) };
+    this.rules = { ...this.rules, self: s.me, hazards: this.tuning.hazards.map((h) => (h.blast ? { ...h, only: s.me } : h)) };
     this.sure = {
       tick: s.tick, rngState: 0, cars: [], bots: s.cars.map(() => null), botMode: 'still',
-      projectiles: [], mines: [], pools: [], pairs: [], items: [], dropTime: 0, bag: [], hazardTime: 0, hazardBag: [],
+      projectiles: [], mines: [], pools: [], pairs: [], crystals: [], items: [], dropTime: 0, bag: [], hazardTime: 0, hazardBag: [],
       powerTime: 0, powerBag: [], supplyTime: 0, supplyBag: [], goldTime: 0, goldBag: [], nextItem: 0, domeRadius: this.arena.dome.sizes[0], match: null,
     };
     this.last = null;
@@ -171,13 +174,14 @@ export class Guest {
    */
   private flyUntil(sure: World, tick: number): SimEvent[] {
     const ends: SimEvent[] = [];
+    const arena = standing(this.arena, sure.crystals);
     const alone: World = { ...sure, cars: [], pools: sure.pools.filter((p) => !isTrail(p)) };
     const shots: World = { ...sure, cars: [], mines: [] };
     for (; alone.tick < tick; alone.tick++) {
-      stepItems(alone, this.arena, this.tuning, []);
-      stepMines(alone, this.arena, this.tuning, []);
-      stepPools(alone, this.arena, this.tuning, []);
-      stepProjectiles(shots, this.arena, this.tuning, ends);
+      stepItems(alone, arena, this.tuning, []);
+      stepMines(alone, arena, this.tuning, []);
+      stepPools(alone, arena, this.tuning, []);
+      stepProjectiles(shots, arena, this.tuning, ends);
     }
     const trails = sure.pools.filter(isTrail);
     for (const p of trails) {
@@ -261,7 +265,7 @@ export class Guest {
     this.desk.again(sure.tick);
     this.world = {
       ...sure, cars: sure.cars.map(copyCar), projectiles: copies(sure.projectiles), mines: copies(sure.mines), pools: copies(sure.pools),
-      items: copies(sure.items), pairs: copies(sure.pairs),
+      items: copies(sure.items), pairs: copies(sure.pairs), crystals: copies(sure.crystals),
     };
     while (this.world.tick < this.next) this.guess(false);
     this.world.cars.forEach((c, i) => {
@@ -330,6 +334,7 @@ export class Guest {
       case 'held':
       case 'snared': return e.car === this.me;
       case 'bump': return e.a === this.me || e.b === this.me;
+      case 'shattered': return e.by === this.me;
       case 'slam':
       case 'tossed': return e.car === this.me || e.by === this.me;
       default: return true;

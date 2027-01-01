@@ -4,13 +4,13 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { Scene } from '@babylonjs/core/scene';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import arenas from '../../data/arenas.json';
-import { BOTTOM, groundAt, levelAt, overlap, toLocal, topAt, type Arena, type Solid } from '../../src/game/arena';
+import { BOTTOM, covers, groundAt, levelAt, overlap, solidsOn, terrainAt, toLocal, topAt, type Arena, type Solid } from '../../src/game/arena';
 import { LAND, areaAt } from '../../src/game/coast';
 import { clamp } from '../../src/game/math';
 import { readArena, type ArenaMesh } from '../../src/render/arenaFile';
 import { fade } from '../../src/render/arenaLook';
 import { loadArenaModel } from '../../src/render/arenaModel';
-import { jupiter, mix, moon, random, track, tuning } from './helpers';
+import { ice, jupiter, mix, moon, random, track, tuning } from './helpers';
 import { byName, unpack } from './unpack';
 
 // The models of the arenas as tools/arena wrote them, against the rules they have to agree with. [R4] to [R6], [R8]:
@@ -68,17 +68,21 @@ function sides(arena: Arena, s: Solid): Point[] {
   });
   return around.flatMap(([x, z]) => [0.6, 1.2, 1.8, 2.4]
     .map((height): Point => [x, below(arena, s, x, z) + height, z])
-    .filter((at) => away(s, at) < 1e-6 && (!arena.coast || areaAt(arena.coast, x, z) === LAND)));
+    .filter((at) => away(s, at) < 1e-6 && Math.hypot(x, z) < arena.radius && (!arena.coast || areaAt(arena.coast, x, z) === LAND)));
 }
 
 /** Height of the ground there under a thing. One that stands at the edge of a floor sticks out over it a little. */
 const below = (arena: Arena, { x, z }: Solid, px: number, pz: number) => (arena.abyss && !arena.coast ? levelAt(arena, x, z) : levelAt(arena, px, pz));
 
-/** What the ground of a model has to show there: the ground itself, or the floor or bridge a car stands on. The lava is not in it. */
+/** What the ground of a model has to show there: the ground itself, or the floor or bridge a car stands on. The lava is not in it, but the floor of a pit is, and the slope out of it. */
 const shown = (arena: Arena, x: number, y: number, z: number) => {
-  if (arena.coast) return areaAt(arena.coast, x, z) === LAND ? levelAt(arena, x, z) : BOTTOM;
+  if (arena.lava) return areaAt(arena.coast!, x, z) === LAND ? levelAt(arena, x, z) : BOTTOM;
+  if (arena.coast) return Math.max(terrainAt(arena, x, z).y, ...solidsOn(arena, x, z).filter((s) => s.kind === 'ramp' && s.thing < 0 && covers(s, x, z)).map((s) => topAt(s, toLocal(s, x, z)[1])));
   return arena.abyss ? groundAt(arena, x, z, y + 0.3, 0).y : levelAt(arena, x, z);
 };
+
+/** All but the worst part of some distances are shorter than this. */
+const most = (distances: number[], part: number) => distances.sort((a, b) => a - b)[Math.ceil(distances.length * part) - 1];
 
 /** They stand on their ends. What is hollow below them is too low for a car, so there it is as solid as a wall. */
 const HOLLOW = ['arch', 'sunken-road', 'hoop'];
@@ -99,6 +103,11 @@ describe.each([
     pictures: ['crust', 'dust', 'grime', 'ground', 'planets', 'sky', 'worn'], meshes: ['dome', 'ground', 'lava', 'planets', 'relics', 'sky', 'stone', 'things'],
     lined: ['relics', 'stone', 'things'], tread: ['ground', 'lava', 'things', 'stone'], solid: ['things', 'relics', 'stone'], empty: [0.8, 1.15], // rocks and lattice masts grow thinner towards their tops
   },
+  {
+    arena: ice, data: arenas.ice, name: arenas.ice.name, stamp: ['bowls', 'hills', 'shapes', 'things', 'slick', 'coast'],
+    pictures: ['dust', 'gloss', 'grime', 'ground', 'planets', 'sky'], meshes: ['dome', 'ground', 'planets', 'sheer', 'sky', 'stone', 'things'],
+    lined: ['stone', 'things'], tread: ['ground', 'things'], solid: ['things', 'stone'], empty: [0.65, 0.95],
+  },
 ])('the model of $name', ({ arena, data, stamp, pictures, meshes, lined: inked, tread, solid, empty: gaps }) => {
   const packed = files.get(arena.id)!;
   const model = readArena(packed);
@@ -106,7 +115,7 @@ describe.each([
   it('[R4] is built from data/arenas.json as it is now: nobody forgot to run Blender', () => {
     const { coast, ...rest } = Object.fromEntries(Object.entries(data).filter(([name]) => stamp.includes(name))) as Record<string, unknown>;
     // What the lava does to a car, and where bots drive, can be seen on no model.
-    const edges = coast && Object.fromEntries(Object.entries(coast).filter(([name]) => ['level', 'lines', 'shore', 'rim'].includes(name)));
+    const edges = coast && Object.fromEntries(Object.entries(coast).filter(([name]) => ['level', 'lines', 'shore', 'rim', 'pits', 'slopes'].includes(name)));
     expect(model.layout).toEqual(edges ? { ...rest, coast: edges } : rest);
   });
 
@@ -137,7 +146,10 @@ describe.each([
     for (const { at: [x, y, z] } of surface(model.meshes.ground, 0.6)) {
       if (Math.hypot(x, z) >= arena.radius) continue;
       const ground = shown(arena, x, y, z);
-      if (ground > BOTTOM) worst = Math.max(worst, Math.abs(y - ground));
+      const off = Math.abs(y - ground);
+      // Right on the edge of a pit it may be on the other side.
+      if (off > 0.04 && arena.coast && near.some(([dx, dz]) => Math.abs(y - shown(arena, x + dx, y, z + dz)) < 0.04)) continue;
+      if (ground > BOTTOM) worst = Math.max(worst, off);
       else if (!near.some(([dx, dz]) => shown(arena, x + dx, y, z + dz) > BOTTOM)) out++;
     }
     expect(worst).toBeLessThan(0.04);
@@ -170,21 +182,20 @@ describe.each([
   });
 
   it('[R5] shows every thing where the cars bump into it, and lets them bump into every thing they see', () => {
-    // Every bit of each thing that is as high up as a car, one for every 25 cm. A wheel rolls over what is lower.
+    // Every bit of each thing that is as high up as a car, one for every 25 cm. A wheel rolls over what is lower, and nobody gets to
+    // what lies behind the outer wall: the road goes on there.
     const seen = data.things.map(() => new Map<number, Point>());
     const solidsOf = data.things.map((_, i) => arena.solids.filter((s) => s.thing === i));
     for (const mesh of solid.map((name) => model.meshes[name])) {
       for (const { at, corner } of surface(mesh, 0.35, (corner) => thingOf(mesh, corner) > 0)) {
         const thing = thingOf(mesh, corner) - 1;
         const height = at[1] - below(arena, solidsOf[thing][0], at[0], at[2]);
-        if (height > 0.35 && height < 2.6) seen[thing].set(at.reduce((key, v) => key * 512 + Math.round(v * 4) + 256, 0), at);
+        if (height > 0.35 && height < 2.6 && Math.hypot(at[0], at[2]) < arena.radius) seen[thing].set(at.reduce((key, v) => key * 512 + Math.round(v * 4) + 256, 0), at);
       }
     }
     // Between the posts of a fence there is only light, and that is drawn with what one can see through. It bears no numbers.
     const light = [...(model.meshes.sheer ? surface(model.meshes.sheer, 0.35) : [])].map(({ at }) => at);
     data.things.forEach(({ look }, i) => look === 'fence' && light.forEach((at, k) => away(solidsOf[i][0], at) < 0.1 && seen[i].set(-k - 1, at)));
-    /** All but the worst part of some distances are shorter than this. */
-    const most = (distances: number[], part: number) => distances.sort((a, b) => a - b)[Math.ceil(distances.length * part) - 1];
     data.things.forEach(({ look }, i) => {
       const solids = solidsOf[i];
       const bits = [...seen[i].values()];
@@ -197,6 +208,22 @@ describe.each([
       expect(most(empty, 0.9), `${look} ${i}`).toBeLessThan(gaps[0]);
       expect(most(empty, 1), `${look} ${i}`).toBeLessThan(gaps[1]); // between the hoses of the washing machine
     });
+  });
+
+  it('[R8] has solids around nearly all of what stops the camera, as high as the camera flies', () => {
+    // No car gets up there, but the camera does, and it knows the solids only: it sat inside of two machines that lean over theirs.
+    const solidsOf = data.things.map((_, i) => arena.solids.filter((s) => s.thing === i));
+    const stops = solidsOf.map((solids) => solids.some((s) => s.blocksCamera));
+    const sticksOut = data.things.map((): number[] => []);
+    for (const mesh of solid.map((name) => model.meshes[name])) {
+      for (const { at, corner } of surface(mesh, 0.5, (corner) => stops[thingOf(mesh, corner) - 1])) {
+        const thing = thingOf(mesh, corner) - 1;
+        const height = at[1] - below(arena, solidsOf[thing][0], at[0], at[2]);
+        if (height > 2.6 && height < 9 && Math.hypot(at[0], at[2]) < arena.radius) sticksOut[thing].push(Math.min(...solidsOf[thing].map((s) => away(s, at))));
+      }
+    }
+    expect(sticksOut.some((bits) => bits.length > 0)).toBe(stops.includes(true));
+    data.things.forEach(({ look }, i) => sticksOut[i].length && expect(most(sticksOut[i], 0.9), `${look} ${i}`).toBeLessThan(0.5)); // the camera stays so far from a solid; what is left are the tips of crystals
   });
 });
 

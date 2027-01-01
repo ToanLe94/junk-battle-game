@@ -93,15 +93,21 @@ Notes:
 - `data/arenas.json` is the single source: the rules (`src/game/arena.ts`) and the Blender scripts (`tools/arena/`) both read it.
   After changing an arena there, or a script, build it again and run the unit tests, which compare the model with the rules.
 - Build the Moon with Blender 4.5 LTS, headless: `blender --background --factory-startup --python tools/arena/build.py -- moon --views none`.
-  Sao Mộc (`jupiter`) and Đảo Dung Nham (`mix`) have scripts of their own, for Blender 5.3: `… --python tools/arena/jupiter/build.py`,
-  `… --python tools/arena/mix/build.py`. All write `assets/arenas/<id>.glb`, a format of our own that only `src/render/arenaFile.ts` reads.
+  Sao Mộc (`jupiter`), Đảo Dung Nham (`mix`) and Vệ tinh Băng (`ice`) have scripts of their own, for Blender 5.3:
+  `… --python tools/arena/<id>/build.py`. All write `assets/arenas/<id>.glb`, a format of our own that only `src/render/arenaFile.ts` reads.
+  The scripts of `ice` borrow from those of `mix` (`tools/arena/ice/borrow.py`): after a change in `tools/arena/mix/` build both.
 - The look (steps of light, ink lines, colours) is written twice with the same numbers: in `tools/arena/kit.py` (Moon) or
-  `look.py` in `tools/arena/jupiter/` and `tools/arena/mix/`, and in `src/render/arenaTones.ts`. The user approved the pictures from Blender, so keep the two alike.
+  `look.py` in the folder of each other arena, and in `src/render/arenaTones.ts`. The user approved the pictures from Blender, so keep the two alike.
 - An arena with `floors` has no ground but them and their `bridges`. Whoever falls off is out, so a rule that asks how high the ground is
   has to cope with none (`BOTTOM`): `firmAt` and `groundAt` in `src/game/arena.ts`.
 - An arena with `coast` has land with an outline, lava between that and the outline of the rock, and nothing beyond. A rule that puts something
   on the ground asks `swallows` (lava or nothing), and `wades` says whether a car is in the lava. `abyss` is true there too, so ask for
   `coast` first.
+- A `coast` with `pits` and no `rim` (`ice`) has holes with steep walls, a floor to drive on and slopes to get out: no lava, and `abyss` is
+  false. `holeAt` says where they are and `isDown` whether a car is in one. `firmAt` says no there to whoever is up on the land.
+- `slick` (ovals) is ice on which tyres do not hold: `slickAt`, knobs in the group `ice` of `data/handling.json`. `crystals` says which looks of
+  things can break (`src/game/crystals.ts`). Then the arena changes during a match: a rule or a view that asks about solids, shots or eyes asks
+  `standing(arena, world.crystals)`, not the arena it was built from. `stepWorld` hands that one to its rules already.
 - Players choose among `ARENAS` in `src/net/lobby.ts`. A room belongs to one arena.
 - Layout rules, budget, criteria and the steps for a new arena: `design/systems/arenas.md`.
 

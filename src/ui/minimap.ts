@@ -1,5 +1,6 @@
-import { BOTTOM, groundAt, swallows, type Arena } from '../game/arena';
+import { BOTTOM, groundAt, slickAt, swallows, type Arena } from '../game/arena';
 import type { CarState } from '../game/car';
+import { standing } from '../game/crystals';
 import { domeOf } from '../game/dome';
 import { hides } from '../game/effects';
 import { hazardOf } from '../game/items';
@@ -18,11 +19,12 @@ const REACH = 62;
 const CLOSE = 24;
 /** The picture of the ground has so many points for each metre. */
 const GRAIN = 2;
-const COLORS = { low: '#245d7c', high: '#a8e3f7', lava: '#e85a1c', dome: '#d58bff', beyond: '#8a1fb055' };
+const COLORS = { low: '#245d7c', high: '#a8e3f7', lava: '#e85a1c', dome: '#d58bff', beyond: '#8a1fb055', slick: '#57c8ee', crystal: '#e9fbff' };
 const SCALE = (SIZE * SHARP) / 2 / REACH;
 
-/** The arena from above, once and for all: higher is lighter, lava glows, and where nothing is nothing is drawn. */
-function paintGround(arena: Arena): { picture: HTMLCanvasElement; from: number } {
+/** The arena from above, once and for all: higher is lighter, lava glows, slick ice is bright, and where nothing is nothing is drawn. What can break is left out. */
+function paintGround(whole: Arena): { picture: HTMLCanvasElement; from: number } {
+  const arena = standing(whole, whole.crystals.all.map(() => ({ hp: 0, back: 0 })));
   const far = Math.ceil(Math.min(arena.radius, 140));
   const size = 2 * far * GRAIN;
   const picture = Object.assign(document.createElement('canvas'), { width: size, height: size });
@@ -36,7 +38,7 @@ function paintGround(arena: Arena): { picture: HTMLCanvasElement; from: number }
       if (Math.hypot(x, z) > arena.radius) continue;
       const { y } = groundAt(arena, x, z, 200, 0);
       if (y <= BOTTOM) continue;
-      const color = swallows(arena, y) ? COLORS.lava : tones[Math.min(15, Math.max(0, Math.round((15 * y) / top)))];
+      const color = swallows(arena, y) ? COLORS.lava : slickAt(arena, x, z, y) ? COLORS.slick : tones[Math.min(15, Math.max(0, Math.round((15 * y) / top)))];
       image.data.set([1, 3, 5].map((k) => parseInt(color.slice(k, k + 2), 16)).concat(235), 4 * (row * size + column));
     }
   }
@@ -99,6 +101,9 @@ export class Minimap {
     pen.drawImage(picture, from - me0.x, from + me0.z, size, size);
     pen.restore();
 
+    arena.crystals.all.forEach(({ x, z, radius }, i) => {
+      if (world.crystals[i].hp > 0) this.crystal(at(x, z), Math.max(5, 0.85 * radius * SCALE));
+    });
     this.drawDome(at, world, arena, tuning, middle);
     const { cars, items } = world;
     for (const { kind, x, z, fall } of items) {
@@ -163,6 +168,17 @@ export class Minimap {
     pen.beginPath();
     pen.arc(x, y, r, 0, 2 * Math.PI);
     Object.assign(pen, { fillStyle: color, strokeStyle: INK, lineWidth: 3 });
+    pen.stroke();
+    pen.fill();
+  }
+
+  /** Six corners, as crystals have. */
+  private crystal([x, y]: [number, number], r: number): void {
+    const pen = this.pen!;
+    pen.beginPath();
+    for (let i = 0; i < 6; i++) pen.lineTo(x + r * Math.sin((i * Math.PI) / 3), y - r * Math.cos((i * Math.PI) / 3));
+    pen.closePath();
+    Object.assign(pen, { fillStyle: COLORS.crystal, strokeStyle: INK, lineWidth: 2.5, lineJoin: 'round' });
     pen.stroke();
     pen.fill();
   }

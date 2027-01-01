@@ -1,5 +1,5 @@
 import { muzzleHeight } from './aim';
-import { castRay, firmAt, groundAt, levelAt, march, swallows, wades, type Arena } from './arena';
+import { castRay, firmAt, groundAt, holeAt, isDown, levelAt, march, slickAt, swallows, type Arena } from './arena';
 import { groundSpeed, neutralInput, type CarInput, type CarState } from './car';
 import { domeOf, fromMiddle } from './dome';
 import { has, stuck } from './effects';
@@ -75,8 +75,8 @@ const CAREFUL = 0.7;
 const BRINK = { slow: 4, notice: 0.3, spare: 0.8, back: 40, around: 2.5, tries: 20, turn: 2.5 };
 
 /**
- * In the lava it brakes down to this speed (m/s) before it turns by more than so many radians, and so many metres from a beach. When it
- * has run into a bank it does not wait there: after so many ticks it backs away for `back` ticks.
+ * In the lava, and in a pit, it brakes down to this speed (m/s) before it turns by more than so many radians, and so many metres from a
+ * beach. When it has run into a bank it does not wait there: after so many ticks it backs away for `back` ticks.
  */
 const WADE = { turn: 0.5, slow: 5, beach: 6, stuck: 15, back: 30 };
 
@@ -176,6 +176,7 @@ export function driveBot(bot: BotState, c: CarState, world: World, arena: Arena,
   drive(bot, c, enemy, haven, input, world, arena, tuning);
   if (arena.abyss) mindTheEdge(bot, c, input, world, arena, tuning);
   if (has(c, 'fly')) flyOn(bot, c, input);
+  else if (avoids(bot, c, arena)) mindTheEdge(bot, c, input, world, arena, tuning);
   return input;
 }
 
@@ -257,6 +258,10 @@ function roomTo(traps: Item[], c: CarState, yaw: number, tuning: Tuning): number
   return room;
 }
 
+/** Is it on the land of an arena with pits, and has no business in one? */
+const avoids = (bot: BotState, c: CarState, arena: Arena): boolean =>
+  arena.coast !== null && !arena.abyss && !isDown(arena, c) && !holeAt(arena, bot.targetX, bot.targetZ);
+
 /**
  * The first direction that is free, starting with the one that needs the least turning. If none is, straight on, whatever is in the
  * way there. Above an abyss that could be nothing at all, and it could be a trap as well: there it takes the one that is free for
@@ -267,19 +272,20 @@ function wayTo(bot: BotState, c: CarState, traps: Item[], arena: Arena, tuning: 
   const { radius } = tuning.cars[c.model];
   const bomb = traps.find((t) => ticking(t, tuning) && Math.hypot(t.x - c.x, t.z - c.z) < berth(t, c, tuning));
   const target = { x: bot.targetX, z: bot.targetZ };
-  const next = () => (arena.roads ? nextStop(arena.roads, c, target, radius) : arena.trails ? nextTurn(arena.trails, c, target, radius, wades(arena, c)) : target);
+  const next = () => (arena.roads ? nextStop(arena.roads, c, target, radius) : arena.trails ? nextTurn(arena.trails, c, target, radius, isDown(arena, c)) : target);
   const stop = bomb ? { x: 2 * c.x - bomb.x, z: 2 * c.z - bomb.z } : next();
   const straight = Math.atan2(stop.x - c.x, stop.z - c.z);
   const far = bomb ? Infinity : Math.hypot(stop.x - c.x, stop.z - c.z);
   const ahead = Math.min(AHEAD, far);
   const wary = Math.min(WARY.ahead, far);
   const side = wrapAngle(c.yaw - straight) < 0 ? -1 : 1;
-  const picky = arena.abyss || roomTo(traps, c, straight, tuning) < wary;
+  const shy = avoids(bot, c, arena);
+  const picky = arena.abyss || shy || roomTo(traps, c, straight, tuning) < wary;
   let [best, most] = [0, 0];
   for (const turn of DETOURS) {
     const way = straight + side * turn;
     const clear = roomTo(traps, c, way, tuning);
-    const { distance } = march(arena, c, way, ahead, radius, stepUpHeight, bodyHeight, STRIDE);
+    const { distance } = march(arena, c, way, ahead, radius, stepUpHeight, bodyHeight, STRIDE, false, shy);
     if (distance > ahead - 1 && clear > wary - 1) return way;
     const room = Math.min(distance, clear);
     if (picky && room > most + 1) [best, most] = [turn, room];
@@ -302,15 +308,15 @@ function drive(bot: BotState, c: CarState, enemy: CarState | null, haven: Haven 
   }
   bot.patience--;
   const speed = groundSpeed(c);
-  const { radius, brake } = tuning.cars[c.model];
-  /** How far it still gets if it brakes as soon as it can. */
-  const halt = speed ** 2 / (2 * brake) + speed * BRINK.notice;
+  const { radius } = tuning.cars[c.model];
+  const halt = haltOf(c, arena, tuning);
   if ((world.tick + c.id) % LOOK === 0) {
     const traps = noticed(c, world, tuning);
     bot.way = wayTo(bot, c, traps, arena, tuning);
     const { stepUpHeight, bodyHeight } = tuning.handling;
     const moving = Math.atan2(c.vx, c.vz);
-    const ahead = march(arena, c, moving, arena.abyss ? Math.max(AHEAD, halt) : AHEAD, radius, stepUpHeight, bodyHeight, STRIDE);
+    const shy = avoids(bot, c, arena);
+    const ahead = march(arena, c, moving, arena.abyss || shy ? Math.max(AHEAD, halt) : AHEAD, radius, stepUpHeight, bodyHeight, STRIDE, false, shy);
     const off = flightOff(arena, c, moving, speed * FLIGHT.gain, ahead.distance, tuning);
     bot.room = Math.min(off, ahead.distance);
     bot.edge = ahead.edge || off < ahead.distance;
@@ -331,7 +337,7 @@ function drive(bot: BotState, c: CarState, enemy: CarState | null, haven: Haven 
   // The dome is hurting it: whatever makes it faster helps.
   if (haven && Math.abs(off) < 0.3 && fromMiddle(arena, c.x, c.z) > world.domeRadius) input.move ||= tapping(world);
   // A river of lava is too narrow for a wide turn.
-  if (speed > WADE.slow && wades(arena, c) && (Math.abs(off) > WADE.turn || nearBeach(arena.trails!, c, WADE.beach))) input.throttle = -1;
+  if (speed > WADE.slow && isDown(arena, c) && (Math.abs(off) > WADE.turn || nearBeach(arena.trails!, c, WADE.beach))) input.throttle = -1; // and so is a pit
   // Something is in front of it, and it will not get around that at this speed.
   if (Math.abs(off) > 0.2 && speed > SLOW && Math.min(bot.room, bot.clear) < Math.min(AHEAD, speed * CAREFUL)) input.throttle = -1;
   input.steer = clamp(off * 2, -1, 1);
@@ -340,7 +346,7 @@ function drive(bot: BotState, c: CarState, enemy: CarState | null, haven: Haven 
   bot.slow = speed < 1 && c.grounded && !stuck(c) ? bot.slow + 1 : 0;
   if (bot.slow === 180) input.unstick = true;
   if (bot.slow % 60 === 30 && bot.reverse <= 0) bot.reverse = 48;
-  if (bot.slow === WADE.stuck && bot.reverse <= 0 && wades(arena, c)) bot.reverse = WADE.back;
+  if (bot.slow === WADE.stuck && bot.reverse <= 0 && isDown(arena, c)) bot.reverse = WADE.back;
   if (bot.reverse <= 0) return;
   bot.reverse--;
   if (bot.reverse === 0) bot.patience = 0; // that way is blocked: go somewhere else
@@ -349,12 +355,27 @@ function drive(bot: BotState, c: CarState, enemy: CarState | null, haven: Haven 
   input.drift = false;
 }
 
+/** How many metres it still gets if it brakes as soon as it can. On slick ice the brakes hardly help. */
+function haltOf(c: CarState, arena: Arena, tuning: Tuning): number {
+  const speed = groundSpeed(c);
+  const { brake } = tuning.cars[c.model];
+  const notice = speed * BRINK.notice;
+  const far = notice + speed ** 2 / (2 * brake * tuning.handling.iceBrake);
+  if (!arena.slick.some((o) => Math.hypot(o.x - c.x, o.z - c.z) < far + Math.max(o.width, o.length))) return notice + speed ** 2 / (2 * brake);
+  const [sin, cos] = [c.vx / speed, c.vz / speed];
+  let d = notice;
+  for (let left = speed ** 2; left > 0; d += STRIDE) {
+    left -= 2 * STRIDE * brake * (slickAt(arena, c.x + sin * d, c.z + cos * d, -Infinity) ? tuning.handling.iceBrake : 1); // as if the wheels were on the ground there
+  }
+  return d;
+}
+
 /**
  * How many metres ahead, of the next `far`, is a top that would throw a car of this speed off the land, or Infinity. In the air it could
  * not brake any more, and after it comes down it needs room to stop.
  */
 function flightOff(arena: Arena, c: CarState, yaw: number, speed: number, far: number, tuning: Tuning): number {
-  if (!arena.coast || !c.grounded) return Infinity;
+  if (!arena.lava || !c.grounded) return Infinity;
   const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)];
   let { y } = c;
   let slope = 0;
@@ -403,13 +424,13 @@ function mindTheEdge(bot: BotState, c: CarState, input: CarInput, world: World, 
     const [x, z] = [c.x + Math.sin(yaw) * reach, c.z + Math.cos(yaw) * reach];
     if (firmAt(arena, x, z, c.y, 0)) return;
     const { stepUpHeight, bodyHeight } = tuning.handling;
-    if (firmAt(arena, x, z, c.y, 0, true) && march(arena, c, yaw + Math.PI, BRINK.turn, radius, stepUpHeight, bodyHeight, STRIDE).distance < BRINK.turn) return;
+    if (firmAt(arena, x, z, c.y, 0, true) && march(arena, c, yaw + Math.PI, BRINK.turn, radius, stepUpHeight, bodyHeight, STRIDE, false, true).distance < BRINK.turn) return;
     bot.reverse = forward ? BRINK.back : 0;
     input.throttle = forward ? -1 : 1;
     input.move = false;
     return;
   }
-  if (!bot.edge || bot.room > speed ** 2 / (2 * tuning.cars[c.model].brake) + speed * BRINK.notice) return;
+  if (!bot.edge || bot.room > haltOf(c, arena, tuning)) return;
   input.throttle = c.vx * Math.sin(c.yaw) + c.vz * Math.cos(c.yaw) > 0 ? -1 : 1;
   input.move = false;
 }

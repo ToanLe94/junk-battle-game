@@ -12,7 +12,8 @@ của bạn. v0.10 (2026-12-29): theo yêu cầu của bạn, thêm **bẫy rơi
 **vật phẩm cho skill rơi dày hơn**, và ba món mới: Hồi Chiêu Liên Tục, Sét Đánh, Trói Chân Tất Cả. v0.12 (2026-12-30): theo yêu cầu của
 bạn, **giáp bánh mì có Nộ của Lò Nướng Bánh nổ khi bị chạm**, và **lò xo của Chảo** nằm dưới đuôi xe, bấm một lần nhảy một cú, cao 8 m. v0.13
 (2026-12-30): theo yêu cầu của bạn, **lốc nước có Nộ của Máy Giặt** hút xe ở gần vào rồi hất văng ra xa. v0.14 (2026-12-30): arena thứ ba,
-**Đảo Dung Nham**, theo yêu cầu của bạn: rơi xuống dung nham thì mất máu dần.
+**Đảo Dung Nham**, theo yêu cầu của bạn: rơi xuống dung nham thì mất máu dần. v0.15 (2026-12-31): arena thứ tư, **Vệ tinh Băng**, theo yêu cầu của
+bạn. v0.16 (2027-01-01): theo yêu cầu của bạn, sân đó có **băng trơn** và **tinh thể phá được**.
 Mọi con số là số khởi điểm, sẽ chỉnh khi chơi thử, và chuyển dần vào `data/*.json` khi code tới.
 Lái xe, va chạm và camera có tài liệu riêng: `design/systems/car-handling.md`.
 Viết tắt: HP = máu, ST = sát thương, CD = hồi chiêu.
@@ -409,6 +410,8 @@ Sáu arena từ ảnh mẫu `Mockup-References/Arena_3dEnvironment/`, mỗi aren
 2. **Sao Hỏa** (`Environment_Mars_2`). Lốc bụi di chuyển, cuốn và hất xe. Vòm đá làm chỗ nấp.
 3. **Hành tinh Lò Nung** (`Environment_3`). Miệng dung nham phun theo chu kỳ, gây sát thương và hất tung. Cầu chéo hai tầng.
 4. **Vệ tinh Băng** (`Environment_4`). Mảng băng trơn làm xe trượt. Tinh thể là vật cản phá được.
+   **Đã vào game (2026-12-31)** theo ảnh mẫu, dựng bằng Blender: `design/systems/arenas.md`. Có ba khe băng vách đứng, rơi xuống thì không mất máu
+   nhưng phải tìm dốc tuyết để lên. (2027-01-01) Theo yêu cầu của bạn, có thêm bảy mảng băng trơn và 13 cụm tinh thể phá được, mọc lại sau 45 giây.
 5. **Sao Mộc** (`Environment_5`). Bảy sàn treo trên mây, nối nhau bằng 12 cầu. Cầu không có lan can. Rơi khỏi sàn là bị hạ, ai đẩy xuống thì
    được tính.
    **Đã vào game (2026-12-29)** theo ảnh Blender bạn đã duyệt: `design/systems/arenas.md`. Người chơi chọn sân trong menu.
@@ -429,7 +432,8 @@ bệ vàng cần chỗ khác. Vòm co lại thì đồ chỉ rơi ở bệ còn 
 Sao Mộc cũng theo ảnh mẫu: không có lòng chảo và tường ngoài, 10 điểm xuất phát cách tâm 42 m, 2 bệ thường ở sàn giữa và mỗi sàn ngoài một
 bệ. Vòm co lại thì mọi người phải qua cầu về sàn giữa. Tâm và cỡ vòm của từng sân: `design/systems/rounds.md` mục 2.3.
 
-Đảo Dung Nham rộng hơn, tới 165 m, và không tròn; xuất phát cách tâm 45 m.
+Đảo Dung Nham rộng hơn, tới 165 m, và không tròn; xuất phát cách tâm 45 m. Vệ tinh Băng rộng như Mặt Trăng, cũng xuất phát cách tâm 45 m, và
+không bệ nào nằm trong khe.
 
 ## Hình ảnh (Look)
 
@@ -512,7 +516,7 @@ kill cam. Xe biến dạng khi va chạm. Khán giả tương tác. Arena 2–4 
 | 3. Thử mạng | Server Colyseus chạy chung mô phỏng. 2–4 máy cùng lái, bắn, đâm nhau | Ở ping 150 ms, mất gói 2%: xe địch trên màn hình lệch server có trung vị dưới 0.3 m, 1% tệ nhất dưới 2 m |
 | 4. Vòng round | Loại trực tiếp, vòm thu hẹp, pod item, tính điểm, 3–5 round, HUD, bot biết đánh, phòng theo mã | Chơi trọn một trận 10 xe gồm người và bot, không lỗi, mọi round kết thúc trong 3 phút 30 giây |
 | 5. Đợt xe 1 và hình ảnh | Bồn Cầu, Chảo, Tủ Lạnh hoàn chỉnh. GLB từ Tripo, toon shader, arena Mặt Trăng, hiệu ứng và âm thanh cơ bản | Buổi chơi thử với ít nhất 4 người thật: trung bình từ 4/5 cho câu "muốn chơi thêm round nữa" |
-| 6. Mở rộng | Đợt xe 2 và 3, thêm vũ khí, arena 2–4 (Sao Mộc và Đảo Dung Nham đã xong). Trọng lực thấp cho Mặt Trăng: chờ bạn quyết. Kiểm cân bằng sau mỗi đợt | Đủ 10 xe, 5 arena, đạt ngân sách hiệu năng ở trên |
+| 6. Mở rộng | Đợt xe 2 và 3, thêm vũ khí, arena 2–4 (Sao Mộc, Đảo Dung Nham và Vệ tinh Băng đã xong). Trọng lực thấp cho Mặt Trăng: chờ bạn quyết. Kiểm cân bằng sau mỗi đợt | Đủ 10 xe, 5 arena, đạt ngân sách hiệu năng ở trên |
 
 **Tới đâu rồi (2026-12-28):** mốc 1 xong, bạn đã lái và thấy ổn. Mốc 2 đã code và test xanh (`design/systems/skills.md`). Theo yêu cầu 1.3,
 luật skill chung và kit Bồn Cầu đã thiết kế lại và đã vào game: Xả Nước không còn tàng hình, bật khiên vẫn đánh được, trap bắn ra bằng chuột
@@ -534,7 +538,8 @@ Làm sớm thêm một phần của mốc 4 (2026-12-29): **bẫy rơi**, gồm 
 Liên Tục**, **Sét Đánh** và **Trói Chân Tất Cả** (`design/systems/items.md` mục 11); vật phẩm cho skill rơi dày hơn. Chờ bạn chơi thử.
 
 Làm sớm một phần của mốc 6 (2026-12-29): arena thứ hai, **Sao Mộc**, đã vào game cùng luật rơi khỏi sân. Menu cho chọn sân, chơi mạng thì
-mỗi phòng ở một sân. Chờ bạn lái thử. (2026-12-30) Arena thứ ba, **Đảo Dung Nham**, cũng đã vào game. Chờ bạn lái thử.
+mỗi phòng ở một sân. Chờ bạn lái thử. (2026-12-30) Arena thứ ba, **Đảo Dung Nham**, và (2026-12-31) arena thứ tư, **Vệ tinh Băng**, cũng
+đã vào game. (2027-01-01) Sân băng có thêm băng trơn và tinh thể phá được. Chờ bạn lái thử.
 
 Phần chính của mốc 4 (2026-12-31): **vòng đấu** với loại xe, vòm co lại, tính điểm, camera theo dõi và bảng điểm
 (`design/systems/rounds.md`). Chờ bạn chơi thử.
@@ -544,7 +549,7 @@ Phần chính của mốc 4 (2026-12-31): **vòng đấu** với loại xe, vòm
 
 ## Rủi ro chính
 
-- **Khối lượng:** bộ skill của mười xe và netcode đã xong. Còn lại nhiều nhất là năm vũ khí nhặt và ba arena.
+- **Khối lượng:** bộ skill của mười xe và netcode đã xong. Năm vũ khí nhặt và bốn arena cũng đã có. Còn lại nhiều nhất là hai arena: Sao Hỏa và Hành tinh Lò Nung.
 - **Chết sớm phải ngồi chờ:** giữ round dưới ~3 phút, có camera theo dõi, vào round mới nhanh.
 - **Quá Tải 30 s và hai loại nộ 10 s** có thể định đoạt cả round: đã có luật giới hạn, đo lại khi chơi thử.
 - **Quá nhiều khống chế** gây ức chế: luật miễn khống chế 2.5 s và mìn nhìn thấy được. Bẫy rơi trói tới 5 s; đo với bot thì mỗi xe bị nó trói

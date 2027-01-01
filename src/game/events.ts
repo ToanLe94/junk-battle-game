@@ -7,6 +7,8 @@ export type SimEvent =
   | { type: 'bump'; a: number; b: number; speed: number; x: number; y: number; z: number }
   /** A car ran into something solid. `speed` is the part of its speed going into the wall. */
   | { type: 'wall'; car: number; speed: number; nx: number; nz: number }
+  /** A crystal broke: a place in `Arena.crystals`. `by` is the car that has done it, or -1. The spot is its foot. */
+  | { type: 'shattered'; crystal: number; by: number; x: number; y: number; z: number }
   /** A car touched down. `speed` is how fast it was falling. */
   | { type: 'land'; car: number; speed: number }
   /** A drift was held long enough and released. */

@@ -55,6 +55,8 @@ export interface Snapshot {
   mines: Mine[];
   pools: Pool[];
   items: Item[];
+  /** The crystals that are not whole, by their place in the arena. Told of only when that changes. */
+  crystals: Dent[];
   /** Who has just hurt whom by touching. Until that has worn off it does not happen again, so everybody has to know. */
   pairs: RamPair[];
   /** Ids of shots, mines and pools, and of items, that are no more. */
@@ -65,12 +67,22 @@ export interface Snapshot {
   match: MatchState | null;
 }
 
+/** What is left of a crystal. 0: it is broken. */
+export interface Dent {
+  id: number;
+  hp: number;
+}
+
+const sameDents = (a: Dent[], b: Dent[]): boolean => a.length === b.length && a.every(({ id, hp }, i) => id === b[i].id && cents(hp) === cents(b[i].hp));
+
 /** `old` is the snapshot this client got before this one. */
 export function snapshot(p: Pipe, s: Snapshot, old: Snapshot | null): Snapshot {
   const tick = p.u32(s.tick);
-  const [fresh] = p.flags(s.fresh);
+  const [fresh, cracked] = p.flags(s.fresh, p.writing && !sameDents(s.crystals, (!s.fresh && old?.crystals) || []));
   const me = p.u8(s.me);
   const before = fresh ? [] : old?.cars ?? [];
+  const dents = (!fresh && old?.crystals) || [];
+  const crystals = cracked ? p.list(s.crystals, ({ id, hp }) => ({ id: p.u8(id), hp: health(p, hp) })) : dents;
   let id = 0;
   const all = p.list(p.writing ? s.cars.map((c, i) => ({ c, held: s.held[i] })) : [], ({ c = {} as CarState, held = {} as CarInput }) => {
     const own = id === me;
@@ -81,7 +93,7 @@ export function snapshot(p: Pipe, s: Snapshot, old: Snapshot | null): Snapshot {
     return { c: { ...state, aimYaw: doing.aimYaw, aimPitch: doing.aimPitch }, held: doing };
   });
   return {
-    tick, fresh, me,
+    tick, fresh, me, crystals,
     newest: p.u32(s.newest),
     since: p.u8(s.since),
     cars: all.map(({ c }) => c),
@@ -264,6 +276,7 @@ type Codec<T extends SimEvent['type']> = (p: Pipe, e: Of<T>) => Omit<Of<T>, 'typ
 const EVENTS: { [T in SimEvent['type']]: Codec<T> | null } = {
   bump: (p, e) => ({ a: p.u8(e.a), b: p.u8(e.b), speed: p.fix(e.speed, 100), ...spot(p, e) }),
   wall: null,
+  shattered: (p, e) => ({ crystal: p.u8(e.crystal), by: p.i8(e.by), ...spot(p, e) }),
   land: null,
   boost: null,
   landed: null,

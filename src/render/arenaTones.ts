@@ -1,5 +1,5 @@
 // What gives every arena a light of its own. The numbers are those of the scripts its model was built with, so the game looks
-// like the pictures it was approved from: tools/arena/kit.py for the Moon, tools/arena/jupiter/look.py for Jupiter, tools/arena/mix/look.py for the rock with the lava.
+// like the pictures it was approved from: tools/arena/kit.py for the Moon, and look.py in tools/arena/jupiter, tools/arena/mix (the rock with the lava) and tools/arena/ice.
 
 export interface ArenaTone {
   /**
@@ -41,6 +41,14 @@ const TONES: Record<string, ArenaTone> = {
     },
     steps: { thing: [0.13, 0.63], ground: [0.13, 0.63], plain: [0.13, 0.63] },
     clear: '#0a1120',
+  },
+  ice: {
+    defines: {
+      SHADE: 'vec3(0.350, 0.435, 0.565)', MID: 'vec3(0.790, 0.855, 0.910)', BRIGHT: 'vec3(1.0)', LINE: vec3('#101c2b'), LAMP: '1.0',
+      SOFT: 'vec3(0.505, 0.610, 0.730)', FILL: 'vec3(-0.690, 0.450, 0.566)', AIR: vec3('#8cbedb'), DEEP: vec3('#1b3e61'), HAZE: vec3('#1b3e61'),
+    },
+    steps: { thing: [0.13, 0.63], ground: [0.13, 0.63], plain: [0.13, 0.63] },
+    clear: '#0f1e37',
   },
 };
 

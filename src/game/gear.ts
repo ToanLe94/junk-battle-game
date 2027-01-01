@@ -3,6 +3,7 @@ import { castRay, groundAt, levelAt, swallows, type Arena } from './arena';
 import { blast } from './blast';
 import { nextThing, type CarInput, type CarState } from './car';
 import { axisOf } from './cone';
+import { chip } from './crystals';
 import { forceOf, hurt } from './damage';
 import { give, has } from './effects';
 import type { SimEvent } from './events';
@@ -76,7 +77,10 @@ export function shine(world: World, c: CarState, { damage, range }: BeamSkill, a
   const car = rim?.car ?? met?.car;
   events.push({ type: 'beam', car: c.id, shot: nextThing(c), hit: car?.id ?? -1, ...at });
   if (!rim && met?.mine) burstMine(world, met.mine, tuning, events);
-  if (!car) return;
+  if (!car) {
+    if (met && !met.mine) chip(world, at, damage, c.id, arena, tuning, events);
+    return;
+  }
   const shield = rim?.shield ?? stopping(car, dx, dz, tuning);
   if (shield || has(car, 'mirror')) {
     events.push({ type: 'blocked', car: car.id, by: c.id, ...at });

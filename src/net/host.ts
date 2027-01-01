@@ -3,6 +3,7 @@ import { createBot, type BotMode } from '../game/bots';
 import { neutralInput, setModel, type CarInput, type CarState } from '../game/car';
 import type { SimEvent } from '../game/events';
 import { NEVER, createMatch, nothing, phaseOf, referee } from '../game/rounds';
+import { wholeCrystals } from '../game/crystals';
 import type { Tuning } from '../game/tuning';
 import { advance, chooseInputs, createWorld, type World } from '../game/world';
 import { inputMail, snapshot, travels, type Snapshot } from './messages';
@@ -208,6 +209,7 @@ export class Host {
       // are told of when they have jumped out, and when they are ready again.
       pools: pools.filter((o) => news(o.id, `${o.grow > 0} ${o.rest > 0 ? world.tick + o.rest : 0}`)),
       items: items.filter((o) => !seat.items.has(o.id)),
+      crystals: wholeCrystals(this.arena).flatMap(({ hp }, id) => (world.crystals[id].hp < hp ? [{ id, hp: world.crystals[id].hp }] : [])),
       pairs, gone, goneItems, events, match: world.match,
     }, seat.last);
     for (const o of items) seat.items.add(o.id);

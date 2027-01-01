@@ -9,13 +9,14 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { Scene } from '@babylonjs/core/scene';
 import type { Arena } from '../game/arena';
+import { standing } from '../game/crystals';
 import type { CarState } from '../game/car';
 import { domeOf } from '../game/dome';
 import type { SimEvent } from '../game/events';
 import { DT } from '../game/math';
 import type { Tuning } from '../game/tuning';
 import { createWorld, type World } from '../game/world';
-import type { ArenaLook, CarBox } from './arenaLook';
+import type { ArenaLook, CarBox, Worn } from './arenaLook';
 import { loadArenaModel } from './arenaModel';
 import { ArenaView } from './arenaView';
 import { BattleView } from './battleView';
@@ -75,9 +76,12 @@ export class GameView {
   /** Seconds of play that have been drawn: what moves by itself in a material goes by this. */
   private clock = 0;
   private calm = false;
+  /** The arena as it stands right now: whoever draws something has this one, and what breaks is taken out of it. */
+  private readonly arena: Arena;
 
   /** `keepPixels` lets tests read the canvas back; it costs speed, so the game itself leaves it off. */
-  constructor(private readonly canvas: HTMLCanvasElement, private readonly arena: Arena, keepPixels: boolean) {
+  constructor(private readonly canvas: HTMLCanvasElement, private readonly whole: Arena, keepPixels: boolean) {
+    const arena = this.arena = { ...whole };
     this.engine = new Engine(canvas, true, { preserveDrawingBuffer: keepPixels, powerPreference: 'high-performance' });
     this.scene = new Scene(this.engine);
     this.scene.clearColor = new Color4(0.1, 0.1, 0.22, 1);
@@ -149,13 +153,21 @@ export class GameView {
       new CarView(i, model, tuning, PLAYER_COLORS[i % PLAYER_COLORS.length], this.parts, this.scene, this.materials, this.models));
   }
 
+  /** Crystals break and grow back. */
+  private standAs({ crystals }: World): void {
+    const { solids, grid, gravity } = standing(this.whole, crystals);
+    Object.assign(this.arena, { solids, grid, gravity });
+  }
+
   /** Call once per tick, with what happened in it. */
   tick(world: World, events: SimEvent[], tuning: Tuning, me: number): void {
+    this.standAs(world);
     this.particles.tick();
     this.battle.tick(world, events, this.cars, tuning, me);
   }
 
   draw({ before, world, poses, lag, dt, me, rig, aim, roll, tuning }: Frame): void {
+    this.standAs(world);
     this.cars.forEach((view, i) => {
       view.update(before[i], world.cars[i], poses[i], dt, this.arena, tuning, rig, i === me ? { aim } : undefined);
     });
@@ -165,7 +177,8 @@ export class GameView {
     this.clock += dt;
     this.shapes.show(this.clock);
     const cars = world.cars.flatMap((c, i): CarBox[] => (c.alive ? [{ ...poses[i], ...tuning.cars[c.model].size }] : []));
-    this.look?.update(hidesCar(this.arena, rig, poses[me]), cars, dt, rig);
+    const worn = this.whole.crystals.all.map(({ thing, hp }, i): Worn => ({ thing, left: world.crystals[i].hp / hp }));
+    this.look?.update(hidesCar(this.arena, rig, poses[me]), cars, dt, rig, worn);
     this.dome.show(domeOf(world, this.arena, tuning, -lag / DT), dt);
     this.camera.position.set(rig.x, rig.y, rig.z);
     this.camera.rotation.set(-rig.pitch, rig.yaw, roll);
@@ -226,7 +239,7 @@ export class GameView {
       this.scene.render();
     };
     this.canvas.style.visibility = 'hidden';
-    this.look?.update(new Set(), [{ x: 0, y: -60, z: 0, yaw: 0, width: 0.01, height: 0.01, length: 0.01 }], 0, this.camera.position);
+    this.look?.update(new Set(), [{ x: 0, y: -60, z: 0, yaw: 0, width: 0.01, height: 0.01, length: 0.01 }], 0, this.camera.position, []);
     this.look?.rehearse(true);
     this.dome.rehearse(true);
     drawAll();

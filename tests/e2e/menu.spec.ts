@@ -111,6 +111,7 @@ test('[R14] another arena is chosen by its picture: the page opens there, and is
   await ready(page);
   const card = (name: string) => page.locator('.arenas').getByRole('button', { name });
   await expect(card('Mặt Trăng')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.arenas').getByRole('button')).toHaveCount(4);
   for (const picture of await page.locator('.arenas img').all()) {
     expect(await picture.evaluate((img: HTMLImageElement) => img.decode().then(() => img.naturalWidth))).toBeGreaterThan(200);
   }
@@ -128,10 +129,12 @@ test('[R14] another arena is chosen by its picture: the page opens there, and is
   await ready(page);
   await expect(card('Sao Mộc')).toHaveAttribute('aria-pressed', 'true');
   expect(await outside()).toBeCloseTo(42, 0);
-  await card('Đảo Dung Nham').click();
-  await expect(card('Đảo Dung Nham')).toHaveAttribute('aria-pressed', 'true');
-  await ready(page);
-  expect(await outside()).toBeCloseTo(45, 0);
+  for (const name of ['Đảo Dung Nham', 'Vệ tinh Băng']) {
+    await card(name).click();
+    await expect(card(name)).toHaveAttribute('aria-pressed', 'true');
+    await ready(page);
+    expect(await outside()).toBeCloseTo(45, 0);
+  }
   await card('Mặt Trăng').click();
   await expect(card('Mặt Trăng')).toHaveAttribute('aria-pressed', 'true');
   await ready(page);

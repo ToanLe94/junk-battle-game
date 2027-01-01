@@ -1,9 +1,9 @@
 import type { Bowl, Hill, Land, Ridge } from './arena';
 import type { Knob } from './tuning';
 
-// Land that ends somewhere: one piece of any outline, with rivers of lava between its banks. Beyond its rim there is nothing. Cars
-// ask thousands of times a second what is below a spot, so a map of small squares knows, and only a square that an edge runs
-// through has to look closer.
+// Land that ends somewhere: one piece of any outline, with rivers of lava between its banks. Beyond its rim there is nothing. Or
+// land without a rim, that has pits in it: a deep floor between steep walls. Cars ask thousands of times a second what is below a
+// spot, so a map of small squares knows, and only a square that an edge runs through has to look closer.
 
 /** One side of an outline that runs clockwise, as seen from above. It begins at this corner, is so long, and looks out that way. */
 export interface Side {
@@ -15,17 +15,21 @@ export interface Side {
 }
 
 export interface CoastData {
-  /** How high the lava stands. */
+  /** How high the lava stands, or the floor of the pits. */
   level: number;
-  /** Per cent of its full health that a car loses every second in there, and the share of its top speed that is gone. */
-  burn: Knob;
-  slow: Knob;
+  /** Per cent of its full health that a car loses every second in there, and the share of its top speed that is gone. Without them there is no lava: the floor is as good as the land. */
+  burn?: Knob;
+  slow?: Knob;
   /** Pieces of the outline by their names. The scripts for Blender build another kind of wall along each. */
   lines: Record<string, number[][]>;
   /** The outline of the land, clockwise: its lines, one after the other. '-' runs one backwards. */
-  shore: string[];
+  shore?: string[];
   /** The outline of the whole rock. Whatever lies within it and is not land is lava. */
-  rim: string[];
+  rim?: string[];
+  /** Instead of those two, for land that goes on as far as anybody gets: each of these lines runs once around a pit, clockwise. */
+  pits?: string[];
+  /** The ways out of the pits: slopes that climb along their yaw (degrees), from the floor up to the land. */
+  slopes?: { x: number; z: number; yaw: number; width: number; length: number }[];
   /** Pieces of the land without corners that point inwards, for the bots: from everywhere in one it is a straight way to everywhere else in it. Where two overlap one gets from the one into the other. */
   areas: number[][][];
 }
@@ -56,6 +60,8 @@ export interface Coast {
   rows: number;
   /** Whether the middle of every square is in the land (LAND) and in the rock (LAVA). */
   middles: Uint8Array;
+  /** The same for everywhere outside the map. */
+  beyond: number;
   /** The edges in every square, or null where there are none. */
   edges: (Edge[] | null)[];
   near(x: number, z: number): Shapes;
@@ -105,11 +111,15 @@ function meets({ ax, az, bx, bz }: Edge, x: number, z: number): boolean {
   return Math.abs(ex * (z - az) - ez * (x - ax)) <= half * (Math.abs(ex) + Math.abs(ez));
 }
 
-export function buildCoast(data: CoastData, { bowls, ridges, hills }: Shapes): Coast {
-  const [land, rock] = [outline(data, data.shore), outline(data, data.rim)];
+/** `radius`: nobody gets further from the middle than this. */
+export function buildCoast(data: CoastData, { bowls, ridges, hills }: Shapes, radius: number): Coast {
+  const { shore, rim, pits = [] } = data;
+  // The outline of a pit runs backwards here: the land is what lies around it.
+  const land = shore ? [outline(data, shore)] : pits.map((name) => outline(data, [`-${name}`]));
+  const rock = rim ? outline(data, rim) : [[-1, -1], [-1, 1], [1, 1], [1, -1]].map(([x, z]) => ({ x: x * radius, z: z * radius }));
   /** An edge that both outlines have is one edge. */
   const found = new Map<string, Edge>();
-  for (const [corners, between] of [[land, LAND], [rock, LAVA]] as const) {
+  for (const [corners, between] of [...land.map((corners) => [corners, LAND] as const), ...(rim ? [[rock, LAVA] as const] : [])]) {
     corners.forEach((a, i) => {
       const b = corners[(i + 1) % corners.length];
       const key = `${a.x} ${a.z} ${b.x} ${b.z}`;
@@ -125,7 +135,8 @@ export function buildCoast(data: CoastData, { bowls, ridges, hills }: Shapes): C
   const rows = Math.ceil((Math.max(...rock.map((p) => p.z)) + MARGIN - z) / SQUARE);
   const squares = Array.from({ length: columns * rows }, (_, i) => [x + ((i % columns) + 0.5) * SQUARE, z + (Math.floor(i / columns) + 0.5) * SQUARE]);
 
-  const middles = new Uint8Array(squares.length);
+  const beyond = rim ? 0 : LAND | LAVA;
+  const middles = new Uint8Array(squares.length).fill(beyond);
   const edges = squares.map(([cx, cz], i) => {
     // From far outside, straight to the middle
     for (const e of all) if (crosses(e, x - 10, cz, cx, cz)) middles[i] ^= e.between;
@@ -145,7 +156,7 @@ export function buildCoast(data: CoastData, { bowls, ridges, hills }: Shapes): C
     return Object.values(here).some((list) => list.length > 0) ? here : PLAIN;
   });
   const near = (px: number, pz: number): Shapes => shapes[squareAt(coast, px, pz)] ?? PLAIN;
-  const coast: Coast = { level: data.level, shore: sidesOf(land), x, z, columns, rows, middles, edges, near };
+  const coast: Coast = { level: data.level, shore: land.flatMap(sidesOf), x, z, columns, rows, middles, beyond, edges, near };
   return coast;
 }
 
@@ -159,7 +170,7 @@ function squareAt({ x, z, columns, rows }: Coast, px: number, pz: number): numbe
 /** LAND and LAVA for whatever outline a spot is within: both on land. */
 function within(coast: Coast, x: number, z: number): number {
   const at = squareAt(coast, x, z);
-  if (at < 0) return 0;
+  if (at < 0) return coast.beyond;
   let found = coast.middles[at];
   const edges = coast.edges[at];
   if (!edges) return found;
@@ -169,7 +180,7 @@ function within(coast: Coast, x: number, z: number): number {
   return found;
 }
 
-/** What there is at a spot: LAND, LAVA, or 0 for nothing. */
+/** What there is at a spot: LAND, LAVA, or 0 for nothing. In a pit it is LAVA as well, whether there is any or not: what lies between the banks. */
 export function areaAt(coast: Coast, x: number, z: number): number {
   const found = within(coast, x, z);
   return found & LAND ? LAND : found;

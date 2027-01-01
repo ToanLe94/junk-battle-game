@@ -169,7 +169,7 @@ def cracks(dots=4096):
 
 
 # On which side of its line the ground lies, walking along it: 1 is right.
-GROUND = {name: -1 if f'-{name}' in layout.RULES['coast']['shore'] else 1 for name in layout.LINES}
+GROUND = {name: -1 if f'-{name}' in layout.RULES['coast'].get('shore', ()) else 1 for name in layout.LINES}
 
 
 def notches(corners, name, least=14.0):

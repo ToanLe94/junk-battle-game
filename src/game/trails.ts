@@ -2,9 +2,9 @@ import type { Bowl, Solid } from './arena';
 import { sidesOf, type Side } from './coast';
 import type { Point2 } from './roads';
 
-// Where lava runs through an arena, nobody can drive straight to wherever they want. This finds the way for the bots: over which
-// bridge, around which bend, and for whoever has fallen in, where to get out. The land is cut into areas without corners that
-// point inwards (`CoastData.areas`), and wherever two of them overlap there is a gate from one to the other.
+// Where lava runs through an arena, or pits lie in it, nobody can drive straight to wherever they want. This finds the way for the
+// bots: over which bridge, around which bend, and for whoever has fallen in, where to get out. The land is cut into areas without
+// corners that point inwards (`CoastData.areas`), and wherever two of them overlap there is a gate from one to the other.
 
 /** A piece of land that one can drive straight through. A bridge is one, too. */
 export interface Area extends Point2 {
@@ -19,13 +19,13 @@ interface Gate extends Point2 {
   onto: Point2 | null;
 }
 
-/** Where the bank slopes down to the lava: a place out there in front of it, and one inland. */
-interface Beach {
+/** Where the bank slopes down to the lava, or to the floor of a pit: a place out there in front of it, and one inland. */
+export interface Beach {
   out: Point2;
   inland: Point2;
 }
 
-/** The lava in squares: how many metres it is from the middle of each to the place in front of each beach, bends and all. Infinity where a car has no room, and on land. */
+/** The lava in squares, or the floor of the pits: how many metres it is from the middle of each to the place in front of each beach, bends and all. Infinity where a car has no room, on land, and in another pit. */
 interface River {
   x: number;
   z: number;
@@ -138,8 +138,23 @@ function squaresNear({ x, z, columns, rows }: River, spot: Point2): number[] {
   return found;
 }
 
-/** `decks` and `ramps` belong to the bridges, `slopes` are the hollows in which the bank goes down to the lava. `open`: has a car room in the lava there? */
-export function buildTrails(land: number[][][], decks: Solid[], ramps: Solid[], slopes: Bowl[], shore: Side[], open: (x: number, z: number) => boolean): Trails {
+/** The beach where a hollow takes the bank down to the lava. */
+export function beachIn(slope: Bowl, shore: Side[]): Beach {
+  // Out is where the bank looks on the whole: every bay of it looks somewhere else.
+  const [x, z] = shore.filter((s) => apart(slope, { x: s.x + (s.nz * s.long) / 2, z: s.z - (s.nx * s.long) / 2 }) < BANK).reduce(([x, z], s) => [x + s.nx * s.long, z + s.nz * s.long], [0, 0]);
+  const [nx, nz] = [x / Math.hypot(x, z), z / Math.hypot(x, z)];
+  const at = (off: number): Point2 => ({ x: slope.x + nx * off, z: slope.z + nz * off });
+  return { out: at(OUT), inland: at(-slope.radius - IN) };
+}
+
+/** The same for a slope that climbs out of a pit. */
+export function beachOn({ x, z, sin, cos, length }: Solid): Beach {
+  const at = (along: number): Point2 => ({ x: x + sin * along, z: z + cos * along });
+  return { out: at(-length / 2 - OUT), inland: at(length / 2 + IN) };
+}
+
+/** `decks` and `ramps` belong to the bridges. `open`: has a car room in the lava there, or on the floor of the pit? */
+export function buildTrails(land: number[][][], decks: Solid[], ramps: Solid[], beaches: Beach[], shore: Side[], open: (x: number, z: number) => boolean): Trails {
   const areas = land.map((corners) => buildArea(corners.map(([x, z]) => ({ x, z }))));
   const dry = areas.length;
   const gates: Gate[] = [];
@@ -168,13 +183,6 @@ export function buildTrails(land: number[][][], decks: Solid[], ramps: Solid[], 
   const far = gates.map((a) => gates.map((b) => (a.areas.some((i) => b.areas.includes(i)) ? apart(a, b) : Infinity)));
   for (const by of gates.keys()) for (const a of gates.keys()) for (const b of gates.keys()) far[a][b] = Math.min(far[a][b], far[a][by] + far[by][b]);
 
-  const beaches = slopes.map((slope): Beach => {
-    // Out is where the bank looks on the whole: every bay of it looks somewhere else.
-    const [x, z] = shore.filter((s) => apart(slope, { x: s.x + (s.nz * s.long) / 2, z: s.z - (s.nx * s.long) / 2 }) < BANK).reduce(([x, z], s) => [x + s.nx * s.long, z + s.nz * s.long], [0, 0]);
-    const [nx, nz] = [x / Math.hypot(x, z), z / Math.hypot(x, z)];
-    const at = (off: number): Point2 => ({ x: slope.x + nx * off, z: slope.z + nz * off });
-    return { out: at(OUT), inland: at(-slope.radius - IN) };
-  });
   return { areas, dry, gates, far, beaches, river: buildRiver(shore, beaches, open), half };
 }
 
@@ -197,7 +205,7 @@ const ALIGNED = 1.8;
 const BEND = 3;
 
 /**
- * Where a car in the lava has to drive to get out: along the river to the nearest beach, and if there are two, to the one that is
+ * Where a car in the lava or in a pit has to drive to get out: along it to the nearest beach, and if there are two, to the one that is
  * nearer to where it wants to go.
  */
 function ashore({ beaches, river }: Trails, from: Point2, to: Point2): Point2 {
@@ -225,7 +233,7 @@ function ashore({ beaches, river }: Trails, from: Point2, to: Point2): Point2 {
 /** Is there a beach right here? */
 export const nearBeach = ({ beaches }: Trails, spot: Point2, far: number): boolean => beaches.some(({ out }) => apart(spot, out) < far);
 
-/** Where a car this big has to drive right now to get from one spot to another. `wet`: it is in the lava. */
+/** Where a car this big has to drive right now to get from one spot to another. `wet`: it is in the lava, or in a pit. */
 export function nextTurn(trails: Trails, from: Point2, to: Point2, radius: number, wet: boolean): Point2 {
   const { gates, far, beaches, half } = trails;
   if (wet && beaches.length > 0) return ashore(trails, from, to);
@@ -233,13 +241,15 @@ export function nextTurn(trails: Trails, from: Point2, to: Point2, radius: numbe
   const there = areasAt(trails, to);
   if (here.some((i) => there.includes(i))) return to;
 
+  const last = gates.flatMap((g, k) => (g.areas.some((a) => there.includes(a)) ? [{ k, left: apart(g, to) }] : []));
   let best: Gate | null = null;
   let shortest = Infinity;
   for (const [i, g] of gates.entries()) {
-    if (!g.areas.some((a) => here.includes(a)) || (!g.onto && apart(from, g) < NARROW / 2)) continue; // it is through that one
-    for (const [k, h] of gates.entries()) {
-      if (!h.areas.some((a) => there.includes(a))) continue;
-      const long = apart(from, g) + far[i][k] + apart(h, to);
+    if (!g.areas.some((a) => here.includes(a))) continue;
+    const first = apart(from, g);
+    if (!g.onto && first < NARROW / 2) continue; // it is through that one
+    for (const { k, left } of last) {
+      const long = first + far[i][k] + left;
       if (long < shortest) [shortest, best] = [long, g];
     }
   }

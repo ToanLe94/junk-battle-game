@@ -2,6 +2,7 @@ import { aimOf, muzzleHeight } from './aim';
 import { castRay, type Arena } from './arena';
 import { blast } from './blast';
 import type { CarState } from './car';
+import { sweepCrystals } from './crystals';
 import { forceOf, hurt, type Point } from './damage';
 import { control, has, ignite, slow } from './effects';
 import type { SimEvent } from './events';
@@ -78,6 +79,7 @@ export function spray(world: World, c: CarState, skill: ConeSkill, since: number
     if (burn) ignite(car, burn, burnTime, c.id);
     hurt(car, damage * CONE_BITE * DT * forceOf(c, tuning), c.id, c.slots[ATTACK].strong === FLAME ? 'flame' : 'cone', at, tuning, events);
   }
+  if (bites) sweepCrystals(world, c, axis, skill, damage * CONE_BITE * DT, arena, tuning, events);
   if (since === 0 && skill.blast) explode(world, c, skill, inside, arena, tuning, events);
   if (bites) sweep(world, c, skill, tuning, events);
 }

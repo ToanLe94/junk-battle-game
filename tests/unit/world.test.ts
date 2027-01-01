@@ -1,17 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { BOTTOM, firmAt, groundAt, levelAt, overlap, type Arena } from '../../src/game/arena';
 import { createCar, groundSpeed, neutralInput, sanitizeInput, type CarInput } from '../../src/game/car';
+import { standing } from '../../src/game/crystals';
 import { control, give, ignite, slow, stuck as held } from '../../src/game/effects';
 import type { SimEvent } from '../../src/game/events';
 import { drag, impulse, jump, launch, swapCars } from '../../src/game/moves';
 import { findFreeSpot } from '../../src/game/unstick';
 import { createWorld, stepWorld, type World } from '../../src/game/world';
-import { ALL_CARS, jupiter, mix, moon, random, track, tuning } from './helpers';
+import { ALL_CARS, ice, jupiter, mix, moon, random, track, tuning } from './helpers';
 
 // The numbers in brackets are the acceptance criteria in design/systems/car-handling.md, section 11.
 
 const { stepUpHeight, bodyHeight } = tuning.handling;
-const ARENAS = { testTrack: track, moon, jupiter, mix };
+const ARENAS = { testTrack: track, moon, jupiter, mix, ice };
 const insideSolid = (arena: Arena, x: number, z: number, y: number, radius: number) => overlap(arena, x, z, y, radius, stepUpHeight, bodyHeight);
 
 /** A person who keeps changing their mind and presses everything, the same way every run. */
@@ -55,7 +56,7 @@ function mischief(world: World, arena: Arena, r: () => number): void {
 }
 
 describe('unstick (R)', () => {
-  it.each([track, moon, jupiter, mix])('[11] from 5000 random places on $name the new spot is always free and inside the dome', (arena) => {
+  it.each([track, moon, jupiter, mix, ice])('[11] from 5000 random places on $name the new spot is always free and inside the dome', (arena) => {
     const r = random(7);
     const whole = arena === mix ? mix.radius : 60;
     const { x: midX, z: midZ, sizes } = arena.dome;
@@ -180,6 +181,7 @@ describe('the world', () => {
     ['moon', 6, 'roam'], ['moon', 7, 'roam'], ['moon', 8, 'fight'], ['moon', 9, 'fight'], ['moon', 11, 'fight'],
     ['jupiter', 12, 'roam'], ['jupiter', 13, 'roam'], ['jupiter', 14, 'fight'], ['jupiter', 15, 'fight'], ['jupiter', 16, 'fight'],
     ['mix', 17, 'roam'], ['mix', 18, 'roam'], ['mix', 19, 'fight'], ['mix', 20, 'fight'], ['mix', 21, 'fight'],
+    ['ice', 22, 'roam'], ['ice', 23, 'roam'], ['ice', 24, 'fight'], ['ice', 25, 'fight'], ['ice', 26, 'fight'],
   ] as const)('[13] ten cars drive on the %s for 3 minutes without breaking a rule (seed %i, bots that %s)', (id, seed, mode) => {
     const arena = ARENAS[id];
     const world = createWorld(arena, tuning, seed, ALL_CARS, 1, mode);
@@ -192,13 +194,14 @@ describe('the world', () => {
     for (let i = 0; i < 60 * 180; i++) {
       mischief(world, arena, r);
       stepWorld(world, [driver()], arena, tuning);
+      const now = standing(arena, world.crystals);
       world.cars.forEach((c, j) => {
         const { radius } = tuning.cars[c.model];
         if (![c.x, c.y, c.z, c.vx, c.vy, c.vz, c.yaw, c.hp, c.aimYaw].every(Number.isFinite)) throw new Error(`car ${j} is NaN at tick ${i}`);
         if (c.hp < 0 || c.hp > tuning.cars[c.model].hp) throw new Error(`car ${j} has ${c.hp} health`);
         worst.outside = Math.max(worst.outside, Math.hypot(c.x, c.z) + radius - arena.radius);
-        below[j] = c.y < groundAt(arena, c.x, c.z, c.y + 0.5, stepUpHeight).y - 0.4 ? below[j] + 1 : 0;
-        inside[j] = c.alive && insideSolid(arena, c.x, c.z, c.y, radius) > 0.3 ? inside[j] + 1 : 0; // a wreck stays where it was hit
+        below[j] = c.y < groundAt(now, c.x, c.z, c.y + 0.5, stepUpHeight).y - 0.4 ? below[j] + 1 : 0;
+        inside[j] = c.alive && insideSolid(now, c.x, c.z, c.y, radius) > 0.3 ? inside[j] + 1 : 0; // a wreck stays where it was hit
         // The first car has a driver who may hold the brake, so only bots count as stuck.
         stuck[j] = world.bots[j] && c.alive && groundSpeed(c) < 1 && !held(c) ? stuck[j] + 1 : 0;
         worst.below = Math.max(worst.below, below[j]);
@@ -230,7 +233,7 @@ describe('the world', () => {
 
   it.each([
     ['testTrack', 'roam'], ['testTrack', 'fight'], ['moon', 'roam'], ['moon', 'fight'], ['jupiter', 'roam'], ['jupiter', 'fight'],
-    ['mix', 'roam'], ['mix', 'fight'],
+    ['mix', 'roam'], ['mix', 'fight'], ['ice', 'roam'], ['ice', 'fight'],
   ] as const)('[14] ten cars on the %s cost less than 0.1 ms per tick on average (bots that %s)', (id, mode) => {
     const arena = ARENAS[id];
     const world = createWorld(arena, tuning, 1, mode === 'fight' ? ALL_CARS.map(() => 0) : ALL_CARS, 0, mode);
@@ -252,7 +255,7 @@ describe('the world', () => {
 
 describe('more cars than places to start from', () => {
   it('twenty cars (the most bots on one computer) start apart, on firm ground, and ten still start at the places themselves', () => {
-    for (const arena of [track, moon, jupiter, mix]) {
+    for (const arena of [track, moon, jupiter, mix, ice]) {
       const cars = createWorld(arena, tuning, 1, Array.from({ length: 20 }, (_, i) => i % 10), 1, 'fight').cars;
       cars.forEach((c, i) => {
         const r = tuning.cars[c.model].radius;

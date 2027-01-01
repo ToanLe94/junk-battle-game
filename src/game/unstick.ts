@@ -1,4 +1,4 @@
-import { firmAt, groundAt, levelAt, march, overlap, wades, type Arena } from './arena';
+import { firmAt, groundAt, isDown, levelAt, march, overlap, type Arena } from './arena';
 import { groundSpeed, type CarInput, type CarState } from './car';
 import { controlled } from './effects';
 import type { SimEvent } from './events';
@@ -15,7 +15,7 @@ const CAR_GAP = 0.5;
 const DOME_GAP = 1;
 /** It needs so much room to walls, and next to an abyss so much floor around it. */
 const ROOMY = { distances: DISTANCES, turns: FAN, wall: 0.4, edge: 1.5, across: false, past: false };
-/** Where there is none like that, on a narrow strip between a wall and a river of lava, less has to do, and it may go across an edge. */
+/** Where there is none like that, on a narrow strip between a wall and a river of lava or in a corner of a pit, less has to do, and it may go across an edge. */
 const TIGHT = { distances: [...DISTANCES, 13, 16], turns: fan(48), wall: 0.05, edge: 0.2, across: true, past: false };
 /** And from a nook between rocks and an edge that nobody can drive out of, it goes past whatever stands in the way. */
 const SHUT = { ...TIGHT, wall: ROOMY.wall, edge: ROOMY.edge, past: true };
@@ -39,7 +39,7 @@ export function findFreeSpot(c: CarState, cars: CarState[], arena: Arena, domeRa
   const toCentre = (x: number, z: number, fallback: number) => (Math.hypot(x - midX, z - midZ) > 0.5 ? Math.atan2(midX - x, midZ - z) : fallback);
   const home = toCentre(c.x, c.z, c.yaw);
 
-  for (const { distance, turns, wall, edge, across, past } of (arena.abyss ? [ROOMY, TIGHT, SHUT] : [ROOMY]).flatMap((o) => o.distances.map((distance) => ({ ...o, distance })))) {
+  for (const { distance, turns, wall, edge, across, past } of (arena.abyss || arena.coast ? [ROOMY, TIGHT, SHUT] : [ROOMY]).flatMap((o) => o.distances.map((distance) => ({ ...o, distance })))) {
     for (const turn of turns) {
       const p = march(arena, c, home + turn, distance, PROBE_RADIUS, stepUpHeight, bodyHeight, STRIDE, across);
       if (past) {
@@ -49,7 +49,7 @@ export function findFreeSpot(c: CarState, cars: CarState[], arena: Arena, domeRa
       if (p.y - groundAt(arena, p.x, p.z, p.y, stepUpHeight).y > 0.05) continue; // hanging over an edge
       if (Math.hypot(p.x - midX, p.z - midZ) > Math.max(domeRadius - radius - DOME_GAP, 3)) continue;
       if (overlap(arena, p.x, p.z, p.y, radius + wall, stepUpHeight, bodyHeight) > 0) continue;
-      if (!firmAt(arena, p.x, p.z, p.y, radius + edge, wades(arena, p))) continue;
+      if (!firmAt(arena, p.x, p.z, p.y, radius + edge, isDown(arena, p))) continue;
       const crowded = cars.some(
         (o) => o !== c && o.alive && Math.hypot(o.x - p.x, o.z - p.z) < radius + tuning.cars[o.model].radius + CAR_GAP,
       );
