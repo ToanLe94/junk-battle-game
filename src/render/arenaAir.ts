@@ -5,8 +5,8 @@ import type { ArenaMesh } from './arenaFile';
 import type { Eye } from './arenaLook';
 import { IN_THE_AIR } from './arenaToon';
 
-// What hangs in the air of an arena in the clouds: fences of energy, beams of light, lightning and the clouds themselves.
-// What the attributes of a corner mean is written in tools/arena/jupiter/build.py.
+// What hangs in the air of an arena: fences of energy, beams of light, and over the clouds lightning and the clouds themselves.
+// What the attributes of a corner mean is written in tools/arena/jupiter/build.py, and for a fence with frames in tools/arena/ice/build.py.
 
 /** Half of the thickest bolt in metres, as the file counts. */
 const THICKEST = 0.8;
@@ -34,7 +34,10 @@ void main(void) {
   gl_Position = viewProjection * place;
 }`;
 
-/** Sheets of energy are a honeycomb of light, 62 centimetres from cell to cell, and now and then a wave of it runs along them. */
+/**
+ * Sheets of energy are a honeycomb of light, 62 centimetres from cell to cell, and now and then a wave of it runs along them. Those
+ * with a `FRAME` around them have wider cells and are fuller, with lines in a paler shade of their own colour: tools/arena/ice/look.py.
+ */
 const SHEER_FRAGMENT = `
 precision highp float;
 uniform float uTime;
@@ -43,6 +46,11 @@ varying vec3 vNormal;
 varying vec4 vColor;
 varying vec2 vUV;
 ${IN_THE_AIR}
+#ifdef FRAME
+const float WIDE = 0.88;
+#else
+const float WIDE = 0.62;
+#endif
 const vec2 CELL = vec2(1.0, 1.7320508);
 float reach(vec2 at) {
   at = abs(at);
@@ -55,14 +63,21 @@ void main(void) {
     gl_FragColor = vec4(vColor.rgb, 0.17 * (1.0 - smoothstep(0.0, 1.0, vUV.y)) * smoothstep(0.0, 0.9, facing));
     return;
   }
-  vec2 at = vUV / 0.62;
+  vec2 at = vUV / WIDE;
   float side = min(reach(mod(at + 0.5 * CELL, CELL) - 0.5 * CELL), reach(mod(at, CELL) - 0.5 * CELL));
   float w = fwidth(side);
   float line = smoothstep(0.449 - 0.015 - w, 0.449 + 0.015 + w, side + 0.02 * clamp((distance(cameraPosition, vPlace) - 60.0) / 100.0, 0.0, 1.0));
   float calm = 0.72 + 0.16 * sin(vUV.x * 0.7 + vPlace.x) * sin(vUV.y * 1.1 + vPlace.z);
   float wave = fract(vUV.x * 0.045 + vUV.y * 0.02 - uTime * 0.16);
   line *= calm + 0.55 * smoothstep(0.86, 0.95, wave) * (1.0 - smoothstep(0.95, 1.0, wave));
+#ifdef FRAME
+  float rim = 1.3 * (2.0 * vColor.a - 1.004); // metres from here to the frame, up to those 1.3
+  line = min(max(line, 1.0 - smoothstep(0.07, 0.16, rim)), 1.0);
+  float fill = 0.40 + 0.10 * smoothstep(0.27, 0.48, side) + 0.16 * (1.0 - smoothstep(0.1, 1.3, rim));
+  gl_FragColor = vec4(mix(vColor.rgb, vec3(1.0), 0.58 * line), min(fill + 0.52 * line, 0.94));
+#else
   gl_FragColor = vec4(mix(vColor.rgb, vec3(0.749, 0.914, 0.957), min(line, 1.0)), min(0.20 + 0.52 * line, 0.9));
+#endif
 }`;
 
 /** Every corner knows the middle of its cloud. The sheet turns to the camera around it, and stays upright. */
@@ -161,6 +176,22 @@ export interface Moving {
   /** Let everything hold still. */
   calm: boolean;
   update(eye: Eye, dt: number): void;
+}
+
+/** Lets lava run and energy flow: all they need is the time. */
+export class Clock implements Moving {
+  private time = 0;
+  /** For whoever asked for less motion it stands still. */
+  calm = false;
+
+  constructor(private readonly moving: ShaderMaterial[]) {
+    this.update({ x: 0, y: 0, z: 0 }, 0);
+  }
+
+  update(_eye: Eye, dt: number): void {
+    if (!this.calm) this.time = (this.time + dt) % 3600;
+    for (const material of this.moving) material.setFloat('uTime', this.time);
+  }
 }
 
 /** Clouds, lightning and energy. */

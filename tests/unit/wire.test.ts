@@ -109,7 +109,7 @@ describe('what the server sends', () => {
         { ...piece, id: -499_701 }, { ...piece, id: -498_501, x2: 5, y2: 2.5, z2: -7, age: 14, grow: 0 },
       ],
       items: [{ id: 7, kind: 4, ...at, fall: 180, life: 1200 }],
-      pairs: [{ a: 1, b: 3, wait: 55 }],
+      pairs: [{ a: 1, b: 3, wait: 55 }], crystals: [{ id: 2, hp: 0 }, { id: 11, hp: 61.25 }],
       gone: [101, 100_003, -480_001], goneItems: [6],
       events: [
         { type: 'shot', car: 1, barrel: 0, shot: 201, together: 1 }, { type: 'hurt', car: 0, by: -1, how: 'cone', amount: 2.1, ...at },
@@ -180,6 +180,18 @@ describe('what the server sends', () => {
     expect(third.cars.map((c) => [c.model, c.teleports])).toEqual([[0, 0], [1, 301], [0, 0], [2, 0]]);
   });
 
+  it('[N10] what is left of the crystals is told once, and again when it changes', () => {
+    const first = over(busy(), (p, m) => snapshot(p, m, null)).got;
+    const size = (crystals: Snapshot['crystals'], old: Snapshot | null, fresh = false) => over({ ...busy(), fresh, crystals }, (p, m) => snapshot(p, m, old));
+    const same = size(first.crystals, first);
+    expect(same.got.crystals).toEqual([{ id: 2, hp: 0 }, { id: 11, hp: 61.25 }]);
+    const hurt = size([{ id: 2, hp: 0 }, { id: 11, hp: 40 }], first);
+    expect(hurt.got.crystals).toEqual([{ id: 2, hp: 0 }, { id: 11, hp: 40 }]);
+    expect(hurt.bytes - same.bytes).toBeLessThan(10);
+    expect(size([], first).got.crystals).toEqual([]); // all of them have grown back
+    expect(size([], null, true).got.crystals).toEqual([]);
+  });
+
   it('every kind of event either travels as it is, or is left for each client to find out', () => {
     const at = { x: 1, y: 2, z: 3 };
     const way = { dx: 0, dy: 0.6, dz: 0.8 };
@@ -197,7 +209,7 @@ describe('what the server sends', () => {
       caught: { car: 1, by: 2, pool: 404, ...at }, stab: { pool: 404, owner: 1, ...at }, blast: { car: 1, model: 6, slot: 'defense', reach: 7, pool: 70404, ...at },
       slam: { car: 1, by: 2, ...at }, tossed: { car: 1, by: 2, ...at }, held: { car: 2, by: 1, ...at }, absorbed: { car: 1, by: 2, left: 140.25, ...at }, knockout: { car: 1, by: -1, ...at }, respawn: { car: 9 },
       bounced: { shot: 101, left: 2, ...at }, beam: { car: 1, shot: 505, hit: -1, ...at }, called: { car: 1, item: 1000605, ...at }, revived: { car: 1, by: -1, ...at },
-      swapped: { car: 1, by: 2, ...at },
+      swapped: { car: 1, by: 2, ...at }, shattered: { crystal: 12, by: -1, ...at },
     };
     const harms = ['shot', 'mine', 'blast', 'ram', 'burn', 'cone', 'stab', 'grind', 'fall', 'bomb', 'thunder', 'rocket', 'disc', 'laser', 'flame', 'orbit'] as const;
     const events = [...Object.entries(all).map(([type, e]) => ({ type, ...e }) as SimEvent), ...harms.map((how): SimEvent => ({ type: 'hurt', ...all.hurt, how }))];

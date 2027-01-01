@@ -2,6 +2,7 @@ import type { Arena } from './arena';
 import { createBot, driveBot, type BotMode, type BotState } from './bots';
 import { createCar, neutralInput, repair, sanitizeInput, stepCar, type CarInput, type CarState } from './car';
 import { collideCars, stepPairs, type RamPair } from './collide';
+import { runInto, standing, stepCrystals, wholeCrystals, type CrystalState } from './crystals';
 import { dropOuts, knockOuts, scald, stepBurn } from './damage';
 import { stepDome } from './dome';
 import { stepEffects } from './effects';
@@ -35,6 +36,8 @@ export interface World extends RngState {
   pools: Pool[];
   /** Cars that rammed each other a moment ago. */
   pairs: RamPair[];
+  /** How whole each of the crystals of the arena is, in the order of those. */
+  crystals: CrystalState[];
   /** Falling, or waiting for somebody to pick them up, or to drive into them. */
   items: Item[];
   /** Ticks until the next ones fall. 0: none ever do. */
@@ -80,6 +83,7 @@ export function createWorld(
     mines: [],
     pools: [],
     pairs: [],
+    crystals: wholeCrystals(arena),
     items: [],
     dropTime: drops ? tuning.drops.first : 0,
     bag: [],
@@ -102,7 +106,8 @@ export const stepWorld = (world: World, inputs: (CarInput | undefined)[], arena:
   advance(world, chooseInputs(world, inputs, arena, tuning), arena, tuning);
 
 /** What every car does in the next tick: the bots make up their minds, and what people send is checked. */
-export function chooseInputs(world: World, inputs: (CarInput | undefined)[], arena: Arena, tuning: Tuning): CarInput[] {
+export function chooseInputs(world: World, inputs: (CarInput | undefined)[], whole: Arena, tuning: Tuning): CarInput[] {
+  const arena = standing(whole, world.crystals);
   return world.cars.map((c, i) => {
     const bot = world.bots[i];
     const input = inputs[i];
@@ -111,8 +116,9 @@ export function chooseInputs(world: World, inputs: (CarInput | undefined)[], are
   });
 }
 
-/** The tick itself, with one input for every car. */
-export function advance(world: World, used: CarInput[], arena: Arena, tuning: Tuning): SimEvent[] {
+/** The tick itself, with one input for every car. What breaks in it is gone from the next one on, but for the car that has broken it. */
+export function advance(world: World, used: CarInput[], whole: Arena, tuning: Tuning): SimEvent[] {
+  const arena = standing(whole, world.crystals);
   const events: SimEvent[] = [];
   const { cars } = world;
   if (isLocked(world)) used = used.map(({ aimYaw, aimPitch }) => neutralInput(aimYaw, aimPitch));
@@ -120,7 +126,7 @@ export function advance(world: World, used: CarInput[], arena: Arena, tuning: Tu
   const living = cars.filter((c) => c.alive);
 
   // Driving
-  for (const c of living) stepCar(c, used[c.id], arena, tuning, events);
+  for (const c of living) stepCar(c, used[c.id], arena, tuning, events, (solid, speed) => runInto(world, c, solid, speed, arena, tuning, events));
   living.forEach((a, i) => {
     for (const b of living.slice(i + 1)) collideCars(a, b, world.pairs, tuning, events, arena.abyss);
   });
@@ -141,6 +147,7 @@ export function advance(world: World, used: CarInput[], arena: Arena, tuning: Tu
   for (const c of living) stepSwap(world, c, used[c.id], arena, tuning, events);
   stepProjectiles(world, arena, tuning, events);
   stepDome(world, arena, tuning, events);
+  stepCrystals(world, arena, tuning);
 
   // Coming and going
   if (comeBack(world)) for (const c of cars) {

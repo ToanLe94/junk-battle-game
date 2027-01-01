@@ -7,7 +7,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { Scene } from '@babylonjs/core/scene';
 import { BOTTOM, terrainAt, toLocal, type Arena, type Solid } from '../game/arena';
-import { fade, type ArenaLook, type CarBox } from './arenaLook';
+import { fade, type ArenaLook, type CarBox, type Eye, type Worn } from './arenaLook';
 import type { Materials } from './materials';
 import { MeshKit } from './meshKit';
 import { TRACK, mix } from './palette';
@@ -38,8 +38,12 @@ export class ArenaView implements ArenaLook {
     });
   }
 
-  update(hiding: ReadonlySet<Solid>, _cars: CarBox[], dt: number): void {
+  update(hiding: ReadonlySet<Solid>, _cars: CarBox[], dt: number, _eye: Eye, worn: readonly Worn[]): void {
     for (const { solid, mesh } of this.solids) {
+      const gone = worn.some(({ thing, left }) => thing === solid.thing && left === 0);
+      mesh.setEnabled(!gone);
+      if (gone) mesh.visibility = 0; // it fades in when it grows back
+      if (gone) continue;
       mesh.visibility = fade(mesh.visibility, hiding.has(solid), dt);
       mesh.material = mesh.visibility < 1 ? this.materials.fadedPaint : this.materials.paint;
     }

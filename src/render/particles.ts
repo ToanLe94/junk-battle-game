@@ -21,6 +21,8 @@ export type ParticleKind =
   /** A tumbling block, and a piece of ice. */
   | 'scrap'
   | 'chip'
+  /** A piece of a crystal: long, with a point. */
+  | 'splinter'
   /** A snowflake that sails down. */
   | 'flake'
   /** A soap bubble. It rises, and bursts at the end. */
@@ -101,6 +103,7 @@ const MOTION: Record<ParticleKind, { drag: number; gravity: number }> = {
   drop: { drag: 0.6, gravity: 24 },
   scrap: FALLS,
   chip: FALLS,
+  splinter: FALLS,
   flake: { drag: 2.2, gravity: 1.5 },
   suds: { drag: 1.6, gravity: -2 },
   flame: { drag: 2.4, gravity: -5 },
@@ -220,6 +223,13 @@ export class Particles {
           shapes.cube.add(x, y, z, s, s * 0.7, s * 1.2, p.color, 0, p.yaw, p.pitch);
           break;
         }
+        case 'splinter': {
+          // It tumbles around its middle, and the shape stands on its foot.
+          const s = p.size * Math.min(1, 4 * (1 - t));
+          const lean = Math.sin(p.pitch) * s * 0.5;
+          shapes.spike.add(x - Math.sin(p.yaw) * lean, y - Math.cos(p.pitch) * s * 0.5, z - Math.cos(p.yaw) * lean, s * 0.95, s, s * 0.95, p.color, 0, p.yaw, p.pitch);
+          break;
+        }
         case 'flake': {
           const s = p.size * pop(age / 0.1) * leave(t, 0.4);
           const sway = 0.5 * Math.sin(age * 4 + p.turn);
@@ -309,6 +319,6 @@ export class Particles {
   }
 }
 
-const TUMBLES = new Set<ParticleKind>([...THROWN, 'scrap', 'chip']);
+const TUMBLES = new Set<ParticleKind>([...THROWN, 'scrap', 'chip', 'splinter']);
 /** Does it spin through the air and bounce? */
 const tumbles = (kind: ParticleKind): boolean => TUMBLES.has(kind);

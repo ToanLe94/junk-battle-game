@@ -20,7 +20,7 @@ import { Host } from '../../src/net/host';
 import { LocalMatch } from '../../src/match';
 import { Guest } from '../../src/net/guest';
 import { buildNet } from '../../src/net/rules';
-import { Stage, aimAt, aimTo, count, flat, jupiter, mix, moon, openField, rafts, track, tuning } from './helpers';
+import { Stage, aimAt, aimTo, count, flat, ice, jupiter, mix, moon, openField, rafts, track, tuning } from './helpers';
 
 const [TOILET, LAVABO, PAN, FRIDGE] = [0, 1, 2, 4];
 const gear = (kind: number, rules = tuning) => gearOf(kind, rules)!;
@@ -264,7 +264,7 @@ describe('golden ones', () => {
     expect(count(s.run(1), 'knockout')).toBe(1);
   });
 
-  it.each([jupiter, mix, moon])('[G13] on $name whoever falls, burns or is out of the dome gets up somewhere safe', (arena) => {
+  it.each([jupiter, mix, moon, ice])('[G13] on $name whoever falls, burns or is out of the dome gets up somewhere safe', (arena) => {
     const world = createWorld(arena, tuning, 1, [TOILET, TOILET], 2, 'still', false, true);
     referee(world, [], () => true, () => TOILET, arena, tuning);
     while (isLocked(world)) stepWorld(world, [], arena, tuning);
@@ -365,7 +365,7 @@ describe('when and where they fall', () => {
     expect(new Set(many.map(({ kind }) => kind)).size).toBe(WEAPONS.length + 2);
   });
 
-  it.each([track, moon, jupiter, mix])('[G16] on $name the golden ones come at 0:50 and 1:50, on the free pad nearest to the middle, each kind once in three', (arena) => {
+  it.each([track, moon, jupiter, mix, ice])('[G16] on $name the golden ones come at 0:50 and 1:50, on the free pad nearest to the middle, each kind once in three', (arena) => {
     const list = watch(2, 171, arena, 1, true).filter(({ kind }) => isGold(kind));
     expect(list.map(({ at }) => at)).toEqual([50, 110, 170]);
     expect(list.map(({ kind }) => kind).sort()).toEqual(GOLD_KINDS);

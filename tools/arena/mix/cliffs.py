@@ -291,7 +291,7 @@ def ledge(skin, tops, outs, drop, wide, depth, dice, rows, heat):
 
 # --- the outside ---
 
-MOUTHS = [(layout.LINES[one][-1], layout.LINES[other][0]) for one, other in (('RIM_SW', 'RIM_NW'), ('RIM_NW', 'RIM_NE'), ('RIM_NE', 'RIM_SE'))]      # where rivers reach the edge
+MOUTHS = [(layout.LINES[one][-1], layout.LINES[other][0]) for one, other in (('RIM_SW', 'RIM_NW'), ('RIM_NW', 'RIM_NE'), ('RIM_NE', 'RIM_SE')) if one in layout.LINES]      # where rivers reach the edge
 
 
 def near_falls(p):

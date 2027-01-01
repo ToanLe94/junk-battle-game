@@ -19,6 +19,8 @@ export const moon = buildArena('moon');
 export const jupiter = buildArena('jupiter');
 /** One big rock over an abyss, cut into pieces by rivers of lava that a car can drive in, though not for long. */
 export const mix = buildArena('mix');
+/** A plain of ice with three pits in it: steep walls all around, and slopes that lead out. */
+export const ice = buildArena('ice');
 /** The same in small: two bare floors 20 m wide with a bridge between them. The one in the north is 2 m higher. */
 export const rafts = buildArena('rafts', {
   name: 'rafts',
@@ -52,6 +54,22 @@ export const isle = buildArena('isle', {
     areas: [[[-30, 30], [-4, 30], [-4, -30], [-30, -30]], [[4, 30], [30, 30], [30, -30], [4, -30]], [[-30, 30], [30, 30], [30, 10], [-30, 10]]],
   },
   solids: [{ kind: 'bridge', x: 0, z: 0, yaw: 90, width: 7, length: 10, height: 2.6, thick: 0.6, rampAngle: 24 }],
+});
+
+/** A pit in small: 12 m wide and 22 m long, around the middle, with one slope out of it in the north. */
+export const quarry = buildArena('quarry', {
+  name: 'quarry',
+  gravity: { ...knob(20) },
+  radius: 60,
+  spawn: { radius: 30, bearings: [0] },
+  bowls: [],
+  coast: {
+    level: -2.4,
+    lines: { pit: [[-6, 12], [6, 12], [6, -10], [-6, -10]] },
+    pits: ['pit'],
+    slopes: [{ x: 0, z: 9.15, yaw: 0, width: 12, length: 5.4 }],
+    areas: [[[-50, 30], [-6, 30], [-6, -30], [-50, -30]], [[6, 30], [50, 30], [50, -30], [6, -30]], [[-50, 30], [50, 30], [50, 12], [-50, 12]], [[-50, -10], [50, -10], [50, -30], [-50, -30]]],
+  },
 });
 
 /** Endless flat ground, plus whatever obstacles the test needs. */

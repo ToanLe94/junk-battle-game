@@ -62,10 +62,10 @@ export class NeonGlow {
     this.layer.isEnabled = on;
   }
 
-  /** Call before every picture, with all the cars there are to see and the solids that are not quite there right now. */
-  update(cars: CarBox[], hiding: ReadonlySet<Solid>): void {
+  /** Call before every picture, with all the cars there are to see, the solids that are not quite there right now, and the things that are not there at all. */
+  update(cars: CarBox[], hiding: ReadonlySet<Solid>, gone: ReadonlySet<number>): void {
     for (const { x, y, z, yaw, width, height, length } of cars) this.box.add(x, y, z, width, height, length, [0, 0, 0], 1, yaw);
-    for (const s of this.solids) if (!hiding.has(s)) this.hide(s);
+    for (const s of this.solids) if (!hiding.has(s) && !gone.has(s.thing)) this.hide(s);
     this.box.show();
     this.ramp.show();
     this.tube.show();

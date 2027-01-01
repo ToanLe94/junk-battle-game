@@ -6,7 +6,7 @@ import { control, ignite, slow, type ControlKind } from './effects';
 import type { SimEvent } from './events';
 import { DT, clamp, lerp, toTicks } from './math';
 import { makeRoom } from './mines';
-import { drag, haul, launch } from './moves';
+import { haul, launch } from './moves';
 import { ATTACK, GIANT, MOVE, SLOTS, TRAP, type HurlSkill, type PoolSkill, type SprintSkill, type Tuning } from './tuning';
 import type { World } from './world';
 
@@ -178,9 +178,9 @@ function soak(p: Pool, c: CarState, skill: PoolSkill | SprintSkill, left: number
       // It has its cars for a while, whatever they do, so it must not carry them into a wall.
       haul(c, (-ox / out) * v + dz * turn, (-oz / out) * v - dx * turn, arena, tuning);
     } else if (far > 0) {
-      // Up to the middle and not past it.
+      // Up to the middle and not past it, and not into a wall: several of them together would pull a car through a barrier.
       const v = Math.min(skill.pull, far / DT);
-      drag(c, (dx / far) * v, (dz / far) * v);
+      haul(c, (dx / far) * v, (dz / far) * v, arena, tuning);
     }
     if (arena.abyss) blame(c, p.owner, tuning);
   }

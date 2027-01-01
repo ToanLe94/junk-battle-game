@@ -590,5 +590,175 @@
       { "look": "boulder", "x": 23.3, "z": -58.3, "size": 0.9, "paint": "snow" }, { "look": "boulder", "x": -34.0, "z": -52.3, "size": 0.95, "paint": "snow" },
       { "look": "boulder", "x": 5.0, "z": -14.0, "size": 1.3, "paint": "snow" }
     ]
+  },
+  "ice": {
+    "name": "Vệ tinh Băng",
+    "text": "Khe băng vách đứng, lên bằng dốc tuyết",
+    "gravity": { "value": 20, "min": 5, "max": 40, "step": 1, "label": "Trọng lực (m/s²)" },
+    "radius": 60,
+    "spawn": { "radius": 45, "bearings": [159, 195, 225, 273, 308, 340, 28, 56, 92, 124], "turns": [0, 5, -15, -5, 0, -10, 15, -30, 0, 5] },
+    "dome": { "x": 0, "z": 2, "sizes": [62, 42, 26, 13] },
+    "pads": [
+      { "x": -2.5, "z": -20.5 }, { "x": 33, "z": -18 }, { "x": -24, "z": -20.5 }, { "x": -36, "z": 3 }, { "x": 4, "z": 26 }, { "x": 40, "z": 17 },
+      { "x": 28, "z": -42 }, { "x": -26.5, "z": 31 }
+    ],
+    "bowls": [
+      { "x": 0.4, "z": 38.4, "radius": 9, "depth": 2.55, "lip": 0.25 }, { "x": 14.8, "z": -26.6, "radius": 6, "depth": 1.7, "lip": 0.2 },
+      { "x": -27.6, "z": -14.2, "radius": 4, "depth": 1.1 }, { "x": 38.5, "z": -2.2, "radius": 3.4, "depth": 0.5 },
+      { "x": -37.5, "z": -36.5, "radius": 4.4, "depth": 0.7 }
+    ],
+    "hills": [
+      { "x": -32.1, "z": 14, "yaw": 0, "width": 8, "length": 7.6, "height": 1.1 }, { "x": 36.8, "z": 10, "yaw": 0, "width": 8.6, "length": 8.2, "height": 1.2 },
+      { "x": 0, "z": 7.6, "yaw": 0, "width": 8.4, "length": 8, "height": 0.7 }, { "x": 50.5, "z": 38, "yaw": 50, "width": 9, "length": 6, "height": 1 },
+      { "x": -49, "z": 36, "yaw": -50, "width": 8, "length": 6, "height": 0.9 }, { "x": 52.5, "z": -6.2, "yaw": 0, "width": 6.5, "length": 5.5, "height": 0.7 },
+      { "x": -10, "z": -53, "yaw": 0, "width": 9, "length": 6, "height": 0.9 }, { "x": 8, "z": -47.5, "yaw": 10, "width": 8, "length": 5.5, "height": 0.6 },
+      { "x": -37, "z": -26, "yaw": 30, "width": 6, "length": 5, "height": 0.5 }, { "x": 41, "z": -36, "yaw": 30, "width": 7, "length": 5.5, "height": 0.7 },
+      { "x": -51.5, "z": -3.5, "yaw": 0, "width": 6, "length": 6, "height": 0.6 }
+    ],
+    "slick": [
+      { "x": -13.5, "z": -17.2, "yaw": 82, "width": 4.6, "length": 8 }, { "x": -8.6, "z": -16.6, "yaw": 100, "width": 3.6, "length": 5 },
+      { "x": 1, "z": -42.6, "yaw": 88, "width": 3.5, "length": 6.6 }, { "x": 5.2, "z": -43.6, "yaw": 75, "width": 3, "length": 4 },
+      { "x": 26.6, "z": -12.4, "yaw": 100, "width": 3.1, "length": 5.4 }, { "x": 24.2, "z": -13.4, "yaw": 40, "width": 2.8, "length": 3.4 },
+      { "x": 52.4, "z": 17.6, "yaw": 162, "width": 2.9, "length": 6.8 }, { "x": 51.4, "z": 20.4, "yaw": 140, "width": 2.8, "length": 4 },
+      { "x": -29.8, "z": 39.8, "yaw": 45, "width": 3.3, "length": 5.8 }, { "x": -28, "z": 41.6, "yaw": 80, "width": 2.8, "length": 3.4 },
+      { "x": -28.6, "z": 2, "yaw": 0, "width": 2.7, "length": 5 }, { "x": -29.2, "z": 4.4, "yaw": 20, "width": 2.5, "length": 3.2 },
+      { "x": 1, "z": 50.4, "yaw": 86, "width": 2.3, "length": 5 }, { "x": 4, "z": 50, "yaw": 70, "width": 2, "length": 3 }
+    ],
+    "crystals": {
+      "back": { "value": 45, "min": 10, "max": 180, "step": 5, "label": "Tinh thể mọc lại sau (s)" },
+      "ram": { "value": 6, "min": 1, "max": 20, "step": 0.5, "label": "Xe húc: sát thương cho mỗi m/s vượt ngưỡng đâm" },
+      "keep": { "value": 0.8, "min": 0.2, "max": 1, "step": 0.05, "label": "Húc vỡ thì xe giữ lại bao nhiêu tốc độ" },
+      "health": { "crystal-middle": 130, "crystal-southwest": 130, "crystal-south": 90, "crystal-southeast": 90, "crystal-east": 70, "crystal-west": 70, "crystal-crater": 70, "crystal-gate": 50, "crystal-tall": 40, "crystal-small": 30 }
+    },
+    "coast": {
+      "level": -2.4,
+      "lines": {
+        "WEST": [
+          [-13.4, -4.6], [-15.6, -4.2], [-17.8, -2.9], [-19.6, -0.6], [-21, 2], [-21.7, 5], [-22.1, 8], [-21.6, 11.2], [-21.3, 14.66], [-14.9, 14.55], [-14.6, 11.4],
+          [-15, 8.8], [-13.9, 6.4], [-13.2, 3.8], [-12.4, 1.6], [-12.3, -1.2]
+        ],
+        "SOUTH": [
+          [-7, -2.4], [-4.6, -2.6], [-2.2, -3.5], [0.6, -3.6], [3.2, -3.1], [5.6, -3.2], [8.2, -2.5], [10.6, -2.3], [13.2, -1.3], [15.8, -0.9], [18.2, 0.2],
+          [20.8, 1], [23.02, 1.93], [25.61, -4.83], [22.8, -5.6], [20.2, -6.7], [17.6, -7.2], [15, -8.4], [12.2, -9.2], [9.6, -9.7], [6.8, -10.3], [4.2, -9.9],
+          [1.4, -10.4], [-1.4, -10], [-4, -10.2], [-6.4, -9.5], [-8.4, -8.4], [-8, -5.4]
+        ],
+        "NORTHEAST": [
+          [13.5, 24.6], [13, 27.6], [14.2, 30.6], [15.2, 33.2], [17.6, 34.8], [20.4, 33.9], [22.6, 31.8], [25, 29.9], [28, 29.2], [30.8, 27.9], [32.9, 25.2],
+          [33.6, 22], [32.9, 18.8], [32.6, 15.35], [25.4, 15.35], [25.7, 18.4], [25.2, 21.2], [23.4, 23], [21.4, 22.8], [20.9, 21.34], [13.1, 21.34]
+        ]
+      },
+      "pits": ["WEST", "SOUTH", "NORTHEAST"],
+      "slopes": [
+        { "x": -18.15, "z": 12.06, "yaw": 1, "width": 8.2, "length": 5.39 }, { "x": 21.98, "z": -2.47, "yaw": 69, "width": 8.4, "length": 5.39 },
+        { "x": 17, "z": 23.89, "yaw": 180, "width": 9, "length": 5.39 }, { "x": 29, "z": 17.89, "yaw": 180, "width": 8.8, "length": 5.39 }
+      ],
+      "areas": [
+        [[57, -12], [56.6, -15.2], [50.7, -29.3], [41.4, -41.4], [29.3, -50.7], [15.2, -56.6], [0, -58.6], [-15.2, -56.6], [-29.3, -50.7], [-41.4, -41.4], [-50.7, -29.3], [-56.6, -15.2], [-57.2, -10.5]],
+        [[-19.7, -54.7], [-29.3, -50.7], [-41.4, -41.4], [-50.7, -29.3], [-56.6, -15.2], [-58.6, 0], [-56.6, 15.2], [-50.7, 29.3], [-41.4, 41.4], [-29.3, 50.7], [-25.3, 52.4]],
+        [[42.4, 40.2], [50.7, 29.3], [56.6, 15.2], [58.6, 0], [56.6, -15.2], [50.7, -29.3], [41.4, -41.4], [29.3, -50.7], [26, -52.1], [26.5, -4.4]],
+        [[0, 58.6], [15.2, 56.6], [29.3, 50.7], [34.5, 46.7], [-14.3, 15.4], [-55.2, 18.5], [-50.7, 29.3], [-41.4, 41.4], [-29.3, 50.7], [-15.2, 56.6]],
+        [[6.7, 57.7], [15.2, 56.6], [29.3, 50.7], [41.4, 41.4], [50.7, 29.3], [56.6, 15.2], [58.6, 0], [58.2, -3]],
+        [[0, 58.6], [6.4, 57.8], [12.6, 24.8], [12.4, 23.3], [10.5, 12.2], [-54.4, 20.6], [-50.7, 29.3], [-41.4, 41.4], [-29.3, 50.7], [-15.2, 56.6]],
+        [[16.7, 0.5], [1.5, -2.5], [0.8, -2.6], [-1, -2.6], [-10.8, 0], [-11.7, 2.2], [-12.7, 5.5], [-11.8, 31.2], [24.5, 15.4], [24.9, 8.6]],
+        [[-14.3, 20.1], [13.8, 20.4], [19.3, 20.4], [33.3, 5.7], [4.5, -2.3], [-9.3, 0.4], [-13.4, 7.5]],
+        [[15, 18.1], [2.6, -2.3], [-6.9, -1.5], [-11.2, -0.6], [-18.6, 52.2]],
+        [[8.2, 57.5], [10.3, 57.2], [-8.6, -4.3], [-25.3, -52.4], [-26.4, -51.9], [-11.6, -1.8]],
+        [[15.9, 2.8], [22, 21.9], [23.1, 22.1], [24.4, 20.4], [24.8, 18], [24.6, 16.5], [22.9, 2.8]],
+        [[21.7, -53.9], [15.2, -56.6], [0, -58.6], [-15.2, -56.6], [-29.3, -50.7], [-41.4, -41.4], [-50.7, -29.3], [-56.6, -15.2], [-58.6, 0], [-56.6, 15.2], [-50.7, 29.3], [-47.8, 33.2]],
+        [[56.8, 13.6], [58.6, 0], [56.6, -15.2], [54.8, -19.4], [8.5, 13.3], [30.2, 14.5]],
+        [[0, 58.6], [11.7, 57.1], [12.4, -0.2], [12.1, -0.8], [5.2, -2.2], [-13.7, 11.9], [-17.1, 55.8], [-15.2, 56.6]],
+        [[-8.9, 18.7], [15.9, 20.4], [24.1, 20.2], [14.5, 0.9], [6.8, -2], [-10, -1.4], [-12.3, 3.8], [-13.7, 11.1]],
+        [[58.5, -0.7], [56.6, -15.2], [50.7, -29.3], [41.4, -41.4], [29.3, -50.7], [15.2, -56.6], [0, -58.6], [-15.2, -56.6], [-29.3, -50.7], [-41.4, -41.4], [-48.5, -32.3], [19.4, -7.8], [20.2, -7.6]],
+        [[0, 58.6], [9.8, 57.3], [12.8, 11.8], [-8.4, -2.3], [-26.3, 52], [-15.2, 56.6]],
+        [[57.3, 9.7], [58.6, 0], [56.6, -15.2], [50.7, -29.3], [41.4, -41.4], [29.3, -50.7], [15.2, -56.6], [0, -58.6], [-15.2, -56.6], [-29.3, -50.7], [-41.4, -41.4], [-43, -39.4]],
+        [[0, 58.6], [15.2, 56.6], [29.3, 50.7], [41.4, 41.4], [44.7, 37.1], [29.4, 29.6], [22.4, 33.3], [-2.2, 58.3]],
+        [[57.2, 10.6], [58.6, 0], [56.6, -15.2], [50.7, -29.3], [41.9, -40.8], [25.4, -1.8], [19.6, 15.1]],
+        [[22.4, 20.4], [29.1, 4], [-3, -2.2], [-9.2, 0.6], [-13.1, 6.8], [-13.8, 12.7], [-14.4, 20], [17, 20.4]],
+        [[0, 58.6], [6.9, 57.7], [13, 15.4], [-17.3, 15.5], [-56, 16.7], [-50.7, 29.3], [-41.4, 41.4], [-29.3, 50.7], [-15.2, 56.6]]
+      ]
+    },
+    "shapes": {
+      "bridge": [{ "kind": "bridge", "yaw": 90, "width": 7, "length": 9.6, "height": 2.6, "thick": 0.6, "rampAngle": 24 }],
+      "arch": [{ "kind": "bridge", "yaw": 90, "width": 6.4, "length": 6.4, "height": 4.6, "thick": 0.6, "rampAngle": 24.5, "legs": 2 }],
+      "plate": [{ "kind": "ramp", "yaw": 90, "width": 4.6, "length": 8.4, "height": 1.4 }],
+      "gate-side": [{ "kind": "deck", "yaw": 90, "width": 7, "length": 25, "height": 4.6, "thick": 0.6, "x": 12.5 }, { "kind": "ramp", "yaw": 90, "width": 7, "length": 10.09, "height": 4.6, "x": -5.04 }, { "kind": "box", "width": 0.9, "length": 0.9, "height": 4, "x": 0.5, "z": -2.7 }, { "kind": "box", "width": 0.9, "length": 0.9, "height": 4, "x": 0.5, "z": 2.7 }, { "kind": "box", "width": 2.2, "length": 2, "height": 10.4, "x": 20.3, "z": -4.5, "blocksCamera": true }, { "kind": "box", "width": 2.2, "length": 2, "height": 10.4, "x": 20.3, "z": 4.5, "blocksCamera": true }, { "kind": "box", "width": 2, "length": 7, "height": 10.4, "x": 20.3, "base": 8.6 }],
+      "gate-north": [{ "kind": "deck", "yaw": 90, "width": 5.6, "length": 7.4, "height": 4.6, "thick": 0.6, "x": 7.39 }, { "kind": "ramp", "yaw": 90, "width": 5.6, "length": 10.09, "height": 4.6, "x": -1.35 }],
+      "barrier": [{ "kind": "box", "length": 1.2, "height": 1.65 }],
+      "barrier-arrows": [{ "kind": "box", "length": 1.2, "height": 1.65 }],
+      "barrier-screen": [{ "kind": "box", "length": 1.2, "height": 1.65 }],
+      "barrier-mark": [{ "kind": "box", "length": 1.2, "height": 1.65 }],
+      "oven": [{ "kind": "box", "width": 6.15, "length": 5.4, "height": 3, "x": 0.33, "blocksCamera": true }, { "kind": "box", "width": 6.5, "length": 5.5, "height": 5, "x": 1.05, "z": 0.45, "base": 3, "blocksCamera": true }, { "kind": "box", "width": 6, "length": 5.35, "height": 6.5, "x": 1.3, "z": 0.57, "base": 5, "blocksCamera": true }],
+      "washer": [{ "kind": "box", "width": 6.6, "length": 6.2, "height": 2.8, "blocksCamera": true }, { "kind": "box", "width": 6.7, "length": 6.55, "height": 4.6, "x": -0.75, "z": 0.42, "base": 2.8, "blocksCamera": true }, { "kind": "box", "width": 6.6, "length": 6.25, "height": 6.7, "x": -1, "z": 0.68, "base": 4.6, "blocksCamera": true }],
+      "crate-wood": [{ "kind": "box", "width": 2.7, "length": 2.7, "height": 2.7 }],
+      "crate-dark": [{ "kind": "box", "width": 3.9, "length": 3.9, "height": 3.9, "blocksCamera": true }],
+      "crate-large": [{ "kind": "box", "width": 5.4, "length": 4.6, "height": 4.6, "blocksCamera": true }],
+      "crate-orange": [{ "kind": "box", "width": 3.4, "length": 3.4, "height": 3.4 }],
+      "crate-green": [{ "kind": "box", "width": 2.4, "length": 2.4, "height": 2.2 }],
+      "crates-orange": [{ "kind": "box", "width": 3, "length": 3, "height": 5.6, "blocksCamera": true }],
+      "container-green": [{ "kind": "box", "width": 6.8, "length": 3.4, "height": 3.9, "blocksCamera": true }],
+      "container-orange": [{ "kind": "box", "width": 8.8, "length": 4, "height": 4.4, "blocksCamera": true }],
+      "crates-dark": [{ "kind": "box", "width": 4.2, "length": 4.2, "height": 3.9, "x": -2.1, "blocksCamera": true }, { "kind": "box", "width": 4.2, "length": 4.2, "height": 3.7, "x": 2.1, "blocksCamera": true }],
+      "stack-dark": [{ "kind": "box", "width": 4.8, "length": 4.8, "height": 6, "blocksCamera": true }],
+      "stack": [{ "kind": "box", "width": 2.4, "length": 2.4, "height": 2.4, "x": -1.2, "z": -0.4 }, { "kind": "box", "width": 2.4, "length": 2.4, "height": 2.4, "x": 1.2, "z": 0.4 }, { "kind": "box", "width": 2.4, "length": 2.4, "height": 4.8, "x": 0.1, "z": 0.1, "base": 2.4 }],
+      "crates-north": [{ "kind": "box", "width": 4.2, "length": 2.6, "height": 2.8, "x": -1.7 }, { "kind": "box", "width": 2.4, "length": 2.4, "height": 2.6, "x": 1.6, "z": 0.6 }],
+      "crates-long": [{ "kind": "box", "width": 1.7, "length": 2.6, "height": 2.6, "x": -2.5 }, { "kind": "box", "width": 3.6, "length": 2.6, "height": 2.9, "x": 0.15 }],
+      "crates-small": [{ "kind": "box", "width": 1.5, "length": 1.5, "height": 1.5, "x": -1.3, "z": -0.3 }, { "kind": "box", "width": 1.9, "length": 1.9, "height": 1.9, "x": 0.4 }],
+      "crates-tiny": [{ "kind": "box", "width": 1.6, "length": 1.6, "height": 1.6, "x": -0.9, "z": -0.4 }, { "kind": "box", "width": 1.7, "length": 1.7, "height": 1.7, "x": 0.75, "z": -0.35 }, { "kind": "box", "width": 1.7, "length": 1.7, "height": 1.7, "x": 0, "z": 0.95 }],
+      "crates-wall": [{ "kind": "box", "width": 2.2, "length": 2.2, "height": 2.2, "x": -1.1 }, { "kind": "box", "width": 2.2, "length": 2.2, "height": 4.2, "x": 1.1 }],
+      "barrel": [{ "kind": "pillar", "radius": 0.62, "height": 1.35 }],
+      "device": [{ "kind": "box", "width": 1.7, "length": 1.5, "height": 1.7 }],
+      "gadget": [{ "kind": "box", "width": 1.2, "length": 1, "height": 1.1 }],
+      "crystal-middle": [{ "kind": "pillar", "radius": 1.7, "height": 11, "blocksCamera": true }, { "kind": "pillar", "radius": 1.25, "height": 5.6, "x": -2.4, "z": 0.1 }, { "kind": "pillar", "radius": 1.3, "height": 6.4, "x": 2.5, "z": 0.2 }, { "kind": "pillar", "radius": 1.1, "height": 3.4, "x": -1, "z": -1.9 }, { "kind": "pillar", "radius": 1.1, "height": 3.4, "x": 1.2, "z": -1.8 }, { "kind": "pillar", "radius": 1.2, "height": 4, "x": 0, "z": 1.8 }],
+      "crystal-southwest": [{ "kind": "pillar", "radius": 1.75, "height": 11.4, "x": 0.1, "z": 0.3, "blocksCamera": true }, { "kind": "pillar", "radius": 1.1, "height": 4.4, "x": -2.2, "z": 0.5 }, { "kind": "pillar", "radius": 0.9, "height": 3.4, "x": 2, "z": -0.2 }, { "kind": "pillar", "radius": 0.9, "height": 2.4, "x": 0.4, "z": -1.7 }],
+      "crystal-south": [{ "kind": "pillar", "radius": 1.3, "height": 8.6, "x": -1.1, "z": 0.2 }, { "kind": "pillar", "radius": 1.2, "height": 6.8, "x": 1.3, "z": 0.2 }, { "kind": "pillar", "radius": 0.8, "height": 2.4, "x": 0.1, "z": -1.1 }],
+      "crystal-southeast": [{ "kind": "pillar", "radius": 1.6, "height": 9.2, "x": 0.5, "z": 0.1 }, { "kind": "pillar", "radius": 1.2, "height": 6.4, "x": -1.6, "z": 0.3 }, { "kind": "pillar", "radius": 1.1, "height": 3.8, "x": 2.1, "z": -0.1 }, { "kind": "pillar", "radius": 0.8, "height": 2.2, "x": 0.2, "z": -1.6 }],
+      "crystal-east": [{ "kind": "pillar", "radius": 1.3, "height": 7.6, "x": 0.3 }, { "kind": "pillar", "radius": 1, "height": 5, "x": -1.5, "z": 0.1 }, { "kind": "pillar", "radius": 0.8, "height": 2.8, "x": 1.7, "z": -0.2 }],
+      "crystal-west": [{ "kind": "pillar", "radius": 1.3, "height": 7.6, "x": -0.2 }, { "kind": "pillar", "radius": 0.9, "height": 4.6, "x": 1.5, "z": 0.1 }, { "kind": "pillar", "radius": 0.9, "height": 3.8, "x": -1.6, "z": -0.2 }],
+      "crystal-tall": [{ "kind": "pillar", "radius": 0.9, "height": 5.8 }, { "kind": "pillar", "radius": 0.7, "height": 2.9, "x": 0.95, "z": 0.1 }, { "kind": "pillar", "radius": 0.7, "height": 2.6, "x": -0.9, "z": -0.1 }],
+      "crystal-crater": [{ "kind": "pillar", "radius": 1.05, "height": 8, "x": 0.7 }, { "kind": "pillar", "radius": 0.9, "height": 4.6, "x": -0.9, "z": 0.1 }, { "kind": "pillar", "radius": 1, "height": 3, "x": 1.9, "z": -0.4 }],
+      "crystal-small": [{ "kind": "pillar", "radius": 0.75, "height": 4.2 }, { "kind": "pillar", "radius": 0.7, "height": 2.6, "x": 0.9, "z": -0.1 }, { "kind": "pillar", "radius": 0.6, "height": 2, "x": -0.85 }],
+      "crystal-gate": [{ "kind": "pillar", "radius": 1, "height": 5.4, "x": -1.6, "z": 0.2 }, { "kind": "pillar", "radius": 1, "height": 4.4, "x": 1.6 }],
+      "crate-gate": [{ "kind": "box", "width": 1.7, "length": 1.6, "height": 2, "x": 0, "z": -0.1 }],
+      "ice": [{ "kind": "pillar", "radius": 1, "height": 1.2 }]
+    },
+    "things": [
+      { "look": "bridge", "x": 12, "z": -5.75, "yaw": 55 }, { "look": "arch", "x": -14.5, "z": 27.9, "yaw": 47.8 },
+      { "look": "plate", "x": -9.95, "z": -2.6, "yaw": -76 }, { "look": "gate-side", "x": -38.2, "z": -10.05, "yaw": 150 },
+      { "look": "gate-side", "x": 39, "z": -10.85, "yaw": 31.5 }, { "look": "gate-north", "x": -27.32, "z": 50.31, "yaw": 151.5 },
+      { "look": "gate-north", "x": 30.34, "z": 48.55, "yaw": 32 }, { "look": "barrier", "x": -4.4, "z": -36, "yaw": -16, "wide": 5 },
+      { "look": "barrier", "x": 9, "z": -36.6, "yaw": 14, "wide": 5 }, { "look": "barrier", "x": 21.6, "z": -34.8, "yaw": -27, "wide": 4.8 },
+      { "look": "barrier", "x": 25.6, "z": -19.6, "yaw": 58, "wide": 5.6 }, { "look": "barrier", "x": 11.6, "z": -18.6, "yaw": 2, "wide": 3.2 },
+      { "look": "barrier", "x": 5.9, "z": -20, "yaw": -40, "wide": 3.6 }, { "look": "barrier", "x": 3.9, "z": -24.6, "yaw": -84, "wide": 5.6 },
+      { "look": "barrier", "x": -26, "z": -29.3, "yaw": 20, "wide": 4.2 }, { "look": "barrier", "x": -32.2, "z": -17, "yaw": 55, "wide": 9.4 },
+      { "look": "barrier-screen", "x": -22.2, "z": -3.6, "yaw": 54, "wide": 3 }, { "look": "barrier-screen", "x": -19.8, "z": -6.2, "yaw": 42, "wide": 3.4 },
+      { "look": "barrier-arrows", "x": -16.4, "z": -8.4, "yaw": 25, "wide": 4.2 }, { "look": "barrier-arrows", "x": -3.4, "z": -13.5, "yaw": 5, "wide": 4.4 },
+      { "look": "barrier-arrows", "x": 1.9, "z": -13.4, "yaw": -8, "wide": 4.6 }, { "look": "barrier-screen", "x": -11.7, "z": 9.8, "yaw": -90, "wide": 4.8 },
+      { "look": "barrier-screen", "x": -10.28, "z": 15.24, "yaw": -55, "wide": 5 }, { "look": "barrier-screen", "x": 6.6, "z": 21.6, "yaw": 31, "wide": 2.9 },
+      { "look": "barrier-screen", "x": 9.2, "z": 19.3, "yaw": 44, "wide": 2.8 }, { "look": "barrier-screen", "x": 10.9, "z": 15.6, "yaw": 70, "wide": 4.2 },
+      { "look": "barrier-screen", "x": 11.5, "z": 10.4, "yaw": -79, "wide": 4.8 }, { "look": "barrier-screen", "x": 17.6, "z": 9.2, "yaw": 40, "wide": 3.6 },
+      { "look": "barrier-arrows", "x": 29.6, "z": 2.2, "yaw": -48, "wide": 5.8 }, { "look": "barrier-mark", "x": -20, "z": 44.8, "yaw": -40, "wide": 4.4 },
+      { "look": "barrier", "x": -25.4, "z": 23.2, "yaw": 29, "wide": 4.8 }, { "look": "barrier", "x": 5.6, "z": 54.4, "wide": 4.2 },
+      { "look": "barrier", "x": 10.6, "z": 36.6, "yaw": -50, "wide": 3.8 }, { "look": "barrier-mark", "x": 26.4, "z": 39.4, "yaw": 37, "wide": 8.8 },
+      { "look": "barrier", "x": 26, "z": 33.4, "yaw": -14, "wide": 3 }, { "look": "crystal-middle", "x": 0, "z": 7.6 },
+      { "look": "crystal-southwest", "x": -20.6, "z": -31.4 }, { "look": "crystal-south", "x": 2.2, "z": -37 },
+      { "look": "crystal-southeast", "x": 27.6, "z": -28.9 }, { "look": "crystal-east", "x": 47.8, "z": 8.8 }, { "look": "crystal-west", "x": -45.5, "z": 9.4 },
+      { "look": "crystal-tall", "x": -32.6, "z": 32.6 }, { "look": "crystal-tall", "x": -14.8, "z": 46.4, "yaw": 40, "size": 0.95 },
+      { "look": "crystal-crater", "x": 1, "z": 36.8 }, { "look": "crystal-tall", "x": -24.1, "z": -1.2, "yaw": 50, "size": 0.85 },
+      { "look": "crystal-small", "x": 8.6, "z": -18.2 }, { "look": "crystal-small", "x": 22.6, "z": 18.9, "yaw": 30, "size": 0.8 },
+      { "look": "crystal-gate", "x": 36, "z": 32.6, "yaw": 30 }, { "look": "oven", "x": -32.1, "z": 14, "yaw": 24 },
+      { "look": "washer", "x": 36.8, "z": 10, "yaw": -38 }, { "look": "crate-large", "x": -15.2, "z": -29.9, "yaw": -18 },
+      { "look": "crates-orange", "x": -12.6, "z": -26, "yaw": -8 }, { "look": "crate-dark", "x": -9.2, "z": -25.4, "yaw": 8 },
+      { "look": "crate-wood", "x": -44.6, "z": 26.2, "yaw": 20 }, { "look": "crate-dark", "x": -41.3, "z": 24.6, "yaw": -24 },
+      { "look": "crate-green", "x": -23, "z": -11.2, "yaw": 12 }, { "look": "crate-orange", "x": -45.5, "z": -25.9, "yaw": -14 },
+      { "look": "gadget", "x": -46.1, "z": -23.7, "yaw": -14 }, { "look": "crates-tiny", "x": 46.5, "z": -24.4, "yaw": 20 },
+      { "look": "container-green", "x": 45.2, "z": 23.2, "yaw": 28 }, { "look": "stack", "x": 22.4, "z": 8.6, "yaw": 18 },
+      { "look": "crates-long", "x": -5.9, "z": 52, "yaw": -4 }, { "look": "crates-small", "x": -9.6, "z": 41.2, "yaw": 16 },
+      { "look": "crates-north", "x": 13.6, "z": 48.8, "yaw": 6 }, { "look": "barrel", "x": 12.6, "z": 50.75 },
+      { "look": "crate-wood", "x": 22.2, "z": 48.6, "yaw": 24, "size": 0.75 }, { "look": "crate-wood", "x": 15.7, "z": 41.9, "yaw": 14 },
+      { "look": "crate-green", "x": 18.1, "z": 42.5, "yaw": 14 }, { "look": "device", "x": 11.6, "z": -13, "yaw": 55 },
+      { "look": "crates-dark", "x": -31.57, "z": -48.61, "yaw": 213 }, { "look": "container-orange", "x": 21.37, "z": -53.98, "yaw": 158.4 },
+      { "look": "stack-dark", "x": 35.66, "z": -45.31, "yaw": 141.8 }, { "look": "crates-wall", "x": -58.59, "z": 6.57, "yaw": 276.4 },
+      { "look": "crate-wood", "x": 58.4, "z": 6.03, "yaw": 84.1 }, { "look": "crate-gate", "x": 36, "z": 32.6, "yaw": 30 }
+    ]
   }
 }

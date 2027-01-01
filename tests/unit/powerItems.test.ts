@@ -11,7 +11,7 @@ import {
   DEFENSE, FAN, KINDS, MOVE, POWERS, RAPID, SHACKLE, SLOTS, THUNDER, TRAP, powerOf, strikesAll, type PowerId, type ShieldSkill, type Tuning,
 } from '../../src/game/tuning';
 import { createWorld, stepWorld, type World } from '../../src/game/world';
-import { ALL_CARS, Stage, aimAt, count, flat, jupiter, mix, moon, spec, track, tuning, type Buttons } from './helpers';
+import { ALL_CARS, Stage, aimAt, count, flat, ice, jupiter, mix, moon, spec, track, tuning, type Buttons } from './helpers';
 import { FRIDGE, LAVABO, PAN, TOASTER, TOILET, boost, lost } from './nine';
 
 // The items that are not for one skill: every skill ready again in no time, and lightning or irons for everybody else. [I31] and so on
@@ -60,7 +60,7 @@ describe('items for the whole arena: when and where', () => {
     return found;
   }
 
-  it.each([track, moon, jupiter, mix])('[I31] on $name the first is announced after 10 s and then one every 20 s, on a pad, however many cars there are', (arena) => {
+  it.each([track, moon, jupiter, mix, ice])('[I31] on $name the first is announced after 10 s and then one every 20 s, on a pad, however many cars there are', (arena) => {
     for (const cars of [1, 4, 19]) expect(announced(arena, cars, 71).map(([t]) => t), `${cars}`).toEqual([10, 30, 50, 70]);
     // The items for the skills take nothing away from them, nor the other way round.
     expect(announced(arena, 4, 71, { skills: true }).map(([t]) => t)).toEqual([10, 30, 50, 70]);

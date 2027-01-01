@@ -7,7 +7,8 @@ luật mới. Bản 1.5: mỗi phòng ở một sân (mục 3.7). Bản 1.6: b�
 sét hay cùm giáng xuống mọi xe khác (cũng ở các mục đó). Bản 1.8: vòng xoáy của Bồn Cầu Khổng Lồ, khiên hất và giữ xe, và xe tàng hình
 (mục 3.2, 3.3, 3.5, 3.6). Bản 1.9: những lát bánh nổ của giáp bánh mì (mục 3.3, 3.5 và 8), không thêm gì vào đường truyền. Còn thiếu: chơi
 thử qua Internet với người ở xa. Bản 1.10
-(2026-12-31): vòng đấu (`rounds.md`), nên người vào giữa round thì xem tới round sau (mục 3.7).
+(2026-12-31): vòng đấu (`rounds.md`), nên người vào giữa round thì xem tới round sau (mục 3.7). Bản 1.11 (2027-01-01): tinh thể phá được (mục 3.2, 3.3
+và 5).
 
 Đọc kèm `car-handling.md` (luật lái), `skills.md` (skill, đạn, mìn) và `items.md` (vật phẩm rơi).
 
@@ -107,6 +108,9 @@ npm run host      # build game và server, rồi chạy. Mở địa chỉ mà n
   thêm một cờ. Vệ tinh đang rơi nằm trong danh sách vật phẩm, kèm người gọi.
 - Máu và giáp gửi theo phần trăm của một điểm, không giới hạn trên, vì bảng chỉnh số cho máu tới hàng trăm.
 - Người đã bị loại được gửi mọi cái bẫy, vì họ đang xem xe khác.
+- Tinh thể (`arenas.md` mục 3.15): danh sách những cụm **không còn nguyên**, mỗi cụm là số thứ tự và máu còn lại. Chỉ gửi khi đổi; không đổi thì tốn một bit.
+  Còn bao lâu thì nó mọc lại thì không gửi: chỉ server biết.
+- Băng trơn thì không gửi gì: máy nào cũng đọc từ `data/arenas.json`.
 
 ### 3.3 Ai quyết định
 
@@ -124,6 +128,7 @@ npm run host      # build game và server, rồi chạy. Mở địa chỉ mà n
 | Lát bánh nào của giáp bánh mì nổ, lúc nào, đẩy ai: giáp của mình cũng như của người khác | |
 | Xe mình chạm vào bẫy rơi; bom nổ vì hết giờ | Xe khác chạm vào bom; bom làm mất bao nhiêu máu |
 | Vũ khí nhặt của mình: bắn, nảy, nổ, hết đạn. Vệ tinh rơi ở tick nào, với mọi xe | Hai xe đổi cho nhau; ai được bùa dựng dậy |
+| Xe mình húc vỡ tinh thể rồi đi qua | Đạn, luồng phun, vụ nổ và xe khác làm tinh thể mất bao nhiêu máu, vỡ lúc nào; khi nào nó mọc lại |
 | Sét và cùm tới **mọi xe** ở tick nào, khiên có đỡ được không, xe khựng lại hay bị trói | Ai nhặt được món cả sân; sét làm mất bao nhiêu máu |
 
 Đã hạ gục thì không rút lại được, nên máy người chơi không bao giờ tự nói ai bị hạ. Tiếng nổ của quả bom cũng vậy: xe khác có chạm vào nó hay
@@ -234,10 +239,13 @@ Số bot của phòng chung (5) ở `server/battleRoom.ts`. Số chỗ (10), đ�
 | Quá 300 tin một giây | Server đóng kết nối đó |
 | Luật chơi gặp lỗi code giữa trận | Trận đó đóng, lỗi ghi vào cửa sổ server. Các phòng khác chạy tiếp |
 | Bảng chỉnh số đang mở, có số khác `data/` | Trận online dùng số trong `data/`, bảng bị ẩn |
-| `?arena=testTrack` | Không có phần chơi mạng: phòng chỉ có ở Mặt Trăng, Sao Mộc và Đảo Dung Nham |
+| `?arena=testTrack` | Không có phần chơi mạng: phòng chỉ có ở Mặt Trăng, Sao Mộc, Đảo Dung Nham và Vệ tinh Băng |
 | Mã phòng của một sân khác | Trang báo "Phòng này ở sân …", tự mở sân đó với mã đã điền sẵn. Link mời đã mang tên sân nên không gặp |
 | Xe rơi khỏi sân hở | Máy mình thấy xe rơi ngay, nhưng chờ server nói mới tính là bị hạ. Tin tới trễ thì xe rơi sâu thêm một chút trong mây |
 | Xe cháy trong dung nham | Bỏng và chậm là hiệu ứng như mọi hiệu ứng khác, người gây là −1 (không ai). Nguyên nhân mới `lava` trong tin `hurt` |
+| Đạn mình vừa làm vỡ tinh thể | Cụm đó còn đứng thêm một ping rồi mới vỡ. Đạn bắn theo trong lúc đó tắt trên nó, và server thì cho bay qua |
+| Mình tưởng đã húc vỡ tinh thể mà server nói chưa | Xe được kéo lại trước cụm. Cụm hiện ra lại |
+| Vào giữa trận khi vài cụm đã vỡ | Snapshot đầu tiên kể đủ. Không nghe tiếng vỡ của chuyện cũ |
 | Máy chủ khựng một lúc | Chạy bù tối đa 15 tick, phần còn lại bỏ. Máy người chơi tự chậm lại theo |
 
 ## 6. Phụ thuộc (Dependencies)
@@ -267,6 +275,8 @@ Số trong ngoặc vuông của tên test là tiêu chí tương ứng. "Đườ
 - **N8. Đọc đúng những gì đã ghi.** Hai đầu có cùng con số cho mọi gói tin.
 - **N9. Phòng.** Vào bằng chơi nhanh, mã và link; mỗi phòng ở một sân; đủ người; đổi xe; rời đi; rớt mạng rồi vào lại; khác bản; không có
   server. Vào giữa trận đang đánh, dù đúng lúc nào, thì thấy và nghe đủ mọi thứ đang diễn ra ngay từ khung hình đầu.
+- **N10. Tinh thể.** Mọi máy thấy đúng những cụm server còn giữ, nghe mỗi cụm vỡ đúng một lần, và không ai bị kéo lại vì một cụm đã mất. Người húc vỡ thì
+  thấy ngay và đi tiếp. Người vào sau thấy đúng hiện trạng.
 
 ## 8. Kết quả đo (2026-12-28)
 

@@ -9,7 +9,7 @@ import { placeCar } from '../../src/game/unstick';
 import { createWorld, stepWorld, type World } from '../../src/game/world';
 import { Host } from '../../src/net/host';
 import { buildNet } from '../../src/net/rules';
-import { count, jupiter, mix, moon, track, tuning } from './helpers';
+import { count, ice, jupiter, mix, moon, track, tuning } from './helpers';
 import { BAD, NetMatch } from './netplay';
 
 const { match: rules, stages } = tuning;
@@ -216,7 +216,7 @@ describe('the dome', () => {
     expect(b.world.domeRadius).toBe(moon.dome.sizes[0]);
   });
 
-  it.each([track, moon, jupiter, mix])('[R13] on $name everything is inside at first, and in the end there is room and an item in the middle', (arena) => {
+  it.each([track, moon, jupiter, mix, ice])('[R13] on $name everything is inside at first, and in the end there is room and an item in the middle', (arena) => {
     const { sizes } = arena.dome;
     expect(sizes).toHaveLength(stages.length);
     expect([...sizes].sort((a, b) => b - a)).toEqual(sizes);
@@ -224,7 +224,7 @@ describe('the dome', () => {
     for (const size of sizes.slice(1, 3)) expect(arena.pads.some((p) => fromMiddle(arena, p.x, p.z) < size - 3)).toBe(true);
   });
 
-  it.each([moon, jupiter, mix])('[R14] bots on $name know about it: with nobody shooting they are hardly ever outside, and every round ends in time', (arena) => {
+  it.each([moon, jupiter, mix, ice])('[R14] bots on $name know about it: with nobody shooting they are hardly ever outside, and every round ends in time', (arena) => {
     const tough = { ...tuning, cars: tuning.cars.map((c) => ({ ...c, hp: c.hp * 20 })) }; // so it is the dome that decides
     const w = createWorld(arena, tough, 3, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], 0, 'fight', true, true);
     const judge = (events: SimEvent[]) => referee(w, events, () => true, (i) => i, arena, tough);

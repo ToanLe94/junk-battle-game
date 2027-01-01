@@ -75,6 +75,101 @@ test('[R6] without its model Đảo Dung Nham is drawn in simple shapes: the lan
   expect(red - green).toBeGreaterThan(40);
 });
 
+test('[R6] without its model Vệ tinh Băng is drawn in simple shapes: the snow, and pits in it that hold no lava', async ({ page }) => {
+  const said: string[] = [];
+  page.on('console', (m) => m.text().includes('ice') && said.push(m.text()));
+  await page.route('**/ice-*.glb', (route) => route.fulfill({ status: 200, body: 'not a model' }));
+  await openStepped(page, 'arena=ice&bots=0');
+  expect(said).toHaveLength(1);
+  const { car, view } = await place(page, -18, 2, 0, 20); // in the western pit
+  expect(car.y).toBeCloseTo(-2.4, 5);
+  expect(view.triangles).toBeLessThan(MODEL);
+  const [[red, , blue]] = await pixels(page, [[-20, -2.4, 6]]); // to the left of the car, on the floor
+  expect(red - blue).toBeLessThan(10); // grey: lava would be red
+});
+
+test('[R19] whoever is down in a pit of Vệ tinh Băng loses nothing there, sees the way out, and drives up it', async ({ page }) => {
+  await openStepped(page, 'arena=ice&bots=0');
+  const { car } = await place(page, -18, 0, 0, 20);
+  expect(car.y).toBeCloseTo(-2.4, 5);
+  // Not one colour all over the picture: that would be the inside of a wall.
+  const count = new Map<string, number>();
+  for (const colour of await small(page)) count.set(`${colour.map((c) => c >> 3)}`, (count.get(`${colour.map((c) => c >> 3)}`) ?? 0) + 1);
+  expect(Math.max(...count.values()) / (160 * 90)).toBeLessThan(0.35);
+  const out = await page.evaluate(() => {
+    const game = window.game!;
+    game.hold('KeyW', true);
+    game.step(150);
+    game.hold('KeyW', false);
+    return game.state.cars[0];
+  });
+  expect(out).toMatchObject({ alive: true, hp: car.hp });
+  expect(out.z).toBeGreaterThan(16);
+  expect(out.y).toBeGreaterThan(-0.1);
+  await expect(page.locator('.hud')).not.toContainText('Tìm bờ thoải'); // that is for lava
+});
+
+test('[R22] a crystal of Vệ tinh Băng cracks under fire and breaks: one looks and shoots through where it was', async ({ page }) => {
+  await openStepped(page, 'arena=ice&bots=0');
+  const { car } = await place(page, 5, -38.5, -82 * DEG, 30); // 3 m in front of the edge of the one in the south
+  const away = await page.evaluate(() => window.game!.state.crystals.map((c) => c.hp));
+  const look = () => page.evaluate(() => { window.aimTo(2.2, 1.6, -37); window.game!.step(1); });
+  await look();
+  const spots: Point[] = [[2.6, 2.6, -37], [1.6, 4.2, -37.2], [2.4, 5.2, -37]];
+  const whole = await pixels(page, spots);
+  const fire = (until: number) => page.evaluate((until) => {
+    const game = window.game!;
+    game.hold('Mouse0', true);
+    for (let i = 0; i < 1200 && game.state.crystals[2].hp > until; i++) game.step(1, false);
+    game.hold('Mouse0', false);
+    game.step(1);
+    return game.state.crystals.map((c) => c.hp);
+  }, until);
+  const worn = await fire(0.3 * away[2]);
+  expect(worn[2]).toBeGreaterThan(0);
+  expect(worn[2]).toBeLessThan(0.3 * away[2]);
+  const left = await fire(0);
+  expect(left.map((hp, i) => hp === away[i])).toEqual(away.map((_, i) => i !== 2)); // that one, and no other
+  await page.evaluate(() => window.game!.step(150)); // until the splinters are gone
+  await look();
+  const gone = await pixels(page, spots);
+  for (const [i, colour] of gone.entries()) expect(Math.max(...colour.map((v, k) => Math.abs(v - whole[i][k]))), `${spots[i]}: ${whole[i]} → ${colour}`).toBeGreaterThan(25);
+  // And there is a way through.
+  const through = await page.evaluate(() => {
+    const game = window.game!;
+    game.hold('KeyW', true);
+    game.step(90);
+    game.hold('KeyW', false);
+    return game.state.cars[0];
+  });
+  expect(through.x).toBeLessThan(car.x - 7);
+});
+
+test('[R21] on the slick ice of Vệ tinh Băng the brakes hardly help, and everybody can see where it is', async ({ page }) => {
+  await openStepped(page, 'arena=ice&bots=0');
+  const stop = (x: number, z: number, yaw: number) => page.evaluate(([x, z, yaw]) => {
+    const game = window.game!;
+    game.place(0, x, z, yaw);
+    game.step(20);
+    game.hold('KeyW', true);
+    while (Math.hypot(game.state.cars[0].vx, game.state.cars[0].vz) < 8) game.step(1, false);
+    game.hold('KeyW', false);
+    const from = game.state.cars[0];
+    game.hold('KeyS', true);
+    while (Math.hypot(game.state.cars[0].vx, game.state.cars[0].vz) > 1) game.step(1, false);
+    game.hold('KeyS', false);
+    game.step(1);
+    const to = game.state.cars[0];
+    return Math.hypot(to.x - from.x, to.z - from.z);
+  }, [x, z, yaw] as const);
+  const [road, ice] = [await stop(-30, -18, 86 * DEG), await stop(-21, -17.8, 86 * DEG)];
+  expect(ice).toBeGreaterThan(1.8 * road);
+  // A patch is darker and bluer than the snow beside it.
+  await place(page, -24, -19, 80 * DEG, 20);
+  const [patch, snow] = await pixels(page, [[-14.5, 0, -18.5], [-15, 0, -12.2]]);
+  expect(snow[0] - patch[0], `${patch} against ${snow}`).toBeGreaterThan(35);
+});
+
 test('[R17] a car in the lava burns: it loses health, everybody sees the fire, and the lava flows', async ({ page }) => {
   await openStepped(page, 'arena=mix&bots=0');
   const { car } = await place(page, 1.5, 44, 180 * DEG, 60);
@@ -97,6 +192,7 @@ for (const [arena, name, x, z, yaw] of [
   ['moon', 'the Moon', -15.9, 25.4, 2.58], // under a bridge, which fades
   ['jupiter', 'Sao Mộc', 15.5, 39.5, 162 * DEG], // behind crates that do
   ['mix', 'Đảo Dung Nham', 12.8, 33.5, 150 * DEG], // a bridge, a river and half of the map in front of it
+  ['ice', 'Vệ tinh Băng', -22, -40, 30 * DEG], // behind crystals, which fade, and all of the map in front of it
 ] as const) {
   test(`[R7] ten cars in a fight on ${name} stay in the budget of the picture, and no shader is built on the way`, async ({ page }) => {
     await watchShaders(page);
@@ -245,6 +341,7 @@ for (const [arena, colour, x, z, yaw, least] of [
   ['moon', [23, 26, 38], -9.6, -21.7, 352 * DEG, 0.004], // blocks, crates, the washer and the fridge: 0.8%, and 0.1% without ink, for a few other things are as dark
   ['jupiter', [26, 17, 11], 14, 28, 0, 0.0015], // crates on the northern floor: 0.28%, and 0.01% without
   ['mix', [20, 22, 32], 20, -40, 20 * DEG, 0.004], // 0.78%, and 0.13% without: with much sky in the picture more is as dark
+  ['ice', [16, 28, 43], 30, -6, 20 * DEG, 0.006], // the washer and crates: 1.25%, and 0.31% without
 ] as const) test(`[R12] what stands in the arena has a line of ink around it: ${arena}`, async ({ page }) => {
   await openStepped(page, `arena=${arena}&bots=0&glow=0`);
   await place(page, x, z, yaw, 20);

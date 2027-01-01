@@ -84,7 +84,7 @@ down. About once a minute something golden comes down near the middle of the dom
 Rules and numbers: `design/systems/items.md` section 13, `data/gear.json`. When the dome begins to close in, and how much health cars have, are the
 first sliders of the tuning panel. They are for matches on this computer: a room on a server goes by `data/`.
 
-There are three arenas to choose from in the menu:
+There are four arenas to choose from in the menu:
 
 - **Mặt Trăng** (the Moon): a bowl full of household scrap, with a fence around it. Nobody can fall off.
 - **Sao Mộc** (Jupiter): seven decks in the clouds with bridges between them. Whoever falls off is out, and whoever pushed them last
@@ -92,6 +92,9 @@ There are three arenas to choose from in the menu:
 - **Đảo Dung Nham** (the lava island): moon dust, red sand and ice on one big rock in space, with rivers of lava through it. Whoever
   falls into the lava can still drive and shoot, but loses a tenth of their health every second until they find one of the nine places
   where the bank slopes down. Beyond the edge of the rock there is nothing.
+- **Vệ tinh Băng** (the ice moon): crystals as high as houses on a plain of ice with a fence around it, under a planet with rings. Three
+  pits are cut into the ice. Falling in does not hurt, but the walls are too steep to climb: four slopes of snow lead out. On the dark blue
+  patches the tyres do not hold. The crystals break when they are shot or rammed hard enough, and grow back after 45 seconds.
 
 The plain test track of the first milestones is at `?arena=testTrack`. If the game is slow, switch off the glow around the
 neon lights in the menu.
@@ -167,10 +170,11 @@ few minutes, for its pictures of the sky and the clouds):
 blender --background --factory-startup --python tools/arena/build.py -- moon --views none    # the Moon, Blender 4.5
 blender --background --factory-startup --python tools/arena/jupiter/build.py                 # Sao Mộc, Blender 5.3
 blender --background --factory-startup --python tools/arena/mix/build.py                     # Đảo Dung Nham, Blender 5.3, about a minute
+blender --background --factory-startup --python tools/arena/ice/build.py                     # Vệ tinh Băng, Blender 5.3
 ```
 
 That writes `assets/arenas/<id>.glb` for the game. For the Moon there is also `moon.blend` to look at in Blender, and without
-`--views none` pictures from four sides; for the other two `render.py` in the folder of their scripts makes both. An arena without a file is
+`--views none` pictures from four sides; for the other three `render.py` in the folder of their scripts makes both. An arena without a file is
 drawn as the simple shapes that cars bump into, so a new one can be driven before it is modelled. The unit tests fail when the
 model is out of date or does not match those shapes. `design/systems/arenas.md` has the rules for a layout, the budget and the
 steps for a new arena.

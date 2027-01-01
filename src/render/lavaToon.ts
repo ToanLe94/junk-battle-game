@@ -1,6 +1,4 @@
 import { ShaderStore } from '@babylonjs/core/Engines/shaderStore';
-import type { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
-import type { Eye } from './arenaLook';
 import { IN_THE_AIR } from './arenaToon';
 
 // The lava of an arena on a rock: plates of crust that swim in it with bright veins between them, and the falls where it runs over
@@ -95,19 +93,3 @@ void main(void) {
 
 ShaderStore.ShadersStore.junkLavaVertexShader = VERTEX;
 ShaderStore.ShadersStore.junkLavaFragmentShader = FRAGMENT;
-
-/** Lets the lava run, and what it lights flicker. */
-export class Molten {
-  private time = 0;
-  /** For whoever asked for less motion it stands still. */
-  calm = false;
-
-  constructor(private readonly moving: ShaderMaterial[]) {
-    this.update({ x: 0, y: 0, z: 0 }, 0);
-  }
-
-  update(_eye: Eye, dt: number): void {
-    if (!this.calm) this.time = (this.time + dt) % 3600;
-    for (const material of this.moving) material.setFloat('uTime', this.time);
-  }
-}

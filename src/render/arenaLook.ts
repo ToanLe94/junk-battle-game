@@ -8,6 +8,12 @@ export interface CarBox extends Pose {
   length: number;
 }
 
+/** Something in the arena that can break, by its place in the list of things: how much of it is left, from 1 to 0. At 0 it is gone. */
+export interface Worn {
+  thing: number;
+  left: number;
+}
+
 /** Where the camera is. */
 export interface Eye {
   x: number;
@@ -17,8 +23,8 @@ export interface Eye {
 
 /** What there is to see of an arena, whichever way it is drawn. */
 export interface ArenaLook {
-  /** Call before every picture, with whatever hides the player's car and all the cars there are to see. */
-  update(hiding: ReadonlySet<Solid>, cars: CarBox[], dt: number, eye: Eye): void;
+  /** Call before every picture, with whatever hides the player's car, all the cars there are to see, and everything that can break. */
+  update(hiding: ReadonlySet<Solid>, cars: CarBox[], dt: number, eye: Eye, worn: readonly Worn[]): void;
   /** Let lamps and neon tubes light up the air around them, if there are any. */
   setGlow(on: boolean): void;
   /** Hold still what moves and flickers by itself, for whoever asked for less motion. */

@@ -5,7 +5,7 @@ import { createWorld, stepWorld } from '../../src/game/world';
 import {
   aimPoint, buildCameraTuning, createRig, hidesCar, updateRig, viewDirection, type CameraRig, type RigTarget,
 } from '../../src/render/cameraRig';
-import { ALL_CARS, flat, isle, jupiter, mix, moon, newCar, openField, rafts, track, tuning } from './helpers';
+import { ALL_CARS, flat, ice, isle, jupiter, mix, moon, newCar, openField, rafts, track, tuning } from './helpers';
 
 const cam = buildCameraTuning();
 const still = { yaw: 0, pitch: 0 };
@@ -121,7 +121,7 @@ describe('camera', () => {
   });
 
   it('[R1] has all the room it needs behind everybody at the start, wherever that is, and nobody rolls away from there', () => {
-    for (const arena of [track, moon, jupiter, mix]) {
+    for (const arena of [track, moon, jupiter, mix, ice]) {
       const world = createWorld(arena, tuning, 1, ALL_CARS, 0, 'still', false);
       for (let i = 0; i < 180; i++) stepWorld(world, [], arena, tuning);
       arena.spawns.forEach(({ x, z, yaw }, i) => {

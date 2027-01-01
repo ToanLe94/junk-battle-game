@@ -571,7 +571,7 @@ Các bản có Nộ của chín xe được kiểm theo `skills.md` mục 9: S17
 - **I1. Rơi.** Báo ở giây 2, chạm đất ở giây 5, rồi mỗi 5 giây. Đợt đầu 4 món, sau đó 2, 5, 10 xe thì mỗi đợt 1, 2, 3 món, mỗi món một bệ.
   Nhặt hết thì đợt sau lại đủ 4; bẫy rơi và món cả sân đang nằm đó không làm đợt này rơi ít đi. Cứ 6 món đủ 6 loại; seed khác nhau thì thứ tự
   khác nhau.
-- **I2. Nằm chờ.** Mất sau 20 giây. Tắt rơi đồ thì không có món nào. Mọi bệ của cả ba sân còn trống ít nhất 3 m
+- **I2. Nằm chờ.** Mất sau 20 giây. Tắt rơi đồ thì không có món nào. Mọi bệ của cả bốn sân còn trống ít nhất 3 m
   xung quanh.
 - **I3. Nhặt.** Khi mép xe cách 1.5 m (±2 cm), không sớm hơn lúc chạm đất. Xe gần nhất được. Xe đã bị loại hay ở trên cầu thì không.
 - **I4. Hiệu lực.** Hồi chiêu về 0, mạnh lên đúng 600 nhịp. Nhặt lại thì đếm lại từ đầu, nhặt cấp nộ kia thì đổi sang cấp đó. Bị hạ
@@ -593,8 +593,8 @@ Các bản có Nộ của chín xe được kiểm theo `skills.md` mục 9: S17
 - **I16. Nộ Chùm của Bồn Cầu.** Sáu viên ra cùng một nhịp: một viên đúng chỗ ngắm, năm viên quanh nó, rộng 12°, cao bằng một phần ba. Giữ
   chuột thì mỗi giây một phát. Trúng 6 viên ở 6 m, 4 ở 11 m, 2 ở 20 m, 1 ở 44 m.
 - **I18. Bẫy rơi lúc nào, ở đâu.** Báo ở giây 12, rồi mỗi 12 giây; 2 và 5 xe thì mỗi đợt 1 cái, 6 và 10 xe thì 2 cái. Cứ 5 cái thì đủ 2 quả
-  bom và mỗi món trói một cái, seed khác nhau thì thứ tự khác nhau. Trên cả ba sân, chỗ rơi cách một xe không quá 30 m, cách bệ, chỗ xuất
-  phát, đầu cầu và mọi món đang nằm ít nhất 5 m, trống 2 m xung quanh và không có gì che bên trên. Tắt rơi đồ thì không có cái nào. Vật phẩm
+  bom và mỗi món trói một cái, seed khác nhau thì thứ tự khác nhau. Trên cả bốn sân, chỗ rơi cách một xe không quá 30 m, cách bệ, chỗ xuất
+  phát, đầu cầu và mọi món đang nằm ít nhất 5 m, trống 2 m xung quanh và không có gì che bên trên. Không cái nào rơi xuống khe băng. Tắt rơi đồ thì không có cái nào. Vật phẩm
   vẫn rơi nhiều như khi chưa có bẫy.
 - **I19. Bom hết giờ.** Nổ một lần, đúng 1 800 nhịp sau khi chạm đất. Xe có mép cách nó dưới 8 m mất 30 ST, xa hơn 1 cm thì không. Mọi xe
   trong vòng văng ra xa nó, xe nhẹ nhanh hơn xe nặng.
@@ -692,7 +692,8 @@ số ở phần `hazards` trong `data/items.json`.
   thì 1 cái, 6–10 xe thì 2 cái.
 - Bốc từ một túi năm cái: hai quả bom và mỗi món trói một cái, thứ tự ngẫu nhiên. Hết túi thì trộn túi mới.
 - Chỗ rơi: chọn ngẫu nhiên một xe còn sống, rồi một chỗ cách xe đó 8–30 m. Chỗ đó phải nằm trong vòm, trống 2 m xung quanh, không có gì che
-  bên trên, và cách ít nhất 5 m mọi bệ đáp, chỗ xuất phát, đầu cầu, cùng mọi món đang nằm trên sân.
+  bên trên, và cách ít nhất 5 m mọi bệ đáp, chỗ xuất phát, đầu cầu, cùng mọi món đang nằm trên sân. Không rơi xuống khe băng: nằm dưới đó thì
+  nó chặn đường lên.
 - Báo trước 3 giây như vật phẩm, nhưng màu đỏ (mục 10.7).
 
 ### 10.3 Bom Hẹn Giờ

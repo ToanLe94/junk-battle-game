@@ -30,6 +30,7 @@ type HandlingKnobs = HandlingData['drive']['knobs'] &
   HandlingData['wall']['knobs'] &
   HandlingData['ram']['knobs'] &
   HandlingData['skill']['knobs'] &
+  HandlingData['ice']['knobs'] &
   HandlingData['unstick']['knobs'];
 
 /** data/handling.json as plain numbers. Angles are already in radians. */
@@ -488,6 +489,8 @@ export interface Tuning {
   gear: Gear[];
   /** Do these rules have the last word? Not on a client in a match on a server: there nobody trades cars before the server has said so. */
   sure: boolean;
+  /** On such a client the car of its player, or else -1. */
+  self: number;
   match: MatchRules;
   stages: DomeStage[];
   cars: CarSpec[];
@@ -602,6 +605,7 @@ export function buildTuning(
     ...flatten(handlingData.wall.knobs),
     ...flatten(handlingData.ram.knobs),
     ...flatten(handlingData.skill.knobs),
+    ...flatten(handlingData.ice.knobs),
     ...flatten(handlingData.unstick.knobs),
   };
   handling.driftChargeAngle *= DEG;
@@ -662,7 +666,7 @@ export function buildTuning(
   });
 
   return {
-    handling, ticks, rules, drops, cars, items, hazardRules, powerRules, match, stages, supplyRules, goldRules, sure: true,
+    handling, ticks, rules, drops, cars, items, hazardRules, powerRules, match, stages, supplyRules, goldRules, sure: true, self: -1,
     boostTime: toTicks(itemsData.boost.knobs.duration.value),
     hazards: HAZARDS.map((id) => buildHazard(id, itemsData.hazards.kinds[id])),
     powers: POWERS.map((id) => buildPower(id, itemsData.powers.kinds[id])),

@@ -1,6 +1,7 @@
 import type { Arena } from './arena';
 import { createBot } from './bots';
 import { repair, type CarState } from './car';
+import { wholeCrystals } from './crystals';
 import type { SimEvent } from './events';
 import { armAtRandom } from './gear';
 import { nextRandom } from './rng';
@@ -135,7 +136,7 @@ function startRound(world: World, players: CarState[], modelOf: (i: number) => n
   match.start = world.tick + countdown;
   match.end = 0;
   match.scores.forEach((s, i) => Object.assign(s, { gained: 0, place: players.includes(world.cars[i]) ? 0 : -1 }));
-  Object.assign(world, { projectiles: [], mines: [], pools: [], pairs: [], items: [], bag: [], hazardBag: [], powerBag: [], supplyBag: [], goldBag: [] });
+  Object.assign(world, { projectiles: [], mines: [], pools: [], pairs: [], crystals: wholeCrystals(arena), items: [], bag: [], hazardBag: [], powerBag: [], supplyBag: [], goldBag: [] });
   // Nothing falls before the start.
   const { drops, hazardRules, powerRules, supplyRules, goldRules } = tuning;
   const [dropTime, hazardTime, powerTime, supplyTime, goldTime] =

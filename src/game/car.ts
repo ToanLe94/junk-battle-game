@@ -1,4 +1,4 @@
-import { covers, footing, groundAt, levelAt, solidsNear, solidsOn, touch, type Arena } from './arena';
+import { covers, footing, groundAt, levelAt, slickAt, solidsNear, solidsOn, touch, type Arena, type Solid } from './arena';
 import { has, strongest, stuck, type Effect } from './effects';
 import type { SimEvent } from './events';
 import { DT, approach, clamp, lerp, wrapAngle } from './math';
@@ -182,7 +182,11 @@ export function setModel(c: CarState, model: number, tuning: Tuning): void {
   Object.assign(c, { armor, weapon, ammo, charm, swap });
 }
 
-export function stepCar(c: CarState, input: CarInput, arena: Arena, tuning: Tuning, events: SimEvent[]): void {
+/** Does something solid give way to a car that runs into it at this speed? Then that drives on. */
+export type GivesWay = (solid: Solid, speed: number) => boolean;
+const never: GivesWay = () => false;
+
+export function stepCar(c: CarState, input: CarInput, arena: Arena, tuning: Tuning, events: SimEvent[], givesWay = never): void {
   const h = tuning.handling;
   const ticks = tuning.ticks;
   const spec = tuning.cars[c.model];
@@ -214,6 +218,7 @@ export function stepCar(c: CarState, input: CarInput, arena: Arena, tuning: Tuni
     vmax: rooted ? 0 : spec.topSpeed * Math.max(faster * slower, h.minSpeedMultiplier),
     accel: buff ? h.skillAccel : 1,
     rooted,
+    slick: slickAt(arena, c.x, c.z, c.y),
   };
   const height = rooted ? 0 : strongest(c, 'fly')?.amount ?? 0;
 
@@ -244,7 +249,7 @@ export function stepCar(c: CarState, input: CarInput, arena: Arena, tuning: Tuni
 
   // 9 and 10
   moveAndLand(c, height, arena, h, ticks, events);
-  hitStatics(c, spec, arena, h, events);
+  hitStatics(c, spec, arena, h, events, givesWay);
 
   if (c.boostTime > 0) c.boostTime--;
   if (c.boostWait > 0) c.boostWait--;
@@ -256,6 +261,8 @@ interface Modifiers {
   vmax: number;
   accel: number;
   rooted: boolean;
+  /** Its wheels are on slick ice. */
+  slick: boolean;
 }
 
 /** How fast the nose of a car that flies turns to where its driver aims, radians a second. */
@@ -284,7 +291,7 @@ function float(c: CarState, spec: CarSpec, throttle: number, { vmax, accel }: Mo
 
 /** Steps 3 to 7: everything that needs the wheels on the ground. */
 function driveOnGround(
-  c: CarState, spec: CarSpec, throttle: number, drift: boolean, { vmax, accel: skillAccel, rooted }: Modifiers,
+  c: CarState, spec: CarSpec, throttle: number, drift: boolean, { vmax, accel: skillAccel, rooted, slick }: Modifiers,
   h: Handling, ticks: HandlingTicks, events: SimEvent[],
 ): void {
   // 3. Split the velocity
@@ -316,7 +323,7 @@ function driveOnGround(
   // 5. Turn the nose
   let rate = lerp(spec.turnLow, spec.turnHigh, clamp(speed / spec.topSpeed, 0, 1)) * Math.min(1, speed / h.pivotSpeed);
   if (c.drifting) rate *= h.driftYawMultiplier;
-  if (slipping) rate *= h.slipSteer;
+  rate *= Math.min(slipping ? h.slipSteer : 1, slick ? h.iceSteer : 1);
   c.yaw += c.steer * rate * (u < -h.reverseThreshold ? -1 : 1) * DT;
   fx = Math.sin(c.yaw);
   fz = Math.cos(c.yaw);
@@ -328,23 +335,25 @@ function driveOnGround(
     spec.accel *
     skillAccel *
     (c.boostTime > 0 ? h.boostAccelMultiplier : 1) *
-    (slipping ? h.slipThrottle : 1);
+    Math.min(slipping ? h.slipThrottle : 1, slick ? h.iceThrottle : 1);
+  /** Ice takes most of the brakes, and the car rolls on for longer. */
+  const hold = slick ? h.iceBrake : 1;
   const total = Math.hypot(u, w);
   const reverseMax = vmax * h.reverseSpeedFraction;
   if (drift && !c.drifting && Math.abs(c.steer) <= h.driftSteerThreshold) {
-    u = approach(u, 0, h.handbrakeDecel * DT);
+    u = approach(u, 0, h.handbrakeDecel * hold * DT);
   } else if (throttle > 0 && u < -h.reverseThreshold) {
     // Slower than that it drives off at once. A slope pulls a parked car back a little every tick, and braking alone would never get it going.
-    u = Math.min(0, u + spec.brake * throttle * DT);
+    u = Math.min(0, u + spec.brake * hold * throttle * DT);
   } else if (throttle > 0 && total < vmax + 0.01) {
     // The 0.01 matters: a drifting car sits exactly at vmax, and a strict test would branch on rounding errors.
     u = Math.min(vmax, u + accel * throttle * (1 - h.accelFade * (total / vmax) ** 2) * DT);
   } else if (throttle < 0 && u > h.reverseThreshold) {
-    u = Math.max(0, u + spec.brake * throttle * DT);
+    u = Math.max(0, u + spec.brake * hold * throttle * DT);
   } else if (throttle < 0 && u > -reverseMax) {
     u = Math.max(-reverseMax, u + accel * h.reverseAccelFraction * throttle * DT);
   } else if (throttle === 0) {
-    u = approach(u, 0, h.coastDecel * DT);
+    u = approach(u, 0, h.coastDecel * hold * DT);
   }
   if (rooted) {
     const v = Math.hypot(u, w);
@@ -354,7 +363,7 @@ function driveOnGround(
   }
 
   // 7. Sideways grip. A drift gets part of the speed it scrubs off back.
-  const target = slipping ? h.slipGrip : c.drifting ? h.driftGrip : spec.classGrip;
+  const target = Math.min(slipping ? h.slipGrip : c.drifting ? h.driftGrip : spec.classGrip, slick ? h.iceGrip : Infinity);
   const recover = ((spec.classGrip - h.driftGrip) / h.gripRecoverTime) * DT;
   c.grip = target < c.grip ? target : approach(c.grip, target, recover);
   const before = Math.hypot(u, w);
@@ -440,14 +449,14 @@ function stopUnderDecks(c: CarState, before: number, arena: Arena, h: Handling):
 }
 
 /** Section 4.3: push the car out of walls and obstacles, slide along them, never hurt it. */
-export function hitStatics(c: CarState, spec: CarSpec, arena: Arena, h: Handling, events: SimEvent[]): void {
+export function hitStatics(c: CarState, spec: CarSpec, arena: Arena, h: Handling, events: SimEvent[], givesWay = never): void {
   const fromCentre = Math.hypot(c.x, c.z);
   const outside = fromCentre - (arena.radius - spec.radius);
   if (outside > 0) hitWall(c, -c.x / fromCentre, -c.z / fromCentre, outside, h, events);
   const feet = footing(arena, c.x, c.z, c.y, h.stepUpHeight);
   for (const s of solidsNear(arena, c.x, c.z)) {
     const hit = touch(s, c.x, c.z, feet, spec.radius, h.stepUpHeight, h.bodyHeight);
-    if (hit) hitWall(c, hit.nx, hit.nz, hit.depth, h, events);
+    if (hit && !givesWay(s, -(c.vx * hit.nx + c.vz * hit.nz))) hitWall(c, hit.nx, hit.nz, hit.depth, h, events);
   }
 }
 

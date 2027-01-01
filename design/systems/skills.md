@@ -257,7 +257,8 @@ Bốn xe có Nộ Cấp 2 là súng:
 | Bão Dao (Thớt) | 2 loạt cách nhau 0.25 giây, mỗi loạt 9 con dao × 8 ST, dàn ngang 30° mỗi bên | 26 m | 1.5 giây |
 | Súng Máy Bánh Mì (Lò Nướng Bánh) | 10 đợt trong 0.9 giây, mỗi đợt 2 lát × 4 ST, dàn ngang 20° mỗi bên | 50 m | 1.5 giây |
 
-- Bay thẳng, không rơi. Dừng ở thứ đầu tiên chạm phải: vật cứng, xe, mìn đang nằm, mép một cái vòm.
+- Bay thẳng, không rơi. Dừng ở thứ đầu tiên chạm phải: vật cứng, xe, mìn đang nằm, mép một cái vòm. Vật cứng là tinh thể của Vệ tinh Băng thì nó mất
+  máu như một chiếc xe (`arenas.md` mục 3.15).
 - Không bao giờ trúng xe mình.
 - Khi xét trúng đạn, xe là một hình trụ cao bằng xe thật, bán kính là bán kính va chạm cộng 0.25–0.4 m tùy súng (`thickness`).
 - Trong mô phỏng, đạn ra từ **trục xe**, không phải từ đầu nòng, nên dí mũi xe vào tường thì không bắn xuyên tường được.
@@ -339,6 +340,8 @@ xa nhất 39 m.
 
 - Lốc kéo cả chiếc xe đi, chứ không giảm ga của nó. Bản thường: chạy hết ga thì vẫn ra được. Bản có Nộ: đã ở giữa thì phải dùng skill di
   chuyển mới ra được.
+- Lốc không kéo xe xuyên qua vật cứng: bị rào, thùng hay vách chặn thì xe trượt dọc theo đó. (2026-12-31. Trước đó vài cái lốc cùng kéo thì lôi
+  được xe qua một rào bê tông.)
 - Xe bị bẫy khóa rồi thoát ra thì được miễn khống chế 2.5 giây. Còn đứng trong bẫy quá lúc đó thì bị khóa lần nữa.
 - Bẫy sắp nổ thì chập chờn trong giây cuối. Nổ trúng mọi xe địch trong tầm nổ, kể cả xe vừa bay lên.
 
@@ -903,6 +906,16 @@ Nộ (`items.md` 5.2).
 
 Không có chỗ nấp thì đạn nhanh lợi hẳn, đạn chậm thiệt hẳn: Bồn Cầu (120 m/s) lên đầu, Máy Giặt (50 m/s) xuống cuối. Đấu trường thật đều có
 chỗ nấp như Mặt Trăng, nên số được chỉnh theo Mặt Trăng. Nếu sau này có arena trống thì tăng tốc độ đạn của Máy Giặt trước.
+
+**Trên Vệ tinh Băng** (2027-01-01, có băng trơn và tinh thể phá được), 120 trận mỗi cặp, cạnh Mặt Trăng cùng phép đo:
+
+| | Bồn Cầu | Lavabo | Chảo | Thớt | Tủ Lạnh | Máy Giặt | Lò Vi Sóng | Lò Nướng | Nồi Cơm | Máy Xay |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Vệ tinh Băng | 51 | 56 | 52 | 44 | 50 | 48 | 56 | 40 | 43 | 60 |
+| Mặt Trăng | 53 | 44 | 53 | 54 | 51 | 47 | 52 | 46 | 44 | 57 |
+
+Lavabo mạnh lên, Thớt và Lò Nướng Bánh yếu đi. Khe băng không phải là lý do: xe nào cũng chỉ ở dưới đó 2.7–2.9% thời gian (đo ngày 2026-12-31).
+Chưa rõ vì sao, và chưa chỉnh số nào theo sân này.
 
 **Trên Sao Mộc** (2026-12-29, 160 trận mỗi cặp, 7 200 trận, trung bình 21 giây một trận), sau khi sân bỏ lan can cầu và rào mép sàn:
 

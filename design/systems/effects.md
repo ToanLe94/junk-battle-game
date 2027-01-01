@@ -1012,6 +1012,19 @@ Hình của đồ nhặt được: `src/render/gearLooks.ts` và `gearShapes.ts`
 - **Gen lại hai file** sau khi đo: `round-over` bản đầu chỉ có một tiếng gõ 0.2 giây, `gold-drop` bản đầu gần như chỉ có tiếng xì ở 8 kHz.
 - Chưa ai nghe. Nghe thử từng file bằng `tools/soundboard.html`.
 
+### 3.23 Tinh thể vỡ và băng trơn (2027-01-01)
+
+Luật ở `arenas.md` mục 3.14 và 3.15. Không gen âm mới, không tốn credit.
+
+| Chuyện | Hình | Tiếng |
+| --- | --- | --- |
+| Đạn trúng tinh thể | Vài mảnh băng nhọn bật ra, vết nứt trên thân cụm | Tiếng đạn trúng vật cứng của xe đó |
+| Cụm vỡ | Chớp trắng, vòng tỏa ra, mảnh băng xanh và tím văng theo cỡ cụm, sương lạnh. Cụm và bóng của nó biến mất, còn gốc thấp | `crystalBreak`: `ice-hit` hạ xuống ×0.6, to 1, nghe tới 130 m. `crystalDust`: `frost-burst` ×1.2, to 0.6, 90 m |
+| Cụm mọc lại | Hiện dần ra | Không |
+| Xe trượt ngang trên băng trơn, nhanh hơn 2.5 m/s | Bụi tuyết ở bánh | Tiếng bánh xe như thường |
+
+Mảnh băng là loại hạt `splinter` trong `particles.ts`. Vết nứt vẽ trong shader của sân (`cracks` trong `arenaToon.ts`).
+
 ## 4. Con số (Formulas)
 
 ### 4.1 Hình khối

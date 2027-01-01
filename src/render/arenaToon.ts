@@ -65,6 +65,9 @@ void main(void) {
   vec4 place = world * vec4(position, 1.0);
 #ifdef DEPTH
   gl_Position = uSunView * place;
+#ifdef BREAKS
+  if (uSeen[int(color.a * 255.0 + 0.5)] == 0.0) gl_Position = vec4(0.0, 0.0, 2.0, 1.0); // it is gone
+#endif
 #else
   // The matrix of the world only turns the numbers of the file back into metres, so it must not touch the normals.
   vNormal = normal;
@@ -83,7 +86,7 @@ void main(void) {
 #endif
 #endif
 #ifdef INK
-  place.xyz += extra.xyz * (2.0 * extra.w * vSeen * clamp(distance(cameraPosition, place.xyz) * 0.0011, 0.008, 0.16));
+  place.xyz += extra.xyz * (2.0 * extra.w * min(vSeen, 1.0) * clamp(distance(cameraPosition, place.xyz) * 0.0011, 0.008, 0.16));
 #endif
 #ifdef GLOW
   vColor = dot(normal, normal) < 0.1 ? extra.rgb : vec3(0.0);
@@ -121,7 +124,9 @@ vec2 crisp(vec2 light, float texels) {
 
 /**
  * What nature carved is `STONE`. Light catches in some of its edges, and the lava below heats it: `vUV` has how far an edge is
- * from here, in 2 metres, and how near the lava. The numbers are those of tools/arena/mix/look.py.
+ * from here, in 2 metres, and how near the lava. The numbers are those of tools/arena/mix/look.py. On `ICE` there is no lava, and
+ * the second number says how clear a thing is: crystals have light in them, so the shade takes less of their colour. They can break:
+ * the less is left of one, the more cracks run through it.
  */
 const THING_FRAGMENT = `
 precision highp float;
@@ -141,6 +146,19 @@ varying float vFoot;
 #endif
 ${SUNLIGHT}
 ${IN_THE_AIR}
+#ifdef ICE
+/** Cracks through a crystal, in broken lines: 1 on one of them. \`much\`: how far it has come, 0 to 1. */
+float cracks(vec3 at, float much) {
+  // They run straight for a while and then turn a corner.
+  vec3 bent = at + 1.3 * abs(fract(at.yzx * 0.43) - 0.5) + 0.5 * abs(fract(at.zxy * 1.1 + 0.3) - 0.5);
+  vec3 cell = vec3(dot(bent, vec3(0.83, 0.42, 0.36)), dot(bent, vec3(-0.38, 0.77, 0.51)), dot(bent, vec3(0.21, -0.52, 0.83))) * vec3(0.62, 0.55, 0.70);
+  vec3 off = abs(fract(cell) - 0.5);
+  vec3 wide = 0.006 + 0.026 * much + fwidth(cell);
+  vec3 line = 1.0 - smoothstep(wide * 0.5, wide, off);
+  // The first ones come from one side, the others later.
+  return max(line.x, max(line.y * step(0.33, much), line.z * step(0.66, much)));
+}
+#endif
 void main(void) {
   float gone = 0.0;
 #ifdef FOOT
@@ -192,8 +210,15 @@ void main(void) {
     float rim = 2.0 * vUV.x + 0.03 * sin(vPlace.x * 3.1 + vPlace.y * 2.3) * sin(vPlace.z * 2.7 - vPlace.y * 1.9);
     color = mix(color, vec3(0.93, 0.98, 1.0), 0.8 * (1.0 - smoothstep(0.045, 0.095 + fwidth(rim), rim)));
 #endif
-    color *= mix(mix(shade, MID, light.x), BRIGHT, light.y);
-#ifdef STONE
+    vec3 tone = mix(mix(shade, MID, light.x), BRIGHT, light.y);
+#ifdef ICE
+    tone = mix(tone, vec3(0.94, 0.99, 1.0), 0.45 * vUV.y);
+#endif
+    color *= tone;
+#ifdef ICE
+    if (vSeen > 1.01 && vUV.y > 0.5) color = mix(color, vec3(0.95, 1.0, 1.0), 0.9 * cracks(vPlace, vSeen - 1.0));
+#endif
+#if defined(STONE) && !defined(ICE)
     float warm = vUV.y * (0.88 + 0.12 * sin(uTime * 1.7 + vPlace.x * 0.6) * sin(uTime * 1.1 + vPlace.z * 0.7));
     color = mix(color, color * vec3(0.98, 0.68, 0.56), 0.75 * smoothstep(0.02, 0.40, warm));
     color = mix(color, vec3(0.722, 0.263, 0.110), 0.72 * smoothstep(0.25, 0.85, warm));
@@ -211,6 +236,7 @@ void main(void) {
  * The ground. Where the sun reaches it is worked out once (`BAKE`), into a picture of its own. `DECKS` is for floors that are
  * built: every corner has a colour, and in the last part of it what the floor is made of, from 0 to 3: steel plates, a grate,
  * paint, or something else. On a `ROCK` a corner knows what the shade there leaves of a colour, and how much light of lava it gets.
+ * With `GLOSS` there is slick ice on it: `uStains` says where. The sky shines in that, in bands that move with the camera.
  */
 const GROUND_VERTEX = `
 precision highp float;
@@ -317,6 +343,21 @@ void main(void) {
 #else
   color *= mix(mix(SHADE, MID, light.x), BRIGHT, light.y);
 #endif
+#ifdef GLOSS
+  float slick = texture2D(uStains, spot).r;
+  if (slick > 0.01) {
+    vec3 way = normalize(cameraPosition - vPlace);
+    // Where a mirror would show the sky: higher up near the camera, close to the horizon far away. The ice is not quite flat.
+    vec2 sky = way.xz / max(way.y, 0.08) + 0.10 * sin(vPlace.zx * vec2(0.9, 1.3)) + 0.05 * sin(vPlace.xz * vec2(2.9, 2.3));
+    float band = fract(dot(sky, vec2(0.34, 0.29)) + 0.5) - 0.5;
+    float w = fwidth(band) + 0.004;
+    w = w > 0.4 ? 0.004 : w;
+    float streak = smoothstep(0.085 + w, 0.085 - w, abs(band)) + smoothstep(0.022 + w, 0.022 - w, abs(band - 0.15));
+    float low = pow(1.0 - clamp(way.y, 0.0, 1.0), 4.0);
+    color = mix(color, vec3(0.62, 0.84, 0.96), slick * 0.55 * low);
+    color = mix(color, vec3(0.86, 0.97, 1.0), slick * (0.20 + 0.16 * light.x) * min(streak, 1.0));
+  }
+#endif
 #if defined(DECKS) || defined(ROCK)
   color = airy(color, vPlace);
 #endif
@@ -381,7 +422,7 @@ export interface ArenaMaterialOptions {
   across?: number;
   /** What lies on the ground, too small for its own picture: a tile that repeats. In an arena that is built: the dirt on everything. */
   dust?: BaseTexture;
-  /** Broad stains on built floors, for all of the arena. */
+  /** For all of the arena: broad stains on built floors, or where the ice is slick. */
   stains?: BaseTexture;
   /** Where the sun sees everything from, and what it sees. */
   sunView?: Matrix;

@@ -1,5 +1,5 @@
 import { aimOf } from '../game/aim';
-import type { Arena } from '../game/arena';
+import { slickAt, solidAt, type Arena } from '../game/arena';
 import type { CarState, SlotState } from '../game/car';
 import { STEADY } from '../game/damage';
 import { culprit, hides, strongest, type Effect } from '../game/effects';
@@ -56,6 +56,10 @@ const LIT = 0.3;
 const STROBE = 0.4;
 /** No more shots than this are laid out on the roof. */
 const HAND = 9;
+/** What a crystal is made of, and the snow that flies off it. On slick ice a car that slides sideways faster than this (m/s) throws up what is left of that. */
+const SHARDS = ['#b9f6f6', '#4fd3e4', '#ad74ea', '#dff6fc', '#8783f0'];
+const SNOW = ['#f4fbff', '#d5edf7'];
+const SKID = 2.5;
 /** How much of its pressure shows at a gun that is about to let go of a cone, before anybody has pressed the button. */
 const PRIMED = 0.18;
 /**
@@ -347,6 +351,15 @@ export class BattleView {
     this.gear.tickOn(stand, tuning, turn);
     if (hides(c, stand.own)) return; // no smoke gives it away
     if (c.grounded && turn % 2 === 0) {
+      const aside = Math.abs(c.vx * Math.cos(c.yaw) - c.vz * Math.sin(c.yaw));
+      if (aside > SKID && slickAt(this.arena, c.x, c.z, c.y)) {
+        for (const side of [-1, 1]) {
+          fx.add('smoke', {
+            ...at(side * size.width * 0.42, 0.2, -size.length * 0.36), vx: c.vx * 0.6 + fx.random(-1, 1), vy: fx.random(0.8, 2), vz: c.vz * 0.6 + fx.random(-1, 1),
+            size: fx.random(0.3, 0.3 + 0.06 * Math.min(aside, 9)), life: fx.random(0.25, 0.45), color: fx.pick(SNOW),
+          });
+        }
+      }
       for (const side of c.drifting ? [-1, 1] : []) {
         fx.add('smoke', {
           ...at(side * size.width * 0.42, 0.25, -size.length * 0.38),
@@ -444,8 +457,15 @@ export class BattleView {
       case 'shot':
         this.muzzle(world, e, views[e.car], tuning);
         break;
-      case 'spark':
-        this.shotOf(e.shot, e.model, tuning, e.thing)?.hitWall(fx, { ...e, id: e.shot }, fx.surface(e, { x: e.dx, y: e.dy, z: e.dz }));
+      case 'spark': {
+        const away = fx.surface(e, { x: e.dx, y: e.dy, z: e.dz });
+        this.shotOf(e.shot, e.model, tuning, e.thing)?.hitWall(fx, { ...e, id: e.shot }, away);
+        const solid = solidAt(this.arena, e.x, e.y, e.z);
+        if (solid && this.arena.crystals.all.some(({ thing }) => thing === solid.thing)) fx.spray('splinter', e, away, 3, SHARDS, { speed: 6, up: 3, size: 0.5, life: 0.6 });
+        break;
+      }
+      case 'shattered':
+        this.shatter(e);
         break;
       case 'spent':
         this.shotOf(e.shot, e.model, tuning, e.thing)?.spent(fx, { ...e, id: e.shot }, { x: e.dx, y: e.dy, z: e.dz });
@@ -766,6 +786,25 @@ export class BattleView {
     fx.hoop(at, 10, CLOUD[0], 0.55, UP);
     fx.burst('smoke', at, 9, CLOUD, { speed: 3, up: 5, size: 6.5, life: 1.3 });
     fx.burst('smoke', at, 14, CLOUD, { speed: 13, up: 9, size: 4.5, life: 1.1 });
+  }
+
+  /** A crystal breaks all the way up, and what it was made of rains down. */
+  private shatter({ x, y, z, crystal }: Of<'shattered'>): void {
+    const { fx } = this;
+    const { radius, height } = this.arena.crystals.all[crystal];
+    const wide = 0.5 * radius;
+    fx.flash({ x, y: y + 1.6, z }, 3 + 1.4 * radius, '#ffffff', 0.12);
+    fx.ring({ x, y, z }, 2.4 * radius + 2, '#bfeeff', 1.2, 0.45);
+    fx.hoop({ x, y: y + 0.1, z }, 2 * radius + 2, '#ffffff', 0.35);
+    for (let up = 0.5; up < height; up += 1.3) {
+      const size = (0.9 + 0.35 * radius) * (1 - (0.45 * up) / height);
+      for (let i = 0; i < 2; i++) {
+        const at = { x: x + fx.random(-wide, wide), y: y + up, z: z + fx.random(-wide, wide) };
+        fx.burst('splinter', at, 4, SHARDS, { speed: 5 + 1.3 * radius, up: 7, size, life: 1.8 });
+      }
+    }
+    fx.burst('smoke', { x, y: y + 0.6, z }, 10, SNOW, { speed: 4 + radius, up: 3, size: 1 + 0.5 * radius, life: 0.8 });
+    fx.glints({ x, y: y + 0.4 * height, z }, 14, ['#ffffff', '#b9f6f6', '#ecc6fc'], { reach: 1.5 * radius, size: 1.1, life: 0.55 });
   }
 
   private explode(at: Point, color: string): void {

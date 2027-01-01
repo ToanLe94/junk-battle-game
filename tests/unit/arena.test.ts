@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import arenas from '../../data/arenas.json';
 import {
-  BOTTOM, REACH, buildArena, castRay, covers, groundAt, isSolidAt, levelAt, march, overlap, solidsNear, solidsOn, terrainAt, touch, type Arena, type Solid,
+  BOTTOM, REACH, buildArena, castRay, covers, groundAt, holeAt, isSolidAt, levelAt, march, overlap, solidsNear, solidsOn, terrainAt, touch, type Arena, type Solid,
 } from '../../src/game/arena';
 import type { CarInput, CarState } from '../../src/game/car';
 import { control } from '../../src/game/effects';
 import { DEG } from '../../src/game/math';
 import { MOST_THINGS } from '../../src/render/arenaToon';
-import { ALL_CARS, drive, jupiter, mix, moon, newCar, openField, random, step, timeUntil, track, tuning } from './helpers';
+import { ALL_CARS, drive, ice, jupiter, mix, moon, newCar, openField, random, step, timeUntil, track, tuning } from './helpers';
 
 // What cars drive on and hit, in every arena: design/systems/car-handling.md, sections 3.11 and 7. [R1] to [R3] are
-// criteria in design/systems/arenas.md, section 7. Floors in the air and the bridges between them: abyss.test.ts. Lava: lava.test.ts.
+// criteria in design/systems/arenas.md, section 7. Floors in the air and the bridges between them: abyss.test.ts. Lava: lava.test.ts. Pits: pits.test.ts.
 
 const { stepUpHeight, bodyHeight } = tuning.handling;
-const ARENAS = [track, moon, jupiter, mix];
+const ARENAS = [track, moon, jupiter, mix, ice];
 
 /** Places all over an arena, the same ones every run. */
 function* places(arena: Arena, count: number): Generator<{ x: number; z: number }> {
@@ -28,7 +28,7 @@ function* places(arena: Arena, count: number): Generator<{ x: number; z: number 
 /** A point in the axes of a solid: `along` metres ahead of its middle and `across` to its right. */
 const from = (s: Solid, along: number, across = 0) => ({ x: s.x + s.sin * along + s.cos * across, z: s.z + s.cos * along - s.sin * across });
 const ofKind = (arena: Arena, kind: Solid['kind']) => arena.solids.filter((s) => s.kind === kind);
-const thingsOf = (arena: Arena): { look: string }[] => (arena === track ? [] : arenas[arena.id as 'moon' | 'jupiter' | 'mix'].things);
+const thingsOf = (arena: Arena): { look: string }[] => (arena === track ? [] : arenas[arena.id as 'moon' | 'jupiter' | 'mix' | 'ice'].things);
 const lookOf = (arena: Arena, s: Solid) => thingsOf(arena)[s.thing]?.look ?? '';
 
 describe('the bare ground', () => {
@@ -288,8 +288,8 @@ describe.each(ARENAS)('$name', (arena) => {
       for (let along = -0.5; along <= 0.5; along += 0.1) {
         for (const across of [-0.5, 0, 0.5]) {
           const { x, z } = from(deck, along * deck.length, across * deck.width);
-          // The end of a bridge over lava lies on the bank. Under that there is room for nobody, and it is as solid as a wall.
-          if (arena.lava && terrainAt(arena, x, z).y > arena.lava.level) {
+          // The end of a bridge over lava or a pit lies on the bank. Under that there is room for nobody, and it is as solid as a wall.
+          if (arena.lava ? terrainAt(arena, x, z).y > arena.lava.level : holeAt(arena, deck.x, deck.z) && !holeAt(arena, x, z)) {
             expect(deck.base - terrainAt(arena, x, z).y).toBeLessThan(bodyHeight);
             continue;
           }
@@ -326,19 +326,20 @@ describe.each(ARENAS)('$name', (arena) => {
       const top = from(r, r.length / 2 + 0.01);
       return decks.some((d) => covers(d, top.x, top.z) && Math.abs(d.height - r.height) < 1e-9);
     });
-    // Two for every bridge. Only the test track has a ramp to jump from.
-    expect([joined.length, ramps.length]).toEqual(arena === track ? [4, 5] : [6, 6]);
+    // Two for every bridge. The test track has a ramp to jump from. On the ice there is one as well, two bridges and four gates with a
+    // slope on this side of the fence, and four slopes that lead out of the pits.
+    expect([joined.length, ramps.length]).toEqual(arena === track ? [4, 5] : arena === ice ? [8, 8 + 1 + 4] : [6, 6]);
   });
 
   it('[R1] starts everybody equally far from the middle, facing it, on free ground', () => {
     expect(arena.spawns).toHaveLength(10);
-    const far = new Map([[track, 48], [moon, 46], [jupiter, 42], [mix, 45]]).get(arena)!;
+    const far = new Map([[track, 48], [moon, 46], [jupiter, 42], [mix, 45], [ice, 45]]).get(arena)!;
     for (const s of arena.spawns) {
       const { x, z, yaw } = s;
       expect(Math.hypot(x, z)).toBeCloseTo(far, 9);
-      // On floors in the air, and between rivers of lava, it is turned a little, to where there is a road.
+      // On floors in the air, between rivers of lava and beside pits it is turned a little, to where there is a road.
       const inwards = -(x * Math.sin(yaw) + z * Math.cos(yaw)) / far;
-      expect(inwards).toBeGreaterThan(arena.abyss ? Math.cos(66 * DEG) : 1 - 1e-9);
+      expect(inwards).toBeGreaterThan(arena.abyss || arena.coast ? Math.cos(66 * DEG) : 1 - 1e-9);
       const y = levelAt(arena, x, z);
       expect(overlap(arena, x, z, y, 1.5, stepUpHeight, bodyHeight)).toBeLessThan(0);
       for (const other of arena.spawns) if (other !== s) expect(Math.hypot(other.x - x, other.z - z)).toBeGreaterThan(20);

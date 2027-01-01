@@ -1,5 +1,6 @@
 import type { Arena } from './arena';
 import type { CarState } from './car';
+import { shake } from './crystals';
 import { blame, forceOf, hurt, type Harm, type Point } from './damage';
 import { slow } from './effects';
 import type { SimEvent } from './events';
@@ -26,6 +27,7 @@ export function blast(
 ): void {
   const { area, splash, push, lift, slip, slow: share, slowTime, launch: high, fade = 0 } = impact;
   const force = forceOf(world.cars[by], tuning);
+  shake(world, at, by, impact, arena, tuning, events);
   for (const c of world.cars) {
     if (!c.alive || c.id === by || c === spared) continue;
     const { radius, mass, size } = tuning.cars[c.model];
