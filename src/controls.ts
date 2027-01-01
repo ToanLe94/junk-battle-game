@@ -132,6 +132,10 @@ export class Controls {
     this.on.key(code);
   }
 
+  isHeld(code: string): boolean {
+    return this.active && this.held.has(code);
+  }
+
   /** Input for one simulation tick, apart from where the guns point. A quick tap still counts for one tick. */
   drive(): CarInput {
     const input = neutralInput();

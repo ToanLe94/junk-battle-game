@@ -170,7 +170,7 @@ describe.concurrent('playing', () => {
   it('[N2] what a player does happens on the server, and the others see it', async () => {
     const a = await join({ to: 'new', bots: 0 });
     const c = await join({ to: 'code', code: a.code });
-    await play([a, c], 0.5);
+    while (!a.world.match!.round || a.world.tick < a.world.match!.start + 5) await play([a, c], 0.2); // the cars wait for the start of the round
     const from = { ...a.world.cars[a.me] };
     await play([a, c], 1.2, (m) => ({ ...neutralInput(m.world.cars[m.me].yaw, 0), ...(m === a ? { throttle: 1, move: true } : {}) }));
     const mine = a.world.cars[a.me];
@@ -231,7 +231,7 @@ describe.concurrent('playing', () => {
     const b = await join({ to: 'code', code: a.code }, 'Bình');
     b.choose(tuning.cars.findIndex((c) => c.id === 'pan'));
     await play([a, b], 0.3);
-    expect(tuning.cars[a.world.cars[b.me].model].id).toBe('toilet'); // from the next start on
+    expect(tuning.cars[a.world.cars[b.me].model].id).toBe('pan'); // at once, as long as the cars wait for the start
     b.leave();
     await play([a], 0.3);
     expect(a.names.filter(Boolean)).toEqual(['An']);

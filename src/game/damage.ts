@@ -9,14 +9,14 @@ import type { Tuning } from './tuning';
 /**
  * `blast` is anything that goes off, `cone` what comes out of the front of a car, `stab` a knife from a trap, `grind` a shield that
  * hurts whoever comes close. `fall` is the abyss below an arena, `lava` what runs through one, `bomb` one from the sky, `thunder` the
- * lightning that somebody has picked up.
+ * lightning that somebody has picked up, `dome` what waits outside of the one that closes in.
  */
-export type Harm = 'shot' | 'mine' | 'blast' | 'ram' | 'thing' | 'burn' | 'cone' | 'stab' | 'grind' | 'fall' | 'bomb' | 'thunder' | 'lava';
+export type Harm = 'shot' | 'mine' | 'blast' | 'ram' | 'thing' | 'burn' | 'cone' | 'stab' | 'grind' | 'fall' | 'bomb' | 'thunder' | 'lava' | 'dome';
 
 /** Whatever hurts all the time bites once in so many ticks. */
 export const BITE = toTicks(0.5);
 /** And this is what does. It takes a little many times over, so nobody is told about every single time. */
-export const STEADY: ReadonlySet<Harm> = new Set<Harm>(['burn', 'cone', 'grind', 'lava']);
+export const STEADY: ReadonlySet<Harm> = new Set<Harm>(['burn', 'cone', 'grind', 'lava', 'dome']);
 
 export interface Point {
   x: number;
@@ -88,6 +88,13 @@ export function stepBurn(c: CarState, tick: number, tuning: Tuning, events: SimE
 
 /** Who gets the credit if this car goes out now: the last one that hurt it or pushed it to the edge, if that was not too long ago, or -1. */
 const creditFor = (c: CarState): number => (c.hitTime > 0 ? c.hitBy : -1);
+
+/** The dome takes health away whatever a car has around itself. Whoever has pushed it out there keeps the credit. */
+export function sear(c: CarState, amount: number, events: SimEvent[]): void {
+  if (!c.alive || c.hp <= 0 || amount <= 0) return;
+  events.push({ type: 'hurt', car: c.id, by: -1, how: 'dome', amount, x: c.x, y: c.y + 1, z: c.z });
+  c.hp -= Math.min(c.hp, amount);
+}
 
 /** Nobody comes back from that far below an arena, and no shield helps. */
 export function dropOuts(cars: CarState[], tuning: Tuning, events: SimEvent[]): void {

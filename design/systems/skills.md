@@ -118,7 +118,7 @@ Các lựa chọn cũ của luật chung và của Bồn Cầu, vẫn như vậy
 | Vòng hồi chiêu trên ô skill | Màn tối rút dần lên, kèm số giây | Vẽ vòng quay làm trình duyệt khựng tới 0.2 giây ở lần dùng đầu tiên |
 | Bot | Bot đánh trả là mặc định, và lần lượt lấy đủ mười xe. "Đứng yên" vẫn có trong menu | Khiên và chạy nhanh chỉ đáng dùng khi có kẻ bắn mình |
 | Mở menu | Cả trận đứng yên cho tới khi bấm chơi. Khi chơi mạng thì không dừng được: xe đứng yên và vẫn bị bắn | Để trận chạy thì bot hạ người đang đọc menu |
-| Sân thử | Bị hạ thì 3 giây sau trở lại, ở điểm xuất phát xa các xe khác nhất. Đổi xe thì được xe mới nguyên | Chỉ để thử. Mốc 4 thay bằng luật round |
+| Sân thử | Bị hạ thì 3 giây sau trở lại, ở điểm xuất phát xa các xe khác nhất. Đổi xe thì được xe mới nguyên | Chỉ còn trong "Luyện tập". Vòng đấu có luật riêng: `rounds.md` |
 
 ## 1. Tổng quan (Overview)
 
@@ -474,7 +474,8 @@ Chiêu cuối của sáu xe. Nó không phải là đạn: mỗi nhịp game tí
 
 ### 3.10 Bot trên sân thử
 
-"Sân thử" trong tài liệu này là lúc chơi thử, chưa có round, trên arena nào cũng vậy.
+"Sân thử" trong tài liệu này là kiểu chơi "Luyện tập", không có round, trên arena nào cũng vậy. Trong vòng đấu bot đánh y như thế, và biết tránh
+vòm (`rounds.md` mục 2.3).
 
 Bot dùng cùng kiểu input như người và chỉ biết những gì nằm trong tầm mắt. Nó tìm lối thoáng trong 14 m trước mặt, lách sang bên
 khi bị chắn, và phanh khi sắp đụng mà chưa quay kịp. Cầu và dốc là đường đi như mọi đường khác. Trên sân hở nó còn biết tìm cầu và dừng
@@ -1342,7 +1343,7 @@ Chi tiết ở `network.md`. Phần dành cho skill:
 
 Đang dựa vào tài liệu này: `items.md` (vật phẩm cho Nộ), `effects.md` (hình và tiếng của từng skill), `network.md`.
 
-Sẽ dựa vào tài liệu này: round, vòm và item (mốc 4: Quá Tải đổi hồi chiêu, Hoán Đổi dùng `swapCars`, Bùa Hồi
+Cũng dựa vào tài liệu này: `rounds.md`. Sẽ dựa vào: các item còn lại (mốc 4: Quá Tải đổi hồi chiêu, Hoán Đổi dùng `swapCars`, Bùa Hồi
 Sinh dùng luật hạ gục), vũ khí nhặt.
 
 ## 9. Tiêu chí nghiệm thu (Acceptance criteria)

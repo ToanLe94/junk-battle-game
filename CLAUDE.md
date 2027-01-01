@@ -82,6 +82,11 @@ Notes:
   the room on a real server in `tests/unit/server.test.ts`.
 - `npm run test:e2e` builds and starts the game server on port 4174 by itself.
 
+## Rounds
+- `design/systems/rounds.md`. A match is `World.match` (null in practice); its rules are in `src/game/rounds.ts`, and only a server or a
+  local match calls `referee`. The dome (`src/game/dome.ts`) follows from the tick alone, so it is never sent.
+- A new arena needs `dome` in `data/arenas.json`. Browser tests run without rounds unless they ask for them (`rounds=1`).
+
 ## Arena pipeline
 - `data/arenas.json` is the single source: the rules (`src/game/arena.ts`) and the Blender scripts (`tools/arena/`) both read it.
   After changing an arena there, or a script, build it again and run the unit tests, which compare the model with the rules.

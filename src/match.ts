@@ -2,6 +2,7 @@ import type { Arena } from './game/arena';
 import type { BotMode } from './game/bots';
 import { setModel, type CarInput, type CarState } from './game/car';
 import type { SimEvent } from './game/events';
+import { isLocked, referee } from './game/rounds';
 import type { Tuning } from './game/tuning';
 import { createWorld, stepWorld, type World } from './game/world';
 import type { Glide } from './net/glide';
@@ -41,8 +42,14 @@ export class LocalMatch implements Match {
   world: World;
   before: CarState[];
 
-  constructor(private readonly arena: Arena, public tuning: Tuning, seed: number, models: number[], mode: BotMode, items: boolean) {
-    this.world = createWorld(arena, tuning, seed, models, 1, mode, items);
+  /** The car the player wants from the next round on. */
+  private wish: number;
+
+  /** `rounds`: is it a match, or practice, in which whoever is out comes back? */
+  constructor(private readonly arena: Arena, public tuning: Tuning, seed: number, models: number[], mode: BotMode, items: boolean, rounds: boolean) {
+    this.world = createWorld(arena, tuning, seed, models, 1, mode, items, rounds);
+    [this.wish] = models;
+    this.judge([]);
     this.before = this.world.cars.map((c) => ({ ...c }));
     this.names = models.map((_, i) => (i === this.me ? 'Bạn' : `BOT ${i}`));
   }
@@ -53,13 +60,21 @@ export class LocalMatch implements Match {
 
   tick(input: CarInput): SimEvent[] {
     this.before = this.world.cars.map((c) => ({ ...c }));
-    return stepWorld(this.world, [input], this.arena, this.tuning);
+    const events = stepWorld(this.world, [input], this.arena, this.tuning);
+    this.judge(events);
+    return events;
+  }
+
+  private judge(events: SimEvent[]): void {
+    referee(this.world, events, () => true, (i) => (i === this.me ? this.wish : this.world.cars[i].model), this.arena, this.tuning);
   }
 
   settle(): void {}
 
-  /** At once: on this computer nobody has a disadvantage from it. */
+  /** At once in practice, and as long as the cars wait for the start. Otherwise one could have a whole car again in the middle of a round. */
   choose(model: number): void {
+    this.wish = model;
+    if (this.world.match?.round && !isLocked(this.world)) return;
     setModel(this.world.cars[this.me], model, this.tuning);
   }
 

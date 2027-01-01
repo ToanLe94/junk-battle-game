@@ -1,12 +1,15 @@
 import { muzzleHeight } from '../game/aim';
+import type { Arena } from '../game/arena';
 import { groundSpeed, type CarState } from '../game/car';
 import type { Harm } from '../game/damage';
 import type { SimEvent } from '../game/events';
-import { hazardOf, type Item } from '../game/items';
+import { hazardOf } from '../game/items';
 import { coolDown, pressureOf, runningIn, skillIn } from '../game/kit';
 import { clamp } from '../game/math';
 import { CONE_HEIGHT } from '../game/projectiles';
+import { comeBack } from '../game/rounds';
 import { ATTACK, FAN, GIANT, MOVE, THUNDER, powerOf, strikesAll, type HurlSkill, type Skill, type Tuning } from '../game/tuning';
+import type { World } from '../game/world';
 import type { AimPoint } from '../render/cameraRig';
 import type { Pose } from '../render/carView';
 import { FIRE, KIND_COLORS, RUSH_COLORS } from '../render/palette';
@@ -16,6 +19,7 @@ import { el, setText } from './dom';
 import { effectText, hintText, powerText } from './effectText';
 import { svg } from './icons';
 import { Plates } from './plates';
+import { RoundBoard } from './roundBoard';
 import { SkillBar } from './skillBar';
 import { Tags } from './tags';
 import { Words, type Spot } from './words';
@@ -27,7 +31,7 @@ interface Cause {
 }
 const HOW: Record<Harm, (name: string) => string> = {
   shot: () => 'súng', mine: () => 'mìn', blast: () => 'nổ', ram: () => 'đâm xe', thing: (name) => name, burn: () => 'bỏng', cone: (name) => name, stab: () => 'dao bẫy', grind: () => 'khiên',
-  fall: () => 'rơi khỏi sân', bomb: () => 'bom', thunder: () => 'sét đánh', lava: () => 'dung nham',
+  fall: () => 'rơi khỏi sân', bomb: () => 'bom', thunder: () => 'sét đánh', lava: () => 'dung nham', dome: () => 'vòm',
 };
 const KILLED_BY: Record<Harm, (who: string, name: string) => string> = {
   shot: (who) => `${who} bắn hạ bạn. `,
@@ -43,9 +47,10 @@ const KILLED_BY: Record<Harm, (who: string, name: string) => string> = {
   bomb: (who) => `${who} dồn bạn vào bom. `,
   thunder: (who) => `${who} gọi sét đánh hạ bạn. `,
   lava: (who) => `${who} dồn bạn xuống dung nham. `,
+  dome: (who) => `${who} giữ bạn ngoài vòm. `,
 };
 /** What becomes of a car when nobody gets the credit for it. */
-const ALONE: Partial<Record<Harm, string>> = { fall: 'rơi khỏi sân', bomb: 'trúng bom', lava: 'cháy trong dung nham' };
+const ALONE: Partial<Record<Harm, string>> = { fall: 'rơi khỏi sân', bomb: 'trúng bom', lava: 'cháy trong dung nham', dome: 'cháy ngoài vòm' };
 /** Seconds a line stays in the list of what has happened. */
 const FEED_TIME = 6;
 /** Seconds to read what an item does. */
@@ -66,8 +71,12 @@ function fill(arc: SVGPathElement, share: number): void {
 }
 
 export interface HudFrame {
-  items: Item[];
-  cars: CarState[];
+  world: World;
+  arena: Arena;
+  /** The car in the picture: the player's own, unless that one is out and they are watching somebody else. */
+  eye: number;
+  /** Do they want to see the points? */
+  table: boolean;
   /** The same cars where they are drawn this frame. */
   poses: Pose[];
   tuning: Tuning;
@@ -121,9 +130,11 @@ export class Hud {
   private readonly toast = el('div', { className: 'toast' });
   private readonly pain = el('div', { className: 'edge pain' });
   private readonly rush = el('div', { className: 'edge rush' });
+  private readonly rounds = new RoundBoard((text, color) => this.shout(text, color));
   private readonly frames: HTMLElement | null;
-  /** The player's own car. */
+  /** The player's own car, and the one in the picture. */
   private me = 0;
+  private eye = 0;
   private names: string[] = [];
   private colors: string[] = [];
   private causes: (Cause | undefined)[] = [];
@@ -140,7 +151,7 @@ export class Hud {
     this.message = el('div', { className: 'message', hidden: true }, this.headline, this.detail);
     this.element = el(
       'div', { className: 'hud' },
-      this.pain, this.rush, this.tags.element, this.plates.element, this.words.element, this.crosshair.element, this.message, this.toast,
+      this.rounds.under, this.pain, this.rush, this.tags.element, this.plates.element, this.words.element, this.crosshair.element, this.message, this.toast,
       el(
         'div', { className: 'corner left' },
         this.unstick, this.effects,
@@ -156,20 +167,21 @@ export class Hud {
         el('div', { className: 'drive' }, this.dial, this.driftText, el('p', { className: 'speed' }, this.speed, el('span', {}, 'm/s'))),
         this.skills.element,
       ),
-      this.feed,
+      this.feed, ...this.rounds.elements,
       ...(this.frames ? [this.frames] : []),
     );
   }
 
   /** A new match with these cars, of which the player drives the one with the number `me`. */
   reset(names: string[], colors: string[], me = 0): void {
-    this.me = me;
+    this.me = this.eye = me;
     this.names = names;
     this.colors = colors;
     this.causes = [];
     this.feed.replaceChildren();
     this.element.style.setProperty('--mine', colors[me]);
     this.plates.reset(names, colors);
+    this.rounds.reset(names, colors);
   }
 
   /** What the cars look like, in the order of `tuning.cars`. */
@@ -182,11 +194,12 @@ export class Hud {
   rename(names: string[]): void {
     this.names = names;
     this.plates.rename(names);
+    this.rounds.rename(names);
   }
 
   /** What happened in one tick. */
   show(events: SimEvent[], cars: CarState[], tuning: Tuning, spot: HudFrame['spot']): void {
-    const mine = cars[this.me];
+    const mine = cars[this.eye];
     for (const e of events) {
       switch (e.type) {
         case 'smash': {
@@ -305,13 +318,16 @@ export class Hud {
     this.shout(`Hạ ${this.names[car]}!`);
   }
 
-  update({ items, cars, poses, tuning, dt, stuck, inLava, viewYaw, aimedAt, sees, spot }: HudFrame): void {
+  update({ world, arena, eye, table, poses, tuning, dt, stuck, inLava, viewYaw, aimedAt, sees, spot }: HudFrame): void {
+    const { items, cars, match } = world;
     this.viewYaw = viewYaw;
+    this.eye = eye;
     const car = cars[this.me];
     const spec = tuning.cars[car.model];
-    this.plates.update(cars, poses, this.me, tuning, dt, sees, spot);
-    this.tags.update(items, poses[this.me], viewYaw, tuning, sees, spot);
+    this.plates.update(cars, poses, this.me, eye, tuning, dt, sees, spot);
+    this.tags.update(items, poses[eye], viewYaw, tuning, sees, spot);
     this.skills.update(car, tuning);
+    this.rounds.update({ world, arena, tuning, me: this.me, eye, viewYaw, table });
 
     const gun = skillIn(car, ATTACK, tuning);
     const target = aimedAt.car >= 0 ? cars[aimedAt.car] : null;
@@ -333,10 +349,14 @@ export class Hud {
       this.portrait.hidden = !picture;
       if (picture) this.portrait.src = picture;
     }
-    this.message.hidden = car.alive;
+    const back = comeBack(world);
+    const place = match?.scores[this.me].place ?? 0;
+    this.element.classList.toggle('watching', !car.alive && !back);
+    // Whoever came too late, or has won before they drove over the edge, has not lost anything. And whoever watches has read it.
+    this.message.hidden = car.alive || (!back && (place < 2 || eye !== this.me));
     if (!car.alive) {
       setText(this.headline, 'Bạn bị hạ');
-      setText(this.detail, `${this.killer}Trở lại sau ${Math.ceil(car.respawnTime / 60)} giây`);
+      setText(this.detail, this.killer + (back ? `Trở lại sau ${Math.ceil(car.respawnTime / 60)} giây` : `Về thứ ${place}`));
     }
 
     const charge = Math.min(1, car.charge / tuning.ticks.driftCharge);
@@ -350,7 +370,7 @@ export class Hud {
     if (this.wait > 0) return;
     this.wait = 0.1;
     setText(this.name, spec.name);
-    setText(this.score, `Hạ ${car.knockouts}, bị hạ ${car.deaths}`);
+    setText(this.score, match?.round ? `${match.scores[this.me].points} điểm, hạ ${car.knockouts}` : `Hạ ${car.knockouts}, bị hạ ${car.deaths}`);
     setText(this.speed, String(Math.round(speed)));
     setText(this.driftText, boosting ? 'Tăng tốc!' : charge >= 1 ? 'Nhả Space!' : car.drifting ? 'Đang drift' : '');
     setText(this.unstick, hintText(car, stuck, inLava));

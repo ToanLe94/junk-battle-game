@@ -1,0 +1,48 @@
+{
+  "rules": {
+    "label": "Trận đấu",
+    "knobs": {
+      "countdown": { "value": 3, "min": 1, "max": 10, "step": 1, "label": "Đếm ngược đầu round (s)" },
+      "rest": { "value": 7, "min": 2, "max": 30, "step": 1, "label": "Xem kết quả giữa hai round (s)" },
+      "finale": { "value": 15, "min": 5, "max": 60, "step": 1, "label": "Xem kết quả cuối trận (s)" },
+      "wins": { "value": 3, "min": 1, "max": 10, "step": 1, "label": "Thắng chừng này round là thắng trận" },
+      "rounds": { "value": 5, "min": 1, "max": 20, "step": 1, "label": "Nhiều nhất bao nhiêu round" },
+      "perOut": { "value": 1, "min": 0, "max": 10, "step": 1, "label": "Điểm cho mỗi xe bị loại trước mình" },
+      "perKnockout": { "value": 2, "min": 0, "max": 10, "step": 1, "label": "Điểm mỗi lần hạ gục" },
+      "perWin": { "value": 4, "min": 0, "max": 20, "step": 1, "label": "Điểm thắng round" }
+    }
+  },
+  "dome": {
+    "label": "Vòm co lại",
+    "stages": [
+      {
+        "knobs": {
+          "hold": { "value": 30, "min": 0, "max": 120, "step": 5, "label": "Đứng yên (s)" },
+          "shrink": { "value": 30, "min": 5, "max": 120, "step": 5, "label": "Rồi co trong (s)" },
+          "burn": { "value": 4, "min": 0, "max": 100, "step": 1, "label": "Từ lúc co, ở ngoài mất (% máu mỗi giây)" }
+        }
+      },
+      {
+        "knobs": {
+          "hold": { "value": 15, "min": 0, "max": 120, "step": 5, "label": "Đứng yên (s)" },
+          "shrink": { "value": 30, "min": 5, "max": 120, "step": 5, "label": "Rồi co trong (s)" },
+          "burn": { "value": 8, "min": 0, "max": 100, "step": 1, "label": "Từ lúc co, ở ngoài mất (% máu mỗi giây)" }
+        }
+      },
+      {
+        "knobs": {
+          "hold": { "value": 15, "min": 0, "max": 120, "step": 5, "label": "Đứng yên (s)" },
+          "shrink": { "value": 30, "min": 5, "max": 120, "step": 5, "label": "Rồi co trong (s)" },
+          "burn": { "value": 15, "min": 0, "max": 100, "step": 1, "label": "Từ lúc co, ở ngoài mất (% máu mỗi giây)" }
+        }
+      },
+      {
+        "knobs": {
+          "hold": { "value": 15, "min": 0, "max": 120, "step": 5, "label": "Đứng yên (s)" },
+          "shrink": { "value": 30, "min": 5, "max": 120, "step": 5, "label": "Rồi co trong (s)" },
+          "burn": { "value": 25, "min": 0, "max": 100, "step": 1, "label": "Từ lúc co, ở ngoài mất (% máu mỗi giây)" }
+        }
+      }
+    ]
+  }
+}

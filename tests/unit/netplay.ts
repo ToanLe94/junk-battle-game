@@ -122,6 +122,7 @@ export interface MatchOptions {
   /** Instead of the players: what everybody does. */
   drive?: (seat: number, world: World) => CarInput;
   drops?: boolean;
+  rounds?: boolean;
 }
 
 export class NetMatch {
@@ -138,12 +139,12 @@ export class NetMatch {
   private readonly leaps = new Map<number, number[]>();
   readonly events: { tick: number; e: SimEvent }[] = [];
 
-  constructor({ line = BAD, up: upLine = line, down: downLine = line, people = 4, cars = people, models, seed = 1, arena = moon, net = {}, drive, drops = true }: MatchOptions = {}) {
+  constructor({ line = BAD, up: upLine = line, down: downLine = line, people = 4, cars = people, models, seed = 1, arena = moon, net = {}, drive, drops = true, rounds = false }: MatchOptions = {}) {
     this.arena = arena;
     this.net = { ...buildNet(), ...net };
     this.drive = drive;
     const all = models ?? lineUp(0, cars, tuning);
-    this.host = new Host(arena, tuning, this.net, seed, all, cars, 'fight', drops);
+    this.host = new Host(arena, tuning, this.net, seed, all, cars, 'fight', drops, rounds);
     this.clients = Array.from({ length: people }, (_, i) => {
       const luck = random(seed * 1000 + i);
       const up = new Cable(upLine, luck);

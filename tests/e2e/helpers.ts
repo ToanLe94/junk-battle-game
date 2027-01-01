@@ -53,8 +53,8 @@ function aimAt(id: number): void {
   window.aimTo(x, y + 1.3, z);
 }
 
-/** Where the tests drive unless they ask for another arena: it is quick to draw, and every place they use is on it. */
-const onTrack = (query: string) => (query.includes('arena=') ? query : `arena=testTrack&${query}`);
+/** Where the tests drive unless they ask for another arena: it is quick to draw, and every place they use is on it. And there are no rounds unless they ask. */
+const onTrack = (query: string) => `${query.includes('arena=') ? '' : 'arena=testTrack&'}${query.includes('rounds=') ? '' : 'rounds=0&'}${query}`;
 
 /** Time stands still until the test calls `step`, and there is no menu. No bots and no falling items unless asked for. */
 export async function openStepped(page: Page, query = 'bots=0', seed = 1): Promise<void> {

@@ -1,7 +1,9 @@
 import type { Arena } from '../game/arena';
 import { control } from '../game/effects';
 import type { SimEvent } from '../game/events';
+import { toTicks } from '../game/math';
 import { usePower } from '../game/powers';
+import { createMatch } from '../game/rounds';
 import { ATTACK, DEFENSE, FAN, GIANT, KINDS, MOVE, RAPID, SHACKLE, THUNDER, TRAP, type Tuning } from '../game/tuning';
 import { createWorld } from '../game/world';
 import type { Hud } from './hud';
@@ -16,6 +18,7 @@ const nextFrame = () => new Promise(requestAnimationFrame);
 export async function rehearse(hud: Hud, arena: Arena, tuning: Tuning, car: number): Promise<void> {
   const armed = tuning.cars[car].kit ? car : tuning.cars.findIndex((c) => c.kit);
   const world = createWorld(arena, tuning, 1, [armed, tuning.cars.findIndex((c) => c.id === 'lavabo')]); // whose trap comes with a sign
+  world.match = { ...createMatch(2, false), round: 1, start: -toTicks(100) }; // the dome has begun to close in, and the first car is outside
   const { cars, items } = world;
   const [me, other] = cars;
   const at = { x: 0, y: 0, z: 0 };
@@ -57,7 +60,7 @@ export async function rehearse(hud: Hud, arena: Arena, tuning: Tuning, car: numb
   for (const { set, events, aimedAt } of acts) {
     set();
     hud.show(events, cars, tuning, spot);
-    hud.update({ items, cars, poses: cars, tuning, dt: 1, stuck: true, inLava: false, viewYaw: 0, aimedAt: { x: 0, y: 1, z: 20, car: aimedAt }, sees: () => true, spot });
+    hud.update({ world, arena, eye: 0, table: true, poses: cars, tuning, dt: 1, stuck: true, inLava: false, viewYaw: 0, aimedAt: { x: 0, y: 1, z: 20, car: aimedAt }, sees: () => true, spot });
     await nextFrame();
     await nextFrame();
     items.length = 0;

@@ -67,9 +67,12 @@ const pick = <T>(world: World, list: T[]): T => list.splice(Math.floor(nextRando
 /** Every few cars get one, and the last few too. */
 const share = (world: World, carsPerItem: number): number => Math.ceil(world.cars.filter((c) => c.alive).length / carsPerItem);
 
+/** Nothing falls outside, or right at the edge, which may be coming closer. */
+const inDome = ({ domeRadius }: World, { dome }: Arena, x: number, z: number): boolean => Math.hypot(x - dome.x, z - dome.z) <= domeRadius - ROOM;
+
 /** The next item out of a bag comes down on a pad where nothing else is, or on its way. Returns whether there was one. */
 function dropOnPad(world: World, bag: number[], arena: Arena, tuning: Tuning): boolean {
-  const free = arena.pads.filter((p) => !world.items.some((i) => Math.hypot(i.x - p.x, i.z - p.z) < 1));
+  const free = arena.pads.filter((p) => inDome(world, arena, p.x, p.z) && !world.items.some((i) => Math.hypot(i.x - p.x, i.z - p.z) < 1));
   if (free.length === 0 || bag.length === 0) return false;
   const kind = pick(world, bag);
   const { x, z } = pick(world, free);
@@ -105,7 +108,7 @@ function openGround(world: World, arena: Arena, tuning: Tuning): Point | null {
     const far = lerp(AROUND.near, AROUND.far, nextRandom(world));
     const [x, z] = [c.x + far * Math.sin(a), c.z + far * Math.cos(a)];
     const y = levelAt(arena, x, z);
-    if (Math.hypot(x, z) > world.domeRadius - ROOM || taken.some((p) => Math.hypot(p.x - x, p.z - z) < APART)) continue;
+    if (!inDome(world, arena, x, z) || taken.some((p) => Math.hypot(p.x - x, p.z - z) < APART)) continue;
     if (overlap(arena, x, z, y, ROOM, stepUpHeight, bodyHeight) > 0 || !firmAt(arena, x, z, y, ROOM)) continue;
     if (solidsOn(arena, x, z).some((s) => s.kind !== 'floor' && covers(s, x, z))) continue;
     return { x, y, z };

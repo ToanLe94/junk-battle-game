@@ -15,6 +15,8 @@ export interface Settings {
   botMode: BotMode;
   /** Do items fall? */
   items: boolean;
+  /** Rounds in which whoever is out stays out, or practice? */
+  rounds: boolean;
   /** Multiplies `mouseSensitivity` from data/camera.json. */
   sensitivity: number;
   invertY: boolean;
@@ -30,7 +32,7 @@ export interface Settings {
 export const MOST_BOTS = 19;
 
 export const DEFAULTS: Settings = {
-  name: '', car: 'toilet', arena: ARENAS[0], online: false, bots: 1, botMode: 'fight', items: true, sensitivity: 1, invertY: false, reducedMotion: null, volume: 0.7, glow: true,
+  name: '', car: 'toilet', arena: ARENAS[0], online: false, bots: 1, botMode: 'fight', items: true, rounds: true, sensitivity: 1, invertY: false, reducedMotion: null, volume: 0.7, glow: true,
 };
 
 const BOT_MODES: readonly unknown[] = ['still', 'roam', 'fight'] satisfies BotMode[];
@@ -70,6 +72,7 @@ export function loadSettings(): Settings {
     bots: Math.round(number(bots, 0, MOST_BOTS, DEFAULTS.bots)),
     botMode,
     items: saved.items !== false,
+    rounds: saved.rounds !== false,
     sensitivity: number(saved.sensitivity, 0.2, 3, DEFAULTS.sensitivity),
     invertY: saved.invertY === true,
     reducedMotion: typeof saved.reducedMotion === 'boolean' ? saved.reducedMotion : null,

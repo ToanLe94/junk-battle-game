@@ -14,7 +14,11 @@ npm run preview    # serve dist/ on http://localhost:4173, without a server
 ```
 
 You drive and fight on the Moon, among household machines bigger than houses: ten cars with four skills each, health, ramming,
-and up to nine bots that stand still, drive around or hit back, or up to ten people in one room. There are no rounds yet.
+and bots that stand still, drive around or hit back, or up to ten people in one room.
+
+A match goes over up to five rounds. Whoever is out stays out until the next one and watches the others, a dome closes in and burns
+whoever is outside, and the last car wins the round. Three rounds won are the match; otherwise the points decide (hold `Tab` to see
+them). "Luyện tập" in the menu is practice without rounds. Rules and numbers: `design/systems/rounds.md`, `data/match.json`.
 
 | Car | Attack | Trap | Defense | Move |
 | --- | --- | --- | --- | --- |

@@ -477,10 +477,10 @@ Chưa kiểm ở cả ba sân: trình duyệt khác ngoài Chromium, card tích 
   bằng của sân mà bạn đang thử. **Chờ bạn quyết.** Chỉnh thử được ngay bằng bảng chỉnh số, thông số "Trọng lực (m/s²)".
 - **Pod vàng** (mốc 4) theo brief rơi ở giữa arena, nhưng giữa Mặt Trăng là tủ lạnh. Cần chọn chỗ khác, ví dụ trên vành đá. Trên Sao Mộc thì
   giữa sân trống, bán kính 3.7 m.
-- **Vòm thu hẹp** (mốc 4). Trên Sao Mộc, vòm ép mọi người qua sáu cây cầu về sàn giữa: cần chừa đủ giờ để qua cầu.
+- **Vòm co lại** đã có (`rounds.md` mục 2.3). Arena mới cần trường `dome`: tâm và bốn cỡ. Mọi chỗ xuất phát nằm trong cỡ đầu, và quanh tâm có đất trống
+  cho cỡ cuối, thêm ít nhất một bệ. Test [R13] kiểm điều đó.
 - **Âm nền** của ba sân, tiếng riêng cho cú rơi vào mây, tiếng dung nham sôi. Hỏi trước khi gen.
 - **Băng trơn** trên Đảo Dung Nham: game có sẵn cách làm trượt bánh, chỉ cần biết chỗ nào là băng. Chưa làm vì bạn chưa yêu cầu.
-- **Vòm thu hẹp trên Đảo Dung Nham** (mốc 4): sông chính chạy qua giữa sân, nên vòm nhỏ nhất phải chừa cả hai bờ và một cây cầu.
 - **Ba arena còn lại.** Sân có đất thì dùng lại `tools/arena/` trừ `moon.py`; sân hở thì theo `tools/arena/jupiter/`; sân có bờ và dung nham thì
   theo `tools/arena/mix/`.
 - **Một khe hẹp trên Mặt Trăng** (tìm ra ngày 2026-12-28, chưa sửa): giữa bức tường thấp ở (−7.6, −10.8) và cây cột ở (−5.7, −7.7) hẹp hơn

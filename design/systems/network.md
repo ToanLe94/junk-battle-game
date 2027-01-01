@@ -6,7 +6,8 @@ theo một viên đạn và mở ở nơi viên đó chạm (`skills.md` mục 3
 luật mới. Bản 1.5: mỗi phòng ở một sân (mục 3.7). Bản 1.6: bẫy rơi từ trên trời (mục 3.2, 3.3 và cuối mục 8). Bản 1.7: Hồi Chiêu Liên Tục, và
 sét hay cùm giáng xuống mọi xe khác (cũng ở các mục đó). Bản 1.8: vòng xoáy của Bồn Cầu Khổng Lồ, khiên hất và giữ xe, và xe tàng hình
 (mục 3.2, 3.3, 3.5, 3.6). Bản 1.9: những lát bánh nổ của giáp bánh mì (mục 3.3, 3.5 và 8), không thêm gì vào đường truyền. Còn thiếu: chơi
-thử qua Internet với người ở xa. Trận online chưa có round: ai vào thì chơi liền như trên sân thử. Round là mốc 4.
+thử qua Internet với người ở xa. Bản 1.10
+(2026-12-31): vòng đấu (`rounds.md`), nên người vào giữa round thì xem tới round sau (mục 3.7).
 
 Đọc kèm `car-handling.md` (luật lái), `skills.md` (skill, đạn, mìn) và `items.md` (vật phẩm rơi).
 
@@ -100,13 +101,16 @@ npm run host      # build game và server, rồi chạy. Mở địa chỉ mà n
 - Bẫy Dao Nhà Bếp được báo lại mỗi khi dao bật lên, kèm bao lâu nữa thì bật được lần sau.
 - Hai xe vừa đâm nhau thì một lúc sau mới đâm nhau được nữa. Luật nhớ những cặp đó, nên snapshot nào cũng kể ra chúng. Không có cặp nào thì
   tốn một byte.
+- Trận tới đâu (`match`: round, tick xuất phát, tick kết thúc, điểm từng xe) chỉ gửi khi đổi. Vòm thì không gửi: máy nào cũng tính ra từ tick
+  xuất phát.
+- Người đã bị loại được gửi mọi cái bẫy, vì họ đang xem xe khác.
 
 ### 3.3 Ai quyết định
 
 | Máy người chơi tự tính trước | Chờ server nói |
 | --- | --- |
 | Lái, drift, cú đẩy khi đâm | Máu của mọi xe |
-| Skill của mình: hồi chiêu, đạn, luồng phun, áp suất, bẫy, khiên, tăng tốc, húc, bật nhảy, bay | Hạ gục, trở lại sân, điểm |
+| Skill của mình: hồi chiêu, đạn, luồng phun, áp suất, bẫy, khiên, tăng tốc, húc, bật nhảy, bay | Hạ gục, bị loại, điểm, round bắt đầu và kết thúc |
 | Bẫy làm trượt, hút, quay vòng, khóa bánh; lửa bám vào xe; luồng phun đẩy, hút, đóng băng, làm chậm | Bẫy, lửa và luồng phun làm mất bao nhiêu máu |
 | Đạn chạm xe thì nổ ngay trên màn hình | Trúng đó mất bao nhiêu máu |
 | Đạn chạm khiên thì dừng, bật lại hay trượt đi | Giáp còn đỡ được bao nhiêu, khi nào vỡ |
@@ -172,7 +176,7 @@ không đoán trước được (mục 10). Bẫy của chín xe và các vệt 
 - **Mỗi phòng ở một sân**, là sân trên màn hình của người tạo. "Chơi nhanh" chỉ ghép người cùng sân (`filterBy` trong `server/start.ts`).
   Ai nhập mã mà đang ở sân khác thì server từ chối bằng mã 409 kèm tên sân của phòng, và trang tự mở sân đó.
 - Bot lần lượt đi đủ mười xe (`lineUp` trong `src/net/lobby.ts`).
-- Vào là xuất phát ngay với xe đã chọn. Mìn, bẫy và vệt trên đường của người lái cũ bị dọn, và lửa họ đã châm không tính điểm cho người mới.
+- Vào trước khi round xuất phát thì chơi luôn. Vào giữa round thì xem tới round sau, và lấy chỗ của bot đã bị loại trước (`rounds.md`). Mìn, bẫy và vệt trên đường của người lái cũ bị dọn, và lửa họ đã châm không tính điểm cho người mới.
 - Tên dài tối đa 14 ký tự, một dòng, và không ai đặt được tên bắt đầu bằng "BOT".
 - Trang và server phải cùng bản: cùng `src/game/`, `src/net/` và `data/`. Lúc build, `vite.config.ts` tự tính một dấu vân tay từ các
   thư mục đó. Khác thì server từ chối và trang nhắc tải lại.
@@ -184,10 +188,10 @@ không đoán trước được (mục 10). Bẫy của chín xe và các vệt 
 | 0.25 giây không có tin | Xe khác nhả ga | Xe đó nhả phím |
 | 1 giây | Đứng hình, có dòng "Mất kết nối" | Xe đứng yên, vẫn bị bắn được |
 | 3 giây | Trang tự mở kết nối mới, thử lại mỗi 0.5 giây | |
-| Dưới 10 giây | Vào lại đúng xe cũ, giữ điểm | Tên người đó vẫn ở trên xe |
+| Dưới 10 giây | Vào lại đúng xe cũ, giữ điểm (xe bị hạ trong lúc đó thì xem tới round sau) | Tên người đó vẫn ở trên xe |
 | Trên 10 giây | Về menu. Phòng còn mở thì vào lại bằng mã, như người mới | Bot hoặc chỗ trống thay vào |
 
-Đóng trang hay bấm "Rời phòng" thì xe rời sân ngay, không giữ chỗ.
+Đóng trang hay bấm "Rời phòng" thì xe rời sân ngay, không giữ chỗ. Đang giữa round thì đó là bị loại.
 
 ## 4. Số chỉnh được (Tuning)
 
@@ -239,7 +243,7 @@ Số bot của phòng chung (5) ở `server/battleRoom.ts`. Số chỗ (10), đ�
 - Đường truyền: WebSocket. Đo ở mục 8 cho thấy chưa cần WebTransport.
 - Cần một server Node chạy liên tục. Chỗ đặt server chưa chọn.
 
-Dựa vào tài liệu này: round, vòm và điểm (mốc 4); skill và xe mới (mục 9).
+Dựa vào tài liệu này: `rounds.md` (round, vòm và điểm); skill và xe mới (mục 9).
 
 ## 7. Tiêu chí nghiệm thu (Acceptance criteria)
 

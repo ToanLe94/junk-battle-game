@@ -58,10 +58,13 @@ describe('unstick (R)', () => {
   it.each([track, moon, jupiter, mix])('[11] from 5000 random places on $name the new spot is always free and inside the dome', (arena) => {
     const r = random(7);
     const whole = arena === mix ? mix.radius : 60;
+    const { x: midX, z: midZ, sizes } = arena.dome;
+    /** Anywhere on the arena, or in a dome smaller than that. */
     const anywhere = (limit: number) => {
       const a = r() * 2 * Math.PI;
       const d = Math.sqrt(r()) * limit;
-      return { x: d * Math.sin(a), z: d * Math.cos(a) };
+      const [x, z] = limit < 40 ? [midX, midZ] : [0, 0];
+      return { x: x + d * Math.sin(a), z: z + d * Math.cos(a) };
     };
     let tried = 0;
     let missing = 0;
@@ -78,13 +81,13 @@ describe('unstick (R)', () => {
         return createCar(i + 1, i, tuning, p.x, p.z);
       });
       tried++;
-      const spot = findFreeSpot(car, [car, ...others], arena, dome, tuning);
+      const spot = findFreeSpot(car, [car, ...others], arena, dome === whole ? sizes[0] : dome, tuning);
       if (!spot) {
         if (dome === whole) missing++;
         continue;
       }
       expect(insideSolid(arena, spot.x, spot.z, spot.y, radius)).toBeLessThan(0);
-      expect(Math.hypot(spot.x, spot.z) + radius).toBeLessThan(Math.max(dome, 3 + radius + 1e-9));
+      expect(Math.hypot(spot.x - midX, spot.z - midZ) + radius).toBeLessThan(Math.max(dome === whole ? sizes[0] : dome, 3 + radius + 1e-9));
       for (const o of others) {
         expect(Math.hypot(o.x - spot.x, o.z - spot.z)).toBeGreaterThan(radius + tuning.cars[o.model].radius);
       }

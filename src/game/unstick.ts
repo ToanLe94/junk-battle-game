@@ -35,7 +35,8 @@ export interface Spot {
 export function findFreeSpot(c: CarState, cars: CarState[], arena: Arena, domeRadius: number, tuning: Tuning): Spot | null {
   const { stepUpHeight, bodyHeight } = tuning.handling;
   const radius = tuning.cars[c.model].radius;
-  const toCentre = (x: number, z: number, fallback: number) => (Math.hypot(x, z) > 0.5 ? Math.atan2(-x, -z) : fallback);
+  const { x: midX, z: midZ } = arena.dome;
+  const toCentre = (x: number, z: number, fallback: number) => (Math.hypot(x - midX, z - midZ) > 0.5 ? Math.atan2(midX - x, midZ - z) : fallback);
   const home = toCentre(c.x, c.z, c.yaw);
 
   for (const { distance, turns, wall, edge, across, past } of (arena.abyss ? [ROOMY, TIGHT, SHUT] : [ROOMY]).flatMap((o) => o.distances.map((distance) => ({ ...o, distance })))) {
@@ -46,7 +47,7 @@ export function findFreeSpot(c: CarState, cars: CarState[], arena: Arena, domeRa
         p.y = levelAt(arena, p.x, p.z);
       } else if (p.distance < distance - 1e-6) continue;
       if (p.y - groundAt(arena, p.x, p.z, p.y, stepUpHeight).y > 0.05) continue; // hanging over an edge
-      if (Math.hypot(p.x, p.z) > Math.max(domeRadius - radius - DOME_GAP, 3)) continue;
+      if (Math.hypot(p.x - midX, p.z - midZ) > Math.max(domeRadius - radius - DOME_GAP, 3)) continue;
       if (overlap(arena, p.x, p.z, p.y, radius + wall, stepUpHeight, bodyHeight) > 0) continue;
       if (!firmAt(arena, p.x, p.z, p.y, radius + edge, wades(arena, p))) continue;
       const crowded = cars.some(

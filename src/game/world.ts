@@ -1,8 +1,9 @@
-import { groundAt, levelAt, type Arena } from './arena';
+import type { Arena } from './arena';
 import { createBot, driveBot, type BotMode, type BotState } from './bots';
 import { createCar, neutralInput, repair, sanitizeInput, stepCar, type CarInput, type CarState } from './car';
 import { collideCars, stepPairs, type RamPair } from './collide';
 import { dropOuts, knockOuts, scald, stepBurn } from './damage';
+import { stepDome } from './dome';
 import { stepEffects } from './effects';
 import type { SimEvent } from './events';
 import { stepItems, type Item } from './items';
@@ -11,9 +12,13 @@ import { stepPools, type Pool } from './pools';
 import { stepDooms } from './powers';
 import { stepProjectiles, type Projectile } from './projectiles';
 import type { RngState } from './rng';
+import { comeBack, createMatch, isLocked, type MatchState } from './rounds';
 import { stepSkills } from './skills';
+import { standAt, takePlaces } from './start';
 import type { Tuning } from './tuning';
-import { findFreeSpot, placeCar, stepUnstick } from './unstick';
+import { placeCar, stepUnstick } from './unstick';
+
+export { standAt };
 
 /** The whole simulation state. Plain data, so it can be saved, compared and sent as JSON. */
 export interface World extends RngState {
@@ -42,30 +47,22 @@ export interface World extends RngState {
   powerTime: number;
   powerBag: number[];
   nextItem: number;
-  /** Radius of the shrinking dome. Stays at the arena's edge until milestone 4. */
+  /** Radius of the dome around the middle that the arena gives it. As long as there is none it reaches around everything. */
   domeRadius: number;
+  /** Rounds and points, or null for practice: then whoever is out just comes back. */
+  match: MatchState | null;
 }
 
-/** How high a car stands that is put down at a spot: on the ground, and not on top of anything. */
-export const standAt = (arena: Arena, x: number, z: number, { handling }: Tuning): number => groundAt(arena, x, z, levelAt(arena, x, z), handling.stepUpHeight).y;
-
-/** `models` holds one car model per car. The first `people` cars are driven by people, the rest by bots. `drops`: do items fall? */
+/**
+ * `models` holds one car model per car. The first `people` cars are driven by people, the rest by bots. `drops`: do items
+ * fall? `rounds`: is it a match? Then nothing begins before `referee` has been called.
+ */
 export function createWorld(
-  arena: Arena, tuning: Tuning, seed: number, models: number[], people = 1, botMode: BotMode = 'roam', drops = true,
+  arena: Arena, tuning: Tuning, seed: number, models: number[], people = 1, botMode: BotMode = 'roam', drops = true, rounds = false,
 ): World {
-  const { spawns } = arena;
-  const cars: CarState[] = [];
-  models.forEach((model, i) => {
-    const at = Math.floor((i * spawns.length) / models.length) % spawns.length; // spread out evenly
-    const spawn = spawns[at];
-    const car = createCar(i, model, tuning, spawn.x, spawn.z, spawn.yaw);
-    car.y = standAt(arena, spawn.x, spawn.z, tuning);
-    // More cars than places (bots for a test): the next one at the same place moves over to the nearest free spot.
-    const spot = i > 0 && Math.floor(((i - 1) * spawns.length) / models.length) === at ? findFreeSpot(car, cars, arena, arena.radius, tuning) : null;
-    if (spot) placeCar(car, spot);
-    car.teleports = 0;
-    cars.push(car);
-  });
+  const cars = models.map((model, i) => createCar(i, model, tuning, 0, 0, 0));
+  takePlaces(cars, arena, tuning);
+  for (const c of cars) c.teleports = 0;
   return {
     tick: 0,
     rngState: seed | 0,
@@ -84,7 +81,8 @@ export function createWorld(
     powerTime: drops ? tuning.powerRules.first : 0,
     powerBag: [],
     nextItem: 1,
-    domeRadius: arena.radius,
+    domeRadius: arena.dome.sizes[0],
+    match: rounds ? createMatch(cars.length, drops) : null,
   };
 }
 
@@ -106,6 +104,7 @@ export function chooseInputs(world: World, inputs: (CarInput | undefined)[], are
 export function advance(world: World, used: CarInput[], arena: Arena, tuning: Tuning): SimEvent[] {
   const events: SimEvent[] = [];
   const { cars } = world;
+  if (isLocked(world)) used = used.map(({ aimYaw, aimPitch }) => neutralInput(aimYaw, aimPitch));
   /** Nobody leaves or joins before the end of the tick. */
   const living = cars.filter((c) => c.alive);
 
@@ -129,9 +128,10 @@ export function advance(world: World, used: CarInput[], arena: Arena, tuning: Tu
   stepPools(world, arena, tuning, events);
   for (const c of living) stepSkills(world, c, used[c.id], arena, tuning, events);
   stepProjectiles(world, arena, tuning, events);
+  stepDome(world, arena, tuning, events);
 
   // Coming and going
-  for (const c of cars) {
+  if (comeBack(world)) for (const c of cars) {
     if (!c.alive && --c.respawnTime <= 0) respawn(c, cars, arena, tuning, events);
   }
   if (arena.abyss) dropOuts(cars, tuning, events);
@@ -141,7 +141,7 @@ export function advance(world: World, used: CarInput[], arena: Arena, tuning: Tu
   return events;
 }
 
-/** Test track only: a new car at the spawn point farthest from everybody else. */
+/** Practice, or nobody to play against: a new car at the spawn point farthest from everybody else. */
 function respawn(c: CarState, cars: CarState[], arena: Arena, tuning: Tuning, events: SimEvent[]): void {
   const others = cars.filter((o) => o.alive);
   const room = (s: { x: number; z: number }) => Math.min(...others.map((o) => Math.hypot(o.x - s.x, o.z - s.z)));

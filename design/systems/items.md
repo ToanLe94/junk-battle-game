@@ -283,7 +283,7 @@ Hồi chiêu 1.8–2 giây. Riêng Chảo và Lò Nướng Bánh đáp xuống 0
 
 ### 3.11 Chỉ có khi chơi thử
 
-Chưa có round (mốc 4), nên trên sân nào cũng có:
+Khi đấu với bot, cả vòng đấu lẫn luyện tập, sân nào cũng có:
 
 - Phím `T` `Y` `U` `I` `O` `P` gọi ngay một món, rơi xuống chỗ xe mình: Nộ Cấp 1, Trap Khổng Lồ, Khiên Vàng, Siêu Tốc, Nộ Cấp 2, Hồi Chiêu
   Liên Tục. Phím `N` gọi Sét Đánh, phím `M` gọi Trói Chân Tất Cả.

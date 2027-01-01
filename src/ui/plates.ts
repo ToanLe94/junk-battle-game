@@ -57,16 +57,16 @@ export class Plates {
     names.forEach((name, i) => setText(this.plates[i].name, name));
   }
 
-  /** `me` is the player's own car, `sees` whether a point of the arena is in plain sight, and `spot` finds it on the page. */
+  /** `me` is the player's own car, `eye` the one in the picture, `sees` whether a point of the arena is in plain sight, and `spot` finds it on the page. */
   update(
-    cars: CarState[], poses: Pose[], me: number, tuning: Tuning, dt: number,
+    cars: CarState[], poses: Pose[], me: number, eye: number, tuning: Tuning, dt: number,
     sees: (x: number, y: number, z: number) => boolean, spot: (x: number, y: number, z: number) => Spot,
   ): void {
     cars.forEach((c, i) => {
       const plate = this.plates[i];
       const { x, y, z } = poses[i];
       const { size, hp } = tuning.cars[c.model];
-      const distance = Math.hypot(x - poses[me].x, z - poses[me].z);
+      const distance = Math.hypot(x - poses[eye].x, z - poses[eye].z);
       const rooted = c.alive && tuning.cars[culprit(c, 'root', cars)]?.id === SNARE;
       const near = c.alive && distance < FAR && (i !== me || rooted) && !hides(c, i === me);
       const at = near && (i === me || sees(c.x, c.y + size.height * 0.8, c.z)) ? spot(x, y + size.height + 0.5, z) : null;

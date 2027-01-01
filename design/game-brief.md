@@ -130,7 +130,7 @@ sinh tồn trong các vòm năng lượng.
   Ví dụ phòng 10 người: thắng round và hạ 1 xe = 9 + 2 + 4 = 15; về nhì và hạ 2 xe = 8 + 4 = 12.
 - **Ai được tính hạ gục.** Người gây sát thương cuối cùng trong vòng 5 giây trước đó, kể cả khi xe chết vì vòm, vì bẫy hay vì bị đẩy ra ngoài vòm. Không có ai thì không ai được điểm.
 - **Người bị loại** chuyển sang camera theo dõi xe còn sống, bấm chuột để đổi xe theo dõi.
-- **Giữa các round** nghỉ 10 giây, được đổi xe. Trong phòng từ 5 xe trở lên, hai người cuối bảng bắt đầu round với một vũ khí thường (không bao giờ là món hiếm).
+- **Giữa các round** nghỉ 10 giây (7 giây xem bảng, 3 giây đếm ngược), được đổi xe. Trong phòng từ 5 xe trở lên, hai người cuối bảng bắt đầu round với một vũ khí thường (không bao giờ là món hiếm).
 - **Phòng.** Chơi nhanh, hoặc tạo phòng riêng và gửi mã. Người vào giữa trận xem trước, vào chơi từ round kế. Rớt mạng: xe đứng yên 10 giây rồi bị loại, round sau vào lại được.
 - **Báo hiệu.** Đếm ngược 3 giây đầu round (xe bị khóa). Còn 2 xe: "ĐẤU TAY ĐÔI", nhạc dồn. Có người đã thắng 2 round: "MATCH POINT".
 
@@ -424,10 +424,10 @@ Quy tắc dựng arena:
 - Va chạm dùng khối đơn giản (hộp, trụ, dốc, mặt cầu, lòng chảo), không dùng lưới của mô hình hiển thị.
 
 Mặt Trăng theo ảnh mẫu nên lệch vài quy tắc trên: không đối xứng xoay; bệ thường cách tâm 21–30 m và 37–44 m; giữa sân là tủ lạnh nên
-bệ vàng cần chỗ khác. Giờ nghỉ của từng bệ khi vòm co lại thì tính lại ở mốc 4.
+bệ vàng cần chỗ khác. Vòm co lại thì đồ chỉ rơi ở bệ còn nằm trong vòm.
 
 Sao Mộc cũng theo ảnh mẫu: không có lòng chảo và tường ngoài, 10 điểm xuất phát cách tâm 42 m, 2 bệ thường ở sàn giữa và mỗi sàn ngoài một
-bệ. Vòm co lại thì mọi người phải qua cầu về sàn giữa: tính ở mốc 4.
+bệ. Vòm co lại thì mọi người phải qua cầu về sàn giữa. Tâm và cỡ vòm của từng sân: `design/systems/rounds.md` mục 2.3.
 
 Đảo Dung Nham rộng hơn, tới 165 m, và không tròn; xuất phát cách tâm 45 m.
 
@@ -487,7 +487,7 @@ kết thúc gọn trong ~3 phút không?
 - [x] Lái xe arcade với chase cam: drift, đâm xe, gỡ kẹt
 - [x] Hệ skill 4 ô theo xe và hệ hiệu ứng trạng thái
 - [x] 10 xe đồ gia dụng, làm theo 3 đợt: 3 → 6 → 10
-- [ ] Trận sinh tồn theo round: loại trực tiếp, vòm thu hẹp, tính điểm
+- [x] Trận sinh tồn theo round: loại trực tiếp, vòm thu hẹp, tính điểm
 - [ ] Item rơi từ quỹ đạo: vũ khí nhặt và power-up
 - [ ] Online 10 người mỗi phòng, bot lấp chỗ, phòng theo mã
 - [ ] Hình ảnh toon, arena Mặt Trăng, HUD, âm thanh
@@ -536,11 +536,14 @@ Liên Tục**, **Sét Đánh** và **Trói Chân Tất Cả** (`design/systems/i
 Làm sớm một phần của mốc 6 (2026-12-29): arena thứ hai, **Sao Mộc**, đã vào game cùng luật rơi khỏi sân. Menu cho chọn sân, chơi mạng thì
 mỗi phòng ở một sân. Chờ bạn lái thử. (2026-12-30) Arena thứ ba, **Đảo Dung Nham**, cũng đã vào game. Chờ bạn lái thử.
 
-**Tiếp theo:** mốc 4, tức round, vòm thu hẹp, tính điểm, vũ khí nhặt và các power-up còn lại.
+Phần chính của mốc 4 (2026-12-31): **vòng đấu** với loại xe, vòm co lại, tính điểm, camera theo dõi và bảng điểm
+(`design/systems/rounds.md`). Chờ bạn chơi thử.
+
+**Tiếp theo:** phần còn lại của mốc 4, tức vũ khí nhặt, hồi máu, giáp và pod vàng.
 
 ## Rủi ro chính
 
-- **Khối lượng:** bộ skill của mười xe và netcode đã xong. Còn lại nhiều nhất là luật round, năm vũ khí nhặt và ba arena.
+- **Khối lượng:** bộ skill của mười xe và netcode đã xong. Còn lại nhiều nhất là năm vũ khí nhặt và ba arena.
 - **Chết sớm phải ngồi chờ:** giữ round dưới ~3 phút, có camera theo dõi, vào round mới nhanh.
 - **Quá Tải 30 s và hai loại nộ 10 s** có thể định đoạt cả round: đã có luật giới hạn, đo lại khi chơi thử.
 - **Quá nhiều khống chế** gây ức chế: luật miễn khống chế 2.5 s và mìn nhìn thấy được. Bẫy rơi trói tới 5 s; đo với bot thì mỗi xe bị nó trói

@@ -7,6 +7,7 @@ import type { Item } from '../game/items';
 import { clamp } from '../game/math';
 import type { Mine } from '../game/mines';
 import { isTrail, isWhirl, type Pool } from '../game/pools';
+import type { MatchState } from '../game/rounds';
 import { SEED, STRONG_SEED, isSeed, type Projectile } from '../game/projectiles';
 import { ATTACK, MOVE, SLOTS, TRAP } from '../game/tuning';
 import type { Pipe } from './wire';
@@ -61,6 +62,7 @@ export interface Snapshot {
   goneItems: number[];
   /** What happened since the last snapshot, as far as it `travels`. */
   events: SimEvent[];
+  match: MatchState | null;
 }
 
 /** `old` is the snapshot this client got before this one. */
@@ -92,6 +94,20 @@ export function snapshot(p: Pipe, s: Snapshot, old: Snapshot | null): Snapshot {
     gone: p.list(s.gone, (o) => p.int(o)),
     goneItems: p.list(s.goneItems, (o) => p.uint(o)),
     events: p.list(s.events, (e) => event(p, e)),
+    match: match(p, s.match, fresh ? null : old?.match ?? null),
+  };
+}
+
+/** It changes a few times a minute, so it is told of only then. Whether things fall from the sky is the business of the server. */
+function match(p: Pipe, m: MatchState | null, old: MatchState | null): MatchState | null {
+  const [news, there] = p.flags(!!m !== !!old || (!!m && JSON.stringify({ ...m, drops: false }) !== JSON.stringify(old)), !!m);
+  if (!news) return old;
+  if (!there) return null;
+  const { round, start, end, scores } = m ?? ({} as MatchState);
+  return {
+    round: p.uint(round), start: p.u32(start), end: p.u32(end),
+    scores: p.list(scores, (s) => ({ points: p.uint(s.points), gained: p.uint(s.gained), wins: p.u8(s.wins), place: p.i8(s.place) })),
+    drops: false,
   };
 }
 
@@ -220,7 +236,7 @@ const item = (p: Pipe, o: Item): Item => ({ id: p.uint(o.id), kind: p.u8(o.kind)
 
 // --- what happened ---
 
-const HARMS = ['shot', 'mine', 'blast', 'ram', 'thing', 'burn', 'cone', 'stab', 'grind', 'fall', 'bomb', 'thunder', 'lava'] as const;
+const HARMS = ['shot', 'mine', 'blast', 'ram', 'thing', 'burn', 'cone', 'stab', 'grind', 'fall', 'bomb', 'thunder', 'lava', 'dome'] as const;
 
 type Of<T extends SimEvent['type']> = Extract<SimEvent, { type: T }>;
 type Codec<T extends SimEvent['type']> = (p: Pipe, e: Of<T>) => Omit<Of<T>, 'type'>;

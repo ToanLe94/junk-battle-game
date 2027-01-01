@@ -10,7 +10,9 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { Scene } from '@babylonjs/core/scene';
 import type { Arena } from '../game/arena';
 import type { CarState } from '../game/car';
+import { domeOf } from '../game/dome';
 import type { SimEvent } from '../game/events';
+import { DT } from '../game/math';
 import type { Tuning } from '../game/tuning';
 import { createWorld, type World } from '../game/world';
 import type { ArenaLook, CarBox } from './arenaLook';
@@ -22,6 +24,7 @@ import { buildWheel, type CarParts } from './carBody';
 import { loadCarModels, type CarModel } from './carModel';
 import { CarShadows } from './carShadows';
 import { CarView, type Pose } from './carView';
+import { DomeWall } from './domeWall';
 import { createMaterials, type Materials } from './materials';
 import { MeshKit } from './meshKit';
 import { PLAYER_COLORS } from './palette';
@@ -59,6 +62,7 @@ export class GameView {
   private look: ArenaLook | null = null;
   private readonly parts: CarParts;
   private readonly shapes: Shapes;
+  private readonly dome: DomeWall;
   private readonly instrumentation: SceneInstrumentation;
   /** The cars that have a model of their own, by car id. Empty until `load`. */
   private models = new Map<string, CarModel>();
@@ -97,6 +101,7 @@ export class GameView {
     this.materials = createMaterials(this.scene);
     this.parts = { wheel: buildWheel(this.scene, this.materials), shadows: new CarShadows(this.scene, arena) };
     this.shapes = createShapes(this.scene, this.materials, arena, this.camera.position);
+    this.dome = new DomeWall(arena, this.scene);
     this.particles = new Particles(arena);
     this.battle = new BattleView(arena, this.shapes, this.particles);
     this.instrumentation = new SceneInstrumentation(this.scene);
@@ -130,6 +135,7 @@ export class GameView {
   setCalm(on: boolean): void {
     this.calm = on;
     this.look?.setCalm(on);
+    this.dome.calm = on;
     this.battle.setCalm(on);
   }
 
@@ -160,6 +166,7 @@ export class GameView {
     this.shapes.show(this.clock);
     const cars = world.cars.flatMap((c, i): CarBox[] => (c.alive ? [{ ...poses[i], ...tuning.cars[c.model].size }] : []));
     this.look?.update(hidesCar(this.arena, rig, poses[me]), cars, dt, rig);
+    this.dome.show(domeOf(world, this.arena, tuning, -lag / DT), dt);
     this.camera.position.set(rig.x, rig.y, rig.z);
     this.camera.rotation.set(-rig.pitch, rig.yaw, roll);
     this.camera.fov = rig.fov;
@@ -221,10 +228,12 @@ export class GameView {
     this.canvas.style.visibility = 'hidden';
     this.look?.update(new Set(), [{ x: 0, y: -60, z: 0, yaw: 0, width: 0.01, height: 0.01, length: 0.01 }], 0, this.camera.position);
     this.look?.rehearse(true);
+    this.dome.rehearse(true);
     drawAll();
     await this.scene.whenReadyAsync();
     drawAll(); // the graphics driver does the rest of its work when the shaders are used
     this.look?.rehearse(false);
+    this.dome.rehearse(false);
     this.canvas.style.visibility = '';
     probes.forEach((p) => p.setEnabled(false)); // not disposed: Babylon throws a shader away as soon as nothing uses it
   }

@@ -60,7 +60,7 @@ export class BattleRoom extends Room {
     rooms.set(this.roomId, place);
     if (hidden) void this.setPrivate();
     const cars = 1 + clamp(Math.round(Number(bots)) || 0, 0, SEATS - 1);
-    this.host = new Host(buildArena(place), tuning, net, randomInt(2 ** 31), lineUp(0, SEATS, tuning), cars);
+    this.host = new Host(buildArena(place), tuning, net, randomInt(2 ** 31), lineUp(0, SEATS, tuning), cars, 'fight', true, true);
 
     this.onMessageBytes(INPUT, (client: Player, bytes: Uint8Array) => {
       try {

@@ -16,6 +16,8 @@ const PICTURES = Object.fromEntries(
 
 const BOT_MODES: [mode: BotMode, label: string][] = [['still', 'Đứng yên'], ['roam', 'Chạy vòng'], ['fight', 'Đánh trả']];
 
+const PLAYS: ['match' | 'practice', string][] = [['match', 'Vòng đấu'], ['practice', 'Luyện tập']];
+
 const CONTROLS: [keys: string[], what: string][] = [
   [['W', 'S'], 'Ga; phanh và lùi'],
   [['A', 'D'], 'Bẻ lái'],
@@ -26,7 +28,8 @@ const CONTROLS: [keys: string[], what: string][] = [
   [['E'], 'Khiên'],
   [['Shift'], 'Lao nhanh'],
   [['R'], 'Gỡ kẹt: dừng xe rồi bấm'],
-  [['1', '…', '0'], 'Đổi xe ngay lúc chạy (chỉ có ở bản thử)'],
+  [['Tab'], 'Xem điểm của trận'],
+  [['1', '…', '0'], 'Đổi xe (chỉ có ở bản thử)'],
   [['Esc'], 'Tạm dừng và về sảnh'],
 ];
 
@@ -125,6 +128,7 @@ export class Menu {
     this.bots = botsRow.querySelector('input')!;
     this.rules = el(
       'div', { className: 'rules' },
+      choice('Kiểu chơi', PLAYS, settings.rounds ? 'match' : 'practice', (play) => actions.change({ rounds: play === 'match' })),
       choice('Bot làm gì', BOT_MODES, settings.botMode, (botMode) => actions.change({ botMode })),
       toggle('Cho vật phẩm và bẫy rơi', settings.items, (items) => actions.change({ items })),
     );
@@ -156,7 +160,7 @@ export class Menu {
     const stage = el(
       'div', { className: 'stage' },
       el('p', {}, 'Kéo để xoay xe. Bấm một skill để xem thử'),
-      together(el('p', { className: 'note' }, 'Đang chơi mạng: xe mới dùng từ lần xuất hiện sau.')),
+      together(el('p', { className: 'note' }, 'Đang chơi mạng: xe mới dùng từ round sau.')),
     );
     stage.onpointerdown = (e) => stage.setPointerCapture(e.pointerId);
     stage.onpointermove = (e) => stage.hasPointerCapture(e.pointerId) && actions.turn(-e.movementX * DRAG);

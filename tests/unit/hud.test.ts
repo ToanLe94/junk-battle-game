@@ -58,7 +58,7 @@ describe('the name and the health over a car', () => {
       const over = plates.element as unknown as Part;
       /** Is there a plate over the car of the other one, on the screen of the driver of car `me`? */
       const shows = (me: number, i: number) => {
-        plates.update(cars, cars, me, tuning, 1 / 60, () => true, () => ({ x: 100, y: 50 }));
+        plates.update(cars, cars, me, me, tuning, 1 / 60, () => true, () => ({ x: 100, y: 50 }));
         return !over.children[i].hidden;
       };
       expect([shows(0, 1), shows(1, 1)]).toEqual([true, false]);

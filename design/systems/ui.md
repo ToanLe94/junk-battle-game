@@ -25,7 +25,7 @@ Sảnh cũng là màn hình tạm dừng. Bốn trang: **Sảnh**, **Vật phẩ
 
 | Chỗ | Có gì |
 | --- | --- |
-| Trái | Đấu với bot hay Chơi mạng. Sân, số bot, bot làm gì, vật phẩm. Chơi mạng thì có tên, mã phòng, tạo phòng; trong phòng thì có link mời và danh sách ai đang lái xe nào |
+| Trái | Đấu với bot hay Chơi mạng. Kiểu chơi (vòng đấu hay luyện tập), sân, số bot, bot làm gì, vật phẩm. Chơi mạng thì có tên, mã phòng, tạo phòng; trong phòng thì có link mời và danh sách ai đang lái xe nào |
 | Giữa | Xe đang chọn, là xe 3D thật. Kéo để xoay |
 | Phải | Miêu tả xe: vai trò, hạng, cách chơi, sáu thanh so sánh, bốn skill với phím và số liệu, và mỗi vật phẩm làm gì cho xe đó |
 | Dưới | Mười xe. Bấm là chọn |
@@ -50,6 +50,7 @@ Vị trí mọi thứ giữ như cũ, chỉ đổi hình:
 - Góc phải dưới: đồng hồ tốc độ (đầy ở 1.8 lần tốc độ tối đa, tức mức của skill lao), cung mỏng bên trong là drift. Bốn ô skill nền tối, biểu tượng
   sáng khi sẵn sàng, xám khi đang hồi.
 - Tâm ngắm chia bốn phần. Tin hạ gục có viền xanh khi bạn hạ được xe, viền cam khi bạn bị hạ. Biển ROOTED! màu cam.
+- Vòng đấu: dòng trên cùng, đếm ngược, cảnh báo ngoài vòm, "Đang xem …" và bảng điểm (`src/ui/roundBoard.ts`, `rounds.md` mục 3).
 
 ## 4. Tiêu chí
 

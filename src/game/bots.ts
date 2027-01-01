@@ -1,6 +1,7 @@
 import { muzzleHeight } from './aim';
 import { castRay, firmAt, groundAt, levelAt, march, swallows, wades, type Arena } from './arena';
 import { groundSpeed, neutralInput, type CarInput, type CarState } from './car';
+import { domeOf, fromMiddle } from './dome';
 import { has, stuck } from './effects';
 import { hazardOf, type Item } from './items';
 import { ready, skillIn } from './kit';
@@ -12,7 +13,6 @@ import { ATTACK, DEFENSE, MOVE, THUNDER, TRAP, strikesAll, type Tuning } from '.
 import type { World } from './world';
 
 // Drivers for the test track. They get no more than a player: what is in plain sight, and the same input.
-// Opponents that know about the dome are for milestone 4.
 
 /** `still` is there to be shot at, `roam` drives around, `fight` hits back: with its skills, or by ramming when it has none. */
 export type BotMode = 'still' | 'roam' | 'fight';
@@ -126,6 +126,23 @@ const RUN = 25;
  */
 const WARY = { level: 2, ahead: 24, gap: 0.6, overlooks: 4, run: 210 };
 
+/** It keeps so many metres away from where the edge of the dome is going to be in so many ticks, unless less than `least` metres are left. */
+const DOME = { ahead: 300, margin: 4, least: 3 };
+
+/** Where it is going to be safe from the dome. null: everywhere. */
+interface Haven {
+  x: number;
+  z: number;
+  radius: number;
+}
+
+function havenOf(world: World, arena: Arena, tuning: Tuning): Haven | null {
+  const dome = domeOf(world, arena, tuning, DOME.ahead);
+  if (!dome || (dome.burn === 0 && dome.radius === arena.dome.sizes[0])) return null;
+  return { x: arena.dome.x, z: arena.dome.z, radius: Math.max(DOME.least, dome.radius - DOME.margin) };
+}
+const isIn = (haven: Haven | null, x: number, z: number): boolean => !haven || Math.hypot(x - haven.x, z - haven.z) < haven.radius;
+
 /** What it shoots with right now: how far and how fast that is. null: it has nothing, and has to run people over. */
 function gunOf(c: CarState, tuning: Tuning): { range: number; speed: number } | null {
   const skill = skillIn(c, ATTACK, tuning);
@@ -148,10 +165,11 @@ export function driveBot(bot: BotState, c: CarState, world: World, arena: Arena,
   const input = neutralInput(c.aimYaw, c.aimPitch);
   if (world.botMode === 'still') return input;
   const enemy = world.botMode === 'fight' ? lookAround(bot, c, world, arena, tuning) : null;
-  if (world.botMode === 'fight') watchItems(bot, c, world, tuning);
+  const haven = havenOf(world, arena, tuning);
+  if (world.botMode === 'fight') watchItems(bot, c, haven, world, tuning);
   if (enemy) fight(bot, c, enemy, input, world, tuning);
   if (tapping(world) && braces(c)) input.defense = true;
-  drive(bot, c, enemy, input, world, arena, tuning);
+  drive(bot, c, enemy, haven, input, world, arena, tuning);
   if (arena.abyss) mindTheEdge(bot, c, input, world, arena, tuning);
   if (has(c, 'fly')) flyOn(bot, c, input);
   return input;
@@ -166,20 +184,23 @@ function flyOn(bot: BotState, c: CarState, input: CarInput): void {
 }
 
 /** Somewhere around the enemy, or anywhere. */
-function pickTarget(bot: BotState, c: CarState, enemy: CarState | null, world: World, arena: Arena, tuning: Tuning): void {
+function pickTarget(bot: BotState, c: CarState, enemy: CarState | null, haven: Haven | null, world: World, arena: Arena, tuning: Tuning): void {
   const { range = Infinity } = gunOf(c, tuning) ?? {};
   const closer = Math.min(1, (range * RING.share) / RING.far);
   const floors = arena.roads?.floors ?? arena.trails?.areas.slice(0, arena.trails.dry);
-  for (let i = 0; i < (arena.abyss ? BRINK.tries : TRIES); i++) {
-    const floor = !enemy && floors ? floors[Math.floor(nextRandom(world) * floors.length)] : null;
-    const around = enemy ?? floor ?? { x: 0, z: 0 };
+  const far = Math.min(2 * ARRIVED, haven?.radius ?? Infinity);
+  let found = false;
+  for (let i = 0; i < (arena.abyss || haven ? BRINK.tries : TRIES) && !found; i++) {
+    const floor = !enemy && !haven && floors ? floors[Math.floor(nextRandom(world) * floors.length)] : null;
+    const around = enemy ?? haven ?? floor ?? { x: 0, z: 0 };
     const a = nextRandom(world) * 2 * Math.PI;
-    const r = enemy ? closer * lerp(RING.near, RING.far, nextRandom(world)) : Math.sqrt(nextRandom(world)) * (floor?.radius ?? arena.radius - 8);
+    const r = enemy ? closer * lerp(RING.near, RING.far, nextRandom(world)) : Math.sqrt(nextRandom(world)) * (haven?.radius ?? floor?.radius ?? arena.radius - 8);
     bot.targetX = around.x + r * Math.sin(a);
     bot.targetZ = around.z + r * Math.cos(a);
     const { targetX: x, targetZ: z } = bot;
-    if (Math.hypot(x - c.x, z - c.z) > 2 * ARRIVED && Math.hypot(x, z) < arena.radius - 6 && firmAt(arena, x, z, levelAt(arena, x, z), BRINK.around)) break;
+    found = Math.hypot(x - c.x, z - c.z) > far && isIn(haven, x, z) && Math.hypot(x, z) < arena.radius - 6 && firmAt(arena, x, z, levelAt(arena, x, z), BRINK.around);
   }
+  if (haven && !found) [bot.targetX, bot.targetZ] = [haven.x, haven.z];
   bot.patience = enemy ? Math.round(RING.patience * closer) : PATIENCE;
 }
 
@@ -187,15 +208,15 @@ function pickTarget(bot: BotState, c: CarState, enemy: CarState | null, world: W
  * Make up its mind about every new item once, and forget the one it wanted when it is gone. Another one only takes its place if that
  * is nearer, or strikes everybody else. Traps from the sky it does not want.
  */
-function watchItems(bot: BotState, c: CarState, world: World, tuning: Tuning): void {
-  if (bot.item >= 0 && !world.items.some((i) => i.id === bot.item)) {
+function watchItems(bot: BotState, c: CarState, haven: Haven | null, world: World, tuning: Tuning): void {
+  if (bot.item >= 0 && !world.items.some((i) => i.id === bot.item && isIn(haven, i.x, i.z))) {
     bot.item = -1;
     bot.patience = 0;
   }
   for (const { id, kind, x, z } of world.items) {
     if (id <= bot.news) continue;
     bot.news = id;
-    if (hazardOf(kind, tuning)) continue;
+    if (hazardOf(kind, tuning) || !isIn(haven, x, z)) continue;
     const { share, distance } = strikesAll(kind) ? RACE : GREED;
     const far = Math.hypot(x - c.x, z - c.z);
     if (nextRandom(world) >= share || far > distance) continue;
@@ -258,16 +279,17 @@ function wayTo(bot: BotState, c: CarState, traps: Item[], arena: Arena, tuning: 
   return straight + side * best;
 }
 
-function drive(bot: BotState, c: CarState, enemy: CarState | null, input: CarInput, world: World, arena: Arena, tuning: Tuning): void {
+function drive(bot: BotState, c: CarState, enemy: CarState | null, haven: Haven | null, input: CarInput, world: World, arena: Arena, tuning: Tuning): void {
+  if (!isIn(haven, bot.targetX, bot.targetZ) && haven && Math.hypot(bot.targetX - haven.x, bot.targetZ - haven.z) > 0) bot.patience = 0;
   if (bot.item >= 0) {
     bot.patience = 1; // until it is gone
-  } else if (enemy && (!gunOf(c, tuning) || has(c, 'rush'))) {
+  } else if (enemy && isIn(haven, enemy.x, enemy.z) && (!gunOf(c, tuning) || has(c, 'rush'))) {
     // Nothing to shoot with, or already on its way: run the enemy over.
     bot.targetX = enemy.x;
     bot.targetZ = enemy.z;
     bot.patience = 1;
   } else if (bot.patience <= 0 || Math.hypot(bot.targetX - c.x, bot.targetZ - c.z) < ARRIVED) {
-    pickTarget(bot, c, enemy, world, arena, tuning);
+    pickTarget(bot, c, enemy, haven, world, arena, tuning);
     bot.way = wayTo(bot, c, noticed(c, world, tuning), arena, tuning);
   }
   bot.patience--;
@@ -298,6 +320,8 @@ function drive(bot: BotState, c: CarState, enemy: CarState | null, input: CarInp
     if (Math.abs(off) > 0.4 && speed > 7 && far < 14) input.throttle = 0; // it would drive circles around it
     if (Math.abs(off) < 0.2 && far > RUN) input.move ||= tapping(world); // be there before somebody else
   }
+  // The dome is hurting it: whatever makes it faster helps.
+  if (haven && Math.abs(off) < 0.3 && fromMiddle(arena, c.x, c.z) > world.domeRadius) input.move ||= tapping(world);
   // A river of lava is too narrow for a wide turn.
   if (speed > WADE.slow && wades(arena, c) && (Math.abs(off) > WADE.turn || nearBeach(arena.trails!, c, WADE.beach))) input.throttle = -1;
   // Something is in front of it, and it will not get around that at this speed.

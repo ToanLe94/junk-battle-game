@@ -2,6 +2,7 @@ import cameraJson from '../data/camera.json';
 import carsJson from '../data/cars.json';
 import handlingJson from '../data/handling.json';
 import itemsJson from '../data/items.json';
+import matchJson from '../data/match.json';
 import skillsJson from '../data/skills.json';
 import { BattleSounds } from './audio/battleSounds';
 import { MenuAudio } from './audio/menuAudio';
@@ -9,7 +10,7 @@ import { SoundPlayer, type Ear } from './audio/soundPlayer';
 import { Controls } from './controls';
 import { muzzleHeight } from './game/aim';
 import { BOTTOM, arenaData, buildArena, castRay, wades } from './game/arena';
-import { groundSpeed } from './game/car';
+import { groundSpeed, type CarInput } from './game/car';
 import type { Harm } from './game/damage';
 import type { SimEvent } from './game/events';
 import { orderItem } from './game/items';
@@ -26,6 +27,7 @@ import { interpolate, type Pose } from './render/carView';
 import { GameView } from './render/gameView';
 import { PLAYER_COLORS } from './render/palette';
 import { Showroom } from './showroom';
+import { Spectator } from './spectator';
 import { DEFAULTS, MOST_BOTS, isBotMode, loadSettings, prefersReducedMotion, saveSettings, type Settings } from './settings';
 import { el } from './ui/dom';
 import { Hud } from './ui/hud';
@@ -64,7 +66,7 @@ const arenaId = Object.keys(arenaData).find((id) => id === params.get('arena')) 
 
 // --- numbers: a private copy of data/*.json that the tuning panel may change ---
 const data = structuredClone({
-  handling: handlingJson, cars: carsJson, skills: skillsJson, items: itemsJson, camera: cameraJson, arena: arenaData[arenaId],
+  handling: handlingJson, cars: carsJson, skills: skillsJson, items: itemsJson, match: matchJson, camera: cameraJson, arena: arenaData[arenaId],
 });
 /** One number of every car, named after the car. */
 const perCar = (key: 'topSpeed' | 'hp') => Object.fromEntries(data.cars.cars.map((c) => [c.id, Object.assign(c[key], { label: c.name })]));
@@ -85,6 +87,8 @@ const knobGroups: KnobGroup[] = [
     ];
   }),
   { label: data.skills.rules.label, path: 'skills.rules', knobs: data.skills.rules.knobs },
+  { label: data.match.rules.label, path: 'match.rules', knobs: data.match.rules.knobs },
+  ...data.match.dome.stages.map(({ knobs }, i): KnobGroup => ({ label: `${data.match.dome.label}, lần ${i + 1}`, path: `match.dome.${i}`, knobs })),
   { label: data.items.drops.label, path: 'items.drops', knobs: data.items.drops.knobs },
   { label: data.items.boost.label, path: 'items.boost', knobs: data.items.boost.knobs },
   { label: `Vật phẩm ${data.items.kinds.giant.name}`, path: 'items.kinds.giant', knobs: data.items.kinds.giant.knobs },
@@ -101,12 +105,12 @@ const knobGroups: KnobGroup[] = [
   { label: `Sân đấu: ${data.arena.name}`, path: `arenas.${arenaId}`, knobs: { gravity: data.arena.gravity } },
 ];
 const tuningPanel = debug && !manual ? new TuningPanel(knobGroups, applyTuning) : null;
-let tuning = buildTuning(data.handling, data.cars, data.skills, data.items);
+let tuning = buildTuning(data.handling, data.cars, data.skills, data.items, data.match);
 let cam = buildCameraTuning(data.camera);
 const arena = buildArena(arenaId, data.arena);
 
 function applyTuning(): void {
-  tuning = buildTuning(data.handling, data.cars, data.skills, data.items);
+  tuning = buildTuning(data.handling, data.cars, data.skills, data.items, data.match);
   cam = buildCameraTuning(data.camera);
   arena.gravity = data.arena.gravity.value;
   if (match instanceof LocalMatch) match.tuning = tuning;
@@ -119,6 +123,7 @@ if (params.has('bots')) settings.bots = Math.min(MOST_BOTS, Math.max(0, Math.rou
 const mode = params.get('mode');
 if (isBotMode(mode)) settings.botMode = mode;
 if (params.has('items')) settings.items = params.get('items') !== '0';
+settings.rounds = params.has('rounds') ? params.get('rounds') !== '0' : settings.rounds && !manual;
 if (params.has('glow')) settings.glow = params.get('glow') !== '0';
 if (!tuning.cars.some((c) => c.id === settings.car)) settings.car = DEFAULTS.car;
 let reducedMotion = prefersReducedMotion(settings);
@@ -130,7 +135,7 @@ function newMatch(): Match {
   const mine = modelOf(settings.car);
   const others = Array.from({ length: settings.bots }, (_, i) => (mine + 1 + i) % tuning.cars.length);
   const models = [mine, ...(settings.botMode === 'fight' ? lineUp(1, settings.bots, tuning) : others)];
-  return new LocalMatch(arena, tuning, seedFrom(1), models, settings.botMode, settings.items);
+  return new LocalMatch(arena, tuning, seedFrom(1), models, settings.botMode, settings.items, settings.rounds);
 }
 
 // --- state ---
@@ -140,6 +145,10 @@ const showroom = new Showroom(arena, tuning, modelOf(settings.car));
 let inShowroom = false;
 /** The same match, while it takes place on a server. */
 let online: OnlineMatch | null = null;
+/** Whose car is in the picture. */
+let spectator = new Spectator(match.me);
+/** Were the buttons down that go on to the next one, or back? */
+let [forth, backwards] = [false, false];
 let rig = createRig(followed(1), cam);
 let teleports = 0;
 let stuck = 0;
@@ -157,9 +166,10 @@ function poseOf(i: number, alpha: number): Pose {
 }
 
 function followed(alpha: number): RigTarget {
-  const car = match.world.cars[match.me];
+  const { eye } = spectator;
+  const car = match.world.cars[eye];
   const { vx, vz } = car.alive ? car : { vx: 0, vz: 0 }; // a wreck keeps its last speed, but it is not going anywhere
-  return { ...poseOf(match.me, alpha), vx, vz, topSpeed: match.tuning.cars[car.model].topSpeed };
+  return { ...poseOf(eye, alpha), vx, vz, topSpeed: match.tuning.cars[car.model].topSpeed };
 }
 
 // --- page ---
@@ -292,7 +302,7 @@ function showCars(): void {
 }
 
 function change(next: Partial<Settings>): void {
-  const { bots, botMode, items } = settings;
+  const { bots, botMode, items, rounds } = settings;
   Object.assign(settings, next);
   reducedMotion = prefersReducedMotion(settings);
   sounds.setVolume(settings.volume);
@@ -304,7 +314,7 @@ function change(next: Partial<Settings>): void {
     menu.markCar(next.car);
     showroom.choose(modelOf(next.car), tuning, reducedMotion);
   }
-  if (!match.live && (settings.bots !== bots || settings.botMode !== botMode || settings.items !== items)) restart();
+  if (!match.live && (settings.bots !== bots || settings.botMode !== botMode || settings.items !== items || settings.rounds !== rounds)) restart();
   if (!manual) saveSettings(settings);
 }
 
@@ -321,6 +331,7 @@ function travel(arena: string): void {
 /** From here on, this match is played. */
 function enter(next: Match): void {
   match = next;
+  spectator = new Spectator(match.me);
   rig = createRig(followed(1), cam);
   teleports = match.world.cars[match.me].teleports;
   stuck = owed = 0;
@@ -405,14 +416,26 @@ function tick(): void {
   const drive = controls.drive();
   const events = match.tick({ ...drive, aimYaw: aim.yaw, aimPitch: aim.pitch });
   const { world, tuning, me } = match;
+  spectate(events, drive);
+  const { eye } = spectator;
   if (groundSpeed(world.cars[me]) > tuning.handling.unstickMaxSpeed) stuck = 0;
   else if (drive.throttle !== 0) stuck++;
   if (drive.attack || drive.trap) rig.idle = 0; // aiming with a still hand: the view must not turn away
-  if (!inShowroom) view.tick(world, events, tuning, me);
-  sounds.play(battleSounds.tick(world, events, tuning, me), ear());
+  if (!inShowroom) view.tick(world, events, tuning, eye);
+  sounds.play(battleSounds.tick(world, events, tuning, eye), ear());
   hud.show(events, world.cars, tuning, spot);
   events.forEach(showImpact);
   if (events.some((e) => e.type === 'respawn' && e.car === me)) rig = createRig(followed(1), cam);
+}
+
+/** Whoever is out until the next round looks at the others, and goes from one to the next with the button that would fire. */
+function spectate(events: SimEvent[], { attack, trap }: CarInput): void {
+  const { eye } = spectator;
+  spectator.tick(match.world, events, Number(attack && !forth) - Number(trap && !backwards));
+  [forth, backwards] = [attack, trap];
+  if (spectator.eye === eye) return;
+  teleports = match.world.cars[spectator.eye].teleports;
+  rig = createRig(followed(1), cam);
 }
 
 /** Impact frames are for the big moments of this player only. */
@@ -429,7 +452,7 @@ const spot = (x: number, y: number, z: number) => view.toScreen(x, y, z);
 
 /** The player hears from their car, turned the way the camera looks. */
 function ear(): Ear {
-  const { x, y, z } = match.world.cars[match.me];
+  const { x, y, z } = match.world.cars[spectator.eye];
   return { x, y, z, yaw: rig.yaw };
 }
 
@@ -445,14 +468,15 @@ function sees(x: number, y: number, z: number): boolean {
 /** Move the camera, then see what is under the crosshair. */
 function follow(alpha: number, dt: number, look: { yaw: number; pitch: number }): void {
   const target = followed(alpha);
-  const { world, tuning, me } = match;
-  const car = world.cars[me];
+  const { world, tuning } = match;
+  const { eye } = spectator;
+  const car = world.cars[eye];
   if (car.teleports !== teleports) {
     teleports = car.teleports;
     snapRig(rig, target, cam);
   }
   updateRig(rig, target, look, arena, cam, dt, reducedMotion);
-  aimedAt = aimPoint(rig, me, world.cars, arena, tuning);
+  aimedAt = aimPoint(rig, eye, world.cars, arena, tuning);
   const muzzle = target.y + muzzleHeight(tuning.cars[car.model]);
   aim = {
     yaw: Math.atan2(aimedAt.x - target.x, aimedAt.z - target.z),
@@ -474,11 +498,13 @@ function drawLobby(dt: number): void {
 
 function draw(alpha: number, dt: number): void {
   const { before, world, tuning, me } = match;
+  const { eye } = spectator;
+  const { aimYaw, aimPitch } = world.cars[eye];
   const poses = world.cars.map((_, i) => poseOf(i, alpha));
-  view.draw({ before, world, poses, lag: (1 - alpha) * DT, dt: running() ? dt : 0, me, rig, aim, roll: impact.roll(dt), tuning });
-  hud.update({ items: world.items, cars: world.cars, poses, tuning, dt, stuck: stuck >= STUCK_TICKS, inLava: wades(arena, world.cars[me]), viewYaw: rig.yaw, aimedAt, sees, spot });
+  view.draw({ before, world, poses, lag: (1 - alpha) * DT, dt: running() ? dt : 0, me: eye, rig, aim: eye === me ? aim : { yaw: aimYaw, pitch: aimPitch }, roll: impact.roll(dt), tuning });
+  hud.update({ world, arena, eye, table: controls.isHeld('Tab'), poses, tuning, dt, stuck: stuck >= STUCK_TICKS, inLava: wades(arena, world.cars[me]), viewYaw: rig.yaw, aimedAt, sees, spot });
   netSign.show(online);
-  sounds.hum(battleSounds.hums(world, tuning, me), ear());
+  sounds.hum(battleSounds.hums(world, tuning, eye), ear());
 }
 
 const NO_LOOK = { yaw: 0, pitch: 0 };
@@ -564,6 +590,7 @@ install({
   get scene() { return controls.active ? 'play' : 'menu'; },
   get state() { return JSON.parse(JSON.stringify(match.world)); },
   get me() { return match.me; },
+  get eye() { return spectator.eye; },
   get room() { return online && { code: online.code, state: online.state, ping: online.ping, names: online.names }; },
   get view() {
     const { x, y, z, yaw, pitch, fov } = rig;

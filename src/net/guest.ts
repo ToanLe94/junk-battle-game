@@ -126,6 +126,7 @@ export class Guest {
     sure.items = renew(sure.items, s.items, goneItems);
     sure.cars = s.cars.map(copyCar);
     sure.pairs = copies(s.pairs);
+    sure.match = s.match;
     for (const c of sure.cars) if (runningIn(c, MOVE, this.tuning)?.template === 'leap') this.leapt[c.id] = s.tick;
     for (const p of sure.pools) {
       const { x, y, z } = sure.cars[p.owner];
@@ -149,7 +150,7 @@ export class Guest {
     this.sure = {
       tick: s.tick, rngState: 0, cars: [], bots: s.cars.map(() => null), botMode: 'still',
       projectiles: [], mines: [], pools: [], pairs: [], items: [], dropTime: 0, bag: [], hazardTime: 0, hazardBag: [],
-      powerTime: 0, powerBag: [], nextItem: 0, domeRadius: this.arena.radius,
+      powerTime: 0, powerBag: [], nextItem: 0, domeRadius: this.arena.dome.sizes[0], match: null,
     };
     this.last = null;
     this.next = s.tick + START;

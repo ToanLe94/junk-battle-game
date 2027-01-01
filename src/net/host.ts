@@ -1,16 +1,14 @@
 import type { Arena } from '../game/arena';
 import { createBot, type BotMode } from '../game/bots';
-import { neutralInput, type CarInput, type CarState } from '../game/car';
+import { neutralInput, setModel, type CarInput, type CarState } from '../game/car';
 import type { SimEvent } from '../game/events';
+import { NEVER, createMatch, nothing, phaseOf, referee } from '../game/rounds';
 import type { Tuning } from '../game/tuning';
 import { advance, chooseInputs, createWorld, type World } from '../game/world';
 import { inputMail, snapshot, travels, type Snapshot } from './messages';
 import { InputQueue } from './queue';
 import type { NetRules } from './rules';
 import { Pipe, read } from './wire';
-
-/** Ticks until a car without a driver comes back: never. */
-const NEVER = 1e9;
 
 /** One person in a match, and what their computer has been told so far. */
 interface Seat {
@@ -34,28 +32,42 @@ export class Host {
 
   /**
    * `models` holds one car model for every place in the match. Bots drive the first `fill` cars until people come, and
-   * the others stay away: with people in it, the match has at least `fill` cars.
+   * the others stay away: with people in it, the match has at least `fill` cars. With `rounds` whoever is out stays out until the next one.
    */
   constructor(
     private readonly arena: Arena, private readonly tuning: Tuning, private readonly net: NetRules,
-    seed: number, private readonly models: number[], private readonly fill: number, mode: BotMode = 'fight', drops = true,
+    seed: number, private readonly models: number[], private readonly fill: number, mode: BotMode = 'fight', drops = true, rounds = false,
   ) {
-    this.world = createWorld(arena, tuning, seed, models, 0, mode, drops);
+    this.world = createWorld(arena, tuning, seed, models, 0, mode, drops, rounds);
     this.seats = models.map(() => null);
     this.world.cars.forEach((c, i) => {
       if (i >= fill) this.empty(c);
     });
   }
 
+  /** Is a round going on, or just over, so that nobody can come into it any more? */
+  private get closed(): boolean {
+    const phase = phaseOf(this.world, this.tuning);
+    return phase === 'fight' || phase === 'rest' || phase === 'finale';
+  }
+
+  /** The points of a car belong to whoever has driven it. */
+  private forget(i: number): void {
+    const { match } = this.world;
+    if (match) match.scores[i] = { ...nothing(), place: match.round > 0 && !this.closed && this.driver(i) !== 'nobody' ? 0 : -1 };
+  }
+
   /** Nobody drives this car. */
   private empty(c: CarState): void {
     this.world.bots[c.id] = null;
+    this.forget(c.id);
     Object.assign(c, { alive: false, respawnTime: NEVER, effects: [] });
   }
 
-  /** Somebody else is going to drive this car: it starts over on the next tick. */
+  /** Somebody else is going to drive this car: it starts over on the next tick, or in the next round. */
   private renew(c: CarState, model: number): void {
     const { world } = this;
+    this.forget(c.id);
     Object.assign(c, { model, alive: false, respawnTime: 1, effects: [], knockouts: 0, deaths: 0, hitBy: -1, hitTime: 0 });
     world.mines = world.mines.filter((m) => m.owner !== c.id);
     world.pools = world.pools.filter((p) => p.owner !== c.id);
@@ -71,11 +83,22 @@ export class Host {
     return this.world.bots[i] ? 'bot' : 'nobody';
   }
 
-  /** Takes the place of a bot, or else an empty one. Returns which car it is, or -1 when all have a driver. */
+  /**
+   * Takes the place of a bot, or else an empty one. Returns which car it is, or -1 when all have a driver. When a round is going on they
+   * have to wait for the next one, so a bot that is out goes first, and the last two can finish their fight.
+   */
   join(model: number): number {
-    const free = (what: 'bot' | 'nobody') => this.seats.findIndex((_, i) => this.driver(i) === what);
-    const i = free('bot') >= 0 ? free('bot') : free('nobody');
-    if (i < 0) return -1;
+    const { world, seats } = this;
+    // Nobody has been watching so far.
+    if (world.match && !seats.some(Boolean)) world.match = createMatch(seats.length, world.match.drops);
+    const { closed } = this;
+    const few = closed && world.cars.filter((c) => c.alive).length <= 2;
+    const order = seats.map((_, i) => {
+      const who = this.driver(i);
+      return who === 'person' ? Infinity : who === 'nobody' ? 2 : closed && !world.cars[i].alive ? 0 : few ? 3 : 1;
+    });
+    const i = order.indexOf(Math.min(...order));
+    if (order[i] === Infinity) return -1;
     this.seats[i] = { model, queue: new InputQueue(), last: null, things: new Map(), items: new Set(), events: [] };
     this.world.bots[i] = null;
     this.renew(this.world.cars[i], model);
@@ -88,9 +111,14 @@ export class Host {
     this.seats[i] = null;
     const c = this.world.cars[i];
     const others = this.world.cars.filter((o) => this.driver(o.id) !== 'nobody').length;
-    if (others < this.fill) {
-      this.renew(c, this.models[i]);
+    if (c.alive && phaseOf(this.world, this.tuning) === 'fight') {
+      // For everybody else that is a car that goes out like any other. A bot goes on with it in the next round.
+      if (others < this.fill) this.world.bots[i] = createBot();
+      this.forget(i);
+      Object.assign(c, { hp: 0, knockouts: 0, deaths: 0 });
+    } else if (others < this.fill) {
       this.world.bots[i] = createBot();
+      this.renew(c, this.models[i]);
     } else this.empty(c);
   }
 
@@ -103,10 +131,13 @@ export class Host {
     seat.items.clear();
   }
 
-  /** The car they want to drive from the next time they start. */
+  /** The car they want to drive from the next time they start. If the cars are still waiting for the start, that is now. */
   choose(i: number, model: number): void {
     const seat = this.seats[i];
-    if (seat && this.tuning.cars[model]) seat.model = model;
+    if (!seat || !this.tuning.cars[model]) return;
+    seat.model = model;
+    const c = this.world.cars[i];
+    if (c.alive && c.model !== model && phaseOf(this.world, this.tuning) === 'ready') setModel(c, model, this.tuning);
   }
 
   /** An input from the driver of car `i`. Throws a RangeError when it makes no sense. */
@@ -124,8 +155,10 @@ export class Host {
     });
     const inputs = seats.map((seat) => seat?.queue.take(world.tick, this.net.inputHold));
     this.used = chooseInputs(world, inputs, arena, tuning);
-    const events = advance(world, this.used, arena, tuning).filter(travels);
-    for (const seat of seats) seat?.events.push(...events);
+    const events = advance(world, this.used, arena, tuning);
+    referee(world, events, (i) => this.driver(i) !== 'nobody', (i) => seats[i]?.model ?? this.models[i], arena, tuning);
+    const news = events.filter(travels);
+    for (const seat of seats) seat?.events.push(...news);
   }
 
   /** Is it time to tell everybody how things stand? */
@@ -151,8 +184,9 @@ export class Host {
       seat.things.set(id, how);
       return true;
     };
-    /** A mine they have not seen being thrown shows only from close by: here, and on their screen. */
-    const seen = (x: number, z: number) => Math.hypot(x - cars[i].x, z - cars[i].z) < this.tuning.rules.mineSight;
+    /** A mine they have not seen being thrown shows only from close by: here, and on their screen. Whoever is out of the round may look over every shoulder. */
+    const watches = !!world.match && !cars[i].alive;
+    const seen = (x: number, z: number) => watches || Math.hypot(x - cars[i].x, z - cars[i].z) < this.tuning.rules.mineSight;
     const there = new Set([...projectiles, ...mines, ...pools].map((o) => o.id));
     const lying = new Set(items.map((o) => o.id));
     /** Where a shot ends without meeting a car, the computer of whoever knows the shot finds out by itself. */
@@ -173,7 +207,7 @@ export class Host {
       // are told of when they have jumped out, and when they are ready again.
       pools: pools.filter((o) => news(o.id, `${o.grow > 0} ${o.rest > 0 ? world.tick + o.rest : 0}`)),
       items: items.filter((o) => !seat.items.has(o.id)),
-      pairs, gone, goneItems, events,
+      pairs, gone, goneItems, events, match: world.match,
     }, seat.last);
     for (const o of items) seat.items.add(o.id);
     seat.events = [];

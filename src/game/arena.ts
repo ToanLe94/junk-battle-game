@@ -116,6 +116,8 @@ export interface Arena extends Land {
   spawns: { x: number; z: number; yaw: number }[];
   /** Where items land. */
   pads: { x: number; z: number }[];
+  /** Where the dome of a round has its middle, and how big it is at first and after each time it has closed in. After the last it closes for good. */
+  dome: { x: number; z: number; sizes: number[] };
   grid: Grid;
 }
 
@@ -181,6 +183,7 @@ export interface ArenaData {
    */
   spawn: { radius: number; count?: number; bearings?: number[]; turns?: number[] };
   pads?: Spot[];
+  dome?: Arena['dome'];
   /** With these there is no ground, only an abyss. */
   floors?: Record<string, FloorData>;
   /** They run straight from one floor to another, from edge to edge, and climb if one is higher. `rails` is the height of those along their sides: with 0 there are none, and cars can fall off. */
@@ -343,6 +346,9 @@ function buildCliffs(land: Land, { shore }: Coast): Solid[] {
   });
 }
 
+/** For an arena that does not say anything about its dome: shares of its radius. */
+const DOME = [1, 0.7, 0.43, 0.2];
+
 export function buildArena(id: string, data: ArenaData = arenaData[id]): Arena {
   const { radius, count = 0, bearings, turns = [] } = data.spawn;
   const starts = bearings?.map((b) => b * DEG) ?? Array.from({ length: count }, (_, i) => (i / count) * 2 * Math.PI);
@@ -385,6 +391,7 @@ export function buildArena(id: string, data: ArenaData = arenaData[id]): Arena {
     lava: edges ? { level: edges.level, burn: edges.burn.value, slow: edges.slow.value } : null,
     spawns: starts.map((a, i) => ({ x: radius * Math.sin(a), z: radius * Math.cos(a), yaw: a + Math.PI + (turns[i] ?? 0) * DEG })),
     pads: (data.pads ?? []).map(settle).map(({ x, z }) => ({ x, z })),
+    dome: data.dome ?? { x: 0, z: 0, sizes: DOME.map((k) => k * data.radius) },
     grid: buildGrid(all),
   };
   if (edges) {

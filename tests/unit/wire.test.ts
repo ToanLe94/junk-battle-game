@@ -115,6 +115,7 @@ describe('what the server sends', () => {
         { type: 'shot', car: 1, barrel: 0, shot: 201, together: 1 }, { type: 'hurt', car: 0, by: -1, how: 'cone', amount: 2.1, ...at },
         { type: 'smash', shot: 101, thing: 3, by: 1, car: -1, ...at }, { type: 'skill', car: 1, slot: 3, on: true }, { type: 'mineBurst', mine: 302, owner: 2, caught: 2, size: 2, ...at },
       ],
+      match: { round: 2, start: 4000, end: 0, drops: false, scores: cars.map((_, i) => ({ points: 3 * i, gained: i, wins: i % 2, place: i - 1 })) },
     };
   }
 

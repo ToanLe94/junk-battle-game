@@ -1,6 +1,7 @@
 import carsJson from '../../data/cars.json';
 import handlingJson from '../../data/handling.json';
 import itemsJson from '../../data/items.json';
+import matchJson from '../../data/match.json';
 import skillsJson from '../../data/skills.json';
 import { DEG, toTicks } from './math';
 
@@ -17,6 +18,7 @@ export type HandlingData = typeof handlingJson;
 export type CarsData = typeof carsJson;
 export type SkillsData = typeof skillsJson;
 export type ItemsData = typeof itemsJson;
+export type MatchData = typeof matchJson;
 export type ClassId = keyof CarsData['classes'];
 
 type Values<T> = { [K in keyof T]: number };
@@ -39,6 +41,11 @@ export type DropRules = Values<ItemsData['drops']['knobs']>;
 export type HazardRules = Values<ItemsData['hazards']['knobs']>;
 /** When the items fall that strike everybody else, and how long after they are picked up they do. */
 export type PowerRules = Values<ItemsData['powers']['knobs']>;
+
+/** How a match goes, and what one gets points for. Durations are whole ticks. */
+export type MatchRules = Values<MatchData['rules']['knobs']>;
+/** The dome stands still for `hold`, then it closes in for `shrink`, and from then on it burns whoever is outside: per cent of their full health a second. */
+export type DomeStage = Values<MatchData['dome']['stages'][number]['knobs']>;
 
 // --- skills: a template in skills.ts plus a set of numbers from data/skills.json. Durations are whole ticks. ---
 
@@ -343,6 +350,7 @@ const NO_IMPACT: Impact = { area: 0, splash: 0, push: 0, lift: 0, slip: 0, slow:
 const DROP_TIMES = ['first', 'every', 'warning', 'life'] as const;
 const HAZARD_TIMES = ['first', 'every'] as const;
 const POWER_TIMES = ['first', 'every', 'delay'] as const;
+const MATCH_TIMES = ['countdown', 'rest', 'finale'] as const;
 const RULE_TIMES = ['controlImmunity', 'creditTime', 'pressBuffer', 'mineArmTime', 'mineLife', 'respawnDelay'] as const;
 
 export interface CarSpec extends ClassTuning {
@@ -390,6 +398,8 @@ export interface Tuning {
   powerRules: PowerRules;
   /** The items that are not for one skill, in the order of POWERS. */
   powers: Power[];
+  match: MatchRules;
+  stages: DomeStage[];
   cars: CarSpec[];
 }
 
@@ -467,6 +477,7 @@ function buildPower(id: PowerId, { name, text, word = '', knobs }: Omit<HazardDa
 
 export function buildTuning(
   handlingData: HandlingData = handlingJson, carsData: CarsData = carsJson, skillsData: SkillsData = skillsJson, itemsData: ItemsData = itemsJson,
+  matchData: MatchData = matchJson,
 ): Tuning {
   const handling: Handling = {
     ...flatten(handlingData.drive.knobs),
@@ -502,6 +513,10 @@ export function buildTuning(
   const powerRules: PowerRules = flatten(itemsData.powers.knobs);
   for (const key of POWER_TIMES) powerRules[key] = toTicks(powerRules[key]);
 
+  const match: MatchRules = flatten(matchData.rules.knobs);
+  for (const key of MATCH_TIMES) match[key] = toTicks(match[key]);
+  const stages = matchData.dome.stages.map(({ knobs }): DomeStage => ({ hold: toTicks(knobs.hold.value), shrink: toTicks(knobs.shrink.value), burn: knobs.burn.value }));
+
   const kits: Partial<Record<string, KitData>> = skillsData.kits;
   const lent = kits[itemsData.lender]!.strong;
   const items = KINDS.map((kind) => ({ name: itemsData.kinds[kind].name, slot: SLOTS.indexOf(itemsData.kinds[kind].slot as SlotName) }));
@@ -525,7 +540,7 @@ export function buildTuning(
   });
 
   return {
-    handling, ticks, rules, drops, cars, items, hazardRules, powerRules,
+    handling, ticks, rules, drops, cars, items, hazardRules, powerRules, match, stages,
     boostTime: toTicks(itemsData.boost.knobs.duration.value),
     hazards: HAZARDS.map((id) => buildHazard(id, itemsData.hazards.kinds[id])),
     powers: POWERS.map((id) => buildPower(id, itemsData.powers.kinds[id])),
